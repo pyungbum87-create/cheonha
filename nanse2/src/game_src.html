@@ -661,6 +661,15 @@ h2,h3{letter-spacing:.3px}
 .bf2 .tbc.t-b::before{left:0;right:0;top:0;bottom:0;background-size:100% 100%;filter:drop-shadow(0 3px 0 rgba(56,59,53,.25))}
 .bf2 .tbc.t-w::before,.bf2 .tbc.t-g::before{left:0;right:0;top:-8%;bottom:-8%;background-size:100% 100%}
 .bf2 .tbc.v1::before{--spr:url(art/bf/ground2.webp);left:-8%;right:-8%;top:-8%;bottom:-8%;background-size:calc(var(--tbc)*2);background-repeat:repeat;filter:none;z-index:0;-webkit-mask:radial-gradient(closest-side,#000 35%,transparent);mask:radial-gradient(closest-side,#000 35%,transparent)}
+.bf2 .tbc.v2::before{--spr:url(art/bf/ground3.webp);left:-8%;right:-8%;top:-8%;bottom:-8%;background-size:calc(var(--tbc)*2);background-repeat:repeat;filter:none;z-index:0;-webkit-mask:radial-gradient(closest-side,#000 35%,transparent);mask:radial-gradient(closest-side,#000 35%,transparent)}
+.bf2 .t-f.alt{--spr:url(art/bf/forest2.webp)}.bf2 .t-m.alt{--spr:url(art/bf/rock2.webp)}
+.bf2 .tbc.t-r,.bf2 .tbc.t-b{background:url(art/bf/bank_t.webp) top/100% 26% no-repeat,url(art/bf/bank_b.webp) bottom/100% 26% no-repeat,url(art/bf/water.webp) calc(var(--x)*-1*var(--tbc)) calc(var(--y)*-1*var(--tbc))/calc(var(--tbc)*4)!important}
+.bf2 .tbc.t-w.wl{--spr:url(art/bf/wall_end_l.webp)}.bf2 .tbc.t-w.wr{--spr:url(art/bf/wall_end_r.webp)}
+.bf2 .tbu.mini.hid{border:0;opacity:.85}
+.bf2 .tbu.mini.hid::after{content:"";position:absolute;inset:-20% -15% -5%;background:url(art/bf/dust.webp) center bottom/contain no-repeat;mix-blend-mode:screen;opacity:.8;z-index:2;pointer-events:none}
+.tbgrid.bf2{border:0;border-radius:2px}
+.tbgridw:has(.bf2)::after{content:"";position:absolute;left:50%;top:50%;width:calc(var(--tbc)*7*1.1);height:calc(var(--tbc)*9*1.1);transform:translate(-50%,-50%);background:url(art/bf/frame.webp) center/100% 100% no-repeat;pointer-events:none;z-index:5}
+.tbgridw:has(.bf2){padding:calc(var(--tbc)*.48) 0}
 .bf2 .tbc.occ::before{opacity:.5}
 .bf2 .tbc.fire::after{content:"";position:absolute;inset:-25% -10% 0;background:url(art/bf/fire.webp) center bottom/contain no-repeat;mix-blend-mode:screen;pointer-events:none;z-index:2;animation:tbf .6s infinite alternate}
 .bf2 .tbc.hm::after,.bf2 .tbc.ha::after,.bf2 .tbc.hf::after{z-index:1}
@@ -4359,7 +4368,10 @@ function tbHtml(B){
     for (let rx=0; rx<TBW; rx++){ const x = flip ? TBW-1-rx : rx, t = tb.g[y][x], k = x+','+y, u = tbU(tb, x, y), mine = u && u.side===B.ps;
       const show = u && (mine || !u.hidden), d = s ? Math.abs(x-s.x)+Math.abs(y-s.y) : 99;
       let cls = `tbc t-${t}`;
-      if (t==='p' && (x*7 + y*13 + (tb.seed||0)) % 10 < 3) cls += ' v1';
+      const hv = (x*7 + y*13) % 10;
+      if (t==='p'){ if (hv < 3) cls += ' v1'; else if (hv > 7) cls += ' v2'; }
+      if ((t==='f' || t==='m') && (x*5 + y*3) % 2) cls += ' alt';
+      if (t==='w'){ if (rx===0) cls += ' wl'; else if (rx===TBW-1) cls += ' wr'; }
       if (tb.fire[k]) cls += ' fire';
       if (t==='g' && tb.gate<=0) cls += ' open';
       if (threat && threat.has(k)) cls += ' ht';
