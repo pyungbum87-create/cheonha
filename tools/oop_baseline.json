@@ -1,7 +1,7 @@
 {
  "cheonha": {
   "type_branches": 199,
-  "monkey_patches": 0,
+  "monkey_patches": 88,
   "outside_writes": 16,
   "platform_calls": 0
  },

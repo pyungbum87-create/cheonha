@@ -33,7 +33,7 @@ SKIP = re.compile(r'(^|/)(ref|lab|node_modules|vendor|lib)/|\.min\.js$|three(\.m
 ADAPTER = re.compile(r'platform|adapter|bridge', re.I)
 METRICS = {
     'type_branches': re.compile(r'''(?:\.(?:kind|type)|\b(?:kind|type|k))\s*[!=]==?\s*['"][\w가-힣-]+['"]'''),
-    'monkey_patches': re.compile(r'(?:const|let|var)\s+(_\w+)\s*=\s*([\w.]+)\s*;\s*\2\s*=\s*function'),
+    'monkey_patches': re.compile(r'(?:const|let|var)\s+(_\w+)\s*=\s*([\w.]+)\s*;\s*\2\s*=\s*function|[\w.$]+\s*=\s*\(\s*\w+\s*=>\s*function'),
     'outside_writes': re.compile(r'(?<!this)(?<![\w$])(?!this\b)[A-Za-z_$][\w$]*(?:\[[^\]]+\])?\.(?:hp|health)\s*(?:-=|\+=|=(?!=))'),
     'platform_calls': re.compile(r'(?<![\w.$])(?:wx|tt|qq|swan)\.[a-zA-Z]+\('),
 }
