@@ -1,0 +1,380 @@
+import * as THREE from 'three';
+import { SCENE, HOOKSET, DIFFICULTY, SPECIES, BAITS, SPOTS, TAG_CHANCE, DOUBLE_HIT_CHANCE } from '../config/balance.js';
+import { clamp, rand, pickWeighted } from '../core/EventBus.js';
+import { createCreature } from '../creatures/CreatureFactory.js';
+import { t, i18n } from '../ui/i18n.js';
+
+const TAGS = [
+  { color: 0xe8262b, name: 'tagRed', prize: 'przWatermelon' },
+  { color: 0x1f6fe0, name: 'tagBlue', prize: 'przDrinks' },
+  { color: 0xf3c51a, name: 'tagYellow', prize: 'przFruitBox' },
+  { color: 0x1dbb4c, name: 'tagGreen', prize: 'przFree' },
+];
+
+// 게임 흐름: 기다림(fishing) → 걸림(hooked) → 들어올림/살림망(landing) → 미끼(rebait), 자리 이동(moving)
+export class Game {
+  constructor(ctx) {
+    Object.assign(this, ctx); // scene, camera, rod, line, rigView, bite, ripple, bubbles, audio, hud, room, input, bus, store, water, life
+    this.state = 'rebait'; this.timer = 0; this.time = 0;
+    this.strikeCool = 0; this.prevBeadY = this.line.beadIdx.map(() => 0);
+    this.catches = []; this.outTime = 0; this.slackTime = 0;
+    this.drops = []; this.dropPts = this.#makeDroplets();
+    this.lastTension = 0; this.tickT = 0; this.shake = 0; this.creakT = 0;
+    this.diff = DIFFICULTY[this.store.data.difficulty] || DIFFICULTY.normal;
+    this.spot = SPOTS.find((s) => s.id === this.store.data.spot) || SPOTS[0];
+    this.baitDef = BAITS.find((b) => b.id === this.store.data.bait) || BAITS[0];
+    this.line.surfaceH = (x, z, tt) => 0.0007 * Math.sin(x * 9 + tt * 1.7) * Math.cos(z * 7 - tt * 1.3);
+    this.rigView.setBait(this.baitDef);
+    this.bite.roll = () => this.#rollCatch();
+    this.setDouble(!!this.store.data.double);
+    this.rod.aim = this.store.data.aim || 0;
+    this.#applySpot(true);
+    this.line.lay([this.hand.x, 0.5, -1.2], this.hand.x - 0.05, -1.3);
+    this.rigView.baitVisible = false;
+    this.bus.on('bait:stolen', (e) => { this.rigView.setBaitVisible(e.slot, false); if (this.diff.guide) this.hud.toast(t('stolenGuide')); });
+    this.bus.on('bite:start', (e) => { if (e.info) { const sk = this.line.getP(this.line.sinkerIdx, [0, 0, 0]); this.life.startActor(e.info, new THREE.Vector3(sk[0], sk[1], sk[2])); } });
+    this.bus.on('bite:end', () => this.life.endActor());
+    this.beginRebait(true);
+  }
+
+  // ───────── 설정
+  get hand() { return new THREE.Vector3(SCENE.hand.x + this.spot.x, SCENE.hand.y, SCENE.hand.z); }
+  get eye() { return new THREE.Vector3(SCENE.eye.x + this.spot.x, SCENE.eye.y, SCENE.eye.z); }
+  get look() { return new THREE.Vector3(SCENE.lookAt.x + this.spot.x + Math.sin(this.rod.aim || 0) * 1.6, SCENE.lookAt.y, SCENE.lookAt.z); }
+  // 찌 던질 방향(좌우). 대가 그쪽으로 돌아가고 채비가 따라감
+  setAim(a) { this.rod.aim = clamp(a, -0.45, 0.45); this.store.data.aim = this.rod.aim; this.store.save(); }
+  setDifficulty(key) { this.diff = DIFFICULTY[key]; this.store.data.difficulty = key; this.store.save(); this.water.setMurk(this.diff.sigma); this.life.setVisibility(this.diff.sigma); this.#applyRates(); }
+  setBait(id) { this.baitDef = BAITS.find((b) => b.id === id) || BAITS[0]; this.store.data.bait = id; this.store.save(); this.rigView.setBait(this.baitDef); this.rigView.baitVisible = false; this.bite.baitOn = false; this.#applyRates(); if (this.state === 'fishing') this.beginRebait(); }
+  setDouble(on) { this.line.branchOn = on; this.bite.double = on; this.store.data.double = on; this.store.save(); if (this.state === 'fishing') this.beginRebait(); }
+  #applyRates() { this.bite.hotspot = this.spot.rate * this.baitDef.rate; this.bite.diffBrush = this.diff.brushRate * this.spot.brush; }
+  moveSpot(id) {
+    if (this.state === 'hooked' || this.state === 'landing') return;
+    this.spot = SPOTS.find((s) => s.id === id) || SPOTS[0]; this.store.data.spot = this.spot.id; this.store.save();
+    this.state = 'moving'; this.timer = 0; this.bite.reset(); this.hud.setPhase(t('moving'));
+  }
+  #applySpot(instant) {
+    const x = this.spot.x;
+    this.rod.handTarget.copy(this.hand); if (instant) this.rod.hand.copy(this.hand);
+    this.room.keepnet.position.x = SCENE.keepnet.x + x;
+    this.ripple.setCenter(x);
+    this.life.setCenter(x);
+    this.#applyRates();
+  }
+
+  // 어종·크기 뽑기: 기본 가중치 × 미끼 선호 × 자리 선호
+  #rollCatch() {
+    const list = Object.entries(SPECIES).map(([id, sp]) => ({ id, w: sp.w * (this.baitDef.like[id] ?? 1) * (this.spot.likes?.[id] ?? 1) }));
+    const id = pickWeighted(list).id, sp = SPECIES[id];
+    const cls = pickWeighted(sp.classes);
+    const tt = clamp(Math.random() * (1 - this.spot.big) + this.spot.big * Math.random() ** 0.5, 0, 1);
+    const len = cls.len[0] + (cls.len[1] - cls.len[0]) * tt;
+    const weight = Math.round(cls.weight[0] + (cls.weight[1] - cls.weight[0]) * (tt * 0.7 + Math.random() * 0.3));
+    const tag = id === 'prawn' && Math.random() < TAG_CHANCE ? TAGS[Math.floor(Math.random() * TAGS.length)] : null;
+    return { species: id, cls, len, weight, tag };
+  }
+
+  // ───────── 미끼 끼우기 → 채비 넣기
+  beginRebait(first = false) {
+    if (this.state === 'hooked' || this.state === 'landing' || this.state === 'moving') return;
+    this.state = 'rebait'; this.timer = 0; this.bite.reset(); this.bite.bait = [false, false];
+    this.hud.setPhase(first ? t('firstHint') : t('baiting'));
+  }
+  #updateRebait(dt) {
+    this.timer += dt;
+    const h = this.hand;
+    const hand = [h.x - 0.12, h.y + 0.18, h.z - 0.25];
+    if (this.timer < 1.0) {
+      this.line.locked = { idx: this.line.hooks[0], p: hand }; this.rod.setIntent(0.35, -0.1);
+      if (this.timer > 0.45 && !this.rigView.bait.visible) { this.rigView.baitVisible = true; this.audio.flap(); }
+    } else {
+      this.line.locked = null;
+      const tip = this.rod.restTip;
+      this.line.lay([tip.x, tip.y, tip.z], tip.x + rand(-0.05, 0.05), tip.z - rand(0.0, 0.08));
+      this.audio.plop(); this.ripple.drop(tip.x, tip.z, 0.03, -0.05);
+      this.bite.reset(); this.bite.baitOn = true; this.rigView.baitVisible = true;
+      this.state = 'fishing'; this.hud.setPhase(''); this.strikeCool = 1.2;
+    }
+  }
+  #updateMoving(dt) {
+    this.timer += dt;
+    this.line.locked = { idx: this.line.hooks[0], p: [this.rod.hand.x - 0.1, 0.45, this.rod.hand.z - 0.2] };
+    this.rod.setIntent(0.5, 0);
+    if (this.timer > 0.35 && !this.movedSpot) { this.movedSpot = true; this.#applySpot(false); }
+    if (this.timer > 1.6) { this.movedSpot = false; this.line.locked = null; this.line.calm(); this.state = 'fishing'; this.beginRebait(); }
+  }
+
+  // ───────── 챔질
+  #strike(speed) {
+    this.strikeCool = 0.9;
+    const res = this.bite.onStrike();
+    this.audio.swish(speed);
+    const speedF = clamp((speed - HOOKSET.minTipSpeed) / (HOOKSET.goodTipSpeed - HOOKSET.minTipSpeed), 0, 1) * 0.35 + 0.65;
+    const tooHard = speed > 4.5 ? 0.82 : 1;
+    let p = res.readiness * speedF * tooHard;
+    const MISS = { none: 'missNone', brush: 'missBrush' };
+    if (res.brush) p = 0.03;
+    if (!res.info) p = Math.min(p, 0.03);
+    if (Math.random() < p && res.info) {
+      const c = this.life.takeActor() || createCreature(this.scene, res.info.species, { length: res.info.len, tag: res.info.tag });
+      this.#hook(res.slot, res.info, c, res.readiness * speedF);
+      // 쌍바늘 더블히트
+      const other = 1 - res.slot;
+      if (this.line.branchOn && this.bite.bait[other] && Math.random() < DOUBLE_HIT_CHANCE) {
+        const info2 = this.#rollCatch();
+        this.#hook(other, info2, createCreature(this.scene, info2.species, { length: info2.len, tag: info2.tag }), 0.6 + Math.random() * 0.3);
+        this.hud.toast(t('double'));
+      }
+      return;
+    }
+    this.life.endActor();
+    let msg;
+    if (MISS[res.kind]) msg = t(MISS[res.kind]);
+    else if (res.readiness < 0.35) msg = t('missEarly');
+    else msg = t('missLate');
+    if (res.info && Math.random() < 0.35 + res.readiness * 0.3) { this.bite.bait[res.slot] = false; this.rigView.setBaitVisible(res.slot, false); }
+    this.hud.toast(msg); this.store.data.misses++;
+  }
+
+  #hook(slot, info, creature, quality) {
+    const fight = SPECIES[info.species].fight;
+    this.catches.push({ slot, info, c: creature, q: quality, fight, kickT: 0.15, kickDur: 0, kick: [0, 0, 0], hold: fight.hold || 0, wasOut: false });
+    this.line.setCarried(slot, info.weight / 1000);
+    this.line.buoyFrac[slot] = info.species === 'crab' ? 0.25 : info.species === 'eel' ? 0.75 : 0.55;
+    this.bite.bait[slot] = false; this.rigView.setBaitVisible(slot, false);
+    if (this.state !== 'hooked') { this.state = 'hooked'; this.outTime = 0; this.slackTime = 0; }
+    this.audio.lineTick(3); this.hud.haptic([18, 30, Math.min(120, 30 + info.weight / 3)]);
+    if (info.weight >= 120) setTimeout(() => this.hud.toast(t('heavy')), 350);
+  }
+
+  #lose(k, msg) {
+    const C = this.catches[k];
+    this.line.setCarried(C.slot, 0); this.line.hookForce[C.slot] = [0, 0, 0];
+    this.falling = [...(this.falling || []), { s: C.c, v: new THREE.Vector3(rand(-0.3, 0.3), 0.4, rand(-0.2, 0.2)), p: C.c.root.position.clone() }];
+    this.catches.splice(k, 1);
+    if (!this.catches.length) this.state = 'fishing';
+    this.hud.toast(msg); this.hud.haptic([8]); this.store.data.lost++;
+  }
+
+  #updateHooked(dt) {
+    const L = this.line;
+    for (let k = this.catches.length - 1; k >= 0; k--) {
+      const C = this.catches[k], F = C.fight, m = L.carried[C.slot];
+      const hi = L.hooks[C.slot], hp = L.getP(hi, [0, 0, 0]);
+      const inWater = hp[1] < SCENE.waterY - 0.01;
+      // 바닥에 매달리기(게·가재): 처음 몇 초는 아래로 버팀 → 묵직함
+      if (C.hold > 0 && inWater) C.hold -= dt;
+      C.kickT -= dt;
+      if (C.kickT <= 0) {
+        C.kickDur = rand(0.08, 0.2) * (C.info.species === 'eel' ? 1.8 : 1); C.kickT = inWater ? rand(...F.every) : rand(0.18, 0.5);
+        const mag = m * 9.81 * (inWater ? rand(...F.kick) : rand(...F.air));
+        const a = rand(0, Math.PI * 2);
+        C.kick = [Math.cos(a) * mag * F.side, -mag * (inWater ? 0.8 : 0.2), Math.sin(a) * mag * F.side * 0.7];
+        if (!inWater) this.audio.flap();
+        this.hud.haptic([Math.round((inWater ? 20 : 10) * (1 + m * 6))]);
+        this.shake = Math.max(this.shake, Math.min(1, mag * 1.5));
+        if (Math.random() < (1 - C.q) * F.slip) { this.#lose(k, inWater ? t('lostPull') : t('lostAir')); continue; }
+      }
+      const hold = C.hold > 0 && inWater ? [0, -m * 9.81 * 1.6, 0] : [0, 0, 0];
+      L.hookForce[C.slot] = C.kickDur > 0 ? (C.kickDur -= dt, [C.kick[0] + hold[0], C.kick[1] + hold[1], C.kick[2] + hold[2]]) : hold;
+
+      if (!inWater && !C.wasOut) {
+        C.wasOut = true; this.audio.splash(1 + m * 10); this.ripple.drop(hp[0], hp[2], 0.06 + m * 0.2, 0.08 + m * 0.3);
+        this.#spray(hp, 18 + m * 260); this.hud.haptic([30, 20, 30]); this.shake = Math.max(this.shake, 0.5 + m * 2);
+        if (Math.random() < (1 - C.q) * 0.3) { this.#lose(k, t('lostSurface')); continue; }
+      }
+      if (inWater && C.wasOut) { C.wasOut = false; this.ripple.drop(hp[0], hp[2], 0.04, -0.05); this.audio.splash(0.6); }
+      if (!inWater && Math.random() < dt * (6 + m * 30)) this.drops.push({ p: new THREE.Vector3(hp[0] + rand(-0.02, 0.02), hp[1] - 0.05, hp[2] + rand(-0.02, 0.02)), v: new THREE.Vector3(), life: 2 });
+      const up = L.getP(L.upOf(L.upOf(L.upOf(hi))), [0, 0, 0]);
+      this.#place(C.c, hp, up, inWater ? 'water' : 'hang', dt, m);
+    }
+    if (!this.catches.length) return;
+    // 줄이 느슨하면 빠짐 / 너무 세게 당기면 털림
+    const mTot = L.carried[0] + L.carried[1];
+    const anyIn = this.catches.some((C) => L.getP(L.hooks[C.slot], [0, 0, 0])[1] < -0.01);
+    if (anyIn && L.tension < mTot * 9.81 * 0.25) { this.slackTime += dt; if (this.slackTime > HOOKSET.slackDropTime && Math.random() < dt * 2.2) { this.#lose(0, t('lostSlack')); return; } }
+    else this.slackTime = Math.max(0, this.slackTime - dt * 2);
+    const jerk = (L.tension - this.lastTension) / dt;
+    if (jerk > 60 && L.tension > mTot * 9.81 * HOOKSET.tooHardTension && Math.random() < 0.25) { this.#lose(0, t('lostHard')); return; }
+    const allOut = this.catches.every((C) => L.getP(L.hooks[C.slot], [0, 0, 0])[1] > 0.0);
+    if (allOut) { this.outTime += dt; if (this.outTime > 0.9) this.#beginLanding(); }
+    const h0 = L.getP(L.hooks[this.catches[0].slot], [0, 0, 0]);
+    if (this.rod.pitch > 0.85 && h0[1] > -0.2) { this.nearT = (this.nearT || 0) + dt; if (this.nearT > 0.8) this.#beginLanding(); } else this.nearT = 0;
+    // 묵직한 손맛: 대 삐걱 소리
+    this.creakT -= dt;
+    if (L.tension > 0.35 && this.creakT <= 0 && Math.abs(this.rod.pitchVel) > 0.15) { this.audio.creak(L.tension); this.creakT = 0.25 + Math.random() * 0.3; }
+  }
+
+  // 생물 배치: 원점(입·집게)이 바늘, 몸은 줄 반대쪽
+  #place(c, hp, up, mode, dt, m) {
+    c.root.position.set(hp[0], hp[1], hp[2]);
+    const dir = new THREE.Vector3(up[0] - hp[0], up[1] - hp[1], up[2] - hp[2]).normalize();
+    if (mode === 'water') dir.lerp(new THREE.Vector3(0, 0.2, 1), 0.5).normalize();
+    dir.x += Math.sin(this.time * 2.3) * 0.15 * (c.curl || 0); dir.normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
+    const twist = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.sin(this.time * 1.7) * 0.6 + 1.2);
+    c.root.quaternion.copy(q).multiply(twist);
+    c.update(dt, mode, mode === 'hang' ? 1 : 0.6);
+  }
+
+  #beginLanding() {
+    this.state = 'landing'; this.timer = 0;
+    const s = this.catches[0].slot;
+    this.landSlot = s; this.landFrom = new THREE.Vector3().fromArray(this.line.getP(this.line.hooks[s], [0, 0, 0]));
+    this.line.hookForce = [[0, 0, 0], [0, 0, 0]];
+  }
+  #updateLanding(dt) {
+    this.timer += dt; const tt = this.timer;
+    const K = this.room.keepnet.position;
+    const h = this.hand;
+    const near = new THREE.Vector3(h.x - 0.18, h.y + 0.22, h.z - 0.35);
+    const net = new THREE.Vector3(K.x, 0.16, K.z);
+    let p;
+    if (tt < 0.7) { const u = tt / 0.7; p = this.landFrom.clone().lerp(near, u * u * (3 - 2 * u)); }
+    else if (tt < 1.4) { const u = (tt - 0.7) / 0.7; p = near.clone().lerp(net, u * u * (3 - 2 * u)); }
+    else {
+      this.line.locked = null; this.line.setCarried(0, 0); this.line.setCarried(1, 0); this.line.calm();
+      const dbl = this.catches.length > 1;
+      for (const C of this.catches) {
+        this.falling = [...(this.falling || []), { s: C.c, v: new THREE.Vector3(rand(-0.1, 0.1), -0.3, rand(-0.1, 0.1)), p: C.c.root.position.clone(), toNet: true }];
+        this.#record(C.info);
+      }
+      if (dbl) { this.store.data.tickets++; this.store.data.doubles = (this.store.data.doubles || 0) + 1; this.store.save(); setTimeout(() => this.hud.toast(t('doubleBonus')), 900); }
+      this.catches = [];
+      this.state = 'fishing'; this.bite.bait = [false, false]; this.rigView.baitVisible = false;
+      this.hud.setPhase(t('rebaitNow'));
+      return;
+    }
+    this.line.locked = { idx: this.line.hooks[this.landSlot], p: [p.x, p.y, p.z] };
+    this.rod.setIntent(0.45, -0.25);
+    for (const C of this.catches) {
+      const hp = this.line.getP(this.line.hooks[C.slot], [0, 0, 0]);
+      this.#place(C.c, hp, [hp[0], hp[1] + 1, hp[2]], 'hang', dt, 0);
+    }
+    if (Math.random() < dt * 5) this.drops.push({ p: p.clone().add(new THREE.Vector3(0, -0.06, 0)), v: new THREE.Vector3(), life: 2 });
+  }
+
+  #record(c) {
+    const d = this.store.data;
+    d.count++; d.weight += c.weight; d.best = Math.max(d.best, c.weight);
+    d.species = d.species || {}; d.species[c.species] = (d.species[c.species] || 0) + 1;
+    d.log.unshift({ w: c.weight, l: Math.round(c.len * 1000) / 10, sp: c.species, cls: c.cls.label, tag: c.tag?.name || null, at: Date.now() });
+    d.log = d.log.slice(0, 50);
+    if (c.tag) { d.prizes.push({ prize: c.tag.prize, from: c.tag.name, at: Date.now() }); this.audio.prize(); }
+    this.store.save();
+    this.hud.catchCard(c);
+    this.hud.haptic([40]);
+  }
+
+  #makeDroplets() {
+    const g = new THREE.BufferGeometry(); this.dropArr = new Float32Array(400 * 3);
+    g.setAttribute('position', new THREE.BufferAttribute(this.dropArr, 3));
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdfeaf0, size: 0.004, transparent: true, opacity: 0.8 }));
+    pts.frustumCulled = false; this.scene.add(pts); return pts;
+  }
+  #spray(p, n) {
+    for (let i = 0; i < n && this.drops.length < 400; i++)
+      this.drops.push({ p: new THREE.Vector3(p[0], 0.005, p[2]), v: new THREE.Vector3(rand(-0.5, 0.5), rand(0.4, 1.4), rand(-0.5, 0.5)), life: 2 });
+  }
+  #updateDrops(dt) {
+    let n = 0;
+    for (let i = this.drops.length - 1; i >= 0; i--) {
+      const d = this.drops[i]; d.v.y -= 9.81 * dt; d.p.addScaledVector(d.v, dt); d.life -= dt;
+      if (d.p.y < SCENE.waterY || d.life <= 0) {
+        if (d.p.y < SCENE.waterY + 0.01) { this.ripple.drop(d.p.x, d.p.z, 0.008, -0.012); if (Math.random() < 0.3) this.audio.drip(); }
+        this.drops.splice(i, 1); continue;
+      }
+      this.dropArr[n * 3] = d.p.x; this.dropArr[n * 3 + 1] = d.p.y; this.dropArr[n * 3 + 2] = d.p.z; n++;
+    }
+    this.dropPts.geometry.setDrawRange(0, n); this.dropPts.geometry.attributes.position.needsUpdate = true;
+  }
+  #updateFalling(dt) {
+    if (!this.falling) return;
+    for (const f of this.falling) {
+      if (!f.toNet && f.splashed && (f.swim = (f.swim ?? 1.6) - dt) > 0) {
+        // 수면 바로 아래(2~4cm)에서 꼬리를 치며 달아남 → 탁한 물에서도 잠깐 보임
+        if (!f.dir) { const a = rand(0, Math.PI * 2); f.dir = new THREE.Vector3(Math.cos(a), 0, -Math.abs(Math.sin(a))); f.s.root.rotation.set(0, Math.atan2(-f.dir.z, f.dir.x) + Math.PI, 0); }
+        f.p.addScaledVector(f.dir, dt * 0.35); f.p.y += (-0.03 - f.p.y) * Math.min(1, dt * 6);
+        if (Math.random() < dt * 6) this.ripple.drop(f.p.x, f.p.z, 0.015, -0.006);
+        f.s.root.position.copy(f.p); f.s.update(dt, 'water', 1.4); continue;
+      }
+      f.v.y -= 9.81 * dt * (f.p.y > 0 ? 1 : 0.06); f.p.addScaledVector(f.v, dt);
+      if (f.p.y < 0 && !f.splashed) { f.splashed = true; this.ripple.drop(f.p.x, f.p.z, 0.05, -0.06); this.audio.splash(0.8); if (f.toNet) setTimeout(() => this.audio.clink(), 60); f.v.multiplyScalar(0.2); if (!f.toNet) f.p.y = -0.03; }
+      if (f.p.y <= 0 && !f.toNet && !f.splashed) f.splashed = true;
+      f.s.root.position.copy(f.p); f.s.update(dt, f.p.y > 0 ? 'hang' : 'water', 1);
+      if (f.p.y < -0.25) {
+        if (f.toNet) this.#keepInNet(f.s); else f.s.dispose();
+        f.done = true;
+      }
+    }
+    this.falling = this.falling.filter((f) => !f.done);
+  }
+  // 살림망 속에 쌓임 (물속이라 탁도에 따라 보이거나 안 보임)
+  #keepInNet(s) {
+    this.netList = this.netList || [];
+    if (this.netList.length >= 12) this.netList.shift().dispose();
+    const K = this.room.keepnet.position, a = rand(0, Math.PI * 2), r = rand(0, SCENE.keepnet.r * 0.55);
+    s.root.position.set(K.x + Math.cos(a) * r, SCENE.waterY - SCENE.keepnet.height + SCENE.keepnet.above + 0.03 + this.netList.length * 0.006, K.z + Math.sin(a) * r);
+    s.root.rotation.set(rand(-0.3, 0.3), rand(0, 6.28), rand(-0.2, 0.2));
+    s.update(0.016, 'water', 0.2);
+    this.netList.push(s);
+  }
+
+  get focus() {
+    const L = this.line;
+    if ((this.state === 'hooked' || this.state === 'landing') && this.catches.length) { const h = L.getP(L.hooks[this.catches[0].slot], [0, 0, 0]); return new THREE.Vector3(h[0], Math.max(h[1], -0.05), h[2]); }
+    const b = L.getP(L.beadIdx[2], [0, 0, 0]); return new THREE.Vector3(b[0], Math.min(b[1], 0.05), Math.min(b[2], -0.6));
+  }
+
+  update(dt) {
+    this.time += dt;
+    const L = this.line, rod = this.rod;
+    this.input.update(dt);
+    if (this.state === 'fishing' || this.state === 'hooked') rod.setIntent(this.input.dPitch, this.input.dYaw);
+    rod.load = L.tension;
+    rod.update(dt);
+    L.tipTarget = [rod.restTip.x, rod.restTip.y, rod.restTip.z];
+
+    const sk = L.getP(L.sinkerIdx, [0, 0, 0]);
+    const rigInWater = sk[1] < -0.05;
+    if (this.state === 'fishing') { if (rigInWater) this.bite.update(dt); else if (this.bite.state !== 'idle') this.bite.reset(); }
+    if (this.state === 'rebait') this.#updateRebait(dt);
+    if (this.state === 'moving') this.#updateMoving(dt);
+    if (this.state === 'hooked') this.#updateHooked(dt);
+    if (this.state === 'landing') this.#updateLanding(dt);
+
+    this.acc = (this.acc || 0) + dt;
+    let steps = 0;
+    while (this.acc >= 1 / 60 && steps < 4) { L.step(1 / 60, this.time); this.acc -= 1 / 60; steps++; }
+    const tip = L.getP(0, [0, 0, 0]);
+    rod.shape(new THREE.Vector3(tip[0], tip[1], tip[2]), dt);
+
+    this.strikeCool -= dt;
+    const v = rod.restTipVel; const spd = Math.hypot(v.x, v.y, v.z * 0.5);
+    if (this.state === 'fishing' && rigInWater && this.strikeCool <= 0 && (this.input.active || this.input.keyLift || this.input.simulated) && (v.y > HOOKSET.minTipSpeed || (spd > HOOKSET.minTipSpeed * 1.25 && v.y > -0.1))) this.#strike(spd);
+
+    if (L.tension > 0.25 && L.tension - this.lastTension > 0.15 && this.time - this.tickT > 0.12) { this.audio.lineTick(L.tension); this.tickT = this.time; }
+    this.lastTension = L.tension;
+    this.shake = Math.max(0, this.shake - dt * 3);
+
+    L.beadIdx.forEach((i, b) => {
+      const y = L.pos[i * 3 + 1]; const vy = (y - this.prevBeadY[b]) / dt; this.prevBeadY[b] = y;
+      if (y > -0.012 && y < 0.01 && Math.abs(vy) > 0.006) this.ripple.drop(L.pos[i * 3], L.pos[i * 3 + 2], 0.006, clamp(-vy * 0.012, -0.004, 0.004));
+    });
+    for (let i = 1; i < L.nMain; i++) {
+      const y0 = L.pos[(i - 1) * 3 + 1], y1 = L.pos[i * 3 + 1];
+      if ((y0 > 0) !== (y1 > 0)) {
+        const sp = Math.hypot((L.pos[i * 3] - L.prev[i * 3]) * 60, (L.pos[i * 3 + 2] - L.prev[i * 3 + 2]) * 60);
+        if (sp > 0.03) this.ripple.drop(L.pos[i * 3], L.pos[i * 3 + 2], 0.006, Math.min(0.006, sp * 0.01));
+      }
+    }
+    this.#updateDrops(dt);
+    this.#updateFalling(dt);
+    this.bubbles.update(dt, this.time);
+    this.life.update(dt, this.time, this.state === 'fishing' ? L.anchor : null);
+    if (this.bubbles.popCount > 0) { const n = Math.min(3, this.bubbles.popCount); for (let i = 0; i < n; i++) if (Math.random() < 0.35) this.audio.bubble(); this.bubbles.popCount = 0; }
+    if (!this.skipFx) this.ripple.update(2);
+    this.rigView.update();
+    this.hud.guide(this.diff.guide && this.state === 'fishing' ? this.bite.readiness : 0);
+    this.hud.tension?.(this.state === 'hooked' ? L.tension : 0);
+  }
+}

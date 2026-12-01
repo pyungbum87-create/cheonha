@@ -1,0 +1,133 @@
+// 절차적 사운드 엔진 (녹음 파일 없이 Web Audio로 합성). 나중에 현장 녹음으로 교체할 수 있게 소리마다 함수 하나.
+export class AudioEngine {
+  constructor() { this.ctx = null; this.vol = { amb: 0.8, sfx: 0.9 }; this.lastBubble = 0; }
+
+  start() {
+    if (this.ctx) { this.ctx.resume(); return; }
+    const C = (this.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    this.master = C.createGain(); this.master.gain.value = 0.9; this.master.connect(C.destination);
+    this.amb = C.createGain(); this.amb.gain.value = this.vol.amb; this.amb.connect(this.master);
+    this.sfx = C.createGain(); this.sfx.gain.value = this.vol.sfx; this.sfx.connect(this.master);
+    // 공간감: 짧은 실내 잔향
+    this.verb = C.createConvolver(); this.verb.buffer = this.#impulse(1.1, 2.6);
+    const vg = C.createGain(); vg.gain.value = 0.28; this.verb.connect(vg); vg.connect(this.master);
+    this.noiseBuf = this.#noise(2);
+    this.#ambience();
+  }
+
+  setVolume(kind, v) { this.vol[kind] = v; if (this.ctx) this[kind].gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
+
+  #noise(sec) {
+    const C = this.ctx, b = C.createBuffer(1, C.sampleRate * sec, C.sampleRate), d = b.getChannelData(0);
+    let p = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; p = 0.97 * p + 0.03 * w; d[i] = w * 0.5 + p * 2.5; }
+    return b;
+  }
+  #impulse(sec, decay) {
+    const C = this.ctx, len = C.sampleRate * sec, b = C.createBuffer(2, len, C.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
+    return b;
+  }
+  #src(loop = true) { const s = this.ctx.createBufferSource(); s.buffer = this.noiseBuf; s.loop = loop; return s; }
+
+  #ambience() {
+    const C = this.ctx, now = C.currentTime;
+    // 1. 실내 바탕 소음
+    const room = this.#src(); const rf = C.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 380;
+    const rg = C.createGain(); rg.gain.value = 0.05; room.connect(rf).connect(rg).connect(this.amb); room.start();
+    // 2. 산소기: 보글거림 바탕 (대역 잡음 + 빠른 진폭 변조)
+    const pump = this.#src(); const pf = C.createBiquadFilter(); pf.type = 'bandpass'; pf.frequency.value = 850; pf.Q.value = 0.9;
+    const pg = C.createGain(); pg.gain.value = 0.035;
+    const lfo = C.createOscillator(); lfo.frequency.value = 11; const lg = C.createGain(); lg.gain.value = 0.02; lfo.connect(lg).connect(pg.gain); lfo.start();
+    pump.connect(pf).connect(pg).connect(this.amb); pg.connect(this.verb); pump.start();
+    // 산소 펌프 모터 웅웅
+    const mot = C.createOscillator(); mot.type = 'sawtooth'; mot.frequency.value = 100; const mf = C.createBiquadFilter(); mf.type = 'lowpass'; mf.frequency.value = 220;
+    const mg = C.createGain(); mg.gain.value = 0.006; mot.connect(mf).connect(mg).connect(this.amb); mot.start();
+    // 3. 벽걸이 선풍기: 바람 소리 + 천천히 회전하며 커졌다 작아짐
+    const fan = this.#src(); const ff = C.createBiquadFilter(); ff.type = 'lowpass'; ff.frequency.value = 1100;
+    const fg = C.createGain(); fg.gain.value = 0.025; const fl = C.createOscillator(); fl.frequency.value = 0.09; const flg = C.createGain(); flg.gain.value = 0.015;
+    fl.connect(flg).connect(fg.gain); fl.start(); fan.connect(ff).connect(fg).connect(this.amb); fan.start();
+    // 4. 냉장고 컴프레서 (가끔 켜짐)
+    const fr = C.createOscillator(); fr.type = 'triangle'; fr.frequency.value = 58; const frg = C.createGain(); frg.gain.value = 0; fr.connect(frg).connect(this.amb); fr.start();
+    const cycle = () => { const t = C.currentTime; frg.gain.setTargetAtTime(0.012, t, 1.5); frg.gain.setTargetAtTime(0, t + 25 + Math.random() * 20, 2); setTimeout(cycle, 60000 + Math.random() * 30000); };
+    setTimeout(cycle, 4000);
+    // 5. 멀리서 들리는 대화 (포먼트 잡음 웅얼거림) — 실제 녹음으로 교체 권장
+    const babble = () => {
+      if (!this.ctx) return;
+      const t = C.currentTime; const syll = 4 + Math.floor(Math.random() * 10);
+      const pan = C.createStereoPanner ? C.createStereoPanner() : null; if (pan) pan.pan.value = Math.random() * 1.6 - 0.8;
+      const out = C.createGain(); out.gain.value = 0.02 + Math.random() * 0.02;
+      const base = 110 + Math.random() * 120;
+      for (let i = 0; i < syll; i++) {
+        const st = t + i * (0.13 + Math.random() * 0.12);
+        const o = C.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(base * (0.9 + Math.random() * 0.35), st);
+        o.frequency.linearRampToValueAtTime(base * (0.85 + Math.random() * 0.4), st + 0.15);
+        const f1 = C.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 400 + Math.random() * 600; f1.Q.value = 5;
+        const f2 = C.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = 1500;
+        const g = C.createGain(); g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(1, st + 0.03); g.gain.exponentialRampToValueAtTime(0.001, st + 0.16);
+        o.connect(f1).connect(f2).connect(g).connect(out); o.start(st); o.stop(st + 0.2);
+      }
+      if (pan) { out.connect(pan); pan.connect(this.verb); pan.connect(this.amb); } else { out.connect(this.verb); }
+      setTimeout(babble, 1500 + Math.random() * 6000);
+    };
+    setTimeout(babble, 2500);
+  }
+
+  // 기포 하나 터지는 소리 (주파수가 올라가는 짧은 사인 — 기포 공명 모델)
+  bubble(size = 1) {
+    if (!this.ctx) return; const C = this.ctx, t = C.currentTime;
+    if (t - this.lastBubble < 0.018) return; this.lastBubble = t;
+    const f = (500 + Math.random() * 900) / size;
+    const o = C.createOscillator(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.8, t + 0.05);
+    const g = C.createGain(); g.gain.setValueAtTime(0.0, t); g.gain.linearRampToValueAtTime(0.012 * Math.random() + 0.004, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    o.connect(g).connect(this.amb); g.connect(this.verb); o.start(t); o.stop(t + 0.07);
+  }
+
+  #burst({ dur = 0.3, f = 1500, q = 0.8, type = 'bandpass', gain = 0.2, sweep = 0, verb = 0.5, bus = 'sfx' }) {
+    if (!this.ctx) return; const C = this.ctx, t = C.currentTime;
+    const s = this.#src(false); const fl = C.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
+    if (sweep) fl.frequency.exponentialRampToValueAtTime(Math.max(60, f * sweep), t + dur);
+    const g = C.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl).connect(g).connect(this[bus]); if (verb) { const vg = C.createGain(); vg.gain.value = verb; g.connect(vg).connect(this.verb); }
+    s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+  }
+
+  splash(size = 1) { this.#burst({ dur: 0.25 + size * 0.25, f: 2600, q: 0.6, gain: 0.12 * size, sweep: 0.35 }); for (let i = 0; i < 3 * size; i++) setTimeout(() => this.bubble(0.7), 30 + Math.random() * 160); }
+  plop() { this.#burst({ dur: 0.12, f: 700, q: 2, gain: 0.08, sweep: 1.8 }); this.bubble(1.3); }
+  drip() { if (!this.ctx) return; const C = this.ctx, t = C.currentTime, f = 1200 + Math.random() * 1400;
+    const o = C.createOscillator(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.2, t + 0.03);
+    const g = C.createGain(); g.gain.setValueAtTime(0.02, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.06); }
+  swish(speed) { this.#burst({ dur: 0.18, f: 900 + speed * 900, q: 1.4, gain: Math.min(0.08, 0.02 * speed), sweep: 1.6, verb: 0.1 }); }
+  // 줄이 팽팽해지는 "팅" (나일론 줄 진동)
+  lineTick(strength) {
+    if (!this.ctx) return; const C = this.ctx, t = C.currentTime;
+    const o = C.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(180 + strength * 120, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
+    const g = C.createGain(); g.gain.setValueAtTime(Math.min(0.05, 0.015 * strength), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.15);
+  }
+  // 탄소 대가 크게 휠 때 나는 삐걱·끼익 (짧은 마찰음)
+  creak(load) {
+    if (!this.ctx) return; const C = this.ctx, t = C.currentTime;
+    const o = C.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(70 + load * 25, t); o.frequency.linearRampToValueAtTime(55 + load * 20, t + 0.12);
+    const f = C.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900 + load * 300; f.Q.value = 6;
+    const g = C.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(Math.min(0.05, 0.015 * load), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    o.connect(f).connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.18);
+  }
+  // 새우 몸부림: 딱딱한 껍질이 튀는 소리
+  flap() { this.#burst({ dur: 0.05, f: 3200, q: 3, gain: 0.05, verb: 0.15 }); }
+  // 철망 살림망
+  clink() {
+    if (!this.ctx) return; const C = this.ctx, t = C.currentTime;
+    for (const [f, a] of [[1830, 0.03], [2950, 0.02], [4410, 0.012], [5220, 0.008]]) {
+      const o = C.createOscillator(); o.frequency.value = f * (0.98 + Math.random() * 0.04);
+      const g = C.createGain(); g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(g).connect(this.sfx); g.connect(this.verb); o.start(t); o.stop(t + 0.4);
+    }
+  }
+  // 케이블타이 경품 새우 — 현장 사람들이 "오!" 하는 느낌 대신 짧은 종소리
+  prize() {
+    if (!this.ctx) return; const C = this.ctx, t = C.currentTime;
+    [880, 1108, 1318, 1760].forEach((f, i) => { const o = C.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+      const g = C.createGain(); g.gain.setValueAtTime(0, t + i * 0.09); g.gain.linearRampToValueAtTime(0.05, t + i * 0.09 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.6);
+      o.connect(g).connect(this.sfx); g.connect(this.verb); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.7); });
+  }
+}

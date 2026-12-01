@@ -1,0 +1,57 @@
+// 한국어 / 中文 문구표. 화면 글자는 모두 여기서만 가져온다.
+const T = {
+  ko: {
+    title: '징거미새우 실내 낚시터', tagline: '찌를 보고 기다렸다가, 대를 들어 올리는 순간의 손맛.',
+    help1: '화면을 <b>누른 채 위로 끌면</b> 대가 들립니다. 좌우로 끌면 옆으로.',
+    help2: '칠성찌가 <b>천천히 잠기고 멈춰 있을 때</b> 빠르게 들어 올리세요.',
+    help3: "순간 '톡' 잠겼다 바로 뜨는 건 <b>줄 스침</b>일 수 있어요.",
+    help4: '무거울수록 대가 묵직하게 휩니다. 천천히 계속 들어 올리면 살림망에 넣어요. 확대: 휠 / 두 손가락.',
+    start: '낚시 시작', easy: '초급', normal: '중급', hard: '고급',
+    time: '남은 시간', count: '마릿수', weight: '무게', rebait: '미끼 끼우기', bait: '미끼', hooks: '바늘', spot: '자리',
+    menuDiff: '난이도 (물의 탁도)', menuSound: '소리', amb: '환경음', sfx: '효과음', menuRec: '기록', best: '최대어', tickets: '추첨권', ea: '장',
+    recent: '최근 포획', prizes: '경품 보관함', none: '아직 없음', fullscreen: '전체 화면', close: '닫기', lang: '언어',
+    single: '외바늘', doubleHook: '쌍바늘', baitPick: '미끼 고르기', spotPick: '낚시 자리', moving: '자리 옮기는 중…',
+    firstHint: '화면을 누르고 있으면 대가 따라 움직여요', baiting: '미끼를 끼우는 중…', rebaitNow: '미끼를 다시 끼우세요',
+    missNone: '헛챔질 — 입질이 없었어요', missBrush: '헛챔질 — 줄 스침이었어요', missEarly: '헛챔질 — 너무 빨랐어요', missLate: '헛챔질 — 아깝게 빠졌어요',
+    lostPull: '당기는 중에 바늘이 빠졌어요', lostAir: '공중에서 털렸어요', lostSlack: '줄이 느슨해져서 빠졌어요', lostHard: '너무 세게 당겨서 털렸어요', lostSurface: '수면에서 떨어졌어요',
+    stolenGuide: '미끼가 털린 것 같아요 (초급 안내)', guideNow: '지금 들어 올리세요', heavy: '묵직하다!',
+    caught: '포획', prizeShrimp: '경품 새우!', double: '더블히트!', doubleBonus: '쌍바늘 더블히트 — 추첨권 +1', hourDone: '1시간 이용 완료! 경품 추첨권 1장',
+    tagRed: '빨간 케이블타이', tagBlue: '파란 케이블타이', tagYellow: '노란 케이블타이', tagGreen: '초록 케이블타이',
+    przWatermelon: '수박 1통', przDrinks: '음료수 2병', przFruitBox: '과일 상자', przFree: '무료 낚시 1시간',
+  },
+  zh: {
+    title: '罗氏沼虾 室内钓虾场', tagline: '盯着浮漂等待，提竿那一瞬间的手感。',
+    help1: '<b>按住屏幕向上拖</b>即可提竿，左右拖动可横向带竿。',
+    help2: '七星漂<b>慢慢下沉并停稳时</b>，快速提竿。',
+    help3: '一下猛沉又马上浮起，可能是<b>撞线</b>。',
+    help4: '越重竿子弯得越厉害。持续慢慢提起即可放进虾护。放大：滚轮 / 双指。',
+    start: '开始钓虾', easy: '初级', normal: '中级', hard: '高级',
+    time: '剩余时间', count: '尾数', weight: '重量', rebait: '挂饵', bait: '饵料', hooks: '钩', spot: '钓位',
+    menuDiff: '难度（水的浑浊度）', menuSound: '声音', amb: '环境音', sfx: '音效', menuRec: '记录', best: '最大', tickets: '抽奖券', ea: '张',
+    recent: '最近渔获', prizes: '奖品箱', none: '暂无', fullscreen: '全屏', close: '关闭', lang: '语言',
+    single: '单钩', doubleHook: '双钩', baitPick: '选择饵料', spotPick: '选择钓位', moving: '换钓位中…',
+    firstHint: '按住屏幕，鱼竿会跟着动', baiting: '正在挂饵…', rebaitNow: '请重新挂饵',
+    missNone: '空竿 — 没有口', missBrush: '空竿 — 是撞线', missEarly: '空竿 — 提早了', missLate: '空竿 — 可惜脱钩了',
+    lostPull: '拉的时候脱钩了', lostAir: '在空中甩掉了', lostSlack: '线松了，跑掉了', lostHard: '拉太猛，豁口了', lostSurface: '出水时掉了',
+    stolenGuide: '饵好像被吃掉了（初级提示）', guideNow: '现在提竿', heavy: '好沉！',
+    caught: '上鱼', prizeShrimp: '奖品虾！', double: '双飞！', doubleBonus: '双钩双飞 — 抽奖券 +1', hourDone: '钓满1小时！获得抽奖券1张',
+    tagRed: '红色扎带', tagBlue: '蓝色扎带', tagYellow: '黄色扎带', tagGreen: '绿色扎带',
+    przWatermelon: '西瓜1个', przDrinks: '饮料2瓶', przFruitBox: '水果箱', przFree: '免费钓1小时',
+  },
+};
+
+let lang = 'ko';
+try { lang = localStorage.getItem('dahuxia.lang') || (navigator.language?.startsWith('zh') ? 'zh' : 'ko'); } catch { /* */ }
+
+export const i18n = {
+  get lang() { return lang; },
+  set(l) { lang = l; try { localStorage.setItem('dahuxia.lang', l); } catch { /* */ } this.apply(); },
+  t(k) { return T[lang][k] ?? T.ko[k] ?? k; },
+  // 이름이 {ko, zh} 객체인 데이터(미끼·어종)
+  n(obj) { return obj?.[lang] ?? obj?.ko ?? ''; },
+  apply(root = document) {
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'ko';
+    for (const el of root.querySelectorAll('[data-t]')) el.innerHTML = this.t(el.dataset.t);
+  },
+};
+export const t = (k) => i18n.t(k);

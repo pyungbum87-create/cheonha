@@ -1,0 +1,68 @@
+import { i18n, t } from './i18n.js';
+import { SPECIES, BAITS, SPOTS } from '../config/balance.js';
+
+// 화면 UI: 낚시 중에는 찌를 가리지 않게 가장자리에 작게
+export class HUD {
+  constructor(root, store) { this.root = root; this.store = store; this.$ = (s) => root.querySelector(s); }
+
+  bind(h) {
+    this.h = h;
+    this.$('#start').onclick = () => { this.$('#intro').classList.add('hide'); h.onStart(); };
+    this.$('#rebait').onclick = () => h.onRebait();
+    this.$('#menuBtn').onclick = () => this.#toggle('#menu');
+    this.$('#menuClose').onclick = () => this.$('#menu').classList.add('hide');
+    this.$('#fs').onclick = () => h.onFullscreen();
+    for (const el of this.root.querySelectorAll('[data-diff]')) el.onclick = () => { h.onDifficulty(el.dataset.diff); this.#mark(); };
+    for (const el of this.root.querySelectorAll('[data-lang]')) el.onclick = () => { i18n.set(el.dataset.lang); this.#mark(); this.refresh(); };
+    this.$('#volAmb').oninput = (e) => h.onVolume('amb', +e.target.value);
+    this.$('#volSfx').oninput = (e) => h.onVolume('sfx', +e.target.value);
+    this.$('#volAmb').value = this.store.data.vol.amb; this.$('#volSfx').value = this.store.data.vol.sfx;
+    this.$('#baitBtn').onclick = () => this.#toggle('#baitPanel');
+    this.$('#spotBtn').onclick = () => this.#toggle('#spotPanel');
+    this.$('#aimL').onclick = () => h.onAim(-0.09); this.$('#aimR').onclick = () => h.onAim(0.09);
+    this.$('#hookBtn').onclick = () => { h.onDouble(!this.store.data.double); this.refresh(); };
+    this.$('#baitPanel').onclick = (e) => { const b = e.target.closest('[data-bait]'); if (b) { h.onBait(b.dataset.bait); this.$('#baitPanel').classList.add('hide'); this.refresh(); } };
+    this.$('#spotPanel').onclick = (e) => { const b = e.target.closest('[data-spot]'); if (b) { h.onSpot(b.dataset.spot); this.$('#spotPanel').classList.add('hide'); this.refresh(); } };
+    for (const el of this.root.querySelectorAll('.hud button, .panel, .intro')) el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    i18n.apply(); this.#mark(); this.refresh();
+  }
+  #toggle(sel) { for (const s of ['#menu', '#baitPanel', '#spotPanel']) if (s !== sel) this.$(s).classList.add('hide'); this.$(sel).classList.toggle('hide'); }
+  #mark() {
+    for (const el of this.root.querySelectorAll('[data-diff]')) el.classList.toggle('on', el.dataset.diff === this.store.data.difficulty);
+    for (const el of this.root.querySelectorAll('[data-lang]')) el.classList.toggle('on', el.dataset.lang === i18n.lang);
+  }
+
+  refresh() {
+    const d = this.store.data, n = (o) => i18n.n(o);
+    i18n.apply();
+    this.$('#count').textContent = d.count;
+    this.$('#weight').textContent = d.weight >= 1000 ? (d.weight / 1000).toFixed(2) + 'kg' : d.weight + 'g';
+    const s = Math.max(0, Math.round(d.sessionLeft));
+    this.$('#clock').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    this.$('#tickets').textContent = d.tickets;
+    this.$('#best').textContent = d.best ? d.best + 'g' : '-';
+    const bait = BAITS.find((b) => b.id === d.bait) || BAITS[0], spot = SPOTS.find((x) => x.id === d.spot) || SPOTS[0];
+    this.$('#baitBtn').innerHTML = `<i class="sw" style="background:#${bait.color.toString(16).padStart(6, '0')}"></i>${n(bait.name)}`;
+    this.$('#spotBtn').textContent = `${t('spot')} · ${n(spot.name)}`;
+    this.$('#hookBtn').textContent = d.double ? t('doubleHook') : t('single');
+    this.$('#baitPanel').innerHTML = `<h3>${t('baitPick')}</h3>` + BAITS.map((b) => `<button data-bait="${b.id}" class="${b.id === bait.id ? 'on' : ''}"><i class="sw" style="background:#${b.color.toString(16).padStart(6, '0')}"></i>${n(b.name)}</button>`).join('');
+    this.$('#spotPanel').innerHTML = `<h3>${t('spotPick')}</h3>` + SPOTS.map((x) => `<button data-spot="${x.id}" class="${x.id === spot.id ? 'on' : ''}">${n(x.name)}</button>`).join('');
+    const pz = this.$('#prizes');
+    pz.innerHTML = d.prizes.length ? d.prizes.slice(-8).reverse().map((p) => `<li>${t(p.prize)} <small>${t(p.from)}</small></li>`).join('') : `<li class="muted">${t('none')}</li>`;
+    this.$('#log').innerHTML = d.log.slice(0, 8).map((x) => `<li>${n(SPECIES[x.sp || 'prawn'].name)} ${x.l}cm · ${x.w}g${x.tag ? ' · 🎁' : ''}</li>`).join('') || `<li class="muted">${t('none')}</li>`;
+  }
+  setPhase(text) { const el = this.$('#phase'); el.textContent = text; el.classList.toggle('hide', !text); }
+  toast(text) { const el = this.$('#toast'); el.textContent = text; el.classList.add('show'); clearTimeout(this._tt); this._tt = setTimeout(() => el.classList.remove('show'), 1900); }
+  catchCard(c) {
+    const n = (o) => i18n.n(o), el = this.$('#card');
+    const sz = c.species === 'prawn' ? n(c.cls.label) + ' ' : '';
+    el.innerHTML = `<div class="k">${c.tag ? t('prizeShrimp') : t('caught')}</div><b>${sz}${n(SPECIES[c.species].name)}</b><div>${(c.len * 100).toFixed(1)}cm · ${c.weight}g</div>${c.tag ? `<div class="tag">${t(c.tag.name)} → ${t(c.tag.prize)}</div>` : ''}`;
+    el.classList.toggle('prize', !!c.tag);
+    el.classList.add('show'); clearTimeout(this._ct); this._ct = setTimeout(() => el.classList.remove('show'), c.tag ? 4200 : 2600);
+    this.refresh();
+  }
+  guide(r) { this.$('#guide').style.opacity = r > 0.75 ? 1 : 0; }
+  // 걸렸을 때 화면 가장자리에 장력(묵직함) 표시
+  tension(v) { this.$('#load').style.opacity = Math.min(0.9, v * 0.6); }
+  haptic(p) { try { navigator.vibrate?.(p); } catch { /* 미지원 */ } }
+}

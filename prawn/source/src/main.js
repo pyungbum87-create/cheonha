@@ -1,0 +1,114 @@
+import * as THREE from 'three';
+import { SCENE, DIFFICULTY } from './config/balance.js';
+import { EventBus } from './core/EventBus.js';
+import { RodInput } from './core/Input.js';
+import { RippleSim } from './render/RippleSim.js';
+import { WaterRenderer } from './render/WaterRenderer.js';
+import { Room } from './world/Room.js';
+import { Bubbles } from './world/Bubbles.js';
+import { Rod } from './fishing/Rod.js';
+import { FishingLine } from './fishing/Line.js';
+import { RigView } from './fishing/RigView.js';
+import { BiteAI } from './fishing/BiteAI.js';
+import { AudioEngine } from './audio/AudioEngine.js';
+import { HUD } from './ui/HUD.js';
+import { Store } from './game/Store.js';
+import { Game } from './game/Game.js';
+import { AmbientLife } from './world/AmbientLife.js';
+import { i18n } from './ui/i18n.js';
+import { createCreature } from './creatures/CreatureFactory.js';
+
+const canvas = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const mobile = matchMedia('(pointer:coarse)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a201e);
+const camera = new THREE.PerspectiveCamera(mobile ? SCENE.fovMobile : SCENE.fovDesktop, 1, 0.05, 30);
+camera.position.set(SCENE.eye.x, SCENE.eye.y, SCENE.eye.z);
+const look = new THREE.Vector3(SCENE.lookAt.x, SCENE.lookAt.y, SCENE.lookAt.z);
+camera.lookAt(look);
+
+const bus = new EventBus();
+const store = new Store();
+const loader = new THREE.TextureLoader();
+const room = new Room(scene, loader);
+const ripple = new RippleSim(renderer, SCENE.rippleRegion);
+const water = new WaterRenderer(renderer, scene, camera, SCENE.tank, ripple, SCENE.airstones);
+const bubbles = new Bubbles(scene, ripple);
+const rod = new Rod(scene);
+const line = new FishingLine();
+const rigView = new RigView(scene, line);
+const bite = new BiteAI(bus, line);
+const life = new AmbientLife(scene, ripple);
+const audio = new AudioEngine();
+const hud = new HUD(document.body, store);
+let fovBase = camera.fov;
+const input = new RodInput(canvas, { onZoom: (k) => { fovBase = THREE.MathUtils.clamp(fovBase * k, SCENE.fovMin, SCENE.fovMax); } });
+
+input.onAim = (d) => game.setAim((rod.aim || 0) + d);
+const game = new Game({ scene, camera, rod, line, rigView, bite, ripple, bubbles, audio, hud, room, input, bus, store, water, life });
+game.setDifficulty(store.data.difficulty in DIFFICULTY ? store.data.difficulty : 'normal');
+audio.vol = { ...store.data.vol };
+
+let running = false;
+hud.bind({
+  onStart: () => { audio.start(); running = true; },
+  onRebait: () => game.beginRebait(),
+  onDifficulty: (k) => game.setDifficulty(k),
+  onBait: (id) => game.setBait(id),
+  onSpot: (id) => game.moveSpot(id),
+  onDouble: (on) => game.setDouble(on),
+  onAim: (d) => game.setAim((rod.aim || 0) + d),
+  onVolume: (k, v) => { audio.setVolume(k, v); store.data.vol[k] = v; store.save(); },
+  onFullscreen: () => { const el = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.())?.catch?.(() => {}); },
+});
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const pr = renderer.getPixelRatio();
+  water.setSize(Math.floor(w * pr), Math.floor(h * pr));
+  rigView.setResolution(w * pr, h * pr);
+}
+window.addEventListener('resize', resize); resize();
+
+// 시선: 숨 쉬는 듯한 미세한 흔들림 + 찌 쪽으로 살짝 따라감
+const clock = new THREE.Timer();
+let saveT = 0, sessionT = 0;
+const camTarget = look.clone();
+const camPos = new THREE.Vector3(SCENE.eye.x, SCENE.eye.y, SCENE.eye.z);
+function frame() {
+  clock.update();
+  const dt = Math.min(clock.getDelta(), 1 / 20);
+  const t = clock.getElapsed();
+  game.update(dt);
+  const fv = game.focus; const follow = game.state === 'hooked' || game.state === 'landing' ? 0.75 : 0.3;
+  camTarget.lerp(game.look.lerp(fv, follow), 1 - Math.exp(-dt * (follow > 0.5 ? 3 : 1.5)));
+  const target = camTarget;
+  // 자리 이동은 부드럽게, 무거운 몸부림은 화면이 살짝 흔들림
+  camPos.lerp(game.eye, 1 - Math.exp(-dt * 2.5));
+  const sh = game.shake * 0.004;
+  camera.position.set(camPos.x + Math.sin(t * 0.31) * 0.004 + (Math.random() - 0.5) * sh, camPos.y + Math.sin(t * 0.47) * 0.003 + (Math.random() - 0.5) * sh, camPos.z);
+  camera.lookAt(target);
+  if (Math.abs(camera.fov - fovBase) > 0.01) { camera.fov += (fovBase - camera.fov) * 0.2; camera.updateProjectionMatrix(); }
+  water.render(t, [rigView.lineMesh, life.group]);
+  if (running) {
+    store.data.sessionLeft -= dt; sessionT += dt;
+    if (store.data.sessionLeft <= 0) { store.data.tickets++; store.data.sessionLeft = 3600; hud.toast(i18n.t('hourDone')); }
+    saveT += dt; if (saveT > 5) { saveT = 0; store.save(); }
+    if (sessionT > 0.5) { sessionT = 0; hud.refresh(); }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+document.getElementById('loading')?.remove(); document.getElementById('start')?.classList.remove('hide');
+
+window.__game = { game, line, bite, rod, camera, store, input, ripple, life }; // 테스트용
+// 테스트: 렌더 없이 게임 시간을 빠르게 진행
+window.__spawn = (sp, len, x, y, z) => { const c = createCreature(scene, sp, { length: len }); c.root.position.set(x, y, z); c.update(0.016, 'hang', 0.5); return c; };
+window.__sim = (sec, fn) => { const out = []; const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { game.update(1 / 60); if (fn && i % 6 === 0) out.push(fn(i / 60)); } return out; };

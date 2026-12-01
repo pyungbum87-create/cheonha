@@ -8,6 +8,7 @@
       "storage": ["cheonha-", "cheonha_"],
       "caches": ["cheonha-", "cheonhav30sd-", "cheonhav28test-", "cheonhav20test-"]
     },
+    "prawn": {"이름": "大头虾 징거미새우 낚시", "paths": ["prawn/"], "storage": ["dahuxia."], "caches": []},
     "beach": {"이름": "해변야시장", "paths": ["beach/", "dev/beach/"], "storage": ["ttbeach_"], "caches": ["ttbeach-"]},
     "deadroute": {"이름": "deadroute", "paths": ["deadroute/"], "storage": ["dr_"], "caches": []},
     "deadrush": {"이름": "deadrush", "paths": ["deadrush/"], "storage": ["bepa_dr_"], "caches": []},
