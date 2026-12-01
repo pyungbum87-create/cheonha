@@ -1,0 +1,6 @@
+#!/bin/sh
+# 커밋 직전 자동 검사 (2026-12-01). 켜기: git config core.hooksPath .githooks
+# 실패하면 커밋이 멈춘다. 일부러 여러 게임을 함께 고칠 때만: MULTI_GAME_OK="사유" git commit ...
+export PYTHONDONTWRITEBYTECODE=1
+python3 tools/isolation_check.py --staged || exit 1
+python3 tools/oop_check.py --staged || exit 1

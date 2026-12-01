@@ -1,7 +1,9 @@
 // Offline support: online -> newest files first, offline -> saved copy.
-const CACHE='cheonha-main-14';
+const CACHE='cheonha-main-15';
 // 이 캐시는 /cheonha/ 루트의 천하등용 파일만 다룬다. 다른 게임 폴더(town, wolchuk 등)는 건드리지 않는다.
-const OWN=/^(?:[^/]*|(?:art|audio|sd)\/.*)$/;
+// 2026-12-01 게임 분리: 맨 위 주소의 '파일'(확장자 있는 것)과 art·audio·sd 폴더만 다룬다.
+// '/cheonha/garden'처럼 다른 게임 폴더 주소(확장자 없음)는 건드리지 않아, 오프라인에서 천하등용이 대신 뜨지 않는다.
+const OWN=/^(?:|[^/]+\.[A-Za-z0-9]+|(?:art|audio|sd)\/.+)$/;
 const OLD=['cheonha-','cheonhav30sd-','cheonhav28test-','cheonhav20test-'];
 // v31.2 용량: 설치 때는 본편(한·중) 실행에 필요한 것만 미리 받는다. 관문 돌파·약관·음악·SD 그림은 처음 쓸 때 받아서 저장한다.
 const CORE=['./','./index.html','./zh.html','./v31.js','./v32.js','./v33.js','./v34.js','./v38.js','./guard.js','./platform.js','./sd/sdv.js','./manifest.webmanifest','./manifest-zh.webmanifest','./icon-192.png','./apple-touch-icon.png','./art/camp_side_v20.webp','./art/ground.webp','./art/horizon_v20.webp','./art/mobs.webp','./art/portraits.webp','./art/scenario_map.webp','./art/theme_day.webp','./art/theme_dusk.webp','./art/theme_night.webp','./art/theme_siege.webp','./art/theme_winter.webp','./art/tiles_v20.webp','./art/title_bg.webp'];

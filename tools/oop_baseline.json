@@ -1,0 +1,140 @@
+{
+ "cheonha": {
+  "type_branches": 199,
+  "monkey_patches": 0,
+  "outside_writes": 16,
+  "platform_calls": 0
+ },
+ "beach": {
+  "type_branches": 157,
+  "monkey_patches": 0,
+  "outside_writes": 4,
+  "platform_calls": 0
+ },
+ "deadroute": {
+  "type_branches": 36,
+  "monkey_patches": 0,
+  "outside_writes": 3,
+  "platform_calls": 5
+ },
+ "deadrush": {
+  "type_branches": 122,
+  "monkey_patches": 0,
+  "outside_writes": 7,
+  "platform_calls": 0
+ },
+ "deadswarm": {
+  "type_branches": 71,
+  "monkey_patches": 0,
+  "outside_writes": 33,
+  "platform_calls": 0
+ },
+ "doomsday": {
+  "type_branches": 154,
+  "monkey_patches": 0,
+  "outside_writes": 26,
+  "platform_calls": 0
+ },
+ "garden": {
+  "type_branches": 172,
+  "monkey_patches": 28,
+  "outside_writes": 8,
+  "platform_calls": 3
+ },
+ "garden-zombie": {
+  "type_branches": 171,
+  "monkey_patches": 28,
+  "outside_writes": 8,
+  "platform_calls": 3
+ },
+ "garden3d": {
+  "type_branches": 174,
+  "monkey_patches": 47,
+  "outside_writes": 10,
+  "platform_calls": 3
+ },
+ "hairdefense": {
+  "type_branches": 36,
+  "monkey_patches": 0,
+  "outside_writes": 4,
+  "platform_calls": 0
+ },
+ "hanjul": {
+  "type_branches": 2,
+  "monkey_patches": 0,
+  "outside_writes": 0,
+  "platform_calls": 0
+ },
+ "hanjul2": {
+  "type_branches": 2,
+  "monkey_patches": 0,
+  "outside_writes": 0,
+  "platform_calls": 0
+ },
+ "joseon": {
+  "type_branches": 104,
+  "monkey_patches": 0,
+  "outside_writes": 13,
+  "platform_calls": 0
+ },
+ "lastlantern": {
+  "type_branches": 47,
+  "monkey_patches": 0,
+  "outside_writes": 9,
+  "platform_calls": 0
+ },
+ "nanse": {
+  "type_branches": 231,
+  "monkey_patches": 0,
+  "outside_writes": 45,
+  "platform_calls": 0
+ },
+ "nanse2": {
+  "type_branches": 449,
+  "monkey_patches": 0,
+  "outside_writes": 100,
+  "platform_calls": 0
+ },
+ "reclaim": {
+  "type_branches": 164,
+  "monkey_patches": 0,
+  "outside_writes": 23,
+  "platform_calls": 0
+ },
+ "req3d": {
+  "type_branches": 0,
+  "monkey_patches": 0,
+  "outside_writes": 0,
+  "platform_calls": 0
+ },
+ "town": {
+  "type_branches": 236,
+  "monkey_patches": 0,
+  "outside_writes": 0,
+  "platform_calls": 2
+ },
+ "sea": {
+  "type_branches": 124,
+  "monkey_patches": 0,
+  "outside_writes": 8,
+  "platform_calls": 0
+ },
+ "stylestudio": {
+  "type_branches": 45,
+  "monkey_patches": 0,
+  "outside_writes": 0,
+  "platform_calls": 0
+ },
+ "tuantuan": {
+  "type_branches": 9,
+  "monkey_patches": 0,
+  "outside_writes": 0,
+  "platform_calls": 0
+ },
+ "wolchuk": {
+  "type_branches": 11,
+  "monkey_patches": 0,
+  "outside_writes": 0,
+  "platform_calls": 3
+ }
+}

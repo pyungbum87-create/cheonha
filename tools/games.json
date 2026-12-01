@@ -1,0 +1,39 @@
+{
+  "_설명": "게임 분리 장부. 게임(단위)마다 자기 폴더, 저장 이름 앞말, 오프라인 캐시 앞말을 적는다. 새 게임을 만들면 여기에 먼저 한 줄 추가한다. tools/isolation_check.py가 이 장부로 검사한다.",
+  "_공용": ["tools/", ".githooks/", ".claude/", "README.md", ".gitignore", "설치방법.txt"],
+  "units": {
+    "cheonha": {
+      "이름": "천하등용 (맨 위 주소)",
+      "paths": ["@root-files", "v30/", "art/", "audio/", "sd/", "docs/"],
+      "storage": ["cheonha-", "cheonha_"],
+      "caches": ["cheonha-", "cheonhav30sd-", "cheonhav28test-", "cheonhav20test-"]
+    },
+    "beach": {"이름": "해변야시장", "paths": ["beach/", "dev/beach/"], "storage": ["ttbeach_"], "caches": ["ttbeach-"]},
+    "deadroute": {"이름": "deadroute", "paths": ["deadroute/"], "storage": ["dr_"], "caches": []},
+    "deadrush": {"이름": "deadrush", "paths": ["deadrush/"], "storage": ["bepa_dr_"], "caches": []},
+    "deadswarm": {"이름": "deadswarm", "paths": ["deadswarm/"], "storage": ["bepa_deadroute_"], "caches": []},
+    "doomsday": {"이름": "doomsday", "paths": ["doomsday/"], "storage": ["doomsday"], "caches": []},
+    "garden": {"이름": "채소 정원 디펜스", "paths": ["garden/"], "storage": ["vegdef_"], "caches": []},
+    "garden-zombie": {"이름": "채소 정원 좀비판", "paths": ["garden-zombie/"], "storage": ["vegdefz_"], "caches": []},
+    "garden3d": {"이름": "채소 정원 3D", "paths": ["garden3d/"], "storage": ["vegdef3d_"], "legacy_read": ["vegdef_"], "caches": []},
+    "hairdefense": {"이름": "hairdefense", "paths": ["hairdefense/"], "storage": ["hairDefense"], "caches": []},
+    "hanjul": {"이름": "hanjul", "paths": ["hanjul/"], "storage": ["hanjulpang_v1"], "caches": []},
+    "hanjul2": {"이름": "hanjul2", "paths": ["hanjul2/"], "storage": ["hanjulpang_v2"], "caches": []},
+    "joseon": {"이름": "joseon", "paths": ["joseon/"], "storage": ["bepa_joseon_"], "caches": []},
+    "lastlantern": {"이름": "lastlantern", "paths": ["lastlantern/"], "storage": ["bepa_lantern_"], "caches": []},
+    "nanse": {"이름": "난세 (구판)", "paths": ["nanse/"], "storage": ["nanse2-", "nanse4-"], "caches": []},
+    "nanse2": {"이름": "난세 2", "paths": ["nanse2/"], "storage": ["nanse5-"], "idb": ["nanse2"], "caches": []},
+    "reclaim": {"이름": "reclaim", "paths": ["reclaim/"], "storage": ["bepa_reclaim_"], "caches": []},
+    "req3d": {"이름": "3D 그림 요청서", "paths": ["req3d/"], "storage": ["req3d"], "caches": []},
+    "town": {
+      "이름": "동네소동 (town·town2·scene은 dev/scene 원본 하나로 함께 빌드)",
+      "paths": ["town/", "town2/", "scene/", "dev/scene/"],
+      "storage": ["tt-photo-v2", "tt-scene"],
+      "caches": ["tttown-", "ttscene-"]
+    },
+    "sea": {"이름": "sea", "paths": ["sea/", "dev/sea/"], "storage": ["deepsea_"], "caches": ["deepsea-"]},
+    "stylestudio": {"이름": "stylestudio", "paths": ["stylestudio/"], "storage": ["cs_"], "caches": []},
+    "tuantuan": {"이름": "퇀퇀", "paths": ["tuantuan/"], "storage": ["tuantuan"], "caches": ["tuantuan-"]},
+    "wolchuk": {"이름": "wolchuk", "paths": ["wolchuk/"], "storage": ["wolchuk."], "caches": []}
+  }
+}
