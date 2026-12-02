@@ -10,6 +10,8 @@ export class HUD {
     this.h = h;
     this.$('#start').onclick = () => { this.$('#intro').classList.add('hide'); h.onStart(); };
     this.$('#rebait').onclick = () => h.onRebait();
+    this.$('#netBtn').onclick = () => h.onNet(true);
+    this.$('#netSum').onclick = (e) => { if (e.target.closest('button')) h.onNet(false); };
     this.$('#menuBtn').onclick = () => this.#toggle('#menu');
     this.$('#menuClose').onclick = () => this.$('#menu').classList.add('hide');
     this.$('#fs').onclick = () => h.onFullscreen();
@@ -27,7 +29,7 @@ export class HUD {
     this.$('#hookBtn').onclick = () => { h.onDouble(!this.store.data.double); this.refresh(); };
     this.$('#baitPanel').onclick = (e) => { const b = e.target.closest('[data-bait]'); if (b) { h.onBait(b.dataset.bait); this.$('#baitPanel').classList.add('hide'); this.refresh(); } };
     this.$('#spotPanel').onclick = (e) => { const b = e.target.closest('[data-spot]'); if (b) { h.onSpot(b.dataset.spot); this.$('#spotPanel').classList.add('hide'); this.refresh(); } };
-    for (const el of this.root.querySelectorAll('.hud button, .panel, .intro')) el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    for (const el of this.root.querySelectorAll('.hud button, .panel, .intro, #netSum')) el.addEventListener('pointerdown', (e) => e.stopPropagation());
     i18n.apply(); this.#mark(); this.refresh();
   }
   #toggle(sel) { for (const s of ['#menu', '#baitPanel', '#spotPanel']) if (s !== sel) this.$(s).classList.add('hide'); this.$(sel).classList.toggle('hide'); }
@@ -44,6 +46,7 @@ export class HUD {
     const s = Math.max(0, Math.round(d.sessionLeft));
     this.$('#clock').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
     this.$('#tickets').textContent = d.tickets;
+    this.$('#netBtn').textContent = `${t('net')} ${d.count}`;
     this.$('#best').textContent = d.best ? d.best + 'g' : '-';
     const bait = BAITS.find((b) => b.id === d.bait) || BAITS[0], spot = SPOTS.find((x) => x.id === d.spot) || SPOTS[0];
     const bimg = (b) => (baitImg(b.id) ? `<img class="bi" src="${baitImg(b.id)}" alt="">` : `<i class="sw" style="background:#${b.color.toString(16).padStart(6, '0')}"></i>`);
@@ -61,6 +64,14 @@ export class HUD {
   }
   setPhase(text) { const el = this.$('#phase'); el.textContent = text; el.classList.toggle('hide', !text); }
   toast(text) { const el = this.$('#toast'); el.textContent = text; el.classList.add('show'); clearTimeout(this._tt); this._tt = setTimeout(() => el.classList.remove('show'), 1900); }
+  // 살림망 요약(2D): 이번 판에 잡은 마릿수·무게·종류별·최대
+  netSummary(show) {
+    const el = this.$('#netSum'); el.classList.toggle('hide', !show); this.$('#netBtn').classList.toggle('hide', show);
+    if (!show) return;
+    const d = this.store.data, n = (o) => i18n.n(o), sp = d.species || {};
+    const rows = Object.keys(SPECIES).filter((k) => sp[k]).map((k) => `<span>${n(SPECIES[k].name)} ${sp[k]}</span>`).join('');
+    el.innerHTML = `<h4>${t('netTitle')}</h4>${d.count ? `<b>${d.count}${t('netTotal')} · ${d.weight >= 1000 ? (d.weight / 1000).toFixed(2) + 'kg' : d.weight + 'g'}</b><div class="row">${rows}</div><div class="row"><span>${t('netBest')} ${d.best}g</span></div>` : `<div class="row">${t('netEmpty')}</div>`}<button>${t('netClose')}</button>`;
+  }
   hideCard() { clearTimeout(this._ct); this.$('#card').classList.remove('show'); }
   catchCard(c, showMs) {
     const n = (o) => i18n.n(o), el = this.$('#card');

@@ -19,8 +19,8 @@ function tex(url) {
   return cache[url];
 }
 function photoMat(url) {
-  return new THREE.MeshPhysicalMaterial({ map: tex(url), roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide,
-    sheen: 0.3, sheenColor: new THREE.Color(0x9fc8d0) });
+  // 젖은 외골격: 플라스틱처럼 번들거리지 않게 광택 층을 얇게 (지피티 시작값 roughness 0.25~0.4, clearcoat 0.2~0.4)
+  return new THREE.MeshPhysicalMaterial({ map: tex(url), roughness: 0.4, clearcoat: 0.32, clearcoatRoughness: 0.18, side: THREE.DoubleSide });
 }
 let prawnMat = null;
 

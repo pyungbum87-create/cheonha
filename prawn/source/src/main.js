@@ -47,7 +47,11 @@ if (mobile) water.reflectScale = 0.35;
 const foam = new SurfaceFoam(); water.addSurface(foam.mesh);
 const bubbles = new Bubbles(scene, ripple, foam);
 water.setTubes(room.tubes.map((m) => m.position), 0.6);
-const patrons = new Patrons(scene, room.floorY, camera);
+const patrons = new Patrons(scene, room.floorY, camera, {
+  spawn: () => createCreature(scene, 'prawn', { length: 0.12 + Math.random() * 0.07, lite: true }),
+  ripple: (x, z, r, s) => ripple.drop(x, z, r, s),
+  splash: () => audio.farSplash(),
+});
 const rod = new Rod(scene);
 const line = new FishingLine();
 const rigView = new RigView(scene, line);
@@ -71,6 +75,7 @@ store.data.prizes = store.data.prizes.map((p) => (p.id ? p : { id: ({ przWaterme
 hud.bind({
   onStart: () => { audio.start(); running = true; },
   onRebait: () => game.beginRebait(),
+  onNet: (open) => game.viewNet(open),
   onDifficulty: (k) => game.setDifficulty(k),
   onBait: (id) => game.setBait(id),
   onSpot: (id) => game.moveSpot(id),
@@ -111,8 +116,9 @@ function frame() {
   const t = clock.getElapsed();
   game.update(dt);
   adaptRes(dt);
+  patrons.quiet = game.state === 'hooked' || game.state === 'landing';
   patrons.update(dt);
-  const fv = game.focus; const follow = game.showing ? 1 : game.state === 'hooked' || game.state === 'landing' ? 0.75 : game.state === 'rebait' ? 0.55 : 0.3;
+  const fv = game.focus; const follow = game.showing || game.state === 'net' ? 1 : game.state === 'hooked' || game.state === 'landing' ? 0.75 : game.state === 'rebait' ? 0.55 : 0.3;
   camTarget.lerp(game.look.lerp(fv, follow), 1 - Math.exp(-dt * (follow > 0.5 ? 3 : 1.5)));
   // 챔질 순간 시선이 살짝 따라 올라가는 반동
   const target = camTarget.clone(); target.y += Math.sin((game.recoil || 0) * Math.PI) * 0.05;
@@ -120,6 +126,7 @@ function frame() {
   camPos.lerp(game.eye, 1 - Math.exp(-dt * 2.5));
   const sh = game.shake * 0.004;
   camera.position.set(camPos.x + Math.sin(t * 0.31) * 0.004 + (Math.random() - 0.5) * sh, camPos.y + Math.sin(t * 0.47) * 0.003 + (Math.random() - 0.5) * sh, camPos.z);
+  if (window.__cam) { camera.position.fromArray(window.__cam[0]); target.fromArray(window.__cam[1]); }
   camera.lookAt(target);
   if (Math.abs(camera.fov - fovBase) > 0.01) { camera.fov += (fovBase - camera.fov) * 0.2; camera.updateProjectionMatrix(); }
   bubbles.setViewport(renderer.domElement.height, camera.fov);
@@ -135,7 +142,7 @@ function frame() {
 requestAnimationFrame(frame);
 document.getElementById('loading')?.remove(); document.getElementById('start')?.classList.remove('hide');
 
-window.__game = { foam, bubbles, water, game, line, bite, rod, camera, store, input, ripple, life }; // 테스트용
+window.__game = { patrons, foam, bubbles, water, game, line, bite, rod, camera, store, input, ripple, life }; // 테스트용
 // 테스트: 렌더 없이 게임 시간을 빠르게 진행
 window.__spawn = (sp, len, x, y, z) => { const c = createCreature(scene, sp, { length: len }); c.root.position.set(x, y, z); c.update(0.016, 'hang', 0.5); return c; };
 window.__sim = (sec, fn) => { const out = []; const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { game.update(1 / 60); if (fn && i % 6 === 0) out.push(fn(i / 60)); } return out; };

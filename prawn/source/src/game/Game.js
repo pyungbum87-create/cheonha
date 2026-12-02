@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SCENE, SHOWCASE, HOOKSET, DIFFICULTY, SPECIES, BAITS, SPOTS, TAG_CHANCE, DOUBLE_HIT_CHANCE } from '../config/balance.js';
+import { SCENE, SHOWCASE, NET_VIEW, HOOKSET, DIFFICULTY, SPECIES, BAITS, SPOTS, TAG_CHANCE, DOUBLE_HIT_CHANCE } from '../config/balance.js';
 import { clamp, rand, pickWeighted } from '../core/EventBus.js';
 import { createCreature } from '../creatures/CreatureFactory.js';
 import { t, i18n } from '../ui/i18n.js';
@@ -41,7 +41,53 @@ export class Game {
 
   // ───────── 설정
   get hand() { return new THREE.Vector3(SCENE.hand.x + this.spot.x, SCENE.hand.y, SCENE.hand.z); }
-  get eye() { return new THREE.Vector3(SCENE.eye.x + this.spot.x, SCENE.eye.y, SCENE.eye.z); }
+  get eye() {
+    // 살림망 볼 때는 망 위·뒤쪽으로 고개를 숙여 안을 내려다봄
+    if (this.state === 'net' && this.netPhase !== 'down') { const K = this.room.keepnet.position; return new THREE.Vector3(K.x + NET_VIEW.eye[0], NET_VIEW.eye[1], K.z + NET_VIEW.eye[2]); }
+    return new THREE.Vector3(SCENE.eye.x + this.spot.x, SCENE.eye.y, SCENE.eye.z);
+  }
+  // 살림망 들어 보기: 낚시 중(걸리지 않았을 때)만. 망과 안의 생물을 함께 들어 올리고, 닫으면 다시 내림
+  viewNet(open) {
+    if (open) {
+      if (this.state !== 'fishing' && this.state !== 'rebait') return;
+      this.netPrev = this.state; this.state = 'net'; this.netPhase = 'up'; this.timer = 0; this.netLastH = 0; this.bite.reset();
+      this.netBase = this.netBase ?? this.room.keepnet.position.y;
+      for (const s of this.netList || []) s.baseY = s.baseY ?? s.root.position.y;
+      this.audio.clink(); this.hud.netSummary(true);
+    } else if (this.state === 'net' && this.netPhase !== 'down') {
+      this.netPhase = 'down'; this.timer = 0; this.hud.netSummary(false);
+    }
+  }
+  #updateNet(dt) {
+    this.timer += dt;
+    const ease = (u) => u * u * (3 - 2 * u), K = this.room.keepnet.position, V = NET_VIEW;
+    let h;
+    if (this.netPhase === 'up') {
+      const u = Math.min(1, this.timer / V.up); h = ease(u) * V.lift;
+      if (this.netLastH < 0.47 && h >= 0.47) { this.ripple.drop(K.x, K.z, 0.2, 0.08); this.audio.splash(0.8); }
+      if (u >= 1) { this.netPhase = 'look'; this.timer = 0; }
+    } else if (this.netPhase === 'look') {
+      h = V.lift + Math.sin(this.time * 1.4) * 0.006;
+    } else {
+      const u = Math.min(1, this.timer / V.down); h = (1 - ease(u)) * V.lift;
+      if (this.netLastH > 0.45 && h <= 0.45) { this.ripple.drop(K.x, K.z, 0.2, -0.06); this.audio.splash(0.6); setTimeout(() => this.audio.clink(), 80); }
+      if (u >= 1) { this.state = this.netPrev === 'rebait' ? 'rebait' : 'fishing'; h = 0; }
+    }
+    this.netLastH = h;
+    K.y = this.netBase + h;
+    // 들어 올린 뒤 처음엔 물이 많이, 점점 똑똑
+    const out = this.netPhase === 'down' ? 0 : Math.max(0, 1 - (this.netPhase === 'look' ? this.timer / V.drip : 0));
+    if (h > 0.48 && Math.random() < dt * (4 + 40 * out)) {
+      const a = rand(0, Math.PI * 2), r = rand(0, SCENE.keepnet.r);
+      this.drops.push({ p: new THREE.Vector3(K.x + Math.cos(a) * r, SCENE.waterY + SCENE.keepnet.above - SCENE.keepnet.height + h, K.z + Math.sin(a) * r), v: new THREE.Vector3(), life: 2 });
+    }
+    for (const s of this.netList || []) {
+      s.root.position.y = s.baseY + h;
+      // 물 밖에서는 가끔 꿈틀
+      s.update(dt, h > 0.4 ? 'hang' : 'water', h > 0.4 ? 0.35 : 0.2);
+    }
+  }
+
   // 보여주기 중에는 시선이 생물에 완전히 고정
   get showing() { return this.state === 'landing' && this.landPhase !== 'net'; }
   get look() { return new THREE.Vector3(SCENE.lookAt.x + this.spot.x + Math.sin(this.rod.aim || 0) * 1.6, SCENE.lookAt.y, SCENE.lookAt.z); }
@@ -52,7 +98,7 @@ export class Game {
   setDouble(on) { this.line.branchOn = on; this.bite.double = on; this.store.data.double = on; this.store.save(); if (this.state === 'fishing') this.beginRebait(); }
   #applyRates() { this.bite.hotspot = this.spot.rate * this.baitDef.rate; this.bite.diffBrush = this.diff.brushRate * this.spot.brush; }
   moveSpot(id) {
-    if (this.state === 'hooked' || this.state === 'landing') return;
+    if (this.state === 'hooked' || this.state === 'landing' || this.state === 'net') return;
     this.spot = SPOTS.find((s) => s.id === id) || SPOTS[0]; this.store.data.spot = this.spot.id; this.store.save();
     this.state = 'moving'; this.timer = 0; this.bite.reset(); this.hud.setPhase(t('moving'));
   }
@@ -86,7 +132,7 @@ export class Game {
 
   // ───────── 미끼 끼우기 → 채비 넣기
   beginRebait(first = false) {
-    if (this.state === 'hooked' || this.state === 'landing' || this.state === 'moving') return;
+    if (this.state === 'hooked' || this.state === 'landing' || this.state === 'moving' || this.state === 'net') return;
     this.state = 'rebait'; this.timer = 0; this.bite.reset(); this.bite.bait = [false, false];
     this.hud.setPhase(first ? t('firstHint') : t('baiting'));
   }
@@ -369,11 +415,12 @@ export class Game {
     s.root.position.set(K.x + Math.cos(a) * r, SCENE.waterY - SCENE.keepnet.height + SCENE.keepnet.above + 0.03 + this.netList.length * 0.006, K.z + Math.sin(a) * r);
     s.root.rotation.set(rand(-0.3, 0.3), rand(0, 6.28), rand(-0.2, 0.2));
     s.update(0.016, 'water', 0.2);
-    this.netList.push(s);
+    s.baseY = s.root.position.y; this.netList.push(s);
   }
 
   get focus() {
     const L = this.line;
+    if (this.state === 'net') { const K = this.room.keepnet.position, k = SCENE.keepnet; return new THREE.Vector3(K.x, SCENE.waterY + k.above - k.height + (this.netLastH || 0) + 0.06, K.z); }
     if (this.state === 'landing' && this.landPhase !== 'net' && this.catches.length) { const h = L.getP(L.hooks[this.landSlot], [0, 0, 0]); return new THREE.Vector3(h[0], h[1] - this.catches[0].info.len * 0.5, h[2]); }
     if ((this.state === 'hooked' || this.state === 'landing') && this.catches.length) { const h = L.getP(L.hooks[this.catches[0].slot], [0, 0, 0]); return new THREE.Vector3(h[0], Math.max(h[1], -0.05), h[2]); }
     if (this.state === 'rebait' && this.timer > 0.15) { const h = L.getP(L.hooks[0], [0, 0, 0]); return new THREE.Vector3(h[0], h[1] - 0.2, h[2] - 0.15); }
@@ -396,6 +443,7 @@ export class Game {
     if (this.state === 'moving') this.#updateMoving(dt);
     if (this.state === 'hooked') this.#updateHooked(dt);
     if (this.state === 'landing') this.#updateLanding(dt);
+    if (this.state === 'net') this.#updateNet(dt);
 
     this.acc = (this.acc || 0) + dt;
     let steps = 0;

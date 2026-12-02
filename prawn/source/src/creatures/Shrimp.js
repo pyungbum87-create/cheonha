@@ -104,9 +104,9 @@ export class Shrimp {
     this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); scene.add(this.root);
     const tint = new THREE.Color().setHSL(0.52 + Math.random() * 0.05, 0.2, 0.62 + Math.random() * 0.12);
     const mShell = shellMat({ color: tint });
-    const mClaw = new THREE.MeshPhysicalMaterial({ map: clawTexture(), color: male ? 0xffffff : 0x9fb3c8, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.15 });
+    const mClaw = new THREE.MeshPhysicalMaterial({ map: clawTexture(), color: male ? 0xffffff : 0x9fb3c8, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.2 });
     const mJoint = new THREE.MeshStandardMaterial({ color: 0xc9773a, roughness: 0.5 });
-    const mLeg = new THREE.MeshPhysicalMaterial({ color: 0x8fa3ad, roughness: 0.4, transparent: true, opacity: 0.6, clearcoat: 0.6 });
+    const mLeg = new THREE.MeshPhysicalMaterial({ color: 0x86989e, roughness: 0.45, transparent: true, opacity: 0.72, clearcoat: 0.3 });
     const mEye = new THREE.MeshPhysicalMaterial({ color: 0x050607, roughness: 0.1, clearcoat: 1 });
     this.mats = [mShell, mClaw, mJoint, mLeg];
 
@@ -155,7 +155,7 @@ export class Shrimp {
     // 6) 2번 집게다리: 길고 굵은 푸른 집게 (수컷은 몸길이 이상)
     const cL = cray ? 0.62 * L : (male ? 1.15 : 0.7) * L, cr = cray ? 0.022 * L : (male ? 0.016 : 0.011) * L;
     if (cray) mClaw.map = null, mClaw.color.set(prof.claw);
-    if (clawMap) { mClaw.map = clawMap; mClaw.color.set(0xffffff); mClaw.roughness = 0.3; mClaw.needsUpdate = true; }
+    if (clawMap) { mClaw.map = clawMap; mClaw.color.set(0xffffff); mClaw.roughness = 0.4; mClaw.needsUpdate = true; }
     const tube = (len, r0, r1, mat) => { const g = new THREE.CylinderGeometry(r1, r0, len, 9, 1); g.rotateZ(-Math.PI / 2); g.translate(len / 2, 0, 0); return new THREE.Mesh(g, mat); };
     this.claws = [];
     for (const s of [-1, 1]) {
@@ -183,8 +183,13 @@ export class Shrimp {
       const hip = new THREE.Group(); hip.position.set(-0.12 * L - k * 0.055 * L, -0.06 * L, s * 0.03 * L); this.body.add(hip);
       const a = tube(0.1 * L, 0.0045 * L, 0.004 * L, mLeg); hip.add(a);
       const kn = new THREE.Group(); kn.position.x = 0.1 * L; a.add(kn);
-      kn.add(tube(0.09 * L, 0.0035 * L, 0.0015 * L, mLeg));
-      this.legs.push({ hip, kn, s, k });
+      kn.add(new THREE.Mesh(new THREE.SphereGeometry(0.0042 * L, 6, 4), mLeg)); // 관절 마디
+      kn.add(tube(0.075 * L, 0.0036 * L, 0.0026 * L, mLeg));
+      // 발끝 마디: 한 번 더 꺾이고 뾰족하게
+      const ank = new THREE.Group(); ank.position.x = 0.075 * L; kn.add(ank);
+      ank.add(new THREE.Mesh(new THREE.SphereGeometry(0.003 * L, 6, 4), mLeg));
+      ank.add(tube(0.05 * L, 0.0026 * L, 0.0006 * L, mLeg));
+      this.legs.push({ hip, kn, ank, s, k });
     }
     // 8) 케이블타이 (경품 새우): 2번째 복절에 감긴 띠 + 잠금 머리 + 잘린 꼬리
     if (tag) {
@@ -264,6 +269,7 @@ export class Shrimp {
     for (const L of this.legs) {
       L.hip.rotation.set(L.s * (0.9 + Math.sin(t * 11 + L.k) * 0.25 * intensity), L.s * 0.25, -1.25 + Math.sin(t * 13 + L.k * 1.4 + L.s) * 0.35 * intensity);
       L.kn.rotation.z = -1.1 + Math.sin(t * 13 + L.k) * 0.3 * intensity;
+      L.ank.rotation.z = -0.45 + Math.sin(t * 15 + L.k * 0.8) * 0.2 * intensity;
     }
     const hang = mode === 'hang';
     for (const C of this.claws) {

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { SCENE } from '../config/balance.js';
+import { SCENE, PATRON_FISHING } from '../config/balance.js';
 
 // 맞은편·옆 테두리의 다른 손님들. 저폴리 사람 + 접이식 의자 + 양동이 + 민장대·찌.
-// 단순 반복 동작(숨쉬기, 고개, 가끔 대 들기)만 — 멀리 있고 반사에도 비치므로 생활감이 크게 늘어남.
+// 가끔 입질 → 챔질 → 들어 올려 손으로 떼어 양동이에 넣는 한 사이클(PatronAction)을 보여줌.
 export const _x = 0; const SKIN = [0xa88068, 0x9a7258, 0xb08a70];
 const SHIRT = [0x2b3038, 0x4a2a2a, 0x353d33, 0x6e6c66, 0x1e1e22, 0x2e4456];
 
@@ -48,28 +48,136 @@ class Patron {
     const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.25, 18), new THREE.MeshStandardMaterial({ color: 0xf1f1ec, roughness: 0.45 })); bucket.position.set(0.48, 0.125, 0.05); this.root.add(bucket);
     const sh = contactShadow(0.9, 0.7, 0.9); sh.position.y = 0.002; this.root.add(sh);
     const sb = contactShadow(0.4, 0.4, 0.8); sb.position.set(0.48, 0.003, 0.05); this.root.add(sb);
-    this.t = seed * 3.7; this.lift = 0; this.nextLift = 8 + seed * 5;
+    this.t = seed * 3.7; this.pitch = -0.3; this.dip = 0;
+    this.act = null;              // 지금 하고 있는 동작(PatronAction) — 없으면 찌만 보고 앉아 있음
+    this.catch = null;            // 매달린 생물
+    this.hangP = new THREE.Vector3();
   }
   addTo(scene) { scene.add(this.root, this.line, ...this.beads); }
-  update(dt) {
+  get busy() { return !!this.act; }
+  begin(action) { this.act = action; action.start(this); }
+
+  // 대 끝 위치(월드)
+  tip() { this.root.updateMatrixWorld(true); return new THREE.Vector3(0, 0, 2.4).applyMatrix4(this.rod.matrixWorld); }
+  // 손 위치(월드), 양동이 위치(월드)
+  local(x, y, z) { return new THREE.Vector3(x, y, z).applyMatrix4(this.root.matrixWorld); }
+
+  update(dt, fx) {
     this.t += dt; const t = this.t;
     this.card.scale.y = 1 + Math.sin(t * 1.3) * 0.004;
     if (Patron.cam) { const c = Patron.cam.position; this.card.rotation.y = Math.atan2(c.x - this.root.position.x, c.z - this.root.position.z) - this.root.rotation.y; }
-    // 가끔 챔질
-    this.nextLift -= dt; if (this.nextLift <= 0) { this.lift = 1.4; this.nextLift = 14 + Math.random() * 30; }
-    this.lift = Math.max(0, this.lift - dt);
-    const up = this.lift > 0 ? Math.sin(Math.min(1, (1.4 - this.lift) / 0.25) * Math.PI * 0.5) * (this.lift > 0.4 ? 1 : this.lift / 0.4) : 0;
-    this.rod.rotation.x = -0.3 - up * 0.35; this.rod.rotation.y = Math.sin(t * 0.4) * 0.03;
-    this.root.updateMatrixWorld(true);
-    const tip = new THREE.Vector3(0, 0, 2.4).applyMatrix4(this.rod.matrixWorld);
-    const fx = tip.x, fz = tip.z + 0.05;
-    const P = this.lineGeo.attributes.position; P.setXYZ(0, tip.x, tip.y, tip.z); P.setXYZ(1, fx, SCENE.waterY - 0.3, fz); P.needsUpdate = true;
-    this.beads.forEach((b, i) => { const y = SCENE.waterY + 0.012 - i * 0.04 + up * 0.06 + Math.sin(t * 2 + i) * 0.001; b.position.set(fx + (tip.x - fx) * Math.max(0, y) / Math.max(0.01, tip.y), y, fz); });
+    let pose = { pitch: -0.3, shake: 0, dip: 0, line: 'float' };
+    if (this.act) { pose = this.act.update(this, dt, fx) || pose; if (this.act.done) this.act = null; }
+    this.pitch += (pose.pitch - this.pitch) * Math.min(1, dt * (pose.fast ? 14 : 4));
+    const sk = pose.shake || 0;
+    this.rod.rotation.x = this.pitch + Math.sin(t * 31) * sk; this.rod.rotation.y = Math.sin(t * 0.4) * 0.03 + Math.sin(t * 23) * sk * 0.6;
+    const tip = this.tip();
+    if (!this.floatAt) this.floatAt = new THREE.Vector3(tip.x, SCENE.waterY, tip.z + 0.05);
+    const F = this.floatAt, P = this.lineGeo.attributes.position;
+    P.setXYZ(0, tip.x, tip.y, tip.z);
+    // 줄 끝: 찌 아래(기다림) / 물속 생물(싸움) / 매달린 생물(들어 올림)
+    const end = pose.line === 'hang' ? this.hangP : pose.line === 'fight' ? this.hangP : new THREE.Vector3(F.x, SCENE.waterY - 0.3, F.z);
+    P.setXYZ(1, end.x, end.y, end.z); P.needsUpdate = true;
+    const showFloat = pose.line !== 'none';
+    this.beads.forEach((b, i) => {
+      b.visible = showFloat;
+      if (pose.line === 'float') {
+        const y = SCENE.waterY + 0.012 - i * 0.04 - pose.dip + Math.sin(t * 2 + i) * 0.001;
+        b.position.set(F.x, y, F.z);
+      } else {
+        // 줄을 따라 올라감
+        const u = 0.55 + i * 0.07; b.position.lerpVectors(tip, end, u);
+      }
+    });
+    if (this.catch) {
+      const c = this.catch, d = tip.clone().sub(this.hangP).normalize();
+      c.root.position.copy(this.hangP);
+      c.root.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), d).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.sin(t * 1.9) * 0.7));
+      c.update(dt, this.hangP.y > SCENE.waterY ? 'hang' : 'water', pose.wiggle ?? 1);
+    }
   }
 }
 
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ease = (u) => u * u * (3 - 2 * u);
+
+// 손님 한 번의 입질~수납. 단계는 표(STEPS)로: 각 단계가 자세를 돌려주고, 시간이 다 되면 다음 단계로.
+// 실패(헛챔질)면 fight 이후 단계를 건너뛰고 미끼 다시 끼우기.
+export class PatronAction {
+  constructor(cfg) { this.cfg = cfg; this.done = false; }
+  start(p) {
+    const C = this.cfg;
+    this.hit = Math.random() < C.hitRate;
+    this.plan = this.hit ? ['bite', 'strike', 'fight', 'lift', 'swing', 'unhook', 'stow', 'rebait', 'cast'] : ['bite', 'strike', 'miss', 'rebait', 'cast'];
+    this.i = -1; this.#next(p);
+  }
+  #next(p) {
+    this.i++; if (this.i >= this.plan.length) { this.done = true; return; }
+    this.step = this.plan[this.i]; this.t = 0; this.T = rnd(...this.cfg.time[this.step]);
+    PatronAction.ENTER[this.step]?.(p, this);
+  }
+  update(p, dt, fx) {
+    this.t += dt; const u = Math.min(1, this.t / this.T);
+    const pose = PatronAction.POSE[this.step](p, this, u, dt, fx);
+    if (this.t >= this.T) { PatronAction.EXIT[this.step]?.(p, this, fx); this.#next(p); }
+    return pose;
+  }
+}
+PatronAction.ENTER = {
+  fight: (p, a) => { p.catch = a.cfg.spawn(); p.catch.root.visible = true; p.hangP.set(p.floatAt.x, SCENE.waterY - 0.18, p.floatAt.z); },
+};
+PatronAction.EXIT = {
+  strike: (p, a, fx) => fx.ripple?.(p.floatAt.x, p.floatAt.z, 0.03, 0.02),
+  fight: (p, a, fx) => { fx.ripple?.(p.hangP.x, p.hangP.z, 0.06, 0.07); fx.splash?.(p.hangP); },
+  stow: (p) => { p.catch?.dispose(); p.catch = null; },
+  cast: (p, a, fx) => fx.ripple?.(p.floatAt.x, p.floatAt.z, 0.03, -0.03),
+};
+PatronAction.POSE = {
+  // 찌가 두세 번 톡톡 → 쑥
+  bite: (p, a, u) => ({ pitch: -0.3, dip: Math.max(0, Math.sin(u * Math.PI * 5)) * 0.02 * (u > 0.75 ? 2.5 : 1), line: 'float' }),
+  strike: (p, a, u) => ({ pitch: -0.3 - 0.45 * ease(u), fast: true, dip: 0, line: 'float' }),
+  miss: (p, a, u) => ({ pitch: u < 0.5 ? -0.75 : -0.35, line: 'float' }),
+  // 물속에서 버팀: 대가 휘청, 생물이 수면 쪽으로 끌려옴
+  fight: (p, a, u, dt) => {
+    p.hangP.y = SCENE.waterY - 0.18 + 0.15 * ease(u);
+    p.hangP.x = p.floatAt.x + Math.sin(a.t * 5) * 0.03;
+    return { pitch: -0.8 - u * 0.2, shake: 0.02, line: 'fight', wiggle: 1.4 };
+  },
+  // 대를 세워 물 밖으로: 대 끝 아래 매달림
+  lift: (p, a, u) => {
+    const tip = p.tip(), drop = THREE.MathUtils.lerp(0.9, 0.75, u);
+    p.hangP.lerp(new THREE.Vector3(tip.x + Math.sin(a.t * 4) * 0.08 * (1 - u), tip.y - drop, tip.z), Math.min(1, 0.15 + u));
+    return { pitch: -0.8 - 0.55 * ease(u), shake: 0.01 * (1 - u), line: 'hang', wiggle: 1.5 };
+  },
+  // 줄을 잡아 손 쪽으로 당김
+  swing: (p, a, u) => {
+    const hand = p.local(0.12, 0.72, 0.3);
+    if (!a.from) a.from = p.hangP.clone();
+    p.hangP.lerpVectors(a.from, hand, ease(u));
+    return { pitch: -1.35, line: 'hang', wiggle: 1.2 };
+  },
+  // 손으로 바늘 빼기 (생물이 손 앞에서 버둥거림)
+  unhook: (p, a, u) => {
+    p.hangP.copy(p.local(0.12 + Math.sin(a.t * 9) * 0.01, 0.72, 0.3));
+    return { pitch: -1.35, line: 'hang', wiggle: 1.6 };
+  },
+  // 양동이(살림통)에 넣음
+  stow: (p, a, u) => {
+    if (!a.from2) a.from2 = p.hangP.clone();
+    const b = p.local(0.48, 0.28, 0.05); p.hangP.lerpVectors(a.from2, b, ease(u)); p.hangP.y += Math.sin(u * Math.PI) * 0.08;
+    return { pitch: -1.2, line: 'none', wiggle: 1 };
+  },
+  // 미끼 끼우기: 대를 내려 손 근처에서 작업 (찌는 물 밖)
+  rebait: (p, a, u) => ({ pitch: -0.05 + Math.sin(a.t * 3) * 0.02, line: 'none' }),
+  // 던져 넣기
+  cast: (p, a, u) => ({ pitch: u < 0.35 ? -0.9 : -0.3, fast: u >= 0.35, line: u < 0.5 ? 'none' : 'float' }),
+};
+// 시야 밖이면 연출 없이 결과만 (stow 단계에서 생물이 사라짐)
+Object.freeze(PatronAction.POSE);
+
 export class Patrons {
-  constructor(scene, floorY, camera) {
+  // spawn(): 손님이 낚은 생물 만들기 / fx: 수면 파동·소리 (의존성은 밖에서 주입)
+  constructor(scene, floorY, camera, { spawn, ripple, splash } = {}) {
     Patron.cam = camera;
     const T = SCENE.tank, L = SCENE.ledge;
     this.list = [];
@@ -78,6 +186,20 @@ export class Patrons {
     spots.forEach(([x, z, ry], i) => {
       const p = new Patron(i + 1); p.root.position.set(x, floorY, z); p.root.rotation.y = ry; p.addTo(scene); this.list.push(p);
     });
+    this.cfg = { ...PATRON_FISHING, spawn };
+    this.fx = { ripple, splash };
+    this.next = rnd(...PATRON_FISHING.firstAfter);
+    this.quiet = false; // 플레이어가 걸었을 때는 새 입질을 시작하지 않음
   }
-  update(dt) { for (const p of this.list) p.update(dt); }
+  trigger(i) { if (!this.list[i].busy) this.list[i].begin(new PatronAction(this.cfg)); }
+  update(dt) {
+    this.next -= dt;
+    const active = this.list.filter((p) => p.busy).length;
+    if (this.next <= 0 && !this.quiet && active < PATRON_FISHING.maxActive) {
+      const free = this.list.filter((p) => !p.busy);
+      if (free.length) free[Math.floor(Math.random() * free.length)].begin(new PatronAction(this.cfg));
+      this.next = rnd(...PATRON_FISHING.every) / this.list.length;
+    }
+    for (const p of this.list) p.update(dt, this.fx);
+  }
 }

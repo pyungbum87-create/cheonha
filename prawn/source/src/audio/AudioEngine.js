@@ -42,30 +42,41 @@ export class AudioEngine {
     if (name === 'amb_air') {
       P.pump?.gain.setTargetAtTime(0, t, 0.8); P.motor?.gain.setTargetAtTime(0, t, 0.8);
       this.airPan = C.createStereoPanner ? C.createStereoPanner() : C.createGain();
-      this.airPan.connect(this.amb);
+      const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 100;
+      this.airPan.connect(hp).connect(this.amb);
       const v = C.createGain(); v.gain.value = 0.35; this.airPan.connect(v).connect(this.verb);
       this.airGain = this.#loop('amb_air', this.airPan, this.airTarget.gain);
       this.setAirstone(this.airTarget.dist ?? 2.6, this.airTarget.dx ?? 0);
     } else if (name === 'amb_crowd') {
       P.babbleOff = true;
       // 먼 웅성거림: 고음을 깎아 거리감, 잔향을 더 섞는다
-      const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
-      lp.connect(this.amb); const v = C.createGain(); v.gain.value = 0.5; lp.connect(v).connect(this.verb);
-      this.#loop('amb_crowd', lp, 0.16);
+      const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4000;
+      const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 150; hp.connect(lp);
+      lp.connect(this.amb); const v = C.createGain(); v.gain.value = 0.4; lp.connect(v).connect(this.verb);
+      this.#loop('amb_crowd', hp, 0.28);
     } else if (name === 'amb_ac') {
       P.fan?.gain.setTargetAtTime(0, t, 0.8);
-      this.#loop('amb_ac', this.amb, 0.32);
+      const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 100;
+      const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2500; hp.connect(lp).connect(this.amb);
+      this.#loop('amb_ac', hp, 0.22);
     }
   }
 
   // 가장 가까운 산소기까지의 거리(m)와 좌우 차이(m): 가까울수록 크게, 방향 쪽으로 기울여 들린다
   setAirstone(dist, dx) {
-    const gain = Math.min(0.75, 0.6 * Math.exp(-(dist - 2.5) / 1.5));
+    // 믹스 기준(지피티 상의): 웅성거림 -11dB, 산소기 -17dB, 에어컨 -17dB (원본 음량을 맞춘 상태 기준)
+    const gain = Math.min(0.2, 0.15 * Math.exp(-(dist - 2.5) / 1.5));
     this.airTarget = { gain, dist, dx };
     if (!this.airGain) return;
     const t = this.ctx.currentTime;
     this.airGain.gain.setTargetAtTime(gain, t, 0.8);
     this.airPan.pan?.setTargetAtTime(Math.max(-0.8, Math.min(0.8, dx / 2)), t, 0.8);
+  }
+
+  // 물에서 꺼내는 순간 주변 소리만 -3dB 잠깐 내렸다 복귀
+  #duck() {
+    if (!this.ctx) return; const g = this.amb.gain, t = this.ctx.currentTime;
+    g.cancelScheduledValues(t); g.setTargetAtTime(this.vol.amb * 0.7, t, 0.04); g.setTargetAtTime(this.vol.amb, t + 0.6, 0.3);
   }
 
   setVolume(kind, v) { this.vol[kind] = v; if (this.ctx) this[kind].gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
@@ -152,8 +163,11 @@ export class AudioEngine {
     if (verb) { const v = C.createGain(); v.gain.value = verb; g.connect(v).connect(this.verb); }
     src.start(); return true;
   }
+  // 다른 손님이 새우를 꺼낼 때: 멀리서 작게(-20dB), 잔향 많이
+  farSplash() { this.#sample(['catch_splash'], 0.1, 1.08, 'amb', 0.6); }
   splash(size = 1) {
     // 물 밖으로 끌려 나올 때: 실제 녹음 (작은 새우는 작게, 무거운 놈은 크게)
+    if (size >= 1) this.#duck();
     if (size >= 1 && this.#sample(['catch_splash'], Math.min(0.95, 0.3 + size * 0.12), 1.1 - Math.min(0.25, size * 0.03), 'sfx', 0.25)) {
       for (let i = 0; i < 2; i++) setTimeout(() => this.bubble(0.7), 60 + Math.random() * 200); return;
     }
