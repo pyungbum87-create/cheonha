@@ -624,6 +624,54 @@ function nskDmgMul(W, S, t) { let m = 1; if (W.jinUntil > W.t) { if (S.side === 
   const Z = W.hanZone; if (Z && Z.until > W.t && W.side[t] === 0 && Math.hypot(W.x[t] - Z.x, W.y[t] - Z.y) < Z.r) m *= 0.5; return m; }
 function bossSkillName(S) { return BOSS_SK[S.skin] || BOSS_SK[S.name] || BOSS_SK[S.id] || null; }
 
+// ---------------------------------------------------------------------
+// 2026-12-02 적 부장·적장 고유 기술 (예고 0.9초 → 발동). 장이 지날수록 영리해짐:
+//  0·1장: 기본 / 2장~: 재사용 15% 빨라지고 장수를 우선 노림 / 3장~: 내 구르기가 쿨일 때를 노려서 씀
+//  구르기(무적)로 피하면 "완벽 회피" — 맞으면 장수는 heroTaken 배율로 아픔
+// ---------------------------------------------------------------------
+const ESK = {
+  적구: { n: "광견난도", k: "frenzy", cd: 14 }, 독아: { n: "독아습", k: "dash", cd: 12, dmg: 9, len: 130 },
+  거암: { n: "거산진탕", k: "quake", cd: 12, dmg: 10, r: 75 }, 청각: { n: "청각돌창", k: "line", cd: 11, dmg: 10, len: 150 },
+  철문: { n: "철문진", k: "wall", cd: 16 }, 비우: { n: "비우연사", k: "rain", cd: 12, dmg: 7, r: 60 },
+  질풍: { n: "질풍참", k: "dash", cd: 10, dmg: 11, len: 170 }, 혈창: { n: "혈창난무", k: "quake", cd: 13, dmg: 10, r: 65 },
+  흑곰: { n: "광폭난타", k: "frenzy", cd: 15 }, 흑랑: { n: "흑랑질주", k: "dash", cd: 11, dmg: 12, len: 160 },
+  철악: { n: "대지분쇄", k: "quake", cd: 14, dmg: 13, r: 85 }, 묵진산: { n: "흑룡관통", k: "line", cd: 11, dmg: 15, len: 190 },
+  위천극: { n: "천검연무", k: "triple", cd: 13, dmg: 14, r: 55 },
+};
+function eskName(S) { return S.officer ? S.officer.name : S.boss ? (ESK[S.name] ? S.name : ESK[S.boss.name] ? S.boss.name : S.skin === "chief" && !S.compRef ? "흑곰" : S.skin === "nk" ? "흑랑" : null) : null; }
+function eskTick(W) {
+  if (!W.def.journey || W.tick % 3 || (typeof window !== "undefined" && window.__noEsk)) return; const ch = W.def.ch || 0, H = W.squads.find(q => q.hero && q.alive), h = W.heroI;
+  for (const S of W.squads) {
+    if (S.side !== 1 || !S.alive) continue; const nm = eskName(S), K = nm && ESK[nm]; if (!K) continue;
+    if ((S.eskT || 0) > W.t || (typeof window !== "undefined" && window.__eskOff && window.__eskOff.includes(K.k))) continue; const m = nskUnit(W, S); if (m === undefined) continue; const x = W.x[m], y = W.y[m];
+    let tx, ty; const hd = H && h !== undefined && W.alive[h] ? Math.hypot(W.x[h] - x, W.y[h] - y) : 1e9;
+    if (hd < (ch >= 2 ? 190 : 140)) { tx = W.x[h]; ty = W.y[h]; }
+    else { let best = 1e9; for (const A of W.squads) { if (A.side || !A.alive || A.hero) continue; const d = Math.hypot(A.cx - x, A.cy - y); if (d < best && d < 140) { best = d; tx = A.cx; ty = A.cy; } } }
+    if (tx === undefined) continue;
+    if (ch >= 3 && hd < 190 && W.dodgeCd <= 0 && W.R() < 0.6) { S.eskT = W.t + 0.5; continue; } /* 3장~: 내가 구르기를 쓸 수 있을 땐 잠깐 기다림 */
+    S.eskT = W.t + K.cd * (ch >= 3 ? 0.85 : ch === 2 ? 1.1 : 1.25); const dmul = 1 + 0.12 * ch, dx = tx - x, dy = ty - y, dd = Math.hypot(dx, dy) || 1, ux = dx / dd, uy = dy / dd;
+    W.fxq.push({ k: "banner", text: `${S.officer ? "부장 " : ""}${nm} · ${K.n}!` });
+    if (K.k === "frenzy") { S.frenzyT = W.t + 5; S.dmgMul = (S.dmgMul || 1); S._fz = (S._fz || 0) + 1; W.fxq.push({ k: "skring", x, y, r: 40, c: [1, 0.25, 0.15], dur: 5 }); continue; }
+    if (K.k === "wall") { S.wallT = W.t + 4; W.fxq.push({ k: "skring", x, y, r: 70, c: [0.6, 0.6, 0.7], dur: 5 }); continue; }
+    const Q = W.eskQ || (W.eskQ = []);
+    if (K.k === "quake") { Q.push({ t: W.t + 0.9, a: "circ", x, y, r: K.r, dmg: K.dmg * dmul, S }); W.fxq.push({ k: "skring", x, y, r: K.r, c: [1, 0.2, 0.1], dur: 0.9 }); }
+    else if (K.k === "rain") { Q.push({ t: W.t + 1.0, a: "circ", x: tx, y: ty, r: K.r, dmg: K.dmg * dmul, S }); W.fxq.push({ k: "skring", x: tx, y: ty, r: K.r, c: [1, 0.2, 0.1], dur: 1.0 }); }
+    else if (K.k === "triple") { for (let q = 0; q < 3; q++) { const px = x + ux * (40 + q * 45), py = y + uy * (40 + q * 45); Q.push({ t: W.t + 0.8 + q * 0.35, a: "circ", x: px, y: py, r: K.r, dmg: K.dmg * dmul, S }); W.fxq.push({ k: "skring", x: px, y: py, r: K.r, c: [1, 0.2, 0.1], dur: 0.8 + q * 0.35 }); } }
+    else { /* line·dash: 일직선 예고 후 관통 (dash는 본인이 돌진) */ Q.push({ t: W.t + 0.9, a: "line", x, y, ux, uy, len: K.len, w: 22, dmg: K.dmg * dmul, S, dash: K.k === "dash" ? m : undefined }); W.fxq.push({ k: "skline", x, y, ux, uy, len: K.len, c: [1, 0.2, 0.1] }); }
+  }
+  if (!W.eskQ) return;
+  for (let q = W.eskQ.length - 1; q >= 0; q--) { const A = W.eskQ[q]; if (W.t < A.t) continue; W.eskQ.splice(q, 1); if (!A.S.alive) continue;
+    if (A.dash !== undefined && W.alive[A.dash]) { W.kx[A.dash] += A.ux * A.len * 1.6; W.ky[A.dash] += A.uy * A.len * 1.6; }
+    const inA = j => A.a === "circ" ? Math.hypot(W.x[j] - A.x, W.y[j] - A.y) < A.r : (() => { const rx = W.x[j] - A.x, ry = W.y[j] - A.y, f = rx * A.ux + ry * A.uy; return f > -5 && f < A.len && Math.abs(-rx * A.uy + ry * A.ux) < A.w; })();
+    let n = 0;
+    for (const T of W.squads) { if (T.side || !T.alive) continue; for (const j of T.members) { if (!W.alive[j] || W.die[j] > 0 || !inA(j)) continue;
+      if (T.hero) { if (W.dodgeT > 0) { W.fxq.push({ k: "perfect", x: W.x[j], y: W.y[j] }); W.musou = Math.min(100, (W.musou || 0) + 12); continue; } applyDmg(W, j, A.dmg * 2.5 * (W.def.heroTaken || CFG.heroTaken), A.S, "melee"); }
+      else applyDmg(W, j, A.dmg * 0.45, A.S, "melee"); n++; if (n > 8) break; } } /* 병사에겐 약하게(최대 9명), 장수에게 위협 */
+    W.fxq.push({ k: "bslam", x: A.a === "circ" ? A.x : A.x + A.ux * A.len * 0.5, y: A.a === "circ" ? A.y : A.y + A.uy * A.len * 0.5, hit: n > 0, r: A.a === "circ" ? A.r : 40 }); }
+}
+/* hitUnit에서: 광폭(공격 1.6배) · 철문진(부대가 받는 피해 30% 감소) */
+function eskDmgMul(W, S, T) { let m = 1; if (S.frenzyT > W.t) m *= 1.6; if (T.wallT > W.t) m *= 0.7; return m; }
+
 // =====================================================================
 // 부장 (적 정예 지휘관) — 기존 적 그림에 색·크기·이름표·금색 고리만 더한다 (새 그림 없음)
 //  - 살아 있는 동안 소속 부대(host)를 강하게 하고, 쓰러지면 그 부대 강화가 풀리고 사기가 꺾인다(참수).
@@ -870,7 +918,7 @@ function step(W) {
   // 플레이어 명령은 틱 경계에서만 적용 (같은 시드 + 같은 틱 명령 = 같은 결과)
   if (W.replay) { while (W.replayIdx < W.replay.length && W.replay[W.replayIdx].tick <= W.tick) applyCmd(W, W.replay[W.replayIdx++]); }
   else if (W.cmdQ.length) { for (const c of W.cmdQ) { c.tick = W.tick; W.cmdLog.push(c); applyCmd(W, c); } W.cmdQ.length = 0; }
-  g2SpdTick(W); if (W.def.prologue) proStep(W); if (W.def.journey) jStep(W); runStageEvents(W); if (W.def.journey) namedSkillsTick(W); else runCompanionSkills(W); officerTick(W); // 판 중간 사건 · 장수 스킬 자동 발동
+  g2SpdTick(W); if (W.def.prologue) proStep(W); if (W.def.journey) jStep(W); runStageEvents(W); if (W.def.journey) { namedSkillsTick(W); eskTick(W); } else runCompanionSkills(W); officerTick(W); // 판 중간 사건 · 장수 스킬 자동 발동
   for (const S of W.squads) if (S.alive && S.flankUntil > W.t) S.morale = Math.max(0, S.morale - (CFG.orders.flankedDrain || 4) * W.dt); // G2: 포위당하면 사기 지속 하락
   for (const S of W.squads) if (S.boss && S.alive) S.morale = 100; // 적장은 도망치지 않음
   const dt = W.dt, C = CFG; W.t += dt; W.tick++;
@@ -1102,7 +1150,7 @@ function bossTick(W, dt) { // P1 적장 큰 한방: 0.75초 예고(붉은 원) �
         W.fxq.push({ k: "bslam", x: S.bx, y: S.by, hit, r: R }); S.bcd = el ? 4 : 4.5; } continue; }
     if (S.bcd <= 0 && h !== undefined && W.alive[h] && W.die[h] <= 0 && Math.hypot(W.x[h] - W.x[m], W.y[h] - W.y[m]) < 48) {
       const dx = W.x[h] - W.x[m], dy = W.y[h] - W.y[m], dd = Math.hypot(dx, dy) || 1, reach = Math.min(dd, 26);
-      S.bx = W.x[m] + dx / dd * reach; S.by = W.y[m] + dy / dd * reach; S.bwT = el ? 0.55 : 0.75; S.perfUsed = 0; { const sn = bossSkillName(S); if (sn && !(S.snT > W.t)) { S.snT = W.t + 8; W.fxq.push({ k: "banner", text: `${S.name || S.id} · ${sn}!` }); } } W.fxq.push({ k: "bwarn", x: S.bx, y: S.by, bi: m, dur: S.bwT, r: S.bR }); } }
+      S.bx = W.x[m] + dx / dd * reach; S.by = W.y[m] + dy / dd * reach; S.bwT = el ? 0.55 : 0.75; S.perfUsed = 0; W.fxq.push({ k: "bwarn", x: S.bx, y: S.by, bi: m, dur: S.bwT, r: S.bR }); } }
 }
 function heroMusou(W) {
   const i = W.heroI; if (i === undefined || W.musou < 100 || !W.alive[i] || W.die[i] > 0) return;
@@ -1155,6 +1203,7 @@ function hitUnit(W, i, t, S, mul) {
   if (S.flankUntil > W.t) dmg *= CFG.orders.flankedAtk || 0.6; // G2: 포위당한 부대는 혼란
   if (W.g2gen) dmg *= g2HitMul(W, S, T);
   if (W.jinUntil > W.t || W.hanZone) dmg *= nskDmgMul(W, S, t); // 고유 기술 (sim/named_skills.js)
+  if (S.frenzyT > W.t || T.wallT > W.t) dmg *= eskDmgMul(W, S, T); // 적 부장 기술
   if (S.boss) dmg *= S.boss.dmg || 3;
   dmg *= S.dmgMul || 1; if (S.compRef) dmg *= 1.5 * (1 + 0.1 * (Math.min(S.compRef.lv || 1, 10) - 1)); // 장수: 공격 1.5배
   if (T.hero) dmg *= (W.def.heroTaken || CFG.heroTaken) * (heroAlone(W) ? (W.def.aloneMul || 2) : 1) * (W.dodgeT > 0 ? 0 : 1); // 주인공은 단단하지만, 적진에 혼자 들어가면 위험
@@ -3430,7 +3479,7 @@ function jResetBtn(b) { if (!b) return; b.onclick = () => { if (!b._arm) { b._ar
 function showMenu() { BGM.want("title");
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (!DEV && !jLoad() && !Save.get("m1_pro_seen")) { Save.set("m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-02 14:39 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-02 15:24 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });
@@ -3581,7 +3630,7 @@ const C2 = [
       rein(110, [JSP(60, L, top(2200), 0), JSP(60, R, top(2200), 0)]), rein(140, [JSD(50, L, top(2200), 0), JSD(50, R, top(2200), 0), JAR(50, M, top(2200), 0), JAR(50, M, top(2200), 0)], "마지막 증원이다!")],
     flagOnBurn: "r29",
     reward: { food: 280, say: "철악의 바깥 진영이 무너졌다." } },
-  { name: "2-10 철악 결전", ch: 2, cap: 100, reinMul: 0.3, FH: 2400, weather: "dusk", story: "철악을 꺾어 내쫓고 천인장에 임명된다.",
+  { name: "2-10 철악 결전", ch: 2, outMul: 1.6, cap: 100, reinMul: 0.3, FH: 2400, weather: "dusk", story: "철악을 꺾어 내쫓고 천인장에 임명된다.",
     intro: ["적장 철악이 직접 버티고 있다", "철악을 쓰러뜨리면 적이 무너진다 · 이기면 천인장"],
     objectives: [{ type: "killBoss", why: "적장 철악 퇴각" }],
     enemy: () => [JSD(50, L, mid(2400), 6), JSP(50, R, mid(2400), 6), JAR(40, M, top(2400), 0), { id: "철악", skin: "gcheol", type: "shield", n: 1, x: M, y: top(2400), big: 1, label: "철악", ai: { start: 0, hold: true }, boss: { name: "철악", hp: 100, dmg: 2.2, shock: 35, escape: true } }],
