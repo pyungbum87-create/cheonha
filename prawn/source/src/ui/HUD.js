@@ -54,7 +54,7 @@ export class HUD {
     const s = Math.max(0, Math.round(d.sessionLeft));
     this.$('#clock').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
     this.$('#tickets').textContent = d.tickets;
-    this.$('#pointsV').textContent = `${d.points ?? 0}P`;
+    this.$('#pointsV').textContent = `${this.wallet ? this.wallet.balance : d.points ?? 0}P`;
     this.$('#netBtn').textContent = `${t('net')} ${d.count}`;
     this.$('#best').textContent = d.best ? d.best + 'g' : '-';
     const bait = BAITS.find((b) => b.id === d.bait) || BAITS[0], spot = SPOTS.find((x) => x.id === d.spot) || SPOTS[0];

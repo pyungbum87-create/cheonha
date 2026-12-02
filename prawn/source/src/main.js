@@ -23,7 +23,7 @@ import { Tickets } from './game/Tickets.js';
 import { Settlement } from './game/Settlement.js';
 import { WaterMotion } from './world/WaterMotion.js';
 import { Versus } from './net/Versus.js';
-import { LotteryPanel, CollectionPanel, VersusPanel, SettlementPanel } from './ui/Panels.js';
+import { LotteryPanel, CollectionPanel, VersusPanel, SettlementPanel, SessionPanel } from './ui/Panels.js';
 
 const canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -74,12 +74,20 @@ input.onAim = (d) => game.setAim((rod.aim || 0) + d);
 const game = new Game({ scene, camera, rod, line, rigView, bite, ripple, bubbles, audio, hud, room, input, bus, store, water, life });
 game.tickets = new Tickets(store, hud, audio);
 // 포인트 정산: 1시간 50P, 끝나면 정산표
-const settlement = new Settlement(store); game.settlement = settlement; settlement.ensureStarted();
-const settlePanel = new SettlementPanel();
-function startNextHour() { store.newRound(); game.clearNet(); game.tickets.sinceT = 0; game.tickets.guaranteed = false; settlement.begin(); hud.refresh(); hud.toast(i18n.t('stStarted')); }
+const settlement = new Settlement(store); game.settlement = settlement;
+const settlePanel = new SettlementPanel(); hud.wallet = settlement.wallet;
+// 시간 고르고 이용료 내기 → 새 판 시작 (가족 대결 중이면 모두 같은 운, 사장 조절 없음 = 공정)
+async function startSession(min) {
+  const m = versus.state?.match, fair = m?.state === 'run' || m?.state === 'count';
+  if (!(await settlement.begin(min, fair ? { luck: m.luck ?? 0.5, fair: true } : {}))) return false;
+  store.newRound(); Object.assign(store.data, { sessionLeft: min * 60 }); game.clearNet(); game.tickets.sinceT = 0; game.tickets.guaranteed = false;
+  hud.refresh(); hud.toast(i18n.t('stStarted').replace('{m}', min).replace('{fee}', settlement.fee(min))); return true;
+}
+const sessionPanel = new SessionPanel({ settlement, onStart: startSession });
+let ending = false;
 // 가족 대결: ?vs=서버주소&room=방 으로 들어오면 바로 대결 창을 엶
 const vsPanel = new VersusPanel();
-const versus = new Versus({ store, hud, patrons, panel: vsPanel }); vsPanel.bind(versus);
+const versus = new Versus({ store, hud, patrons, panel: vsPanel, settlement }); vsPanel.bind(versus);
 game.onCatch = (c) => versus.sendCatch(c);
 {
   const q = new URLSearchParams(location.search);
@@ -105,10 +113,11 @@ hud.bind({
   onAim: (d) => game.setAim((rod.aim || 0) + d),
   onLottery: () => { audio.start(); lottery.open(); },
   onDex: () => dex.open(),
-  onSettle: () => settlePanel.show(settlement.report(), false),
+  onSettle: () => (settlement.active ? settlePanel.show(settlement.report(), false) : sessionPanel.open()),
   onReset: (kind) => {
     if (kind === 'all') { versus.leave(); store.wipe(); location.reload(); return; }
-    store.newRound(); game.clearNet(); game.tickets.sinceT = 0; game.tickets.guaranteed = false; settlement.begin(); hud.refresh(); hud.toast(i18n.t('resetDone'));
+    // 이번 판 그만두기(남은 시간은 환불 없음) → 새로 시간 고르기
+    store.newRound(); store.data.sessStart = 0; store.data.sessionLeft = 0; game.clearNet(); hud.refresh(); sessionPanel.open();
   },
   onVersus: () => { audio.start(); vsPanel.open(); },
   onVolume: (k, v) => { audio.setVolume(k, v); store.data.vol[k] = v; store.save(); },
@@ -161,12 +170,13 @@ function frame() {
   bubbles.setViewport(renderer.domElement.height, camera.fov);
   water.render(t, [rigView.lineMesh, life.group, bubbles.mesh]);
   if (running) {
-    if (!settlePanel.final) store.data.sessionLeft -= dt;
+    if (settlement.active) { store.data.sessionLeft -= dt; settlement.update(dt); }
+    else if (!ending && !sessionPanel.isOpen && !settlePanel.isOpen) sessionPanel.open();
     sessionT += dt; game.tickets.tick(dt);
-    if (store.data.sessionLeft <= 0 && !settlePanel.final) {
-      // 1시간 끝: 완료 보너스 추첨권 + 정산표. "다음 1시간 시작"을 누르면 이용료 50P를 내고 새 시간
-      store.data.sessionLeft = 0; store.data.tickets++; store.data.sessTickets = (store.data.sessTickets || 0) + 1; hud.toast(i18n.t('hourDone'));
-      settlePanel.show(settlement.close(), true, startNextHour);
+    if (settlement.d.sessStart && store.data.sessionLeft <= 0 && !ending) {
+      // 시간 끝: 완료 보너스 추첨권 + 정산표 → "다음 시간 고르기"
+      ending = true; store.data.sessionLeft = 0; store.data.tickets++; store.data.sessTickets = (store.data.sessTickets || 0) + 1; hud.toast(i18n.t('hourDone'));
+      settlement.close().then((r) => { settlePanel.show(r, true, () => { ending = false; sessionPanel.open(); }); hud.refresh(); });
     }
     saveT += dt; if (saveT > 5) { saveT = 0; store.save(); }
     if (sessionT > 0.5) { sessionT = 0; hud.refresh(); }

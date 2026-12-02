@@ -120,9 +120,10 @@ export class Game {
 
   // 어종·크기 뽑기: 기본 가중치 × 미끼 선호 × 자리 선호
   #rollCatch() {
-    const list = Object.entries(SPECIES).map(([id, sp]) => ({ id, w: sp.w * (this.baitDef.like[id] ?? 1) * (this.spot.likes?.[id] ?? 1) }));
+    const H = this.settlement?.house; // 사장 조절: 운·손익에 따라 크기 분포를 살짝 치우침
+    const list = Object.entries(SPECIES).map(([id, sp]) => ({ id, w: (H ? H.speciesW(id, sp.w) : sp.w) * (this.baitDef.like[id] ?? 1) * (this.spot.likes?.[id] ?? 1) }));
     const id = pickWeighted(list).id, sp = SPECIES[id];
-    const cls = pickWeighted(sp.classes);
+    const cls = pickWeighted(H ? H.classes(sp.classes) : sp.classes);
     const tt = clamp(Math.random() * (1 - this.spot.big) + this.spot.big * Math.random() ** 0.5, 0, 1);
     const len = cls.len[0] + (cls.len[1] - cls.len[0]) * tt;
     const weight = Math.round(cls.weight[0] + (cls.weight[1] - cls.weight[0]) * (tt * 0.7 + Math.random() * 0.3));

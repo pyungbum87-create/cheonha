@@ -194,18 +194,49 @@ export class SettlementPanel extends Modal {
     const mm = Math.floor(r.used / 60), ss = String(Math.floor(r.used % 60)).padStart(2, '0');
     const prizeList = r.prizes.length ? r.prizes.map((x) => `<li><span>${n(x.name)}${x.id === 'freeHour' ? ` <small>(${t('stFreeHour')})</small>` : ''}</span><b>${sign(x.p)}</b></li>`).join('') : `<li class="muted">${t('none')}</li>`;
     const catchList = r.catchRows.length ? r.catchRows.map((x) => `<li><span>${sp(x.sp)} ${x.g}g</span><b>${sign(x.p)}</b></li>`).join('') : `<li class="muted">${t('none')}</li>`;
-    const mood = r.net >= 25 ? t('stGreat') : r.net >= 0 ? t('stEven') : t('stLoss');
-    this.body.innerHTML = `<h2>${t(this.final ? 'stTitleEnd' : 'stTitleNow')}</h2>
+    const mood = r.net >= r.fee * 0.3 ? t('stGreat') : r.net >= 0 ? t('stEven') : t('stLoss');
+    this.body.innerHTML = `<h2>${t(this.final ? 'stTitleEnd' : 'stTitleNow').replace('{m}', r.min)}</h2>
       <div class="st-top"><div><small>${t('stTime')}</small><b>${mm}:${ss}</b></div><div><small>${t('count')}</small><b>${r.count}</b></div><div><small>${t('weight')}</small><b>${r.weight}g</b></div></div>
-      <ul class="st"><li class="h"><span>${t('stFee')}</span><b class="neg">${r.fee ? '-' + r.fee + 'P' : t('stFree')}</b></li>
+      <ul class="st"><li class="h"><span>${t('stFee').replace('{m}', r.min)}</span><b class="neg">${r.fee ? '-' + r.fee + 'P' : t('stFree')}</b></li>
         <li class="h"><span>${t('stCatch')}</span><b>${sign(r.catchP)}</b></li>${catchList}
         <li class="h"><span>${t('stPrize')}</span><b>${sign(r.prizeP)}</b></li>${prizeList}
         <li class="tot"><span>${t('stNet')}</span><b class="${r.net >= 0 ? 'pos' : 'neg'}">${sign(r.net)}</b></li></ul>
       <p class="st-mood">${mood}</p>
       <div class="st-sub"><span>${t('best')} ${r.best}g</span><span>${t('stDouble')} ${r.doubles}</span><span>${t('tickets')} +${r.tickets}</span><span>${t('stDex')} +${r.newDex}</span></div>
       <p class="st-bal">${t('stBalance')} <b>${r.balance}P</b>${this.final ? '' : ` <small>(${t('stPending')})</small>`}</p>
-      ${this.final ? `<button class="st-next">${t('stNext').replace('{fee}', 50)}</button>` : ''}
+      ${this.final ? `<button class="st-next">${t('stNext')}</button>` : ''}
       <p class="note">${t('stNote')}</p>`;
     this.body.querySelector('.st-next')?.addEventListener('click', () => this.close());
+  }
+}
+
+// 낚시 시작: 시간 고르기(15/30/60분, 이용료 차감) + 포인트 충전(혼자: 바로 / 가족 대결: 사장님 승인 대기)
+export class SessionPanel extends Modal {
+  constructor({ settlement, onStart }) { super('session'); this.s = settlement; this.onStart = onStart; this.min = 60; this.msg = ''; this.el.querySelector('.x').style.display = 'none'; this.el.onclick = null; }
+  render() {
+    const w = this.s.wallet, fee = (m) => this.s.fee(m), bal = w.balance;
+    const L = (this.s.store.data.ledger || []).slice(-4).reverse();
+    this.body.innerHTML = `<h2>${t('ssTitle')}</h2>
+      <p class="ss-bal">${t('stBalance')} <b>${bal}P</b>${w.pending ? ` <small class="warn">(${t('ssPending').replace('{n}', w.pending)})</small>` : ''}</p>
+      <h4>${t('ssTime')}</h4>
+      <div class="seg ss-min">${POINTS.durations.map((m) => `<button data-m="${m}" class="${m === this.min ? 'on' : ''}">${m}${t('vsMin')}<small>${fee(m)}P</small></button>`).join('')}</div>
+      <button class="ss-go" ${bal >= fee(this.min) ? '' : 'disabled'}>${t('ssStart').replace('{m}', this.min).replace('{fee}', fee(this.min))}</button>
+      ${bal < fee(this.min) ? `<p class="warn" style="text-align:center">${t('ssLack')}</p>` : ''}
+      <h4>${t('ssCharge')}</h4>
+      <div class="seg ss-amt">${[50, 100, 200].map((a) => `<button data-a="${a}">+${a}P</button>`).join('')}</div>
+      <div class="ss-row"><input id="ssAmt" type="number" min="1" max="1000" inputmode="numeric" placeholder="${t('ssCustom')}"><button class="ss-ch">${t(w.remote ? 'ssRequest' : 'ssChargeBtn')}</button></div>
+      <p class="note">${t(w.remote ? 'ssRemoteNote' : 'ssLocalNote')}</p>
+      ${this.msg ? `<p class="ss-msg">${this.msg}</p>` : ''}
+      ${L.length ? `<ul class="st ss-led">${L.map((x) => `<li><span>${new Date(x.at).toLocaleTimeString().slice(0, 5)} ${t('led_' + x.type)}${x.note ? ' · ' + x.note : ''}</span><b class="${x.amt >= 0 ? 'pos' : 'neg'}">${x.amt > 0 ? '+' : ''}${x.amt}P</b></li>`).join('')}</ul>` : ''}`;
+    for (const b of this.body.querySelectorAll('[data-m]')) b.onclick = () => { this.min = +b.dataset.m; this.msg = ''; this.render(); };
+    const charge = async (a) => {
+      if (!(a > 0 && a <= 1000)) return;
+      const r = await w.charge(a);
+      this.msg = r.ok ? t('ssCharged').replace('{n}', a) : r.pending ? t('ssRequested').replace('{n}', a) : t('ssFail');
+      this.render();
+    };
+    for (const b of this.body.querySelectorAll('[data-a]')) b.onclick = () => charge(+b.dataset.a);
+    this.body.querySelector('.ss-ch').onclick = () => charge(Math.floor(+this.body.querySelector('#ssAmt').value));
+    this.body.querySelector('.ss-go').onclick = async () => { if (await this.onStart(this.min)) this.close(); else { this.msg = t('ssLack'); this.render(); } };
   }
 }

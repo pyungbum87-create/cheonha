@@ -59,7 +59,7 @@ export const SHRIMP_CLASSES = [
   { id: 'G', label: { ko: '초대형 왕새우', zh: '巨无霸罗氏虾' }, len: [0.27, 0.31], weight: [300, 400], w: 0.6, rare: true },
 ];
 
-export const TAG_CHANCE = 0.07; // 케이블타이 경품 새우
+export const TAG_CHANCE = 0.03; // 케이블타이 경품 새우 (정산 기준에 맞춰 7%→3%)
 
 // 입질 행동 (초). 범위는 [최소, 최대]. 실측이 아닌 게임 초기값 — 플레이 피드백으로 조정.
 export const BITE = {
@@ -249,13 +249,18 @@ export const PRIZES = [
   { id: 'yogurt', tier: 'D', name: { ko: '요구르트 음료', zh: '乳酸菌饮料' } },
   { id: 'snack', tier: 'D', name: { ko: '과자', zh: '零食' } },
 ];
-// 포인트 정산 (지피티 상의: 1시간 50P = 중국 실내 새우낚시터 1시간 약 40~80위안, 경품은 중국 소매가 기준 추정)
+// 포인트 정산 — 새우낚시터 사장 기준 (사장님 결정 2026-12-02)
+// 평균 손익을 1시간당 -10 ~ +15P 안에: 운이 나쁜 시간엔 작은 새우가 잦아 -10 쪽, 좋은 시간엔 큰 게 잡혀 +15 쪽
 // 가상 포인트이며 실제 돈·현물과 교환되지 않음
 export const POINTS = {
-  start: 300,          // 처음 지갑
-  fee: 50,             // 1시간 이용료
-  // 잡은 생물 정산 단가(500g당 P). 시장가(징거미새우 약 35P)보다 낮게 잡아 평균 손익 +10~25P/시간이 되게
-  catchPer500: { prawn: 20, crayfish: 12, lobster: 55, crab: 30, eel: 25 },
+  start: 0,            // 처음 지갑 (직접 충전해서 씀)
+  feePerHour: 50,      // 이용료 1시간 50P → 15분 13P, 30분 25P
+  durations: [15, 30, 60], // 고를 수 있는 시간(분)
+  band: [-10, 15],     // 1시간 기준 목표 손익 범위(P)
+  // 사장 조절(HouseEdge): 크기 치우침 b. 낮으면 작은 새우가 잦고, 높으면 큰 게 잦음
+  bias: { min: -1.5, max: 0.8, lo: -1.0, hi: 0.35, gain: 0.00006, warmup: 0.12 },
+  // 잡은 생물 정산 단가(500g당 P) — 지피티 시세 참고값(징거미새우 시장가 약 35P)은 너무 후해, 위 범위를 맞추도록 시뮬레이션으로 정함
+  catchPer500: { prawn: 5, crayfish: 3, lobster: 14, crab: 8, eel: 6 },
   prize: {
     // 무료 1시간권은 시간이 60분 늘어나는 걸로 받으므로 포인트는 0(이중 보상 방지)
     durian: 100, freeHour: 0, fruitBox: 50, watermelon: 20, melon: 18,

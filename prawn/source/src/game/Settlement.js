@@ -1,32 +1,49 @@
 import { POINTS, PRIZES } from '../config/balance.js';
+import { LocalWallet } from './Wallet.js';
+import { HouseEdge } from './HouseEdge.js';
 
-// 포인트 정산만 책임짐: 1시간 이용료를 받고, 이번 시간에 잡은 생물·받은 경품을 포인트로 환산해 손익 계산
+// 포인트 정산만 책임짐: 고른 시간(15/30/60분)의 이용료를 받고, 그 시간에 잡은 생물·받은 경품을 포인트로 환산해 돌려줌.
+// 지갑(혼자/서버)은 바꿔 끼울 수 있음 → 가족 대결 땐 서버 지갑(사장님 승인 충전)
 export class Settlement {
-  constructor(store) { this.store = store; if (this.d.points == null) this.d.points = POINTS.start; }
-  get d() { return this.store.data; }
-
-  // 새 1시간 시작: 이용료를 받고 이번 시간 기록 시작점 표시 (무료 1시간권으로 시작하면 요금 없음)
-  begin(free = false) {
-    const d = this.d; d.sessStart = Date.now(); d.sessFree = free; d.sessTickets = 0; d.sessDex = 0;
-    if (!free) d.points -= POINTS.fee;
-    this.store.save();
+  constructor(store) {
+    this.store = store; this.house = new HouseEdge(); this.wallet = new LocalWallet(store);
+    const d = this.d;
+    // 예전 300P 지갑은 정리(사장님: 처음 포인트 필요 없음)
+    if (!d.econV2) { d.econV2 = true; d.points = 0; d.ledger = []; d.sessStart = 0; d.sessionLeft = 0; store.save(); }
+    if (d.sessStart && d.sessionLeft > 0) this.house.begin(d.sessLuck ?? Math.random());
   }
-  ensureStarted() { if (!this.d.sessStart) this.begin(); }
+  get d() { return this.store.data; }
+  get active() { return !!this.d.sessStart && this.d.sessionLeft > 0; }
+  setWallet(w) { this.wallet = w; }
+  fee(min) { return Math.round((POINTS.feePerHour * min) / 60); }
 
-  // 잡은 생물 무게를 생물별로 모음
+  // 새 시간 시작: 이용료를 내야 시작됨. luck/fair 는 가족 대결 때 서버가 정함
+  async begin(min, { luck = Math.random(), fair = false } = {}) {
+    const fee = this.fee(min);
+    if (!(await this.wallet.spend(fee, `${min}분 이용료`))) return false;
+    const d = this.d;
+    Object.assign(d, { sessStart: Date.now(), sessMin: min, sessFee: fee, sessionLeft: min * 60, sessTickets: 0, sessDex: 0, sessLuck: luck, catchW: {} });
+    this.house.begin(luck, fair); this.store.save();
+    return true;
+  }
+
   onCatch(c) { const w = (this.d.catchW = this.d.catchW || {}); w[c.species] = (w[c.species] || 0) + c.weight; this.store.save(); }
+  update(dt) { const d = this.d; if (!this.active) return; const total = (d.sessMin || 60) * 60; this.house.update(dt, this.report().total, total - d.sessionLeft, total); }
 
-  // 지금까지(또는 끝난 1시간)의 정산표
   report() {
     const d = this.d, since = d.sessStart || 0;
     const catchRows = Object.entries(d.catchW || {}).map(([sp, g]) => ({ sp, g, p: Math.round((g / 500) * (POINTS.catchPer500[sp] || 0)) }));
     const prizes = (d.prizes || []).filter((x) => x.at >= since).map((x) => ({ id: x.id, from: x.from, p: POINTS.prize[x.id] || 0, name: PRIZES.find((q) => q.id === x.id)?.name }));
     const catchP = catchRows.reduce((s, r) => s + r.p, 0), prizeP = prizes.reduce((s, r) => s + r.p, 0);
-    const fee = d.sessFree ? 0 : POINTS.fee, total = catchP + prizeP;
-    return { count: d.count, weight: d.weight, best: d.best, doubles: d.doubles || 0, tickets: d.sessTickets || 0, newDex: d.sessDex || 0,
-      catchRows, prizes, catchP, prizeP, fee, total, net: total - fee, balance: d.points, used: 3600 - Math.max(0, d.sessionLeft) };
+    const fee = d.sessFee || 0, total = catchP + prizeP, min = d.sessMin || 60;
+    return { min, count: d.count, weight: d.weight, best: d.best, doubles: d.doubles || 0, tickets: d.sessTickets || 0, newDex: d.sessDex || 0,
+      catchRows, prizes, catchP, prizeP, fee, total, net: total - fee, balance: this.wallet.balance, used: min * 60 - Math.max(0, d.sessionLeft) };
   }
 
-  // 1시간 끝: 정산한 가치를 지갑에 넣음(한 번만)
-  close() { const r = this.report(); this.d.points += r.total; this.store.save(); return { ...r, balance: this.d.points }; }
+  // 시간 끝: 정산한 가치를 지갑에 넣음
+  async close() {
+    const r = this.report(); this.d.sessStart = 0; this.store.save();
+    await this.wallet.credit(r.total, `${r.min}분 정산`, { count: r.count, weight: r.weight, catchP: r.catchP, prizeP: r.prizeP });
+    return { ...r, balance: this.wallet.balance };
+  }
 }

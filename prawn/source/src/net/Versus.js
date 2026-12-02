@@ -1,14 +1,20 @@
 import { NetClient } from './NetClient.js';
+import { RemoteWallet, LocalWallet } from '../game/Wallet.js';
 import { t } from '../ui/i18n.js';
 
 // 가족 대결 진행자: 서버 소식을 받아 화면(순위표·알림판·옆자리 손님)에 나눠 줌.
 // 내 포획은 game.onCatch 로 받아 서버에 보냄. 물리·낚시는 각자 자기 기기에서.
 export class Versus {
-  constructor({ store, hud, patrons, panel }) {
-    this.store = store; this.hud = hud; this.patrons = patrons; this.panel = panel;
+  constructor({ store, hud, patrons, panel, settlement }) {
+    this.store = store; this.hud = hud; this.patrons = patrons; this.panel = panel; this.settlement = settlement;
     this.net = new NetClient(); this.me = null; this.state = null; this.status = 'off'; this.skew = 0;
     const n = this.net;
-    n.on('status', (s) => { this.status = s; this.panel.update(this); this.hud.versusBoard(this); });
+    // 서버에 붙으면 지갑도 서버 지갑으로(충전은 사장님 승인). 나가면 내 기기 지갑으로
+    this.remoteWallet = new RemoteWallet(n); this.remoteWallet.onChange = () => this.hud.refresh();
+    n.on('status', (s) => {
+      this.status = s; this.panel.update(this); this.hud.versusBoard(this);
+      if (s === 'on' && settlement) { settlement.setWallet(this.remoteWallet); this.hud.wallet = this.remoteWallet; this.remoteWallet.refresh(); }
+    });
     n.on('hello', (m) => { this.me = m.you; this.cfg.token = m.token; this.#save(); });
     n.on('error', (m) => { this.err = m.code; this.panel.update(this); });
     n.on('state', (m) => this.#onState(m));
@@ -28,7 +34,7 @@ export class Versus {
     Object.assign(this.cfg, { server, name, room }); this.#save(); this.err = null;
     this.net.connect(server, { name, room, token: this.cfg.token });
   }
-  leave() { this.net.leave(); this.state = null; this.me = null; this.patrons.seatRemotes([]); this.panel.update(this); this.hud.versusBoard(this); }
+  leave() { if (this.settlement) { this.settlement.setWallet(new LocalWallet(this.store)); this.hud.wallet = this.settlement.wallet; } this.net.leave(); this.state = null; this.me = null; this.patrons.seatRemotes([]); this.panel.update(this); this.hud.versusBoard(this); }
   start(minutes) { this.net.send({ t: 'start', minutes }); }
   stop() { this.net.send({ t: 'stop' }); }
 
@@ -43,7 +49,8 @@ export class Versus {
     const prev = this.state?.match.state; this.state = m;
     this.patrons.seatRemotes(m.players.filter((p) => p.id !== this.me && p.online));
     if (m.match.state === 'count' && prev !== 'count') this.hud.toast(t('vsCount'));
-    if (m.match.state === 'run' && prev !== 'run') this.hud.toast(t('vsGo'));
+    if (m.match.state === 'run' && prev !== 'run') { this.hud.toast(t('vsGo')); if (this.settlement) this.settlement.house.begin(m.match.luck ?? 0.5, true); }
+    if (this.settlement) this.settlement.house.fair = m.match.state === 'run' || m.match.state === 'count';
     this.panel.update(this); this.hud.versusBoard(this);
   }
   #onCatch(m) {

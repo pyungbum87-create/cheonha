@@ -16,10 +16,27 @@ const MAX_PLAYERS = 8;
 const MAX_W = { prawn: 450, crayfish: 80, lobster: 700, crab: 400, eel: 900 };
 const MIN_GAP_MS = 3000; // 같은 사람이 3초 안에 또 잡았다고 하면 무시
 
+// ───────── 포인트 지갑 (서버가 관리 → 가족이 임의로 포인트를 넣을 수 없음. 충전은 관리자 승인)
+const BANK_FILE = path.join(__dirname, 'wallets.json');
+const bank = (() => { try { return JSON.parse(fs.readFileSync(BANK_FILE, 'utf8')); } catch { return {}; } })();
+bank.wallets = bank.wallets || {}; bank.requests = bank.requests || []; bank.ledger = bank.ledger || [];
+bank.adminKey = process.env.ADMIN_KEY || bank.adminKey || String(100000 + crypto.randomInt(900000));
+let saveTimer = null;
+function saveBank() { clearTimeout(saveTimer); saveTimer = setTimeout(() => fs.writeFile(BANK_FILE, JSON.stringify(bank, null, 1), () => {}), 300); }
+const wkey = (room, name) => `${room}/${name}`;
+function wallet(room, name) { const k = wkey(room, name); return (bank.wallets[k] = bank.wallets[k] || { room, name, balance: 0, lastFee: 0 }); }
+function ledger(w, type, amt, note, flag = '') {
+  bank.ledger.push({ at: Date.now(), room: w.room, name: w.name, type, amt, bal: w.balance, note: String(note || '').slice(0, 60), flag });
+  if (bank.ledger.length > 2000) bank.ledger.splice(0, bank.ledger.length - 2000); saveBank();
+}
+function walletMsg(w, rid, ok) { return { t: 'wallet', rid, ok, balance: w.balance, pending: bank.requests.filter((r) => r.key === wkey(w.room, w.name) && r.state === 'wait').reduce((s, r) => s + r.amount, 0) }; }
+const online = new Map(); // 지갑 키 → 연결 (승인되면 바로 알려줌)
+
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
 // ───────── 정적 파일 (브라우저 캐시를 길게 줘서 무료 터널의 느린 속도를 덜 탐)
 const server = http.createServer((req, res) => {
+  if (req.url.startsWith('/admin')) return admin(req, res);
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p === '/' || p.endsWith('/')) p += 'index.html';
   const file = path.join(ROOT, path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
@@ -31,6 +48,51 @@ const server = http.createServer((req, res) => {
     res.end(buf);
   });
 });
+
+// ───────── 관리자 화면 (사장님만: 주소 뒤에 /admin?key=관리자번호)
+function admin(req, res) {
+  const u = new URL(req.url, 'http://x'), ok = u.searchParams.get('key') === bank.adminKey;
+  if (!ok) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('관리자 번호가 틀렸습니다'); }
+  if (u.pathname === '/admin') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(ADMIN_HTML); }
+  if (u.pathname === '/admin/api' && req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ wallets: Object.values(bank.wallets), requests: bank.requests.slice(-100), ledger: bank.ledger.slice(-300) })); }
+  if (u.pathname === '/admin/api' && req.method === 'POST') {
+    let body = ''; req.on('data', (c) => { body += c; if (body.length > 1e4) req.destroy(); });
+    req.on('end', () => {
+      let m; try { m = JSON.parse(body); } catch { res.writeHead(400); return res.end(); }
+      const r = bank.requests.find((x) => x.id === m.id);
+      if ((m.action === 'approve' || m.action === 'reject') && r && r.state === 'wait') {
+        r.state = m.action === 'approve' ? 'ok' : 'no'; r.done = Date.now();
+        const w = wallet(r.room, r.name);
+        if (r.state === 'ok') { w.balance += r.amount; ledger(w, 'charge', r.amount, '관리자 승인'); } else ledger(w, 'reject', 0, `충전 ${r.amount}P 거절`);
+        online.get(r.key)?.send(walletMsg(w, 0, true));
+      } else if (m.action === 'adjust' && m.room && m.name && Number.isFinite(+m.amount)) {
+        const w = wallet(m.room, m.name), a = Math.round(+m.amount); w.balance += a; ledger(w, 'adjust', a, m.note || '관리자 조정');
+        online.get(wkey(m.room, m.name))?.send(walletMsg(w, 0, true));
+      }
+      saveBank(); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}');
+    });
+    return;
+  }
+  res.writeHead(404); res.end();
+}
+const ADMIN_HTML = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大头虾 관리자</title>
+<style>body{font:14px system-ui;background:#111614;color:#eee;margin:0;padding:12px}h2{margin:14px 0 6px;font-size:16px}table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;border-bottom:1px solid #2a332f;text-align:left;font-size:13px}
+button{background:#2f6b4a;color:#fff;border:1px solid #58b07e;border-radius:8px;padding:6px 10px;margin:2px}button.no{background:#6b2f2f;border-color:#b05858}.flag{color:#ffb4a8;font-weight:700}.wait{background:#2b2a1a}input{width:70px;background:#0e1412;color:#fff;border:1px solid #444;border-radius:6px;padding:5px}</style>
+<h1 style="font-size:18px">🦐 大头虾 포인트 관리 (사장님 전용)</h1><p style="opacity:.7">충전 요청은 사장님이 승인해야 들어갑니다. ⚠ 표시는 정산이 이용료에 비해 지나치게 큰 기록(확인 필요). 10초마다 새로고침.</p>
+<h2>충전 요청</h2><table id="req"></table><h2>가족 지갑</h2><table id="wal"></table><h2>최근 기록</h2><table id="led"></table>
+<script>
+const key=new URLSearchParams(location.search).get('key');const api='/admin/api?key='+key;
+const fmt=t=>new Date(t).toLocaleString();
+async function act(o){await fetch(api,{method:'POST',body:JSON.stringify(o)});load()}
+async function load(){const d=await (await fetch(api)).json();
+req.innerHTML='<tr><th>시간</th><th>방/이름</th><th>금액</th><th>상태</th><th></th></tr>'+d.requests.slice().reverse().map(r=>'<tr class="'+(r.state==='wait'?'wait':'')+'"><td>'+fmt(r.at)+'</td><td>'+r.room+' / '+r.name+'</td><td>'+r.amount+'P</td><td>'+({wait:'대기',ok:'승인',no:'거절'})[r.state]+'</td><td>'+(r.state==='wait'?'<button data-a="approve" data-id="'+r.id+'">승인</button><button class=no data-a="reject" data-id="'+r.id+'">거절</button>':'')+'</td></tr>').join('');
+wal.innerHTML='<tr><th>방/이름</th><th>잔액</th><th>조정(+/-)</th></tr>'+d.wallets.map((w,i)=>'<tr><td>'+w.room+' / '+w.name+'</td><td>'+w.balance+'P</td><td><input id="a'+i+'" type=number placeholder="±P"><button data-a="adjust" data-i="'+i+'">적용</button></td></tr>').join('');
+window.W=d.wallets;
+led.innerHTML='<tr><th>시간</th><th>이름</th><th>종류</th><th>금액</th><th>잔액</th><th>내용</th></tr>'+d.ledger.slice().reverse().map(x=>'<tr><td>'+fmt(x.at)+'</td><td>'+x.name+'</td><td>'+x.type+'</td><td class="'+(x.flag?'flag':'')+'">'+(x.flag?'⚠ ':'')+x.amt+'P</td><td>'+x.bal+'P</td><td>'+x.note+(x.flag?' ('+x.flag+')':'')+'</td></tr>').join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
+if(a==='adjust'){const w=W[+b.dataset.i];act({action:'adjust',room:w.room,name:w.name,amount:+document.getElementById('a'+b.dataset.i).value})}else act({action:a,id:b.dataset.id})});
+load();setInterval(load,10000);
+</script>`;
 
 // ───────── 아주 작은 WebSocket 구현 (텍스트 프레임만)
 class Conn {
@@ -85,7 +147,8 @@ class Room {
   start(minutes) {
     const m = [10, 15, 30, 60].includes(minutes) ? minutes : 15;
     for (const p of this.players.values()) Object.assign(p, { total: 0, count: 0, best: 0, bestSp: null, last: 0 });
-    this.match = { state: 'count', minutes: m, startsAt: Date.now() + 3000, endsAt: Date.now() + 3000 + m * 60000 };
+    // luck: 이번 대결의 운(모두 같음) → 공정
+    this.match = { state: 'count', minutes: m, luck: Math.random(), startsAt: Date.now() + 3000, endsAt: Date.now() + 3000 + m * 60000 };
     clearTimeout(this.timer); this.sync();
     setTimeout(() => { if (this.match.state === 'count') { this.match.state = 'run'; this.sync(); } }, 3000);
     this.timer = setTimeout(() => this.end(), 3000 + m * 60000);
@@ -122,13 +185,30 @@ const lobby = {
           me = { id: crypto.randomBytes(4).toString('hex'), token: m.token || crypto.randomBytes(8).toString('hex'), name, total: 0, count: 0, best: 0, bestSp: null, last: 0 };
           room.players.set(me.id, me);
         }
-        me.name = name; me.conn = c; room.hostId = room.hostId && room.players.has(room.hostId) ? room.hostId : me.id;
+        me.name = name; me.conn = c; online.set(wkey(room.code, name), c); room.hostId = room.hostId && room.players.has(room.hostId) ? room.hostId : me.id;
         c.send({ t: 'hello', you: me.id, token: me.token }); room.sync();
         log(`${name} 입장 (${code}, ${room.players.size}명)`);
       } else if (!me) return;
       else if (m.t === 'start' && me.id === room.hostId) { room.start(+m.minutes); log(`대결 시작 ${room.match.minutes}분 (${room.code})`); }
       else if (m.t === 'stop' && me.id === room.hostId) room.end();
       else if (m.t === 'catch') room.catch(me, m);
+      else if (m.t === 'wallet') c.send(walletMsg(wallet(room.code, me.name), m.rid, true));
+      else if (m.t === 'charge') {
+        const a = Math.round(+m.amount); if (!(a > 0 && a <= 1000)) return c.send(walletMsg(wallet(room.code, me.name), m.rid, false));
+        bank.requests.push({ id: crypto.randomBytes(4).toString('hex'), key: wkey(room.code, me.name), room: room.code, name: me.name, amount: a, at: Date.now(), state: 'wait' }); saveBank();
+        log(`충전 요청: ${me.name} ${a}P (관리자 화면에서 승인)`);
+        c.send({ ...walletMsg(wallet(room.code, me.name), m.rid, false), pendingReq: true });
+      } else if (m.t === 'spend') {
+        const w = wallet(room.code, me.name), a = Math.round(+m.amount);
+        if (!(a > 0 && a <= 200) || w.balance < a) return c.send(walletMsg(w, m.rid, false));
+        w.balance -= a; w.lastFee = a; w.sessAt = Date.now(); ledger(w, 'fee', -a, m.note); c.send(walletMsg(w, m.rid, true));
+      } else if (m.t === 'credit') {
+        // 정산: 이용료에 비해 지나치게 크면 ⚠ 표시(사장님 확인). 한 번에 300P 넘으면 막음
+        const w = wallet(room.code, me.name), a = Math.round(+m.amount);
+        if (!(a >= 0 && a <= 300)) return c.send(walletMsg(w, m.rid, false));
+        const flag = a > w.lastFee * 2 + 30 ? '이용료 대비 큼' : !w.sessAt ? '이용료 없이 정산' : '';
+        w.balance += a; w.sessAt = 0; ledger(w, 'settle', a, `${m.note || ''} ${m.detail ? `${m.detail.count}마리 ${m.detail.weight}g` : ''}`, flag); c.send(walletMsg(w, m.rid, true));
+      }
       else if (m.t === 'ping') c.send({ t: 'pong', now: Date.now() });
     };
     c.onclose = () => {
@@ -145,4 +225,6 @@ function log(s) { console.log(new Date().toLocaleTimeString(), s); }
 server.listen(PORT, () => {
   log(`大头虾 대결 서버 켜짐: http://localhost:${PORT}/  (게임 폴더 ${ROOT})`);
   log(`cpolar 에서 http ${PORT} 터널을 만들고, 나온 https 주소를 가족에게 보내세요.`);
+  log(`관리자 화면(사장님만): http://localhost:${PORT}/admin?key=${bank.adminKey}  ← 이 번호는 가족에게 알려주지 마세요`);
+  saveBank();
 });
