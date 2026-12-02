@@ -1,5 +1,5 @@
 import { i18n, t } from './i18n.js';
-import { SPECIES, PRIZES, PRIZE_TIERS, SIZE_GRADES, BAITS } from '../config/balance.js';
+import { SPECIES, PRIZES, PRIZE_TIERS, SIZE_GRADES, BAITS, POINTS } from '../config/balance.js';
 import { prizeImg, speciesImg, baitImg } from './assets.js';
 import { Confetti } from './Confetti.js';
 
@@ -56,7 +56,7 @@ export class LotteryPanel extends Modal {
         ${st === 'unfold' ? '<div class="paper folding"></div>' : ''}
         ${reveal ? `<div class="paper open"><b class="tier" style="background:${R.tier.color}">${n(R.tier.name)}</b>
           ${prizeImg(R.prize.id) ? `<img src="${prizeImg(R.prize.id)}" alt="">` : ''}
-          <div class="pname">${n(R.prize.name)}</div>${R.prize.id === 'freeHour' ? `<small>${t('freeHourAdded')}</small>` : ''}</div>` : ''}
+          <div class="pname">${n(R.prize.name)}</div><div class="pp">${POINTS.prize[R.prize.id] ? '+' + POINTS.prize[R.prize.id] + 'P' : ''}</div>${R.prize.id === 'freeHour' ? `<small>${t('freeHourAdded')}</small>` : ''}</div>` : ''}
       </div>
       <button class="draw" ${d.tickets > 0 && (st === 'idle' || st === 'reveal') ? '' : 'disabled'}>${t('draw')} · ${t('tickets')} ${d.tickets}${t('ea')}</button>
       <div class="odds">${odds}</div>
@@ -117,7 +117,7 @@ export class CollectionPanel extends Modal {
     } else {
       html = '<div class="pgrid">' + PRIZES.map((p) => {
         const tier = PRIZE_TIERS.find((x) => x.id === p.tier), c = own[p.id] || 0, img = prizeImg(p.id);
-        return `<div class="pz ${c ? '' : 'unk'}"><i style="background:${tier.color}">${n(tier.name)}</i>${img ? `<img src="${img}" alt="">` : `<div class="ticket">${n(p.name)}</div>`}<span>${n(p.name)}</span>${c > 1 ? `<em>×${c}</em>` : ''}</div>`;
+        return `<div class="pz ${c ? '' : 'unk'}"><i style="background:${tier.color}">${n(tier.name)}</i>${img ? `<img src="${img}" alt="">` : `<div class="ticket">${n(p.name)}</div>`}<span>${n(p.name)}</span><small class="pp">${POINTS.prize[p.id] ? POINTS.prize[p.id] + 'P' : '+60' + t('vsMin')}</small>${c > 1 ? `<em>×${c}</em>` : ''}</div>`;
       }).join('') + '</div>';
     }
     this.body.innerHTML = head + `<div class="list">${html}</div>`;
@@ -132,6 +132,7 @@ export function recordDex(store, c, baitId) {
   const lo = Math.min(...lens), hi = Math.max(...lens);
   const g = Math.max(0, Math.min(3, Math.floor(((c.len - lo) / (hi - lo)) * 4)));
   const e = (d.dex[c.species] = d.dex[c.species] || { count: 0, best: 0, bestLen: 0, first: Date.now(), grades: [false, false, false, false], tags: 0, baits: {} });
+  if (!e.grades[g]) d.sessDex = (d.sessDex || 0) + 1;
   e.count++; e.best = Math.max(e.best, c.weight); e.bestLen = Math.max(e.bestLen, c.len); e.grades[g] = true;
   if (c.tag) e.tags++;
   if (c.cls?.rare) e.kings = (e.kings || 0) + 1;
@@ -180,5 +181,31 @@ export class VersusPanel extends Modal {
     this.body.querySelector('.vsstop')?.addEventListener('click', () => v.stop());
     this.body.querySelector('.vsstart')?.addEventListener('click', () => { v.start(this.min || 15); this.close(); });
     for (const b of this.body.querySelectorAll('[data-min]')) b.onclick = () => { this.min = +b.dataset.min; this.render(); };
+  }
+}
+
+// 1시간 정산표: 이용료, 잡은 생물 가치, 받은 경품, 손익, 지갑 잔액
+export class SettlementPanel extends Modal {
+  constructor() { super('settle'); this.r = null; this.final = false; this.onNext = null; }
+  show(r, final, onNext) { this.r = r; this.final = final; this.onNext = onNext; this.open(); }
+  close() { super.close(); if (this.final) { this.final = false; this.onNext?.(); } }
+  render() {
+    const r = this.r, sp = (k) => n(SPECIES[k].name), sign = (v) => (v > 0 ? '+' : '') + v + 'P';
+    const mm = Math.floor(r.used / 60), ss = String(Math.floor(r.used % 60)).padStart(2, '0');
+    const prizeList = r.prizes.length ? r.prizes.map((x) => `<li><span>${n(x.name)}${x.id === 'freeHour' ? ` <small>(${t('stFreeHour')})</small>` : ''}</span><b>${sign(x.p)}</b></li>`).join('') : `<li class="muted">${t('none')}</li>`;
+    const catchList = r.catchRows.length ? r.catchRows.map((x) => `<li><span>${sp(x.sp)} ${x.g}g</span><b>${sign(x.p)}</b></li>`).join('') : `<li class="muted">${t('none')}</li>`;
+    const mood = r.net >= 25 ? t('stGreat') : r.net >= 0 ? t('stEven') : t('stLoss');
+    this.body.innerHTML = `<h2>${t(this.final ? 'stTitleEnd' : 'stTitleNow')}</h2>
+      <div class="st-top"><div><small>${t('stTime')}</small><b>${mm}:${ss}</b></div><div><small>${t('count')}</small><b>${r.count}</b></div><div><small>${t('weight')}</small><b>${r.weight}g</b></div></div>
+      <ul class="st"><li class="h"><span>${t('stFee')}</span><b class="neg">${r.fee ? '-' + r.fee + 'P' : t('stFree')}</b></li>
+        <li class="h"><span>${t('stCatch')}</span><b>${sign(r.catchP)}</b></li>${catchList}
+        <li class="h"><span>${t('stPrize')}</span><b>${sign(r.prizeP)}</b></li>${prizeList}
+        <li class="tot"><span>${t('stNet')}</span><b class="${r.net >= 0 ? 'pos' : 'neg'}">${sign(r.net)}</b></li></ul>
+      <p class="st-mood">${mood}</p>
+      <div class="st-sub"><span>${t('best')} ${r.best}g</span><span>${t('stDouble')} ${r.doubles}</span><span>${t('tickets')} +${r.tickets}</span><span>${t('stDex')} +${r.newDex}</span></div>
+      <p class="st-bal">${t('stBalance')} <b>${r.balance}P</b>${this.final ? '' : ` <small>(${t('stPending')})</small>`}</p>
+      ${this.final ? `<button class="st-next">${t('stNext').replace('{fee}', 50)}</button>` : ''}
+      <p class="note">${t('stNote')}</p>`;
+    this.body.querySelector('.st-next')?.addEventListener('click', () => this.close());
   }
 }

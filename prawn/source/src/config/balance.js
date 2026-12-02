@@ -92,6 +92,13 @@ export const PATRON_FISHING = {
   every: [130, 260],    // 손님 1명당 입질 간격(초) — 전체 손님 수로 나눠 다음 입질 예약 → 전체로 약 22~43초마다
   firstAfter: [10, 20], // 게임 시작 후 첫 손님 입질
   maxActive: 2,         // 동시에 동작하는 손님 수
+  // 실력 (지피티 상의: 고수 1·보통 3·초보 2 → 전체 평균 약 35초마다 누군가 잡음). every: 입질 간격(초), hit: 챔질 성공률, speed: 바늘 빼기·미끼 등 손 동작 시간 배율
+  skills: {
+    pro: { every: [85, 130], hit: 0.85, speed: 0.75 },
+    normal: { every: [120, 180], hit: 0.75, speed: 1 },
+    beginner: { every: [160, 240], hit: 0.6, speed: 1.3 },
+  },
+  skillSeats: ['normal', 'pro', 'beginner', 'normal', 'normal', 'beginner', 'normal'],
   hitRate: 0.7,         // 챔질 성공률 (헛챔질 30%)
   time: {               // 단계별 시간(초) [최소, 최대] — 한 사이클 약 12~25초
     bite: [1.4, 2.6], strike: [0.2, 0.35], miss: [0.9, 1.3], fight: [1.2, 2.4], lift: [0.8, 1.4],
@@ -242,6 +249,22 @@ export const PRIZES = [
   { id: 'yogurt', tier: 'D', name: { ko: '요구르트 음료', zh: '乳酸菌饮料' } },
   { id: 'snack', tier: 'D', name: { ko: '과자', zh: '零食' } },
 ];
+// 포인트 정산 (지피티 상의: 1시간 50P = 중국 실내 새우낚시터 1시간 약 40~80위안, 경품은 중국 소매가 기준 추정)
+// 가상 포인트이며 실제 돈·현물과 교환되지 않음
+export const POINTS = {
+  start: 300,          // 처음 지갑
+  fee: 50,             // 1시간 이용료
+  // 잡은 생물 정산 단가(500g당 P). 시장가(징거미새우 약 35P)보다 낮게 잡아 평균 손익 +10~25P/시간이 되게
+  catchPer500: { prawn: 20, crayfish: 12, lobster: 55, crab: 30, eel: 25 },
+  prize: {
+    // 무료 1시간권은 시간이 60분 늘어나는 걸로 받으므로 포인트는 0(이중 보상 방지)
+    durian: 100, freeHour: 0, fruitBox: 50, watermelon: 20, melon: 18,
+    mango: 14, pineapple: 10, grapes: 12, coconut: 12, dragonfruit: 8, sugarcane: 10,
+    orange: 7, pomelo: 8, apple: 8, pear: 5, mandarin: 6, banana: 8,
+    cola: 3, soda: 3, water: 2, greenTea: 4, oolong: 5, juice: 5, yogurt: 4, snack: 5,
+  },
+};
+
 // 케이블타이 지정 경품 → 경품 id
 export const TAG_PRIZE = { tagRed: 'watermelon', tagBlue: 'cola', tagYellow: 'fruitBox', tagGreen: 'freeHour' };
 // 크기 등급 (모든 어종 공통: 그 종의 길이 범위 안에서 4등분) → 도감 5종 × 4 = 20칸

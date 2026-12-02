@@ -293,7 +293,7 @@ export class Game {
     this.holdFor = this.catches.some((C) => C.info.tag) ? SHOWCASE.holdPrize : SHOWCASE.hold;
     this.tapWas = true; // 이미 누르고 있던 손가락은 "넘기기"로 치지 않음
     for (const C of this.catches) this.#record(C.info, (SHOWCASE.rise + this.holdFor) * 1000);
-    if (this.catches.length > 1) { this.store.data.tickets++; this.store.data.doubles = (this.store.data.doubles || 0) + 1; this.store.save(); setTimeout(() => this.hud.toast(t('doubleBonus')), 900); }
+    if (this.catches.length > 1) { this.store.data.tickets++; this.store.data.sessTickets = (this.store.data.sessTickets || 0) + 1; this.store.data.doubles = (this.store.data.doubles || 0) + 1; this.store.save(); setTimeout(() => this.hud.toast(t('doubleBonus')), 900); }
   }
 
   // 들어 올림(rise) → 보여주기(hold, 누르면 넘김) → 살림망(net)
@@ -361,6 +361,7 @@ export class Game {
     recordDex(this.store, c, this.baitDef.id);
     this.store.save();
     this.tickets?.onCatch(c);
+    this.settlement?.onCatch(c);
     this.hud.catchCard(c, showMs);
     this.hud.feed({ me: true, species: c.species, cls: c.species === 'prawn' ? c.cls.label : null, weight: c.weight, big: c.weight >= FEED_BIG || !!c.tag });
     this.onCatch?.(c);

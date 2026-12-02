@@ -37,6 +37,11 @@ label.f{display:block;font-size:12px;opacity:.85;margin:8px 0}label.f input{disp
 .vsgo,.vsstart,.vsleave,.vsstop,.vsok{display:block;width:100%;margin-top:10px;padding:12px}.vsgo,.vsstart{background:#2f6b4a;border-color:#58b07e}
 .vslist .r,.vsres .r{display:flex;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.07)}.vslist .r span,.vsres .r span{flex:1}.r.me span{color:#8dffb4}.r.off{opacity:.45}.r small{opacity:.6;font-size:11px}.r em{font-style:normal;font-weight:700;color:#ffe08a}
 .vsres .r b{font-size:20px;width:30px}.vsst{font-size:13px;margin-bottom:6px}.vsrun{text-align:center;color:#8dffb4}.warn{color:#ffb4a8;font-size:13px}.vsmin{margin-top:10px}
+small.pp,.pp{display:block;font-size:11px;color:#c9a64a;font-weight:700}
+ul.st{list-style:none;padding:0;margin:8px 0}ul.st li{display:flex;justify-content:space-between;padding:5px 2px;font-size:13px;border-bottom:1px solid rgba(255,255,255,.05)}ul.st li.h{font-weight:700;margin-top:6px}ul.st li:not(.h):not(.tot) span{opacity:.75;padding-left:10px}
+ul.st li.tot{font-size:17px;font-weight:800;border-top:2px solid rgba(255,255,255,.2);border-bottom:0;margin-top:6px}.pos{color:#8dffb4}.neg{color:#ff9d8c}
+.st-top{display:flex;gap:8px}.st-top div{flex:1;background:rgba(255,255,255,.05);border-radius:10px;padding:8px;text-align:center}.st-top small{display:block;opacity:.6;font-size:11px}.st-top b{font-size:17px}
+.st-mood{text-align:center;font-weight:700;margin:6px 0}.st-sub{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:12px;opacity:.8}.st-bal{text-align:center;margin:10px 0 0}.st-bal b{font-size:18px;color:#ffe08a}.st-next{display:block;width:100%;margin-top:10px;padding:12px;background:#2f6b4a;border-color:#58b07e}
 #netBtn{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 52px);padding:9px 13px;font-size:13px}
 #netSum{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(14,20,18,.86);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 16px;min-width:230px;text-align:center;z-index:5}
 #netSum .row{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin:6px 0;font-size:13px}
@@ -158,7 +163,8 @@ label.f{display:block;font-size:12px;opacity:.85;margin:8px 0}label.f input{disp
   <label><span data-t="amb"></span> <input id="volAmb" type="range" min="0" max="1.5" step="0.05"></label>
   <label><span data-t="sfx"></span> <input id="volSfx" type="range" min="0" max="1.5" step="0.05"></label>
   <h3 data-t="menuRec"></h3>
-  <ul><li><span data-t="best"></span> <b id="best">-</b></li><li><span data-t="tickets"></span> <b id="tickets">0</b></li></ul>
+  <ul><li><span data-t="best"></span> <b id="best">-</b></li><li><span data-t="tickets"></span> <b id="tickets">0</b></li><li><span data-t="stBalance"></span> <b id="pointsV">0P</b></li></ul>
+  <button id="settleBtn" style="width:100%;margin:6px 0" data-t="stOpen"></button>
   <h3 data-t="recent"></h3><ul id="log"></ul>
   <h3 data-t="prizes"></h3><ul id="prizes"></ul>
   <button id="resetBtn" style="width:100%;margin-top:12px" data-t="resetOpen"></button>

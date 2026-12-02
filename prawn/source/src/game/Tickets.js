@@ -11,7 +11,7 @@ export class Tickets {
   get progress() { return Math.min(1, (this.d.tw || 0) / this.nextAt); }
 
   give(n, why) {
-    this.d.tickets += n; this.sinceT = 0; this.store.save();
+    this.d.tickets += n; this.d.sessTickets = (this.d.sessTickets || 0) + n; this.sinceT = 0; this.store.save();
     this.hud.toast(t('ticketGot').replace('{why}', why).replace('{n}', n)); this.audio.prize?.();
     this.hud.refresh();
   }
