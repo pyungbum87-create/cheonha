@@ -83,6 +83,20 @@ export const HOOKSET = {
   base: { grasp: 0.18, carry: 0.55, feed: 0.82, tell: 0.04, brush: 0.03, none: 0 },
 };
 
+// 잡은 생물 보여주기: 물에서 꺼내면 눈앞으로 들어 올려 잠깐 보여준 뒤 살림망으로
+export const SHOWCASE = {
+  dist: [0.44, 0.8],   // 눈에서 떨어진 거리 = dist[0] + 몸길이 × dist[1] (긴 장어는 멀리)
+  below: 0.07,         // 눈높이보다 살짝 아래
+  left: 0.07,          // 낚싯대(오른쪽)를 피해 살짝 왼쪽
+  sideTwist: 0,        // 몸통을 돌려 옆모습이 카메라를 향하게 (라디안)
+  rise: 0.85,          // 눈앞까지 올리는 시간(초)
+  hold: 3.2,           // 보여주는 시간 (화면을 누르면 바로 넘어감)
+  holdPrize: 5.0,      // 경품 새우는 더 길게
+  minHold: 0.6,        // 이 시간 전에는 눌러도 안 넘어감(실수 방지)
+  toNet: 0.75,         // 살림망까지
+  rod: [1.2, 0.4],     // 보여주는 동안 대를 세워 오른쪽으로 비켜 듦 (들기, 좌우)
+};
+
 // ───── 어종 (이름은 한국어/중국어). w = 기본 출현 가중치, fight = 걸린 뒤 저항 방식
 export const SPECIES = {
   prawn:    { name: { ko: '징거미새우', zh: '罗氏沼虾' }, w: 80, classes: SHRIMP_CLASSES,

@@ -112,7 +112,7 @@ function frame() {
   game.update(dt);
   adaptRes(dt);
   patrons.update(dt);
-  const fv = game.focus; const follow = game.state === 'hooked' || game.state === 'landing' ? 0.75 : game.state === 'rebait' ? 0.55 : 0.3;
+  const fv = game.focus; const follow = game.showing ? 1 : game.state === 'hooked' || game.state === 'landing' ? 0.75 : game.state === 'rebait' ? 0.55 : 0.3;
   camTarget.lerp(game.look.lerp(fv, follow), 1 - Math.exp(-dt * (follow > 0.5 ? 3 : 1.5)));
   // 챔질 순간 시선이 살짝 따라 올라가는 반동
   const target = camTarget.clone(); target.y += Math.sin((game.recoil || 0) * Math.PI) * 0.05;

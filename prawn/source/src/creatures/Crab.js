@@ -47,6 +47,7 @@ export class Crab {
       band.rotation.x = Math.PI / 2; band.scale.set(1.3, 1, 1); off.add(band);
     }
     this.antennae = []; this.curl = 0; this.t = 0;
+    this.showTwist = Math.PI / 2; // 보여줄 때 등딱지(카드 면)가 카메라를 향하게
   }
 
   update(dt, mode = 'hang', intensity = 1) {

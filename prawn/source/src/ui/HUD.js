@@ -61,12 +61,13 @@ export class HUD {
   }
   setPhase(text) { const el = this.$('#phase'); el.textContent = text; el.classList.toggle('hide', !text); }
   toast(text) { const el = this.$('#toast'); el.textContent = text; el.classList.add('show'); clearTimeout(this._tt); this._tt = setTimeout(() => el.classList.remove('show'), 1900); }
-  catchCard(c) {
+  hideCard() { clearTimeout(this._ct); this.$('#card').classList.remove('show'); }
+  catchCard(c, showMs) {
     const n = (o) => i18n.n(o), el = this.$('#card');
     const sz = c.species === 'prawn' ? n(c.cls.label) + ' ' : '';
-    el.innerHTML = `<div class="k">${c.tag ? t('prizeShrimp') : t('caught')}</div><b>${sz}${n(SPECIES[c.species].name)}</b><div>${(c.len * 100).toFixed(1)}cm · ${c.weight}g</div>${c.tag ? `<div class="tag">${t(c.tag.name)} → ${t(c.tag.prize)}</div>` : ''}`;
-    el.classList.toggle('prize', !!c.tag);
-    el.classList.add('show'); clearTimeout(this._ct); this._ct = setTimeout(() => el.classList.remove('show'), c.tag ? 4200 : 2600);
+    el.innerHTML = `<div class="k">${c.tag ? t('prizeShrimp') : t('caught')}</div><b>${sz}${n(SPECIES[c.species].name)}</b><div>${(c.len * 100).toFixed(1)}cm · ${c.weight}g</div>${c.tag ? `<div class="tag">${t(c.tag.name)} → ${t(c.tag.prize)}</div>` : ''}${showMs ? `<div class="k nx">${t('tapNext')}</div>` : ''}`;
+    el.classList.toggle('prize', !!c.tag); el.classList.toggle('low', !!showMs);
+    el.classList.add('show'); clearTimeout(this._ct); if (!showMs) this._ct = setTimeout(() => el.classList.remove('show'), c.tag ? 4200 : 2600);
     this.refresh();
   }
   guide(r) { this.$('#guide').style.opacity = r > 0.75 ? 1 : 0; }
