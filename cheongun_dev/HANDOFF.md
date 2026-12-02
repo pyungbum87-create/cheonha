@@ -1,0 +1,35 @@
+# 천군 M1 · 새 채팅 이어받기 (2026-12-02 15:40 기준)
+
+사장님 ↔ 베파. 한국어, 초보자 눈높이 + 상용 품질. 상세 결정·요청 장부는 `src/README.md`(맨 아래가 최신).
+
+## 1. 지금 상태
+- 테스트 주소(모바일): https://pyungbum87-create.github.io/cheonha/cheongun/ — 처음 화면에 "빌드 MM-DD HH:MM" 표시
+- 아티팩트: 게임 slug `512a252f-981e-4d5e-b4af-30882ba09b7c` (최신 version 1796193042-df6f), 그림 요청서 slug `db821c0c-2053-49e8-b803-a492759cc847`, 설계서 Doc id `2a0d0bb2-5365-4345-a342-26d9be09fbed`
+- 여정: 프롤로그(위천극 4장면 → 평원의 패전 전투) → 0장(말단 병사) → 1장 십인장 → 2장 백인장 → 3장 천인장 → 4장 만인장 → 대장군 엔딩. 처음 화면·진영에 "처음부터 다시(초기화)".
+
+## 2. 이 폴더로 작업 환경 되살리기
+```
+git clone --depth 1 https://github.com/pyungbum87-create/cheonha /home/claude/cheonha
+mkdir -p /home/claude/m1 && cp -r /home/claude/cheonha/cheongun_dev/{src,tests,design,build.py} /home/claude/m1/
+cp -r /home/claude/cheonha/cheongun/{anim,bg,por,music} /home/claude/m1/
+cd /home/claude/m1 && python3 build.py      # → /home/claude/m1/index.html (경로가 /home/claude/m1 고정)
+```
+- 문법 확인: index.html의 가장 긴 <script>를 /tmp/chk.js로 빼서 `node --check`. **한 줄 코드 끝에 `//` 주석 금지(`/* */`만).**
+- 테스트(로컬 서버 8765에서): `tests/unit.py`, `tests/regress.py [--save]`, `tests/officers.py`, `tests/ch2.py support`(2~4장 각 4판), `tests/journey_e2e.py <시작판> <횟수>`, `tests/ch3.py`. 서버: `cd /home/claude/m1 && python3 -m http.server 8765` 후 실행.
+- 판 번호: 0장 0~5, 1장 6~15, 2장 16~25, 3장 26~38, 4장 39~52. 시험 훅: `__j.jJump(n)`, `__j.jStart()`, `__api.W`, `window.__rg()`(GSK·REG·ANM·cam·BGM·SFX·applyDmg), `window.__noOut/__noSmart/__noEsk/__eskOff`.
+- 배포: cheonha/cheongun/ 에 index.html(+바뀐 anim·bg·por·music) 복사 → 커밋 → push. 아티팩트는 publish_files(index.html 등).
+
+## 3. 그림·움직임 파이프라인
+- keys/ = 열쇠 그림(spr_*.webp, 원래 /home/claude/art_test/spr_*.png). art2/ = 장수 8명 기준 그림·2×2 시트 자른 것 + stitch2.py·split.py.
+- 지피티 2×2 시트 방법: 기준 그림(마젠타 배경) 첨부 → "2x2 grid FOUR poses …" → 생성 이미지를 1084px로 덮어 띄워 위/아래 두 장 캡처(top 0, -369) → stitch2.py → split.py.
+- 런팟: rp/ (rp.py bal/stop/term, run.py up/sub/poll, jobs.json, extract.py, pack.py). 키는 사장님이 다운로드 폴더 `runpod_key.txt` → `~/.rp/key`(600)만, 출력 금지, 끝나면 Stop+Terminate+키 삭제. 비용 기록: 12-01 장수 8명 104개 $0.87 (잔액 $8.30).
+- 지피티 이미지 한도: 12-02 21:03 이후 다시 가능.
+
+## 4. 오늘(12-02) 반영한 것 — 요약
+조작(조이스틱·돌격·따르라 누르면 선택 해제), 상단 아이콘 글자, 팔각 버튼·무쌍 충전 바, 흙길 합성 캐시(버벅임·떨림), 네모칸(효과 그림 가장자리), 신승→간신히 승리, 기습 음악, 적 협공 AI(정면·좌우 우회·장수 사냥), 적 2배(1-1~1-3 1.7배, 2-7·2-10 1.6배)·좌우 증원, 기습 경비 강화, 궁병 이동 중 사격 금지, 무료 병력 없앰(+승급 하사 군량), 승급 사연, 위천극 프롤로그, 진영 화면 새 디자인, 출전 동료 고르기, 확대 단계 상향, 맵 끝 안 보이게, 옆걸음 보폭, 거점 깃발 그림, 바위 새 그림, 동료 5명 고유 기술, 적 부장·적장 13명 고유 기술(예고→발동, 장이 지날수록 영리), 초기화 버튼, 빌드 시각 표시.
+
+## 5. 다음 할 일 (사장님 최신 요청)
+1. **위·아래 구르기를 있는 그림으로 살리기** — 사장님 제안: 구르기 대신 "슬쩍 옆으로 피하기(사이드스텝)" 등. 현재는 위·아래 회피 때 roll2(웅크린 자세) 표시(render.js `P2` 계산, `W.dodgeV`). 후보: 옆걸음 그림(wE)을 쓰고 잔상+기울기로 미끄러지기 / 짧은 무적 대시 + 잔상 / 좌우 회피만 구르기. 사장님과 고른 뒤 구현.
+2. (선택) 지피티로 앞·뒤구르기 열쇠 그림 → 런팟 약 36개(약 $0.5) — 사장님이 원할 때만.
+3. 확인 대기: 성벽 판(1-9 등) "이긴 뒤 멈춤" 재현 안 됨 → 캡처 받기. 난이도 체감(봇은 예고를 안 피해 실제보다 어렵게 나옴).
+4. 남은 결정: 0·1장 출전 칸 수(지금 제한 없음, 대신 동료 고르기 가능).
