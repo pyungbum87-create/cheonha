@@ -200,6 +200,7 @@ export class SettlementPanel extends Modal {
       <ul class="st"><li class="h"><span>${t('stFee').replace('{m}', r.min)}</span><b class="neg">${r.fee ? '-' + r.fee + 'P' : t('stFree')}</b></li>
         <li class="h"><span>${t('stCatch')}</span><b>${sign(r.catchP)}</b></li>${catchList}
         <li class="h"><span>${t('stPrize')}</span><b>${sign(r.prizeP)}</b></li>${prizeList}
+        ${r.svc > 0 ? `<li class="h"><span>${t('stSvc')}</span><b class="pos">${sign(r.svc)}</b></li>` : ''}
         <li class="tot"><span>${t('stNet')}</span><b class="${r.net >= 0 ? 'pos' : 'neg'}">${sign(r.net)}</b></li></ul>
       <p class="st-mood">${mood}</p>
       <div class="st-sub"><span>${t('best')} ${r.best}g</span><span>${t('stDouble')} ${r.doubles}</span><span>${t('tickets')} +${r.tickets}</span><span>${t('stDex')} +${r.newDex}</span></div>

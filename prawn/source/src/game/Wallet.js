@@ -8,8 +8,12 @@ export class LocalWallet {
   get pending() { return 0; }
   #log(type, amt, note) { const L = (this.store.data.ledger = this.store.data.ledger || []); L.push({ at: Date.now(), type, amt, note, bal: this.balance }); if (L.length > 300) L.shift(); this.store.save(); }
   async charge(amt) { this.store.data.points = this.balance + amt; this.#log('charge', amt, ''); return { ok: true }; }
-  async spend(amt, note) { if (this.balance < amt) return false; this.store.data.points = this.balance - amt; this.#log('fee', -amt, note); return true; }
-  async credit(amt, note) { this.store.data.points = this.balance + amt; this.#log('settle', amt, note); return true; }
+  async spend(amt, note) { if (this.balance < amt) return { ok: false }; this.store.data.points = this.balance - amt; this.#log('fee', -amt, note); return { ok: true }; }
+  async credit(amt, note, detail = {}) {
+    this.store.data.points = this.balance + amt; this.#log('settle', amt, note);
+    if (detail.svc > 0) { this.store.data.points = this.balance + detail.svc; this.#log('service', detail.svc, ''); }
+    return true;
+  }
 }
 
 export class RemoteWallet {
@@ -21,7 +25,7 @@ export class RemoteWallet {
   get pending() { return this.pend; }
   #ask(m) { const rid = ++this.rid; return new Promise((ok) => { this.waiters.set(rid, ok); this.net.send({ ...m, rid }); setTimeout(() => { if (this.waiters.delete(rid)) ok({ ok: false, timeout: true }); }, 8000); }); }
   async charge(amt) { const r = await this.#ask({ t: 'charge', amount: amt }); return { ok: false, pending: true, ...r }; }
-  async spend(amt, note) { const r = await this.#ask({ t: 'spend', amount: amt, note }); return !!r.ok; }
+  async spend(amt, note) { const r = await this.#ask({ t: 'spend', amount: amt, note }); return { ok: !!r.ok, target: r.target, comp: r.comp, n: r.n }; }
   async credit(amt, note, detail) { const r = await this.#ask({ t: 'credit', amount: amt, note, detail }); return !!r.ok; }
   refresh() { this.net.send({ t: 'wallet' }); }
 }

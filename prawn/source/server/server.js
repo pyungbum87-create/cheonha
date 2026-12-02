@@ -14,7 +14,20 @@ const ROOT = path.resolve(__dirname, '..');
 const MAX_PLAYERS = 8;
 // 생물별 한 마리 최대 무게(g) — 이보다 크면 거짓 기록으로 보고 무시
 const MAX_W = { prawn: 450, crayfish: 80, lobster: 700, crab: 400, eel: 900 };
-const MIN_GAP_MS = 3000; // 같은 사람이 3초 안에 또 잡았다고 하면 무시
+const MIN_GAP_MS = 3000;
+// 사장 몫 규칙 (게임 src/game/Economy.js 와 같은 식 — 함께 고칠 것)
+// 판마다 목표 손익(1시간 기준 P): 보통 판 = 인원별 가운데값 ±20, 2판 연속 손해면 다음 판은 +3~+12 → 길게 보면 1명·1시간당 5~10P가 사장님 몫
+const HOUSE = { takeMin: 5, takeMax: 10, spread: 20, winAfterLosses: 2, winRange: [3, 12], center: [-9, -10, -11.5, -12.5, -14, -15.4, -16.7, -18], carryGain: 0.5, carryStep: 40, carryMax: 80, carryMin: -40, floor: -45 };
+function sessionTarget(n, losses, carry = 0) {
+  if (losses >= HOUSE.winAfterLosses) return HOUSE.winRange[0] + (HOUSE.winRange[1] - HOUSE.winRange[0]) * Math.random();
+  const c = HOUSE.center[Math.max(1, Math.min(8, n)) - 1] - HOUSE.carryGain * carry;
+  return Math.max(HOUSE.floor, c - HOUSE.spread + 2 * HOUSE.spread * Math.random());
+}
+function houseTake(n) { const k = Math.max(1, Math.min(8, n)); return HOUSE.takeMin + ((HOUSE.takeMax - HOUSE.takeMin) * (k - 1)) / 7; }
+function nextCarry(carry, net, min, n) {
+  const err = Math.max(-HOUSE.carryStep, Math.min(HOUSE.carryStep, (net * 60) / Math.max(15, min) + houseTake(n)));
+  return Math.max(HOUSE.carryMin, Math.min(HOUSE.carryMax, (carry || 0) + err));
+} // 같은 사람이 3초 안에 또 잡았다고 하면 무시
 
 // ───────── 포인트 지갑 (서버가 관리 → 가족이 임의로 포인트를 넣을 수 없음. 충전은 관리자 승인)
 const BANK_FILE = path.join(__dirname, 'wallets.json');
@@ -79,7 +92,7 @@ const ADMIN_HTML = `<!doctype html><meta charset="utf-8"><meta name="viewport" c
 <style>body{font:14px system-ui;background:#111614;color:#eee;margin:0;padding:12px}h2{margin:14px 0 6px;font-size:16px}table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;border-bottom:1px solid #2a332f;text-align:left;font-size:13px}
 button{background:#2f6b4a;color:#fff;border:1px solid #58b07e;border-radius:8px;padding:6px 10px;margin:2px}button.no{background:#6b2f2f;border-color:#b05858}.flag{color:#ffb4a8;font-weight:700}.wait{background:#2b2a1a}input{width:70px;background:#0e1412;color:#fff;border:1px solid #444;border-radius:6px;padding:5px}</style>
 <h1 style="font-size:18px">🦐 大头虾 포인트 관리 (사장님 전용)</h1><p style="opacity:.7">충전 요청은 사장님이 승인해야 들어갑니다. ⚠ 표시는 정산이 이용료에 비해 지나치게 큰 기록(확인 필요). 10초마다 새로고침.</p>
-<h2>충전 요청</h2><table id="req"></table><h2>가족 지갑</h2><table id="wal"></table><h2>최근 기록</h2><table id="led"></table>
+<p id="sum" style="font-size:15px"></p><h2>충전 요청</h2><table id="req"></table><h2>가족 지갑</h2><table id="wal"></table><h2>최근 기록</h2><table id="led"></table>
 <script>
 const key=new URLSearchParams(location.search).get('key');const api='/admin/api?key='+key;
 const fmt=t=>new Date(t).toLocaleString();
@@ -91,7 +104,8 @@ window.W=d.wallets;
 led.innerHTML='<tr><th>시간</th><th>이름</th><th>종류</th><th>금액</th><th>잔액</th><th>내용</th></tr>'+d.ledger.slice().reverse().map(x=>'<tr><td>'+fmt(x.at)+'</td><td>'+x.name+'</td><td>'+x.type+'</td><td class="'+(x.flag?'flag':'')+'">'+(x.flag?'⚠ ':'')+x.amt+'P</td><td>'+x.bal+'P</td><td>'+x.note+(x.flag?' ('+x.flag+')':'')+'</td></tr>').join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
 if(a==='adjust'){const w=W[+b.dataset.i];act({action:'adjust',room:w.room,name:w.name,amount:+document.getElementById('a'+b.dataset.i).value})}else act({action:a,id:b.dataset.id})});
-load();setInterval(load,10000);
+async function sumUp(){const d=await (await fetch(api)).json();const S={};for(const x of d.ledger)S[x.type]=(S[x.type]||0)+x.amt;const fee=-(S.fee||0),set=S.settle||0,svc=S.service||0;sum.innerHTML='사장님 몫(최근 기록 기준): 이용료 '+fee+'P − 돌려준 정산 '+set+'P − 보상 서비스 '+svc+'P = <b>'+(fee-set-svc)+'P</b>'}
+load();sumUp();setInterval(()=>{load();sumUp()},10000);
 </script>`;
 
 // ───────── 아주 작은 WebSocket 구현 (텍스트 프레임만)
@@ -147,8 +161,9 @@ class Room {
   start(minutes) {
     const m = [10, 15, 30, 60].includes(minutes) ? minutes : 15;
     for (const p of this.players.values()) Object.assign(p, { total: 0, count: 0, best: 0, bestSp: null, last: 0 });
-    // luck: 이번 대결의 운(모두 같음) → 공정
-    this.match = { state: 'count', minutes: m, luck: Math.random(), startsAt: Date.now() + 3000, endsAt: Date.now() + 3000 + m * 60000 };
+    // target: 이번 대결의 목표(모두 같음, 조절 없음) → 실력대로 공정
+    const n = [...this.players.values()].filter((p) => p.conn).length;
+    this.match = { state: 'count', minutes: m, target: HOUSE.center[Math.max(1, Math.min(8, n)) - 1] + (Math.random() - 0.5) * 10, startsAt: Date.now() + 3000, endsAt: Date.now() + 3000 + m * 60000 };
     clearTimeout(this.timer); this.sync();
     setTimeout(() => { if (this.match.state === 'count') { this.match.state = 'run'; this.sync(); } }, 3000);
     this.timer = setTimeout(() => this.end(), 3000 + m * 60000);
@@ -201,13 +216,24 @@ const lobby = {
       } else if (m.t === 'spend') {
         const w = wallet(room.code, me.name), a = Math.round(+m.amount);
         if (!(a > 0 && a <= 200) || w.balance < a) return c.send(walletMsg(w, m.rid, false));
-        w.balance -= a; w.lastFee = a; w.sessAt = Date.now(); ledger(w, 'fee', -a, m.note); c.send(walletMsg(w, m.rid, true));
+        w.balance -= a; w.lastFee = a; w.sessAt = Date.now();
+        const n = [...room.players.values()].filter((p) => p.conn).length;
+        const target = sessionTarget(n, w.lossStreak || 0, w.carry || 0);
+        const comp = (w.lossStreak || 0) >= HOUSE.winAfterLosses; w.lastComp = comp && room.match.state !== 'run';
+        w.lastTarget = room.match.state === 'run' ? null : target; w.lastN = n; w.lastMin = Math.round((a * 60) / 50);
+        ledger(w, 'fee', -a, `${m.note || ''} (${n}명, 목표 ${target >= 0 ? '+' : ''}${target.toFixed(0)}P/시간${(w.lossStreak || 0) >= 2 ? ', 연속손해 보상판' : ''})`);
+        c.send({ ...walletMsg(w, m.rid, true), target, comp, n });
       } else if (m.t === 'credit') {
         // 정산: 이용료에 비해 지나치게 크면 ⚠ 표시(사장님 확인). 한 번에 300P 넘으면 막음
         const w = wallet(room.code, me.name), a = Math.round(+m.amount);
         if (!(a >= 0 && a <= 300)) return c.send(walletMsg(w, m.rid, false));
         const flag = a > w.lastFee * 2 + 30 ? '이용료 대비 큼' : !w.sessAt ? '이용료 없이 정산' : '';
-        w.balance += a; w.sessAt = 0; ledger(w, 'settle', a, `${m.note || ''} ${m.detail ? `${m.detail.count}마리 ${m.detail.weight}g` : ''}`, flag); c.send(walletMsg(w, m.rid, true));
+        // 보상판인데 손해면 사장님 서비스로 최소 이득까지 채움(클라이언트 serviceTopUp과 같은 식, 서버 값이 기준)
+        const svc = w.lastComp && w.sessAt ? Math.max(0, Math.ceil((w.lastFee || 0) + (HOUSE.winRange[0] * (w.lastMin || 60)) / 60) - a) : 0;
+        const net = a + svc - (w.lastFee || 0); w.lossStreak = net < 0 ? (w.lossStreak || 0) + 1 : 0;
+        if (w.lastTarget != null && w.sessAt) w.carry = nextCarry(w.carry, net, w.lastMin || 60, w.lastN || 1);
+        w.balance += a; w.sessAt = 0; ledger(w, 'settle', a, `${m.note || ''} ${m.detail ? `${m.detail.count}마리 ${m.detail.weight}g` : ''}`, flag);
+        if (svc > 0) { w.balance += svc; ledger(w, 'service', svc, '연속 손해 보상 서비스'); } w.lastComp = false; c.send(walletMsg(w, m.rid, true));
       }
       else if (m.t === 'ping') c.send({ t: 'pong', now: Date.now() });
     };

@@ -441,6 +441,7 @@ export class Game {
     const rigInWater = sk[1] < -0.05;
     // 이용 시간이 없으면(시작 전·끝난 뒤) 입질 없음
     const paid = !this.settlement || this.settlement.active;
+    if (this.settlement) this.bite.houseRate = this.settlement.house.rate;
     if (this.state === 'fishing') { if (rigInWater && paid) this.bite.update(dt); else if (this.bite.state !== 'idle') this.bite.reset(); }
     if (this.state === 'rebait') this.#updateRebait(dt);
     if (this.state === 'moving') this.#updateMoving(dt);

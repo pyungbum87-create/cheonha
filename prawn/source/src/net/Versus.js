@@ -49,7 +49,7 @@ export class Versus {
     const prev = this.state?.match.state; this.state = m;
     this.patrons.seatRemotes(m.players.filter((p) => p.id !== this.me && p.online));
     if (m.match.state === 'count' && prev !== 'count') this.hud.toast(t('vsCount'));
-    if (m.match.state === 'run' && prev !== 'run') { this.hud.toast(t('vsGo')); if (this.settlement) this.settlement.house.begin(m.match.luck ?? 0.5, true); }
+    if (m.match.state === 'run' && prev !== 'run') { this.hud.toast(t('vsGo')); if (this.settlement) this.settlement.house.begin(m.match.target ?? -9, true); }
     if (this.settlement) this.settlement.house.fair = m.match.state === 'run' || m.match.state === 'count';
     this.panel.update(this); this.hud.versusBoard(this);
   }

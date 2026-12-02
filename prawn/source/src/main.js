@@ -81,8 +81,10 @@ async function startSession(min) {
   const m = versus.state?.match, fair = m?.state === 'run' || m?.state === 'count';
   if (settlement.wallet.balance < settlement.fee(min)) return false;
   store.newRound(); game.clearNet(); game.tickets.sinceT = 0; game.tickets.guaranteed = false;
-  if (!(await settlement.begin(min, fair ? { luck: m.luck ?? 0.5, fair: true } : {}))) return false;
-  hud.refresh(); hud.toast(i18n.t('stStarted').replace('{m}', min).replace('{fee}', settlement.fee(min))); return true;
+  if (!(await settlement.begin(min, fair ? { target: m.target ?? -9, fair: true } : {}))) return false;
+  hud.refresh(); hud.toast(i18n.t('stStarted').replace('{m}', min).replace('{fee}', settlement.fee(min)));
+  if (store.data.sessComp) setTimeout(() => hud.toast(i18n.t('stComp')), 2200);
+  return true;
 }
 const sessionPanel = new SessionPanel({ settlement, onStart: startSession });
 let ending = false, askedOnce = false;

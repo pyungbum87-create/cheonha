@@ -135,7 +135,7 @@ export class BiteAI {
     if (this.state === 'idle') {
       if (this.brushTimer <= 0) { this.brushTimer = randR(BITE.brushInterval); this.#start('brush'); return; }
       if (!this.baitOn) return;
-      this.timer -= dt * this.hotspot;
+      this.timer -= dt * this.hotspot * (this.houseRate || 1); // houseRate: 사장 조절(입질 빈도)
       if (this.timer <= 0) {
         const w = this.weightPick; const r = Math.random() * (w.normal + w.carry + w.weak);
         this.#start(r < w.normal ? 'normal' : r < w.normal + w.carry ? 'carry' : 'weak');
