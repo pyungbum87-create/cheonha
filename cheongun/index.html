@@ -133,6 +133,19 @@ details.ctrl{margin:6px 0 10px;background:#141b22;border:1px solid #3a4a58;borde
 .gest div b{font-size:17px;color:#f3e3b8}.gest div span{display:block;font-size:13px;color:#d7dee4;line-height:1.4}
 #top small,#top .rk{white-space:nowrap}
 .resbox h1{margin-bottom:18px!important}.resbox h1:has(small){margin-bottom:44px!important}
+
+  /* 2026-12-02 버튼 개편: 아이콘 아래 글자, 팔각 금속 버튼, 쿨다운·충전 바 */
+  #top button{position:relative;overflow:visible} #top button[data-l]::after{content:attr(data-l);position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);font-size:10px;font-weight:700;color:#f3e3b8;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
+  .gbtn,#musouBtn{--oct:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);clip-path:var(--oct);border:none!important;border-radius:0!important;background:linear-gradient(160deg,#f0d48a,#8a6a2a 45%,#e2bd62 75%,#6b4f1d)!important;box-shadow:none!important;isolation:isolate;text-shadow:0 1px 2px #000;letter-spacing:.5px}
+  .gbtn::before,#musouBtn::before{content:"";position:absolute;inset:3px;clip-path:var(--oct);background:linear-gradient(165deg,#4a515c,#1b1f25 62%,#262b33);z-index:-1}
+  .gbtn.on::before{background:linear-gradient(165deg,#3f6fa6,#173252 65%,#21436b)}
+  #gCharge.on::before{background:linear-gradient(165deg,#a8402a,#4a140b 65%,#6b2414)}
+  #dodgeBtn::after{content:attr(data-cd);position:absolute;inset:3px;clip-path:var(--oct);background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;opacity:0}
+  #dodgeBtn.cool::after{opacity:1} #dodgeBtn.cool{opacity:1!important}
+  #musouBtn{flex-direction:column;font-size:17px} #musouBtn b{margin-top:-6px} #musouBtn i{position:absolute;left:18%;right:18%;bottom:14px;height:6px;border-radius:3px;background:#0009;overflow:hidden}
+  #musouBtn i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--mv,0%);background:linear-gradient(90deg,#c9461f,#ffb347)}
+  #musouBtn.ready::before{background:radial-gradient(circle at 50% 40%,#ffcf6a,#c2471b 55%,#5a160a);animation:mready 0.9s ease-in-out infinite alternate}
+  @keyframes mready{from{filter:brightness(.9)}to{filter:brightness(1.35)}}
 </style>
 </head>
 <body>
@@ -141,9 +154,9 @@ details.ctrl{margin:6px 0 10px;background:#141b22;border:1px solid #3a4a58;borde
   <div><span class="ally" id="hAlly">0</span><small id="hRes">예비 0</small></div>
   <div class="mid"><span class="timer" id="hTime">3:00</span><small id="hRank">십인장</small></div>
   <div style="text-align:right"><span class="enemy" id="hEnemy">0</span><small>적군</small></div>
-  <button id="slowBtn" title="전술 모드">🐢</button><button id="camBtn" title="카메라 자동">◎</button><button id="ovBtn" title="전장 전체 보기">⛶</button><button id="pauseBtn">Ⅱ</button>
+  <button id="slowBtn" data-l="전술" title="전술 모드: 느리게 보며 지휘">🐢</button><button id="camBtn" data-l="추적" title="카메라가 나를 따라감">◎</button><button id="ovBtn" data-l="전체" title="전장 전체 보기">⛶</button><button id="pauseBtn" data-l="정지">Ⅱ</button>
 </div>
-<div id="joyZone"></div><div id="musouBtn">필살</div><div id="dodgeBtn" class="gbtn">구르기</div><div id="gCharge" class="gbtn">돌격!</div><div id="gFollow" class="gbtn on">따르라</div><div id="bot"><button id="allBtn">전군</button><div id="cards"></div></div><div id="strip"></div><div id="pick"></div>
+<div id="joyZone"></div><div id="musouBtn"><b>무쌍</b><i></i></div><div id="dodgeBtn" class="gbtn">구르기</div><div id="gCharge" class="gbtn">돌격!</div><div id="gFollow" class="gbtn on">따르라</div><div id="bot"><button id="allBtn">전군</button><div id="cards"></div></div><div id="strip"></div><div id="pick"></div>
 <div id="hint"></div><div id="banner"></div><div id="perf"></div>
 <div id="adv"><div style="font-size:18px;font-weight:800">광고 재생 중 (모의)</div><div id="advT" style="font-size:40px;font-weight:900">2</div><button class="btn" id="advCancel" style="flex:none;min-width:160px">취소</button></div>
 
@@ -223,7 +236,7 @@ const DEFAULT_CFG = {
   units: {
     shield:  { name: "방패병", hp: 14, dmg: 2.0, cd: 1.0, range: 5, speed: 24, r: 6.5 },
     spear:   { name: "창병",   hp: 10, dmg: 2.4, cd: 1.0, range: 14, speed: 27, r: 6 },
-    archer:  { name: "궁병",   hp: 7,  dmg: 1.9, cd: 1.7, range: 175, melee: 0.8, speed: 27, r: 6 },
+    archer:  { name: "궁병",   hp: 7,  dmg: 1.9, cd: 1.7, range: 175, melee: 0.8, speed: 24, r: 6 },
     cavalry: { name: "기병",   hp: 17, dmg: 3.4, cd: 0.9, range: 6, speed: 62, r: 9 },
     hero:    { name: "주인공", hp: 200, dmg: 4.5, cd: 0.32, range: 10, speed: 42, r: 8 }, // 걷기 속도: 보병(24~27)의 약 1.6배 // M1: 직접 조작하는 주인공
   },
@@ -277,7 +290,7 @@ const SCN = {
     reserve: 0,
     enemy: [{ id: "E1", type: "shield", n: 150, x: 375, y: 900, ai: { start: 4 } }, { id: "E2", type: "spear", n: 160, x: 170, y: 880, ai: { start: 5 } }, { id: "E3", type: "spear", n: 160, x: 580, y: 880, ai: { start: 5 } }, { id: "E4", type: "archer", n: 60, x: 375, y: 760, ai: { start: 6, hold: true } }, { id: "E5", type: "cavalry", n: 40, x: 90, y: 820, ai: { start: 40, hunt: "archer" } }],
     hq: { x: 375, y: 200 },
-    brief: ["말단 병사로 평원 대전투에 섰다.", "왼쪽 아래 원을 끌어 이동 · 공격은 자동 · 필살은 오른쪽 버튼", "아군 부대는 알아서 싸운다. 깃발을 끌면 명령도 된다."] },
+    brief: ["말단 병사로 평원 대전투에 섰다.", "왼쪽 아래 원을 끌어 이동 · 공격은 자동 · 무쌍은 오른쪽 버튼", "아군 부대는 알아서 싸운다. 깃발을 끌면 명령도 된다."] },
   S04: { name: "S04 대규모 평야", rank: "만인장", limit: 10000, time: 300, desc: "500명 선발대가 4,500명 지원군과 합류해 6,000명과 맞선다. 제한 시간 5분.", FH: 2600,
     ally: [{ id: "A1", type: "shield", n: 150, x: 375, y: 2330 }, { id: "A2", type: "spear", n: 150, x: 200, y: 2370 }, { id: "A3", type: "archer", n: 100, x: 375, y: 2470 }, { id: "A4", type: "cavalry", n: 100, x: 570, y: 2390 }],
     reserve: 4500, reinforce: { mode: "squads", types: ["shield", "spear", "archer", "spear", "cavalry", "shield"] },
@@ -894,7 +907,7 @@ function step(W) {
         S.engaged++; S.sx += W.x[i]; S.sy += W.y[i];
         if (W.cd[i] <= 0) {
           W.cd[i] = U.cd * (0.9 + W.R() * 0.2);
-          if (ranged) shootArrow(W, i, t, S);
+          if (ranged) { const mv = S.order.kind === "move" || S.order.kind === "charge"; if (mv) S._mvT = W.t; if (mv || W.t - (S._mvT === undefined ? -9 : S._mvT) < 0.8) W.cd[i] = 0.15; else shootArrow(W, i, t, S); } /* 궁병: 움직이는 중엔 못 쏘고, 멈춘 뒤 0.8초 조준 (도망치며 쏘기 방지) */
           else hitUnit(W, i, t, S, isArcher ? U.melee : 1);
         }
         vx = (W.x[i] - W.x[t]) * 0.1; vy = (W.y[i] - W.y[t]) * 0.1;
@@ -927,7 +940,7 @@ function step(W) {
   // 승패
   checkEnd(W);
 }
-// ===== M1: 주인공 (조이스틱 이동·자동 3단 베기·필살·넉백). 입력은 명령 큐로 들어와 결정론 유지 =====
+// ===== M1: 주인공 (조이스틱 이동·자동 3단 베기·무쌍·넉백). 입력은 명령 큐로 들어와 결정론 유지 =====
 // M1-b 프롤로그: 조작 교육 → 기병 측면 돌파 → 본진 붕괴 → 남쪽 탈출 (전투 계산 안에서 진행 = 결정론)
 function proStep(W) {
   const P = W.pro || (W.pro = { st: 0, t: 0, rt: 0 }), hk = W.stats.heroKills || 0, say = t => W.fxq.push({ k: "banner", text: t });
@@ -937,7 +950,7 @@ function proStep(W) {
   if (W.def.proSkip && P.st === 0 && W.t > 0.3) { P.st = 5; P.t5 = W.t - 8; W.hp[W.heroI] = CFG.units.hero.hp; spawnSquad(W, 1, { type: "cavalry", n: 150, x: 30, y: 1250, ai: { start: 0, charge: true } }); spawnSquad(W, 1, { type: "cavalry", n: 150, x: 720, y: 1250, ai: { start: 0, charge: true } }); }
   if (P.st === 0 && W.t > 2) { P.st = 1; say("앞으로! 가까이 가면 자동으로 벤다"); }
   if (P.st === 1 && hk >= 1) { P.st = 2; say("3번째 베기는 한 바퀴 돌려 벤다"); }
-  if (P.st === 2 && hk >= 15) { P.st = 3; W.musou = 100; P.t3 = W.t; say("필살 게이지 가득! 오른쪽 아래 필살"); }
+  if (P.st === 2 && hk >= 15) { P.st = 3; W.musou = 100; P.t3 = W.t; say("무쌍 게이지 가득! 오른쪽 아래 무쌍"); }
   if (P.st === 3 && (W.musou < 100 || W.t - P.t3 > 12)) { P.st = 4; P.t4 = W.t; }
   if ((P.st === 4 && W.t - P.t4 > 14 && W.t > 60) || (P.st < 4 && W.t > 100)) { P.st = 5; P.t5 = W.t; say("적 기병대가 측면을 뚫었다!");
     spawnSquad(W, 1, { type: "cavalry", n: 150, x: 30, y: 1250, ai: { start: 0, charge: true } }); spawnSquad(W, 1, { type: "cavalry", n: 150, x: 720, y: 1250, ai: { start: 0, charge: true } }); }
@@ -1202,6 +1215,15 @@ function runAI(W, S) {
   if (ai.goal && nd > 90) { issue(W, S, { kind: "move", tx: ai.goal[0], ty: ai.goal[1] }, "ai"); return; }
   if (hot && !ai.hunt && (S.engaged || 0) < S.alive * 0.2) { let b = null, bd2 = 1e9; for (const q of foes) { const d2 = Math.hypot(q.cx - hot.cx, q.cy - hot.cy); if (d2 < bd2) { bd2 = d2; b = q; } } if (b) target = b; }
   if (ai.hunt) { const h = foes.filter(q => q.type === ai.hunt); if (h.length) { target = h.reduce((a, b) => Math.hypot(a.cx - S.cx, a.cy - S.cy) < Math.hypot(b.cx - S.cx, b.cy - S.cy) ? a : b); } }
+  /* 2026-12-02 적 협공: 적 보병 부대마다 역할(정면·왼쪽 우회·오른쪽 우회·장수 사냥). 정면이 붙잡는 동안 양옆이 돌아 들어와 협공 */
+  if (S.side === 1 && W.def.journey && W.def.smart !== false && !(typeof window !== "undefined" && window.__noSmart) && S.type !== "archer" && !S.boss && !ai.hunt) {
+    if (S.role === undefined) { W._roleN = (W._roleN || 0) + 1; S.role = ["front", "left", "right", "hero", "front", "left", "right"][(W._roleN - 1) % 7]; }
+    const H = W.squads.find(q => q.hero && q.alive);
+    if (S.role === "hero" && H && Math.hypot(H.cx - S.cx, H.cy - S.cy) < 520) target = H;
+    else if ((S.role === "left" || S.role === "right") && !S.flankDone) { const dx = target.cx - S.cx, dy = target.cy - S.cy, dd = Math.hypot(dx, dy) || 1, sg = S.role === "left" ? 1 : -1;
+      const px = Math.max(30, Math.min(720, target.cx - dy / dd * 120 * sg - dx / dd * 10)), py = target.cy + dx / dd * 120 * sg - dy / dd * 10;
+      if (dd > 110 && Math.hypot(px - S.cx, py - S.cy) > 55) { issue(W, S, { kind: "move", tx: px, ty: py }, "ai"); return; } S.flankDone = true; issue(W, S, { kind: "charge", tx: target.cx, ty: target.cy }, "ai"); return; }
+  }
   const d = Math.hypot(target.cx - S.cx, target.cy - S.cy);
   if (S.type === "cavalry" && d < 220 && !S.charging) issue(W, S, { kind: "charge", tx: target.cx, ty: target.cy }, "ai");
   else if (!S.charging && (S.engaged < S.alive * 0.3)) issue(W, S, { kind: "move", tx: target.cx, ty: target.cy }, "ai");
@@ -1381,7 +1403,7 @@ const TT1 = [1, 1, 1];
 function namedH(S) { return (S.officer ? S.officer.scale : 1) * namedH0(S); }
 function compTier(lv) { return lv >= 7 ? 2 : lv >= 4 ? 1 : 0; } /* 장수 성장 외형: 1~3 기본 · 4~6 숙련 · 7~10 명장 */
 const GSK = { "강철운": "gkang", "한태산": "ghan", "백서린": "gbaek", "윤천익": "gyun", "진무현": "gjin" }, GSP = { gcheol: "_slam", gmuk: "_sweep", gwi: "_strike" }; /* 이름 있는 장수 전용 그림 */
-window.__rg = () => ({ GSK, REG, ANM, cam, BGM, SFX }); /* 시험용 */
+window.__rg = () => ({ GSK, REG, ANM, cam, BGM, SFX, applyDmg }); /* 시험용 */
 function gSkin(S) { const k = S.compRef ? GSK[S.compRef.name] : S.skin && S.skin[0] === "g" ? S.skin : null; return k && REG["ch_" + k] ? k : null; }
 function namedH0(S) { const gk = gSkin(S); if (gk) return (gk === "gyun" ? 42 : gk === "gcheol" || gk === "gmuk" || gk === "gwi" ? 38 : S.compRef && gk === "gjin" ? 33 : 32) * (S.compRef ? [1, 1.04, 1.07][compTier(S.compRef.lv || 1)] : 1);
   return S.hero ? 34 : S.compRef ? 31 * [1, 1.04, 1.07][compTier(S.compRef.lv || 1)] : S.skin === "wolf" || S.skin === "nk" ? 46 : S.skin === "chief" ? 38 : S.big ? 36 : 29; }
@@ -1438,13 +1460,15 @@ function drawBuf(B, n) { gl.bindBuffer(gl.ARRAY_BUFFER, ibuf); gl.bufferSubData(
 // 효과 입자 (화면 전용, 전투 결과와 무관)
 const P = []; let culled = 0, drawnU = 0; const SHOT = new WeakSet(); // 화살 발사 섬광은 한 번만
 const JOY = { on: false, id: -1, ox: 0, oy: 0, x: 0, y: 0, last: "" };
+/* 조이스틱·돌격·따르라를 누르면 부대 선택을 풀고 바로 내 장수 조작으로 (전군을 다시 누를 필요 없음) */
+function heroMode() { if (typeof UI === "undefined" || UI.g) return; const had = UI.sel.length || UI.pick || UI.radial; UI.sel = []; UI.pick = null; UI.radial = null; cam.followAt = 0; if (had && typeof updateUI === "function") updateUI(true); }
 function joySend() { if (!W || W.heroI === undefined) return; let x = 0, y = 0; if (JOY.on) { const dx = JOY.x - JOY.ox, dy = JOY.y - JOY.oy, d = Math.hypot(dx, dy); if (d > 6) { const m = Math.min(1, d / 50); x = Math.round(dx / d * m * 10) / 10; y = Math.round(dy / d * m * 10) / 10; } }
   const key = x + "," + y; if (key !== JOY.last) { JOY.last = key; enqueue({ k: "hmove", x, y }); } }
 (() => { const z = document.getElementById("joyZone");
-  z.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); JOY.on = true; JOY.id = e.pointerId; JOY.ox = JOY.x = e.clientX; JOY.oy = JOY.y = e.clientY; z.setPointerCapture(e.pointerId); joySend(); });
+  z.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); heroMode(); JOY.on = true; JOY.id = e.pointerId; JOY.ox = JOY.x = e.clientX; JOY.oy = JOY.y = e.clientY; z.setPointerCapture(e.pointerId); joySend(); });
   z.addEventListener("pointermove", e => { if (JOY.on && e.pointerId === JOY.id) { JOY.x = e.clientX; JOY.y = e.clientY; joySend(); } });
   const up = e => { if (e.pointerId === JOY.id) { JOY.on = false; JOY.id = -1; joySend(); } }; z.addEventListener("pointerup", up); z.addEventListener("pointercancel", up);
-  for (const [id, m] of [["gCharge", "charge"], ["gFollow", "follow"]]) document.getElementById(id).addEventListener("pointerdown", e => { e.stopPropagation(); if (!W) return; enqueue({ k: "gmode", m }); document.getElementById("gCharge").classList.toggle("on", m === "charge"); document.getElementById("gFollow").classList.toggle("on", m === "follow"); showBanner(m === "charge" ? "돌격하라!" : "나를 따르라!"); });
+  for (const [id, m] of [["gCharge", "charge"], ["gFollow", "follow"]]) document.getElementById(id).addEventListener("pointerdown", e => { e.stopPropagation(); if (!W) return; heroMode(); enqueue({ k: "gmode", m }); document.getElementById("gCharge").classList.toggle("on", m === "charge"); document.getElementById("gFollow").classList.toggle("on", m === "follow"); showBanner(m === "charge" ? "돌격하라!" : "나를 따르라!"); });
   document.getElementById("musouBtn").addEventListener("pointerdown", e => { e.stopPropagation(); if (W && W.musou >= 100) enqueue({ k: "musou" }); });
   document.getElementById("dodgeBtn").addEventListener("pointerdown", e => { e.stopPropagation(); if (W && !(W.dodgeCd > 0)) enqueue({ k: "dodge" }); });
   const KS = {}; addEventListener("keydown", e => { const k = e.key.toLowerCase(); if (k === " ") { if (W && W.musou >= 100) enqueue({ k: "musou" }); return; } if (k === "shift" || k === "k") { if (W && !(W.dodgeCd > 0)) enqueue({ k: "dodge" }); return; } if (!"wasd".includes(k) || k.length !== 1) return; KS[k] = 1; JOY.on = false; const x = (KS.d ? 1 : 0) - (KS.a ? 1 : 0), y = (KS.s ? 1 : 0) - (KS.w ? 1 : 0), m = Math.hypot(x, y) || 1; if (W && W.heroI !== undefined) { const key = (x / m) + "," + (y / m); if (key !== JOY.last) { JOY.last = key; enqueue({ k: "hmove", x: x / m, y: y / m }); } } });
@@ -1685,12 +1709,14 @@ function drawGround(c, W, x0, y0, x1, y1) {
     // 길: 양 본진을 잇는 구불구불한 흙길
     let x = 375 + (rnd() - 0.5) * 120; for (let y = 0; y < FH; y += 20) { x += (rnd() - 0.5) * 22; x = Math.max(250, Math.min(500, x)); blob(x, y, 34, W.def.bio && BIO[W.def.bio] && BIO[W.def.bio].g ? 0.3 : 0.55); }
     W._dirt = cv; }
-  { const vx0 = Math.max(x0, 0), vy0 = Math.max(y0, 0), vx1 = Math.min(x1, SW), vy1 = Math.min(y1, SH), w = vx1 - vx0, h = vy1 - vy0;
-    if (w > 1 && h > 1) { const tmp = drawGround.tmp || (drawGround.tmp = document.createElement("canvas")), PW = Math.ceil(w * BD), PH = Math.ceil(h * BD); if (tmp.width !== PW || tmp.height !== PH) { tmp.width = PW; tmp.height = PH; }
-      const t = tmp.getContext("2d"), D = W._dirt, kx = D.width / (x1 - x0), ky = D.height / (y1 - y0); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = "source-over"; t.clearRect(0, 0, PW, PH);
-      t.drawImage(D, (vx0 - x0) * kx, (vy0 - y0) * ky, w * kx, h * ky, 0, 0, PW, PH); t.globalCompositeOperation = "source-in";
-      const pim = B && B.p ? bioImg("t_" + B.p) : null, pk = pim ? "pt_" + B.p : "", pd2 = pim ? (BIOP.get(pk) || (BIOP.set(pk, t.createPattern(pim, "repeat")), BIOP.get(pk))) : drawGround.pd2 || (drawGround.pd2 = t.createPattern(ENVI.dirt, "repeat")), ps = pim ? s * 256 / 512 : s; pd2.setTransform(new DOMMatrix([ps * BD, 0, 0, ps * BD, (x0 - vx0) * BD, (y0 - vy0) * BD]).translate(37, 91)); t.fillStyle = pd2; t.fillRect(0, 0, PW, PH);
-      c.globalAlpha = B && B.g ? 0.6 : 1; c.drawImage(tmp, vx0, vy0, w, h); c.globalAlpha = 1; } }
+  { /* 흙길: 전장 전체를 한 번만 합성해 두고(확대가 25% 넘게 바뀔 때만 다시) 매 프레임엔 한 장만 그림 — 폰 버벅임·흙길 떨림 해결 */
+    const k = Math.max(0.3, Math.min(z * BD, 4000 / FH, 2.5)); let G = W._gc;
+    if (!G || Math.abs(G.k - k) / k > 0.25) { const cv = (G && G.cv) || document.createElement("canvas"), PW = Math.ceil(750 * k), PH = Math.ceil(FH * k); cv.width = PW; cv.height = PH; const t = cv.getContext("2d");
+      t.drawImage(W._dirt, 0, 0, PW, PH); t.globalCompositeOperation = "source-in";
+      const pim = B && B.p ? bioImg("t_" + B.p) : null, pt = t.createPattern(pim || ENVI.dirt, "repeat"), sc = TILE_W / 256 * (pim ? 0.5 : 1) * k; pt.setTransform(new DOMMatrix([sc, 0, 0, sc, 0, 0]).translate(37, 91)); t.fillStyle = pt; t.fillRect(0, 0, PW, PH); t.globalCompositeOperation = "source-over";
+      G = W._gc = { cv, k, pim: !!pim }; }
+    if (B && B.p && !G.pim && bioImg("t_" + B.p)) W._gc = null; /* 바닥 그림이 늦게 오면 다음 프레임에 다시 합성 */
+    c.globalAlpha = B && B.g ? 0.6 : 1; c.drawImage(G.cv, x0, y0, x1 - x0, y1 - y0); c.globalAlpha = 1; }
   // 바닥 무늬(진흙·수레 자국·마른 풀·자갈) + 전장 잔해 — 고정 시드, 납작하게 깔림
   if (!W._decal) { let r = 4242; const rnd = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, out = [];
     for (let k = 0; k < FH / 95; k++) { const t = (rnd() * 4) | 0; out.push({ im: ENVI.decal[t], x: 40 + rnd() * 670, y: 30 + rnd() * (FH - 60), h: 34 + rnd() * 40, fl: rnd() < 0.5, a: (t === 2 ? 0.32 : 0.4) + rnd() * 0.15 }); }
@@ -1706,7 +1732,7 @@ function drawGround(c, W, x0, y0, x1, y1) {
     for (let k = 0; k < FH / 105; k++) { const side = rnd() < 0.5, gx = side ? 475 + rnd() * 150 : 125 + rnd() * 150, gy = 80 + rnd() * (FH - 200), n = 2 + ((rnd() * 3) | 0); // 옆쪽: 중간 크기 무리
       for (let q = 0; q < n; q++) { const e = q ? pick(B.mid) : pick(B.fl), a = rnd() * 6.3, d = q ? 18 + rnd() * 30 : 0; out.push({ k: e[0], x: gx + Math.cos(a) * d, y: gy + Math.sin(a) * d * 0.7, h: e[1] * 1.2 * (q ? 0.8 + rnd() * 0.3 : 0.9 + rnd() * 0.25), fl: rnd() < 0.5, sh: 1 }); } }
     for (let k = 0; k < FH / 280; k++) { const m = pick(B.mid); out.push({ k: m[0], x: 250 + rnd() * 250, y: 120 + rnd() * (FH - 300), h: m[1] * 0.75, fl: rnd() < 0.5, sh: 1 }); } // 가운데: 작은 것 몇 개
-    if (B.top) { const [wk, tk] = B.top; for (let x = -260; x < 1010; x += 112) out.push({ k: wk, x, y: -6, h: 70, sh: 0 }); if (tk === "citygate") out.push({ k: tk, x: 375, y: 2, h: 96, sh: 0 }); else for (const x of [-30, 780]) out.push({ k: tk, x, y: 0, h: 104, sh: 0 }); }
+    if (B.top) { const [wk, tk] = B.top; for (let x = -300; x < 1060; x += 58) out.push({ k: wk, x, y: -24, h: 88, sh: 0 }); if (tk === "citygate") out.push({ k: tk, x: 375, y: 2, h: 96, sh: 0 }); else for (const x of [-30, 780]) out.push({ k: tk, x, y: 0, h: 104, sh: 0 }); }
     out.sort((a, b) => a.y - b.y); W._bprops = out; }
   if (B && B.water) { const P = bioPat(c, "t_water"); if (P) { P.setTransform(new DOMMatrix([s * 0.5, 0, 0, s * 0.5, x0 + performance.now() * 0.004 * z, y0])); c.fillStyle = P; const [la] = w2s(-420, 0), [lb] = w2s(18, 0), [ra] = w2s(732, 0), [rb] = w2s(1170, 0); c.fillRect(la, y0 - 400, lb - la, y1 - y0 + 800); c.fillRect(ra, y0 - 400, rb - ra, y1 - y0 + 800);
       c.fillStyle = "rgba(220,235,230,.18)"; c.fillRect(lb - 3 * z, y0 - 400, 3 * z, y1 - y0 + 800); c.fillRect(ra, y0 - 400, 3 * z, y1 - y0 + 800); } }
@@ -2075,7 +2101,8 @@ function drawOverlay(W) {
     const n = W.gaugeList.length, bw = n > 1 ? 104 : 160, bx = n > 1 ? SW / 2 - (n * (bw + 8)) / 2 + k * (bw + 8) + 4 : SW / 2 - bw / 2, by = 84; c.fillStyle = "rgba(0,0,0,.6)"; c.fillRect(bx - 2, by - 2, bw + 4, 14); c.fillStyle = g > 0.35 ? "#e8b84a" : "#e0503a"; c.fillRect(bx, by, bw * g, 10);
     c.font = "bold 12px sans-serif"; c.textAlign = "center"; c.fillStyle = "#fff"; c.fillText(`${G.name} ${Math.round(g * 100)}%`, bx + bw / 2, by + 28); c.restore(); });
   if (W.def.journey && !W.def.raid) drawLeaves(c, W, now);
-  for (const S of W.squads) if (S.guard && S.alive) { const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 10px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; const tr = compTier(S.compRef.lv || 1), lb = `${tr === 2 ? "★" : ""}${S.compRef.name} Lv${S.compRef.lv}`; c.strokeText(lb, gx, gy + 16); c.fillStyle = ["#cfe3ff", "#f2c48a", "#ffe066"][tr]; c.fillText(lb, gx, gy + 16); }
+  { const RC = []; /* 동료 이름표가 겹치면 이름 있는 장수·높은 등급부터 보이고 나머지는 숨김 */ const GL = W.squads.filter(S => S.guard && S.alive).sort((a, b) => ((GSK[b.compRef.name] ? 10 : 0) + (b.compRef.lv || 1)) - ((GSK[a.compRef.name] ? 10 : 0) + (a.compRef.lv || 1)));
+  for (const S of GL) { const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 10px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; const tr = compTier(S.compRef.lv || 1), lb = `${tr === 2 ? "★" : ""}${S.compRef.name} Lv${S.compRef.lv}`, lw = c.measureText(lb).width + 4; if (RC.some(r => Math.abs(r[0] - gx) < (r[1] + lw) / 2 && Math.abs(r[2] - gy) < 12)) continue; RC.push([gx, lw, gy]); c.strokeText(lb, gx, gy + 16); c.fillStyle = ["#cfe3ff", "#f2c48a", "#ffe066"][tr]; c.fillText(lb, gx, gy + 16); } }
   for (const S of W.squads) if (S.label && S.alive && (S.officer || !(S.skin && W.def.journey && !W.def.ch))) { /* 새 그림 인물은 깃발 글자로 대신 */ const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 11px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; c.strokeText(S.label, gx, gy - 30); c.fillStyle = "#ffcbbb"; c.fillText(S.label, gx, gy - 30); }
   if (W.def.raid && W.heroI !== undefined) { const [hx, hy] = w2s(W.x[W.heroI], W.y[W.heroI]), g = c.createRadialGradient(hx, hy, 50 * cam.z, hx, hy, 200 * cam.z); g.addColorStop(0, "rgba(4,8,22,0)"); g.addColorStop(1, "rgba(4,8,22,0.85)"); c.fillStyle = g; c.fillRect(0, 0, SW, SH);
     for (const p of W.points) { const [px, py] = w2s(p.x, p.y); if (p.owner === 0) { const g2 = c.createRadialGradient(px, py, 0, px, py, 110 * cam.z); g2.addColorStop(0, "rgba(255,140,50,0.45)"); g2.addColorStop(1, "rgba(255,140,50,0)"); c.fillStyle = g2; c.fillRect(px - 120 * cam.z, py - 120 * cam.z, 240 * cam.z, 240 * cam.z); } else if (!TWR.ok) { c.font = "bold 12px sans-serif"; c.textAlign = "center"; c.fillStyle = "#ffd27a"; c.fillText(p.name, px, py - 30 * cam.z); } } }
@@ -2100,8 +2127,8 @@ function drawOverlay(W) {
     c.font = "bold 11px sans-serif"; c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText("나", 14, topH + 30);
     if (now - HUDC.t > 1600) HUDC.combo = 0;
     if (HUDC.combo >= 3) { c.font = `900 ${Math.min(40, 22 + HUDC.combo / 2)}px sans-serif`; c.lineWidth = 5; c.strokeStyle = "#000"; c.strokeText(`${HUDC.combo}`, 14, topH + 66); c.fillStyle = HUDC.combo >= 30 ? "#ff9a3a" : "#ffe08a"; c.fillText(`${HUDC.combo}`, 14, topH + 66); c.font = "bold 12px sans-serif"; c.lineWidth = 3; c.strokeText("연타", 16, topH + 82); c.fillStyle = "#fff"; c.fillText("연타", 16, topH + 82); }
-    { const db = $("#dodgeBtn"), cool = W.dodgeCd > 0; if (db && db._c !== cool) { db._c = cool; db.classList.toggle("cool", cool); } }
-    const mb = $("#musouBtn"); if (mb) { const mv = W.musou | 0; if (mb._v !== mv) { mb._v = mv; mb.classList.toggle("ready", mv >= 100); mb.style.background = mv >= 100 ? "" : `conic-gradient(#e0692a ${mv * 3.6}deg,#4a1a10 0)`; mb.textContent = mv >= 100 ? "필살!" : `필살 ${mv}%`; } }
+    { const db = $("#dodgeBtn"), cool = W.dodgeCd > 0, cs = cool ? String(Math.ceil(W.dodgeCd)) : ""; if (db && db._c !== cs) { db._c = cs; db.classList.toggle("cool", cool); db.dataset.cd = cs; } }
+    const mb = $("#musouBtn"); if (mb) { const mv = W.musou | 0; if (mb._v !== mv) { mb._v = mv; mb.classList.toggle("ready", mv >= 100); mb.style.setProperty("--mv", Math.min(100, mv) + "%"); mb.firstChild.textContent = mv >= 100 ? "무쌍!" : "무쌍"; } }
     if (JOY.on) { c.globalAlpha = 0.5; c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.arc(JOY.ox, JOY.oy, 50, 0, 6.283); c.stroke(); const dx = JOY.x - JOY.ox, dy = JOY.y - JOY.oy, d = Math.hypot(dx, dy), k = d > 50 ? 50 / d : 1; c.fillStyle = "#fff"; c.beginPath(); c.arc(JOY.ox + dx * k, JOY.oy + dy * k, 20, 0, 6.283); c.fill(); c.globalAlpha = 1; }
   }
   for (const B of BOSSUI) { c.fillStyle = "#000a"; c.fillRect(B.x - 26, B.y - 3, 52, 6); c.fillStyle = "#e0442c"; c.fillRect(B.x - 25, B.y - 2, 50 * B.f, 4);
@@ -2165,14 +2192,15 @@ function drawOverlay(W) {
     if (S.side === 1 && !S.boss) { const mc = memberCenter(W, S), [sx, sy] = w2s(mc[0], mc[1]), /* 적 깃발은 실제 병사들 가운데에 */ fh = fwidth(S)[1] * cam.z, tall = S.skin && W.def.journey && !W.def.ch ? (S.big ? 64 : 46) * cam.z + 8 : 0; S._flag = drawFlag(sx, sy - Math.max(24, fh / 2 + 22, tall), true, S.officer ? "#d89a2a" : "#c8653a", S.officer ? S.officer.name : S.skin === "thug" ? "불" : S.skin === "bandit" ? "도" : S.skin === "brute" ? "덩" : TNAME[S.type], S.alive, S.morale, { routed: S.routed, defend: S.order.kind === "defend" }, S.id, 1); continue; }
     S._flag = null;
   }
+  const FP = [], spot = (x, y) => { for (let k = 0; k < 4 && FP.some(p => Math.abs(p[0] - x) < 44 && Math.abs(p[1] - y) < 22); k++) x += (k % 2 ? -1 : 1) * 46 * (k + 1); FP.push([x, y]); return x; }; /* 아군 깃발끼리 겹치면 옆으로 비킴 */
   for (const I of CI) {
     const C = I.C, sel = selSet.has(C.id), mor = corpsMorale(C);
     if (agg) { // 군단 깃발 하나: 군단 중심 위
-      const [ax, ay, bx] = I.box; const F = drawFlag(I.c[0], Math.max(topH + 14, ay - 26), true, "#c8402f", C.name, I.n, mor, { sel, routed: I.L.routed, defend: I.kind === "defend" }, "c" + C.id, 0);
+      const [ax, ay, bx] = I.box; const fy0 = Math.max(topH + 14, ay - 26), F = drawFlag(spot(I.c[0], fy0), fy0, true, "#c8402f", C.name, I.n, mor, { sel, routed: I.L.routed, defend: I.kind === "defend" }, "c" + C.id, 0);
       C._flag = F; I.L._flag = F;
     } else { // 확대: 부대마다 깃발 (군단장 부대는 크게). 지휘는 여전히 군단 단위
       for (const S of I.sq) { const [sx, sy] = w2s(S.cx, S.cy), fh = fwidth(S)[1] * cam.z, big = S === I.L;
-        const F = drawFlag(sx, sy - Math.max(24, fh / 2 + (big ? 22 : 14)), big, "#c8402f", big ? C.name : TNAME[S.type], I.n, mor, { sel, routed: S.routed, defend: S.order.kind === "defend" }, big ? "c" + C.id : "s" + S.id, 0);
+        const fy1 = sy - Math.max(24, fh / 2 + (big ? 22 : 14)), F = drawFlag(spot(sx, fy1), fy1, big, "#c8402f", big ? C.name : TNAME[S.type], I.n, mor, { sel, routed: S.routed, defend: S.order.kind === "defend" }, big ? "c" + C.id : "s" + S.id, 0);
         S._flag = F; if (big) C._flag = F; }
     }
   }
@@ -2274,14 +2302,14 @@ function showBrief(def) {
   paused = true; const army = !(def.journey && !def.ch), seen = (() => { try { return Save.get("m1_ctrl_" + (army ? "a" : "h")) === "1"; } catch (e) { return false; } })();
   const ctrl = army ? `<div class="gest"><div><b>끌어 놓기</b><span>깃발을 끌어<br>이동 · 적 위면 공격</span></div><div><b>누르고 버튼</b><span>깃발 누른 뒤<br>방어·포위·돌격</span></div><div><b>두 손가락</b><span>확대·축소</span></div></div>
     <p>깃발 <b>길게 누르기</b> = 전술 메뉴 · 아래 칸 길게 누르기 = 여러 군단 선택</p>`
-    : `<div class="gest"><div><b>왼쪽 끌기</b><span>주인공 이동<br>공격은 자동</span></div><div><b>구르기</b><span>적 공격을<br>피한다</span></div><div><b>필살</b><span>게이지가 차면<br>큰 기술</span></div></div>
+    : `<div class="gest"><div><b>왼쪽 끌기</b><span>주인공 이동<br>공격은 자동</span></div><div><b>구르기</b><span>적 공격을<br>피한다</span></div><div><b>무쌍</b><span>게이지가 차면<br>큰 기술</span></div></div>
     <p><b>돌격!</b> = 동료가 적에게 · <b>따라라</b> = 동료가 내 곁을 지킴</p>`;
   panel(`<div class="resbox brief"><h1>${def.name}</h1>${def.journey ? portRow(def) : ""}${def.brief.map(t => `<p class="bline">${t}</p>`).join("")}</div>
   <details class="ctrl"${seen ? "" : " open"}><summary>조작 방법</summary>${ctrl}</details>
   <div class="row"><button class="btn main" id="bGo" style="min-height:54px;font-size:18px">전투 시작</button></div>`);
   $("#bGo").onclick = () => { try { Save.set("m1_ctrl_" + (army ? "a" : "h"), "1"); } catch (e) {} $("#panel").style.display = "none"; paused = false; lastT = performance.now(); acc = 0; if (!UI.tut && LEARN.drag < 1) firstCoach(); if (UI.tut) tutor(); };
 }
-const ZOOMS = [[20, 2.3], [150, 1.55], [1200, 1.0], [4000, 0.78], [1e9, 0.62]];
+const ZOOMS = [[20, 2.45], [45, 2.0], [90, 1.75], [150, 1.55], [1200, 1.0], [4000, 0.78], [1e9, 0.62]]; /* 2026-12-02 초반(병력 적을 때) 장수를 크게 */
 const busy = () => UI.sel.length > 0 || !!UI.g || !!UI.radial || !!UI.pick || !!UI.ov;
 function zoomForCount(force) {
   const n = W.counts[0]; let lv = 0; while (n > ZOOMS[lv][0]) lv++;
@@ -2343,7 +2371,7 @@ function finaleTick(W, t) {
   if (W.finStep === 2 && t > 2.0) { W.finStep = 3; const G = winGrade(W) || WG[1]; showBanner(G.banner, true); if (G.k !== "narrow") for (const S of W.squads) if (S.side === 0 && S.alive) burst(S.cx, S.cy - 30, [1, 0.95, 0.6], G.k === "great" ? 26 : 12); }
 }
 // 승리 등급: 크게 이겼을 때만 "대승". 아군 손실률과 주인공 체력으로 판정 (소규모 판은 주인공 체력 위주)
-const WG = [{ k: "narrow", t: "신승", banner: "신승 — 간신히 이겼다" }, { k: "win", t: "승리", banner: "승리!" }, { k: "great", t: "대승", banner: "대승!" }];
+const WG = [{ k: "narrow", t: "간신히 승리", banner: "간신히 이겼다 — 피해가 크다" }, { k: "win", t: "승리", banner: "승리!" }, { k: "great", t: "대승", banner: "대승!" }];
 function winGrade(W) { const r = W && W.result; if (!r || !r.win) return null; const n = (r.lost[0] || 0) + (r.left[0] || 0), loss = n ? (r.lost[0] || 0) / n : 0;
   const h = W.heroI !== undefined ? Math.min(1, Math.max(0, W.hp[W.heroI]) / CFG.units.hero.hp) : 1;
   const g = n <= 6 ? (h >= 0.85 && loss === 0 ? 2 : h >= 0.3 ? 1 : 0) : (loss <= 0.1 && h >= 0.6 ? 2 : loss <= 0.55 && h >= 0.2 ? 1 : 0);
@@ -2706,7 +2734,7 @@ function showOptions(back) {
   $("#oBack").onclick = () => back ? back() : ($("#panel").style.display = "none");
 }
 
-function panel(html) { const p = $("#panel"); p.innerHTML = html; p.style.display = "block"; p.scrollTop = 0; }
+function panel(html) { const p = $("#panel"), head = ((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [0, html.slice(0, 40)])[1]).replace(/<[^>]*>/g, ""), same = p.style.display === "block" && p._head === head, y = p.scrollTop; p.innerHTML = html; p.style.display = "block"; p._head = head; p.scrollTop = same ? y : 0; } /* 같은 화면을 다시 그릴 때(병력 추가 등)는 스크롤 유지 */
 let curOpts = {};
 
 // 결과 화면 + 모의 광고
@@ -3199,9 +3227,18 @@ function jPick(T) { const lim = jLimit(T); if (JP.comp.length <= lim) return nul
   if (JP.sel.length < lim) { const GN = { "강철운": 1, "한태산": 1, "백서린": 1, "윤천익": 1, "진무현": 1 }, rest = JP.comp.map((c, i) => [c, i]).filter(([, i]) => !JP.sel.includes(i)).sort((a, b) => (b[0].lv + (GN[b[0].name] ? 3 : 0)) - (a[0].lv + (GN[a[0].name] ? 3 : 0)) || b[1] - a[1]); /* 기본 명단: 이름 있는 장수(스킬 보유) 우선 */ while (JP.sel.length < lim && rest.length) JP.sel.push(rest.shift()[1]); }
   return JP.sel; } /* 칸보다 동료가 많으면 출전 명단(기본: 레벨 높은 순) */
 function jAdd(type) { const c = { name: JN[JP.ni++ % JN.length], type, lv: 1, xp: 0 }; JP.comp.push(c); return c; }
+/* 2026-12-02 사장님: 스토리 내내 우리가 수적으로 불리(적 최소 2배), 여러 방향에서 몰려옴.
+   적 수는 출전 병력이 적어도 줄지 않음(기준 = 이 판 지휘 한도의 85%). 모자라는 만큼 왼쪽·오른쪽·위에서 증원으로 나눠 보냄. */
+function jOutnumber(T, d, A) {
+  if (!T.ch || T.ch > 2 || T.raid || T.noOutnumber || (typeof window !== "undefined" && window.__noOut)) return;
+  const ref = Math.max(A + 1, Math.round((T.cap || A) * 0.85)), now = d.enemy.reduce((n, e) => n + (e.n || 0), 0) + (d.events || []).reduce((n, v) => n + (v.squads || []).reduce((m, q) => m + (q.n || 0), 0), 0), need = Math.ceil(ref * (T.outMul || (T.ch === 1 && JST.indexOf(T) < 9 ? 1.7 : 2))) - now; /* 1-1~1-3은 1.7배(배우는 판), 그 뒤로 2배 */
+  if (need < 4) return; const FH = d.FH, plan = [[18, "left", "spear", 60, FH * 0.45], [40, "right", "shield", 690, FH * 0.4], [65, "left", "spear", 80, FH * 0.3], [90, "right", "spear", 670, FH * 0.35]], k = need > 60 ? 4 : need > 25 ? 3 : 2;
+  d.events = d.events || [];
+  for (let q = 0; q < k; q++) { const [t, from, type, x, y] = plan[q], n = Math.round(need * (q + 1) / k) - Math.round(need * q / k); if (n <= 0) continue;
+    const sq = { type, n, x, y: Math.round(y), from, ai: { start: 0 } }; jScale(T, sq); d.events.push({ type: "reinforce", when: { t }, squads: [sq], say: (from === "left" ? "왼쪽" : "오른쪽") + "에서 적 증원!" }); } }
 function jDef() {
   jFix(); const T = JST[JP.stage], A = JP.comp.length + jArmy(), bio = jBio(JP.stage, T), d = { theme: T.ch || bio ? "plain" : "village", bio, walls: T.ch ? T.walls : bio ? [] : vilWalls(), journey: true, ch: T.ch || 0, id: "J" + JP.stage, name: T.name, rank: JP.title, limit: 99999, time: T.ch ? (T.ch >= 2 ? 420 : 360) : 300, FH: T.FH || 1500, weather: T.weather, objectives: T.objectives, enemyCap: T.enemyCap || (T.ch >= 2 ? 150 : undefined), dm: T.dm || 1, events: T.events ? jEvents(T) : undefined, heroTaken: T.ch ? 0.5 : 0.3, heroDownOk: !!(T.ch && (!T.raid || T.armyRaid)), aloneMul: T.ch && !T.raid ? 4 : 2, heroMul: 0.8 + (JP.lv - 1) * (T.ch ? 0.04 : 0.08),
-    raid: T.raid, defend: T.defend, lair: T.lair, hero: { x: 375, y: T.FH ? T.FH - 140 : T.raid ? 1350 : 1080 }, ally: [], reserve: 0, enemy: JSON.parse(JSON.stringify(typeof T.enemy === "function" ? T.enemy(Math.max(6, A)) : T.enemy)), points: T.points ? JSON.parse(JSON.stringify(T.points)) : undefined, brief: [...T.intro] };
+    raid: T.raid, defend: T.defend, lair: T.lair, hero: { x: 375, y: T.FH ? T.FH - 140 : T.raid ? 1350 : 1080 }, ally: [], reserve: 0, enemy: JSON.parse(JSON.stringify(typeof T.enemy === "function" ? T.enemy(Math.max(6, A, T.ch && T.cap && !T.raid ? Math.round(T.cap * 0.85) : 0)) : T.enemy)), points: T.points ? JSON.parse(JSON.stringify(T.points)) : undefined, brief: [...T.intro] };
   const PK = jPick(T); JP.comp.forEach((c, i) => { if (PK && !PK.includes(i)) return; d.ally.push({ id: c.name, type: c.type, n: 1, x: 375 + (i % 5 - 2) * 28, y: d.hero.y + 36 + (i / 5 | 0) * 22, comp: c }); });
   if ((!T.raid || T.armyRaid) && T.ch) { // 일반 부대: 병종별로 10명 안팎씩 나눠 배치 (포위 가능), 숙련 기록은 vetQ로 병사마다
     const army = Object.assign({}, JP.army); let sd = 99 + JP.stage * 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; d.vetQ = {};
@@ -3211,6 +3248,7 @@ function jDef() {
   if (T.buff && JP.flags[T.buff]) { for (const e of d.enemy) e.morale = T.buffMorale || 60; d.brief.push(T.buffSay || (T.buff === "r24" ? "전령 차단 효과: 적 사기 저하" : "군량고 방화 효과: 적 사기 저하")); }
   if (T.buff2 && JP.flags[T.buff2]) d.brief.push("군량 수송 성공: 아군 사기 상승");
   if (T.delayFirst && JP.flags[T.delayFirst.flag]) d.brief.push(T.delaySay || "천막 방화 효과: 적 첫 증원이 늦어진다");
+  jOutnumber(T, d, A);
   placeOfficers(d.enemy, T.officers); for (const e of d.enemy) jScale(T, e); // 부장 세우기 (sim/officers.js) → 장별 능력 배율
   { const B = (T.officers || []).filter(nm => d.enemy.some(e => e.officer && e.officer.name === nm)); if (B.length) d.brief.push((JP.bounty && JP.bounty[JP.stage] ? "부장: " : "현상금: ") + B.map(nm => `${nm}${JP.bounty && JP.bounty[JP.stage] ? "" : " 군량 +" + OFFICERS[nm].bounty}`).join(" · ")); }
   for (const n of T.npc || []) d.ally.push(Object.assign({ npc: true }, JSON.parse(JSON.stringify(n))));
@@ -3417,7 +3455,7 @@ const C2 = [
     enemy: () => [JSP(45, L, mid(2000), 5), JSD(35, R, mid(2000), 5), JAR(20, L, top(2000), 0), JAR(20, R, top(2000), 0)],
     events: [rein(25, [JSP(60, L, top(2000), 0)], "왼쪽 증원!"), rein(50, [JSP(60, R, top(2000), 0)], "오른쪽 증원!"), say(55, "한쪽 전선이 밀린다! 부대를 돌려라"), reinBelow(0.4, [JSP(60, M, top(2000), 0), JSD(30, M, top(2000), 0)])],
     reward: { food: 220, say: "두 전선을 모두 지켜 냈다." } },
-  { name: "2-7 기병의 그림자", ch: 2, cap: 100, reinMul: 0.6, FH: 2100, weather: "dust", story: "철악이 보낸 기병대를 창병으로 막는다.",
+  { name: "2-7 기병의 그림자", ch: 2, cap: 100, reinMul: 0.6, outMul: 1.6, FH: 2100, weather: "dust", story: "철악이 보낸 기병대를 창병으로 막는다.",
     intro: ["모래바람 속 적 기병대", "기병은 창병으로 막는다 · 궁병은 뒤로"],
     enemy: () => [JCV(30, L, top(2100), 8, { hpMul: 1.2, ai: { start: 8, charge: true } }), JCV(30, R, top(2100), 15, { hpMul: 1.2, ai: { start: 15, charge: true } }), JSP(40, M, top(2100), 10), JAR(40, M, Math.round(2100 * 0.08), 0)],
     events: [say(5, "왼쪽 기병 돌격! 창병을 앞으로"), say(12, "오른쪽 기병도 온다!"), rein(40, [JCV(60, L, top(2100), 0, { from: "top", hpMul: 1.2, ai: { start: 0, charge: true } })], "기병 증원!"), rein(70, [JCV(60, R, top(2100), 0, { from: "top", hpMul: 1.2, ai: { start: 0, charge: true } })]), reinBelow(0.4, [JSP(50, L, top(2100), 0), JSP(50, R, top(2100), 0), JSD(40, M, top(2100), 0)])],
