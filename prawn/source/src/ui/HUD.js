@@ -1,5 +1,5 @@
 import { i18n, t } from './i18n.js';
-import { SPECIES, BAITS, SPOTS, PRIZES } from '../config/balance.js';
+import { SPECIES, BAITS, SPOTS, PRIZES, TICKET_RULES } from '../config/balance.js';
 import { baitImg } from './assets.js';
 
 // 화면 UI: 낚시 중에는 찌를 가리지 않게 가장자리에 작게
@@ -59,7 +59,12 @@ export class HUD {
     const pz = this.$('#prizes');
     const pn = (p) => { const x = PRIZES.find((q) => q.id === p.id); return x ? n(x.name) : t(p.prize || ''); };
     pz.innerHTML = d.prizes.length ? d.prizes.slice(-8).reverse().map((p) => `<li>${pn(p)} <small>${p.from === 'lottery' ? t('openLottery') : t(p.from)}</small></li>`).join('') : `<li class="muted">${t('none')}</li>`;
-    this.$('#ticketChip').classList.toggle('hide', !d.tickets); this.$('#ticketN').textContent = d.tickets;
+    // 추첨권 칩: 장수 + 다음 장까지 누적 무게 진행 막대
+    const need = d.tw0 ? TICKET_RULES.everyTotal : TICKET_RULES.firstTotal;
+    this.$('#ticketChip').classList.remove('hide'); this.$('#ticketN').textContent = d.tickets;
+    this.$('#ticketChip').classList.toggle('has', d.tickets > 0);
+    this.$('#ticketBar').style.width = `${Math.min(100, ((d.tw || 0) / need) * 100)}%`;
+    this.$('#ticketNext').textContent = `${d.tw || 0}/${need}g`;
     this.$('#log').innerHTML = d.log.slice(0, 8).map((x) => `<li>${n(SPECIES[x.sp || 'prawn'].name)} ${x.l}cm · ${x.w}g${x.tag ? ' · 🎁' : ''}</li>`).join('') || `<li class="muted">${t('none')}</li>`;
   }
   setPhase(text) { const el = this.$('#phase'); el.textContent = text; el.classList.toggle('hide', !text); }
@@ -71,6 +76,16 @@ export class HUD {
     const d = this.store.data, n = (o) => i18n.n(o), sp = d.species || {};
     const rows = Object.keys(SPECIES).filter((k) => sp[k]).map((k) => `<span>${n(SPECIES[k].name)} ${sp[k]}</span>`).join('');
     el.innerHTML = `<h4>${t('netTitle')}</h4>${d.count ? `<b>${d.count}${t('netTotal')} · ${d.weight >= 1000 ? (d.weight / 1000).toFixed(2) + 'kg' : d.weight + 'g'}</b><div class="row">${rows}</div><div class="row"><span>${t('netBest')} ${d.best}g</span></div>` : `<div class="row">${t('netEmpty')}</div>`}<button>${t('netClose')}</button>`;
+  }
+  // 상단 알림판: "누가 무엇을 몇 g 낚았다". 최대 3줄, 한 줄 4.5초(큰 것 6초)
+  feed({ who, me = false, species, cls, weight, big = false, extra = '' }) {
+    const box = this.$('#feed'), n = (o) => (typeof o === 'string' ? o : i18n.n(o));
+    const el = document.createElement('div'); el.className = `f${me ? ' me' : ''}${big ? ' big' : ''}`;
+    const size = cls ? n(cls) + ' ' : '';
+    el.innerHTML = t(me ? 'feedMe' : 'feedLine').replace('{who}', `<b>${n(who || '')}</b>`).replace('{what}', `${size}${n(SPECIES[species].name)}`).replace('{w}', `<em>${weight}g</em>`) + (extra ? ` ${extra}` : '');
+    box.prepend(el); requestAnimationFrame(() => el.classList.add('in'));
+    while (box.children.length > 3) box.lastChild.remove();
+    setTimeout(() => { el.classList.remove('in'); setTimeout(() => el.remove(), 400); }, big ? 6000 : 4500);
   }
   hideCard() { clearTimeout(this._ct); this.$('#card').classList.remove('show'); }
   catchCard(c, showMs) {

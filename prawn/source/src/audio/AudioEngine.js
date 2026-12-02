@@ -205,6 +205,23 @@ export class AudioEngine {
       o.connect(g).connect(this.sfx); g.connect(this.verb); o.start(t); o.stop(t + 0.4);
     }
   }
+  // 종이 바스락
+  rustle() { this.#burst({ dur: 0.07, f: 4800, q: 0.6, gain: 0.035, verb: 0.1 }); }
+  // 추첨 등급별 소리 (지피티 상의: 참가상 종이 소리 / 3등 짧은 알림 / 2등 2음 차임 / 1등 밝은 차임 / 특등 1초 축하음)
+  fanfare(tier) {
+    if (!this.ctx) return; const C = this.ctx, t0 = C.currentTime;
+    const note = (f, at, len = 0.7, gain = 0.05, type = 'sine') => { const o = C.createOscillator(); o.type = type; o.frequency.value = f;
+      const g = C.createGain(); g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(gain, t0 + at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len);
+      o.connect(g).connect(this.sfx); g.connect(this.verb); o.start(t0 + at); o.stop(t0 + at + len + 0.05); };
+    const seq = {
+      D: () => this.rustle(),
+      C: () => note(1046, 0, 0.5, 0.045),
+      B: () => { note(1046, 0, 0.6); note(1568, 0.12, 0.8); },
+      A: () => { [1046, 1318, 1568, 2093].forEach((f, i) => note(f, i * 0.08, 0.9, 0.055)); note(523, 0, 1.2, 0.04, 'triangle'); },
+      S: () => { [784, 988, 1175, 1568, 1976, 2349, 3136].forEach((f, i) => note(f, i * 0.07, 1.1, 0.055)); [523, 659, 784].forEach((f) => note(f, 0.5, 1.6, 0.035, 'triangle')); for (let i = 0; i < 8; i++) setTimeout(() => this.#burst({ dur: 0.04, f: 7000 + Math.random() * 3000, q: 4, gain: 0.02, verb: 0.4 }), 500 + i * 70); },
+    };
+    (seq[tier] || seq.C)();
+  }
   // 케이블타이 경품 새우 — 현장 사람들이 "오!" 하는 느낌 대신 짧은 종소리
   prize() {
     if (!this.ctx) return; const C = this.ctx, t = C.currentTime;

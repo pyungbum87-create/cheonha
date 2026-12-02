@@ -1,6 +1,7 @@
 import { i18n, t } from './i18n.js';
 import { SPECIES, PRIZES, PRIZE_TIERS, SIZE_GRADES, BAITS } from '../config/balance.js';
 import { prizeImg, speciesImg, baitImg } from './assets.js';
+import { Confetti } from './Confetti.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const n = (o) => esc(i18n.n(o));
@@ -22,9 +23,17 @@ class Modal {
   get isOpen() { return !this.el.classList.contains('hide'); }
 }
 
-// 경품 추첨: 빨간 抽奖箱을 흔들어 종이 번호표를 꺼내 펼치는 연출 (꽝 없음, 확률 공개)
+// 경품 추첨 (지피티 상의): 결과는 누르는 순간 확정, 연출은 보여주기만 (가짜 아슬아슬 연출 없음)
+// 흔들기 0.5초 → 쪽지 나옴 0.45초 → 펼침 0.4초 → 공개(등급별 빛·꽃가루·소리). 화면을 누르면 건너뜀.
+const FX = {
+  D: { conf: 0, cols: [], hold: 0 },
+  C: { conf: 0, cols: [], hold: 0 },
+  B: { conf: 14, cols: ['#7cc8ff', '#ffffff', '#3fa0e0'], hold: 0 },
+  A: { conf: 30, cols: ['#ffd24a', '#e8553a', '#ffffff', '#ff8a3a'], hold: 300 },
+  S: { conf: 60, cols: ['#ffd24a', '#fff3b0', '#e8553a', '#ffffff', '#c8102e'], hold: 900 },
+};
 export class LotteryPanel extends Modal {
-  constructor(store, audio, onChange) { super('lottery'); this.store = store; this.audio = audio; this.onChange = onChange; this.busy = false; this.result = null; }
+  constructor(store, audio, onChange) { super('lottery'); this.store = store; this.audio = audio; this.onChange = onChange; this.stage = 'idle'; this.result = null; }
 
   #roll() {
     let r = Math.random() * 100, tier = PRIZE_TIERS[PRIZE_TIERS.length - 1];
@@ -34,34 +43,52 @@ export class LotteryPanel extends Modal {
   }
 
   render() {
-    const d = this.store.data, R = this.result;
+    const d = this.store.data, R = this.result, st = this.stage;
     const odds = PRIZE_TIERS.map((tt) => `<span><i style="background:${tt.color}"></i>${n(tt.name)} ${tt.p}%</span>`).join('');
+    const reveal = st === 'reveal' && R;
     this.body.innerHTML = `
       <h2>${t('lotteryTitle')}</h2>
-      <div class="lbox ${this.busy ? 'shake' : ''}"><div class="lid"></div><div class="hole"></div><div class="lbl">抽奖箱</div>${this.busy ? '<div class="slip fly"></div>' : ''}</div>
-      ${R ? `<div class="paper"><b class="tier" style="background:${R.tier.color}">${n(R.tier.name)}</b>
-        ${prizeImg(R.prize.id) ? `<img src="${prizeImg(R.prize.id)}" alt="">` : `<div class="ticket">${n(R.prize.name)}</div>`}
-        <div class="pname">${n(R.prize.name)}</div>${R.prize.id === 'freeHour' ? `<small>${t('freeHourAdded')}</small>` : ''}</div>` : ''}
-      <button class="draw" ${d.tickets > 0 && !this.busy ? '' : 'disabled'}>${t('draw')} · ${t('tickets')} ${d.tickets}${t('ea')}</button>
+      <div class="lstage ${reveal ? 't' + R.tier.id : ''}">
+        <div class="rays"></div>
+        <canvas class="conf"></canvas>
+        <div class="lbox ${st === 'shake' ? 'shake' : ''}"><div class="glass"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="lid"><div class="hole"></div></div><div class="lbl">抽奖箱</div><div class="shine"></div>
+          ${st === 'slip' || st === 'unfold' ? '<div class="slip"></div>' : ''}</div>
+        ${st === 'unfold' ? '<div class="paper folding"></div>' : ''}
+        ${reveal ? `<div class="paper open"><b class="tier" style="background:${R.tier.color}">${n(R.tier.name)}</b>
+          ${prizeImg(R.prize.id) ? `<img src="${prizeImg(R.prize.id)}" alt="">` : ''}
+          <div class="pname">${n(R.prize.name)}</div>${R.prize.id === 'freeHour' ? `<small>${t('freeHourAdded')}</small>` : ''}</div>` : ''}
+      </div>
+      <button class="draw" ${d.tickets > 0 && (st === 'idle' || st === 'reveal') ? '' : 'disabled'}>${t('draw')} · ${t('tickets')} ${d.tickets}${t('ea')}</button>
       <div class="odds">${odds}</div>
       <p class="note">${t('lotteryNote')}</p>`;
     this.body.querySelector('.draw').onclick = () => this.#draw();
+    this.body.querySelector('.lstage').onclick = () => this.#skip();
+    this.conf = new Confetti(this.body.querySelector('.conf'));
   }
 
-  #draw() {
+  #wait(ms) { return new Promise((ok) => { this.skipTo = ok; this.tm = setTimeout(ok, ms); }); }
+  #skip() { if (this.stage !== 'idle' && this.stage !== 'reveal') { this.fast = true; clearTimeout(this.tm); this.skipTo?.(); } }
+
+  async #draw() {
     const d = this.store.data;
-    if (this.busy || d.tickets <= 0) return;
-    d.tickets--; this.busy = true; this.result = null; this.render();
-    for (let i = 0; i < 6; i++) setTimeout(() => this.audio.flap(), i * 110);
-    setTimeout(() => {
-      const R = this.#roll(); this.result = R; this.busy = false;
-      d.prizes.push({ id: R.prize.id, from: 'lottery', at: Date.now() });
-      if (R.prize.id === 'freeHour') d.sessionLeft += 3600;
-      this.store.save();
-      if ('SA'.includes(R.tier.id)) this.audio.prize(); else this.audio.clink();
-      this.render(); this.onChange?.();
-    }, 1100);
+    if (d.tickets <= 0 || (this.stage !== 'idle' && this.stage !== 'reveal')) return;
+    d.tickets--; this.fast = false;
+    // 결과는 지금 확정하고 저장 (연출을 건너뛰거나 창을 닫아도 같음)
+    const R = this.#roll(); this.result = R;
+    d.prizes.push({ id: R.prize.id, from: 'lottery', at: Date.now() });
+    if (R.prize.id === 'freeHour') d.sessionLeft += 3600;
+    this.store.save(); this.onChange?.();
+    const go = async (stage, ms, fx) => { this.stage = stage; this.render(); fx?.(); if (!this.fast) await this.#wait(ms); };
+    await go('shake', 520, () => { for (let i = 0; i < 5; i++) setTimeout(() => this.audio.rustle?.(), i * 95); });
+    await go('slip', 450, () => this.audio.flap());
+    await go('unfold', 380, () => this.audio.rustle?.());
+    this.stage = 'reveal'; this.render();
+    const F = FX[R.tier.id];
+    this.audio.fanfare?.(R.tier.id);
+    try { navigator.vibrate?.(R.tier.id === 'S' ? [30, 60, 30] : R.tier.id === 'A' ? [30] : R.tier.id === 'B' ? [15] : []); } catch { /* 미지원 */ }
+    if (F.conf) { this.conf.burst(F.conf, F.cols); if (R.tier.id === 'S') setTimeout(() => this.conf.burst(40, F.cols, { x: 0.2, power: 0.8 }), 450), setTimeout(() => this.conf.burst(40, F.cols, { x: 0.8, power: 0.8 }), 700); }
   }
+  close() { super.close(); clearTimeout(this.tm); this.stage = 'idle'; this.result = null; }
 }
 
 // 도감: 생물(5종 × 크기 4등급 = 20칸) + 경품 컬렉션
@@ -90,7 +117,7 @@ export class CollectionPanel extends Modal {
     } else {
       html = '<div class="pgrid">' + PRIZES.map((p) => {
         const tier = PRIZE_TIERS.find((x) => x.id === p.tier), c = own[p.id] || 0, img = prizeImg(p.id);
-        return `<div class="pz ${c ? '' : 'unk'}"><i style="background:${tier.color}">${n(tier.name)}</i>${img ? `<img src="${img}" alt="">` : `<div class="ticket">${n(p.name)}</div>`}<span>${c ? n(p.name) : '???'}</span>${c > 1 ? `<em>×${c}</em>` : ''}</div>`;
+        return `<div class="pz ${c ? '' : 'unk'}"><i style="background:${tier.color}">${n(tier.name)}</i>${img ? `<img src="${img}" alt="">` : `<div class="ticket">${n(p.name)}</div>`}<span>${n(p.name)}</span>${c > 1 ? `<em>×${c}</em>` : ''}</div>`;
       }).join('') + '</div>';
     }
     this.body.innerHTML = head + `<div class="list">${html}</div>`;
@@ -101,11 +128,12 @@ export class CollectionPanel extends Modal {
 // 포획 기록을 도감에 반영 (크기 등급 = 그 종 길이 범위의 4등분)
 export function recordDex(store, c, baitId) {
   const d = store.data; d.dex = d.dex || {};
-  const sp = SPECIES[c.species]; const lens = sp.classes.flatMap((k) => k.len);
+  const sp = SPECIES[c.species]; const lens = sp.classes.filter((k) => !k.rare).flatMap((k) => k.len);
   const lo = Math.min(...lens), hi = Math.max(...lens);
   const g = Math.max(0, Math.min(3, Math.floor(((c.len - lo) / (hi - lo)) * 4)));
   const e = (d.dex[c.species] = d.dex[c.species] || { count: 0, best: 0, bestLen: 0, first: Date.now(), grades: [false, false, false, false], tags: 0, baits: {} });
   e.count++; e.best = Math.max(e.best, c.weight); e.bestLen = Math.max(e.bestLen, c.len); e.grades[g] = true;
   if (c.tag) e.tags++;
+  if (c.cls?.rare) e.kings = (e.kings || 0) + 1;
   e.baits[baitId] = (e.baits[baitId] || 0) + 1;
 }

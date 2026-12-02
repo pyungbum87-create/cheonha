@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SCENE, SHOWCASE, NET_VIEW, HOOKSET, DIFFICULTY, SPECIES, BAITS, SPOTS, TAG_CHANCE, DOUBLE_HIT_CHANCE } from '../config/balance.js';
+import { SCENE, SHOWCASE, NET_VIEW, FEED_BIG, HOOKSET, DIFFICULTY, SPECIES, BAITS, SPOTS, TAG_CHANCE, DOUBLE_HIT_CHANCE } from '../config/balance.js';
 import { clamp, rand, pickWeighted } from '../core/EventBus.js';
 import { createCreature } from '../creatures/CreatureFactory.js';
 import { t, i18n } from '../ui/i18n.js';
@@ -360,7 +360,10 @@ export class Game {
     if (c.tag) { d.prizes.push({ id: TAG_PRIZE[c.tag.name], from: c.tag.name, at: Date.now() }); this.audio.prize(); }
     recordDex(this.store, c, this.baitDef.id);
     this.store.save();
+    this.tickets?.onCatch(c);
     this.hud.catchCard(c, showMs);
+    this.hud.feed({ me: true, species: c.species, cls: c.species === 'prawn' ? c.cls.label : null, weight: c.weight, big: c.weight >= FEED_BIG || !!c.tag });
+    this.onCatch?.(c);
     this.hud.haptic([40]);
   }
 

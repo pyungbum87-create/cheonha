@@ -53,6 +53,9 @@ export const SHRIMP_CLASSES = [
   { id: 'M',  label: { ko: '중형', zh: '中' },   len: [0.13, 0.16], weight: [32, 55],  w: 36 },
   { id: 'L',  label: { ko: '대형', zh: '大' },   len: [0.16, 0.19], weight: [55, 85],  w: 18 },
   { id: 'XL', label: { ko: '초대형', zh: '特大' }, len: [0.19, 0.23], weight: [85, 140], w: 6 },
+  // 왕새우(희귀): 실제 수컷은 문헌상 300~400g대까지 자람(지피티 상의). 도감 크기 등급 계산에서는 빠짐(rare)
+  { id: 'K', label: { ko: '왕새우', zh: '巨型罗氏虾' }, len: [0.23, 0.27], weight: [150, 299], w: 2.0, rare: true },
+  { id: 'G', label: { ko: '초대형 왕새우', zh: '巨无霸罗氏虾' }, len: [0.27, 0.31], weight: [300, 400], w: 0.6, rare: true },
 ];
 
 export const TAG_CHANCE = 0.07; // 케이블타이 경품 새우
@@ -94,6 +97,23 @@ export const PATRON_FISHING = {
     swing: [0.6, 1.0], unhook: [2, 4], stow: [0.8, 1.4], rebait: [5, 12], cast: [0.7, 0.9],
   },
 };
+
+// 추첨권 받는 조건 (지피티 상의: 첫 추첨 8~12분, 시간당 3~5장 목표)
+export const TICKET_RULES = {
+  firstTotal: 300,     // 누적 무게 300g이면 첫 추첨권
+  everyTotal: 450,     // 그 뒤로 누적 450g마다 1장
+  single: [[600, 2], [300, 1]], // 한 마리 무게: 600g 이상 2장, 300g 이상 1장 (실제 낚시터 경품 조건)
+  guarantee: 15 * 60,  // 15분 동안 한 장도 못 받았으면 1장 보장
+};
+
+// 알림판 강조(금색) 기준 무게(g)
+export const FEED_BIG = 100;
+
+// 주변 손님 이름 (알림판에 표시)
+export const PATRON_NAMES = [
+  { ko: '왕 사장', zh: '老王' }, { ko: '장 아저씨', zh: '张叔' }, { ko: '샤오리', zh: '小李' },
+  { ko: '천 사부', zh: '陈师傅' }, { ko: '류 언니', zh: '刘姐' }, { ko: '아창', zh: '阿强' },
+];
 
 // 살림망 들어 보기 (지피티 상의 시작값)
 export const NET_VIEW = { lift: 0.52, up: 1.0, down: 0.9, drip: 2.5, eye: [0.3, 1.2, 0.62] }; // eye: 망 기준 눈 위치(x, 높이, z)

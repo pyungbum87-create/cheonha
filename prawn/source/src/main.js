@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SCENE, DIFFICULTY } from './config/balance.js';
+import { SCENE, DIFFICULTY, FEED_BIG } from './config/balance.js';
 import { EventBus } from './core/EventBus.js';
 import { RodInput } from './core/Input.js';
 import { RippleSim } from './render/RippleSim.js';
@@ -19,6 +19,7 @@ import { AmbientLife } from './world/AmbientLife.js';
 import { Patrons } from './world/Patrons.js';
 import { i18n } from './ui/i18n.js';
 import { createCreature } from './creatures/CreatureFactory.js';
+import { Tickets } from './game/Tickets.js';
 import { LotteryPanel, CollectionPanel } from './ui/Panels.js';
 
 const canvas = document.getElementById('view');
@@ -48,9 +49,10 @@ const foam = new SurfaceFoam(); water.addSurface(foam.mesh);
 const bubbles = new Bubbles(scene, ripple, foam);
 water.setTubes(room.tubes.map((m) => m.position), 0.6);
 const patrons = new Patrons(scene, room.floorY, camera, {
-  spawn: () => createCreature(scene, 'prawn', { length: 0.12 + Math.random() * 0.07, lite: true }),
+  spawn: (len) => createCreature(scene, 'prawn', { length: len, lite: true }),
   ripple: (x, z, r, s) => ripple.drop(x, z, r, s),
   splash: () => audio.farSplash(),
+  onCatch: (c) => hud.feed({ ...c, big: c.weight >= FEED_BIG }),
 });
 const rod = new Rod(scene);
 const line = new FishingLine();
@@ -64,6 +66,7 @@ const input = new RodInput(canvas, { onZoom: (k) => { fovBase = THREE.MathUtils.
 
 input.onAim = (d) => game.setAim((rod.aim || 0) + d);
 const game = new Game({ scene, camera, rod, line, rigView, bite, ripple, bubbles, audio, hud, room, input, bus, store, water, life });
+game.tickets = new Tickets(store, hud, audio);
 game.setDifficulty(store.data.difficulty in DIFFICULTY ? store.data.difficulty : 'normal');
 audio.vol = { ...store.data.vol };
 
@@ -132,7 +135,7 @@ function frame() {
   bubbles.setViewport(renderer.domElement.height, camera.fov);
   water.render(t, [rigView.lineMesh, life.group, bubbles.mesh]);
   if (running) {
-    store.data.sessionLeft -= dt; sessionT += dt;
+    store.data.sessionLeft -= dt; sessionT += dt; game.tickets.tick(dt);
     if (store.data.sessionLeft <= 0) { store.data.tickets++; store.data.sessionLeft = 3600; hud.toast(i18n.t('hourDone')); }
     saveT += dt; if (saveT > 5) { saveT = 0; store.save(); }
     if (sessionT > 0.5) { sessionT = 0; hud.refresh(); }

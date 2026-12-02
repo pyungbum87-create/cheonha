@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8765/index.html'); pg.wait_for_timeout(1500)
     pg.evaluate("document.getElementById('intro').classList.add('hide')")
     for i, st in enumerate(steps):
-        r = pg.evaluate(st); pg.wait_for_timeout(1800)
+        r = pg.evaluate(st); pg.wait_for_timeout(int(__import__('os').environ.get('WAIT','1800')))
         pg.screenshot(path=f'/tmp/shot{i}.png'); print(i, r)
     print('ERR', errs[:5])
     b.close()

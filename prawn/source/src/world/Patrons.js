@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { SCENE, PATRON_FISHING } from '../config/balance.js';
+import { SCENE, PATRON_FISHING, PATRON_NAMES, SPECIES } from '../config/balance.js';
+import { pickWeighted } from '../core/EventBus.js';
 
 // 맞은편·옆 테두리의 다른 손님들. 저폴리 사람 + 접이식 의자 + 양동이 + 민장대·찌.
 // 가끔 입질 → 챔질 → 들어 올려 손으로 떼어 양동이에 넣는 한 사이클(PatronAction)을 보여줌.
@@ -124,12 +125,17 @@ export class PatronAction {
   }
 }
 PatronAction.ENTER = {
-  fight: (p, a) => { p.catch = a.cfg.spawn(); p.catch.root.visible = true; p.hangP.set(p.floatAt.x, SCENE.waterY - 0.18, p.floatAt.z); },
+  fight: (p, a) => {
+    // 무엇이 걸렸나: 징거미새우 크기 등급을 가중치로 뽑음
+    const cls = pickWeighted(SPECIES.prawn.classes), u = Math.random();
+    a.info = { species: 'prawn', cls: cls.label, len: cls.len[0] + (cls.len[1] - cls.len[0]) * u, weight: Math.round(cls.weight[0] + (cls.weight[1] - cls.weight[0]) * u) };
+    p.catch = a.cfg.spawn(a.info.len); p.catch.root.visible = true; p.hangP.set(p.floatAt.x, SCENE.waterY - 0.18, p.floatAt.z);
+  },
 };
 PatronAction.EXIT = {
   strike: (p, a, fx) => fx.ripple?.(p.floatAt.x, p.floatAt.z, 0.03, 0.02),
   fight: (p, a, fx) => { fx.ripple?.(p.hangP.x, p.hangP.z, 0.06, 0.07); fx.splash?.(p.hangP); },
-  stow: (p) => { p.catch?.dispose(); p.catch = null; },
+  stow: (p, a, fx) => { p.catch?.dispose(); p.catch = null; fx.onCatch?.({ who: p.name, ...a.info }); },
   cast: (p, a, fx) => fx.ripple?.(p.floatAt.x, p.floatAt.z, 0.03, -0.03),
 };
 PatronAction.POSE = {
@@ -177,17 +183,17 @@ Object.freeze(PatronAction.POSE);
 
 export class Patrons {
   // spawn(): 손님이 낚은 생물 만들기 / fx: 수면 파동·소리 (의존성은 밖에서 주입)
-  constructor(scene, floorY, camera, { spawn, ripple, splash } = {}) {
+  constructor(scene, floorY, camera, { spawn, ripple, splash, onCatch } = {}) {
     Patron.cam = camera;
     const T = SCENE.tank, L = SCENE.ledge;
     this.list = [];
     const zFar = T.minZ - L.width - 0.5;
     const spots = [[-2.6, zFar, 0], [-0.4, zFar, 0], [1.5, zFar, 0], [3.4, zFar, 0], [T.minX - L.width - 0.42, -2.6, Math.PI / 2], [T.maxX + L.width + 0.42, -1.4, -Math.PI / 2]];
     spots.forEach(([x, z, ry], i) => {
-      const p = new Patron(i + 1); p.root.position.set(x, floorY, z); p.root.rotation.y = ry; p.addTo(scene); this.list.push(p);
+      const p = new Patron(i + 1); p.name = PATRON_NAMES[i % PATRON_NAMES.length]; p.root.position.set(x, floorY, z); p.root.rotation.y = ry; p.addTo(scene); this.list.push(p);
     });
     this.cfg = { ...PATRON_FISHING, spawn };
-    this.fx = { ripple, splash };
+    this.fx = { ripple, splash, onCatch };
     this.next = rnd(...PATRON_FISHING.firstAfter);
     this.quiet = false; // 플레이어가 걸었을 때는 새 입질을 시작하지 않음
   }
