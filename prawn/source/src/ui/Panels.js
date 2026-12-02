@@ -38,7 +38,7 @@ export class LotteryPanel extends Modal {
     const odds = PRIZE_TIERS.map((tt) => `<span><i style="background:${tt.color}"></i>${n(tt.name)} ${tt.p}%</span>`).join('');
     this.body.innerHTML = `
       <h2>${t('lotteryTitle')}</h2>
-      <div class="box ${this.busy ? 'shake' : ''}"><div class="lid"></div><div class="hole"></div><div class="lbl">抽奖箱</div>${this.busy ? '<div class="slip fly"></div>' : ''}</div>
+      <div class="lbox ${this.busy ? 'shake' : ''}"><div class="lid"></div><div class="hole"></div><div class="lbl">抽奖箱</div>${this.busy ? '<div class="slip fly"></div>' : ''}</div>
       ${R ? `<div class="paper"><b class="tier" style="background:${R.tier.color}">${n(R.tier.name)}</b>
         ${prizeImg(R.prize.id) ? `<img src="${prizeImg(R.prize.id)}" alt="">` : `<div class="ticket">${n(R.prize.name)}</div>`}
         <div class="pname">${n(R.prize.name)}</div>${R.prize.id === 'freeHour' ? `<small>${t('freeHourAdded')}</small>` : ''}</div>` : ''}

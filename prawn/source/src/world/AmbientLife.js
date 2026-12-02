@@ -66,6 +66,7 @@ export class AmbientLife {
   update(dt, t, anchor) {
     // 바닥 새우: 목표점까지 걷고, 쉬고, 가끔 꼬리를 쳐서 뒤로 튐
     for (const a of this.walkers) {
+      if (!this.showWalkers) continue; // 탁한 물에서는 안 보이므로 계산 생략
       if (a.dart > 0) { a.dart -= dt; a.pos.addScaledVector(a.dartV, dt); a.dartV.multiplyScalar(0.9); a.c.update(dt, 'water', 1.2); }
       else if (a.wait > 0) { a.wait -= dt; a.c.update(dt, 'walk', 0.15); if (Math.random() < dt * 0.04) { a.dart = 0.35; a.dartV = new THREE.Vector3(-Math.cos(a.heading), 0.4, Math.sin(a.heading)).multiplyScalar(0.9); } }
       else {

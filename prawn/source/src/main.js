@@ -39,8 +39,10 @@ const bus = new EventBus();
 const store = new Store();
 const loader = new THREE.TextureLoader();
 const room = new Room(scene, loader);
+if (mobile) SCENE.rippleRegion.res = 256; // 모바일: 파동 계산 격자 절반
 const ripple = new RippleSim(renderer, SCENE.rippleRegion);
 const water = new WaterRenderer(renderer, scene, camera, SCENE.tank, ripple, SCENE.airstones);
+if (mobile) water.reflectScale = 0.35;
 const bubbles = new Bubbles(scene, ripple);
 water.setTubes(room.tubes.map((m) => m.position), 0.6);
 const patrons = new Patrons(scene, room.floorY, camera);
@@ -91,6 +93,14 @@ window.addEventListener('resize', resize); resize();
 // 시선: 숨 쉬는 듯한 미세한 흔들림 + 찌 쪽으로 살짝 따라감
 const clock = new THREE.Timer();
 let saveT = 0, sessionT = 0;
+// 자동 해상도: 2초 평균이 40fps 아래면 해상도를 한 단계 내리고, 55 넘게 여유 있으면 다시 올림
+let fpsN = 0, fpsT = 0, prMax = renderer.getPixelRatio(), pr = prMax;
+function adaptRes(dt) {
+  fpsN++; fpsT += dt; if (fpsT < 2) return;
+  const fps = fpsN / fpsT; fpsN = 0; fpsT = 0;
+  const next = fps < 40 ? Math.max(0.75, pr - 0.25) : fps > 57 ? Math.min(prMax, pr + 0.25) : pr;
+  if (next !== pr) { pr = next; renderer.setPixelRatio(pr); resize(); }
+}
 const camTarget = look.clone();
 const camPos = new THREE.Vector3(SCENE.eye.x, SCENE.eye.y, SCENE.eye.z);
 function frame() {
@@ -98,6 +108,7 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 1 / 20);
   const t = clock.getElapsed();
   game.update(dt);
+  adaptRes(dt);
   patrons.update(dt);
   const fv = game.focus; const follow = game.state === 'hooked' || game.state === 'landing' ? 0.75 : game.state === 'rebait' ? 0.55 : 0.3;
   camTarget.lerp(game.look.lerp(fv, follow), 1 - Math.exp(-dt * (follow > 0.5 ? 3 : 1.5)));

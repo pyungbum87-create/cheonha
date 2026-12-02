@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { SCENE } from '../config/balance.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { contactShadow } from './Patrons.js';
-import marbleUrl from '../tex/marble.jpg';
-import concreteUrl from '../tex/concrete.jpg';
-import wallUrl from '../tex/wall.jpg';
+import marbleUrl from '../tex/marble.webp';
+import concreteUrl from '../tex/concrete.webp';
+import wallUrl from '../tex/wall.webp';
 const URLS = { 'tex/marble.jpg': marbleUrl, 'tex/concrete.jpg': concreteUrl, 'tex/wall.jpg': wallUrl };
 
 // 실내 낚시터 공간: 수조, 녹색 대리석 테두리, 콘크리트 바닥, 벽(사진 배경 텍스처), 형광등, 살림망, 산소기 호스

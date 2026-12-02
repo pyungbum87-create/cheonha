@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { Shrimp } from './Shrimp.js';
 import { Crab } from './Crab.js';
 import { Eel } from './Eel.js';
-import prawnUrl from '../tex/prawn.jpg';
+import prawnUrl from '../tex/prawn.webp';
 import prawnData from '../tex/prawn.json';
 import { PHOTO_EXTRA } from './photos.js';
-import clawPrawn from '../tex/claw_prawn.jpg';
-import clawCray from '../tex/claw_cray.jpg';
-import clawLob from '../tex/claw_lob.jpg';
+import clawPrawn from '../tex/claw_prawn.webp';
+import clawCray from '../tex/claw_cray.webp';
+import clawLob from '../tex/claw_lob.webp';
 const CLAW = { prawn: clawPrawn, crayfish: clawCray, lobster: clawLob };
 function clawTex(sp) { const t = tex(CLAW[sp]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1); return t; }
 
