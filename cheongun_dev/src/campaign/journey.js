@@ -98,8 +98,39 @@ function jDef() {
   if (JP.adMorale) { d.brief.push("광고 보급: 아군 사기 +10"); delete JP.adMorale; }
   if (JP.freeNote) { d.brief.push(`병력이 모자라 창병 ${JP.freeNote * (T.dm || 1)}명이 무료로 합류했다`); delete JP.freeNote; }
   if ((JP.fails[JP.stage] || 0) >= 3) { for (const e of d.enemy) e.dmgMul = (e.dmgMul || 1) * 0.9; d.brief.push("거듭된 패배로 적이 방심했다 · 적 공격 약화"); } // 막힘 방지 (중첩 없음)
+  if (!T.ch) jCompact(d);
+  { const st = JSTORY[JP.stage] || (T.story ? [["", T.story]] : null); if (st && !(JP.fails[JP.stage] > 0)) d.story = st; } /* 이야기: 처음 도전할 때만 */
   return d;
 }
+/* 2026-12-02 밤: 판마다 전투 전 짧은 이야기 (사장님 "초반에 그냥 죽이기만 하는 느낌", 지피티 상의 '천군 초반 스토리 기획').
+   관통 동기: 홀로 살아남은 병사, 이제는 누구도 버리고 가지 않겠다. [화자, 대사] — 화자 ""는 서술. 다시 도전할 땐 생략 */
+const JSTORY = {
+  0: [["", "패잔병이 흘러든 마을은 무법천지였다."], ["나", "그 청년에게서 손 떼라."]],
+  1: [["석구", "도적들이 마을 사람들을 끌고 갔습니다!"], ["나", "아직 늦지 않았다. 가자."]],
+  2: [["두칠", "흑곰이 살아 있는 한 또 당할 겁니다."], ["나", "오늘로 끝낸다."]],
+  3: [["진무현", "산적들이 관군의 군량을 약탈했다."], ["만복", "저 군량이면 마을도 겨울을 날 텐데요."]],
+  4: [["길삼", "저 소굴에 빼앗긴 군량이 있습니다."], ["나", "우리 것이 아니다. 백성들의 것이다."]],
+  5: [["석구", "산적 놈들이 우물까지 노리고 있습니다!"], ["나", "이번에는 아무도 빼앗기지 않는다."]],
+  6: [["진무현", "흑운국 선봉대가 이곳까지 내려왔다."], ["나", "이번엔 혼자가 아니군."]],
+  7: [["만복", "십인장님 깃발이라면 어디든 따르겠습니다."], ["나", "내 깃발 아래서 살아남아라."]],
+  8: [["두칠", "저놈들이 피난민들 쪽으로 몰려옵니다!"], ["나", "우리가 막지 않으면 갈 곳이 없다."]],
+  9: [["진무현", "흑랑이 군량을 모아 대군을 준비 중이다."], ["나", "더 많은 마을이 당하기 전에 막는다."]],
+  10: [["두칠", "놈들이 길을 막고 버티고 있습니다."], ["나", "저 너머에도 우리 백성이 있다."]],
+  11: [["만복", "이 길 너머가 흑랑이 빼앗은 성입니다."], ["나", "멀리 돌아갈 시간은 없다."]],
+  12: [["길삼", "빠져나온 백성들이 적에게 갇혔습니다!"], ["나", "한 사람도 버리고 가지 않는다."]],
+  13: [["석구", "성 안에도 아직 백성들이 남아 있답니다."], ["나", "오늘 저 성을 되찾는다."]],
+  14: [["두칠", "저희는 십인장님만 믿습니다."], ["나", "믿어 준 만큼 살아서 돌아가자."]],
+  15: [["흑랑", "제국의 병사들은 도망치는 데 익숙하더군."], ["나", "두 번은 없다."]]
+};
+/* 2026-12-02 밤: 0장 전장 줄이기 (사장님 "처음 하는 사람이 바로 액션 쾌감을") — 장수 시작점(375,1080) 쪽으로 모든 좌표를 0.55배로 모으고, 그 바깥은 못 가게(bx0~by1) 막음. 마을 그림도 같은 비율(render.js JCMP) */
+const JC_SKIP = new Set(["comp", "officer"]); /* 좌표를 옮기지 않을 안쪽 칸(동료 기록·부장 정보) */
+function jCompact(d) { const K = JCMP.k, tx = x => Math.round(jcx(x, true)), ty = y => Math.round(jcy(y, true));
+  const walk = o => { if (!o || typeof o !== "object") return; if (Array.isArray(o)) { o.forEach(walk); return; } if (typeof o.x === "number" && typeof o.y === "number") { o.x = tx(o.x); o.y = ty(o.y); } if (typeof o.r === "number" && o.x !== undefined) o.r = Math.round(o.r * Math.max(K, 0.75)); for (const k in o) if (!JC_SKIP.has(k) && o[k] && typeof o[k] === "object") walk(o[k]); };
+  if (d.objectives) d.objectives = JSON.parse(JSON.stringify(d.objectives)); d.hero = { x: tx(d.hero.x), y: ty(d.hero.y) }; walk(d.enemy); walk(d.events); walk(d.objectives); walk(d.points);
+  d.ally.forEach((a, i) => { if (a.comp) { a.x = d.hero.x + (i % 5 - 2) * 28; a.y = d.hero.y + 36 + (i / 5 | 0) * 22; } else { const c = a.comp; delete a.comp; walk(a); if (c) a.comp = c; } });
+  for (const e of d.events || []) if (e.rect) e.rect = [tx(e.rect[0]), ty(e.rect[1]), e.rect[2] * K, e.rect[3] * K];
+  if (d.theme === "village") d.walls = vilWalls(true); else d.walls = (d.walls || []).map(w => [tx(w[0]), ty(w[1]), w[2] * K, w[3] * K].concat(w.slice(4)));
+  d.vk = K; d.bx0 = tx(20); d.bx1 = tx(730); d.by0 = ty(170); d.by1 = ty(1500); }
 const JCH = { 2: { hp: 0.65, dmg: 0.6 }, 3: { hp: 0.65, dmg: 0.6 }, 4: { hp: 0.8, dmg: 0.72 } }; // 장별 적 능력치 배율 (밸런스 시험값, 결정 기록에 남김)
 function jScale(T, e) { const k = JCH[T.ch]; if (!k || e.boss || e.side === 0) return e; e.hpMul = (e.hpMul || 1) * k.hp; e.dmgMul = (e.dmgMul || 1) * k.dmg; return e; }
 function jEvents(T) { const ev = JSON.parse(JSON.stringify(T.events)); for (const e of ev) for (const q of e.squads || []) { jScale(T, q); if (T.reinMul) q.n = Math.max(5, Math.round(q.n * T.reinMul)); } if (T.ch >= 2) ev.push({ type: "allOut", when: { t: 240 } }, { type: "allOut", when: { t: 330 } }); if (T.delayFirst && JP.flags[T.delayFirst.flag]) { const f = ev.find(e => e.type === "reinforce" && e.when && e.when.t !== undefined); if (f) f.when.t += T.delayFirst.sec; } return ev; }

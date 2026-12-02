@@ -171,7 +171,8 @@ function separate(W) {
     for (const w of W.walls) { const [x, y, ww, hh] = w; if (W.x[i] > x - ri && W.x[i] < x + ww + ri && W.y[i] > y - ri && W.y[i] < y + hh + ri) {
       const l = W.x[i] - (x - ri), r = x + ww + ri - W.x[i], t = W.y[i] - (y - ri), b = y + hh + ri - W.y[i], m = Math.min(l, r, t, b);
       if (m === l) W.x[i] = x - ri; else if (m === r) W.x[i] = x + ww + ri; else if (m === t) W.y[i] = y - ri; else W.y[i] = y + hh + ri; } }
-    if (W.x[i] < 5) W.x[i] = 5; if (W.x[i] > 745) W.x[i] = 745;
+    const D = W.def, bx0 = D.bx0 === undefined ? 5 : D.bx0, bx1 = D.bx1 === undefined ? 745 : D.bx1; if (W.x[i] < bx0) W.x[i] = bx0; if (W.x[i] > bx1) W.x[i] = bx1;
+    if (D.by0 !== undefined) { if (W.y[i] < D.by0) W.y[i] = D.by0; if (W.y[i] > D.by1) W.y[i] = D.by1; } /* 0장 좁힌 전장 (journey.js jCompact) */
   }
 }
 function checkFlank(W, S) {

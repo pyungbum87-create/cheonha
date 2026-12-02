@@ -24,13 +24,18 @@ function startBattle(id, opts = {}) { try { const d0 = opts.def || {}; animLoad(
 }
 function firstCoach() { const C = aliveCorps()[0]; if (!C) return; UI.coach = { kind: "drag", from: () => C._flag || [SW / 2, SH * 0.7], to: () => { const f = C._flag || [SW / 2, SH * 0.7]; return [f[0], Math.max(topH + 60, f[1] - 160)]; }, until: performance.now() + 4500 }; toast("깃발을 <b>끌어서</b> 놓으면 이동 · <b>길게</b> 누르면 전술", 4.5); }
 // 전투 전 작전 설명 (전투는 멈춘 상태)
+/* 판마다 짧은 이야기: 화자 초상 + 한 줄 (서술은 기울임). 전투 시작 버튼 하나로 바로 넘어감 = 누르는 횟수 그대로 */
+const STORY_POR = { shield: "cshield", spear: "cspear" }; /* 동료 병종 → 초상 */
+function storyBox(def) { const P = { "나": "por/" + heroSkin(def.rank || "말단 병사").slice(3) + ".webp", "진무현": "por/jin.webp", "흑랑": "por/wolf.webp" };
+  const pic = n => P[n] || (typeof JP !== "undefined" && JP && JP.comp ? (c => c ? "por/" + (STORY_POR[c.type] || "cspear") + ".webp" : "")(JP.comp.find(c => c.name === n)) : "");
+  return `<div class="story">${def.story.map(([n, t]) => n ? `<div class="sl"><img src="${pic(n)}" alt="" onerror="this.style.visibility='hidden'"><div><b>${n}</b><span>${t}</span></div></div>` : `<p class="sn">${t}</p>`).join("")}</div>`; }
 function showBrief(def) {
   paused = true; const army = !(def.journey && !def.ch), seen = (() => { try { return Save.get("m1_ctrl_" + (army ? "a" : "h")) === "1"; } catch (e) { return false; } })();
   const ctrl = army ? `<div class="gest"><div><b>끌어 놓기</b><span>깃발을 끌어<br>이동 · 적 위면 공격</span></div><div><b>누르고 버튼</b><span>깃발 누른 뒤<br>방어·포위·돌격</span></div><div><b>두 손가락</b><span>확대·축소</span></div></div>
     <p>깃발 <b>길게 누르기</b> = 전술 메뉴 · 아래 칸 길게 누르기 = 여러 군단 선택</p>`
     : `<div class="gest"><div><b>왼쪽 끌기</b><span>주인공 이동<br>공격은 자동</span></div><div><b>회피</b><span>적 공격을<br>피한다</span></div><div><b>무쌍</b><span>게이지가 차면<br>큰 기술</span></div></div>
-    <p><b>돌격!</b> = 동료가 적에게 · <b>따라라</b> = 동료가 내 곁을 지킴</p>`;
-  panel(`<div class="resbox brief"><h1>${def.name}</h1>${def.journey ? portRow(def) : ""}${def.brief.map(t => `<p class="bline">${t}</p>`).join("")}</div>
+    <p><b>돌격!</b> = 동료가 적에게 · <b>따르라</b> = 동료가 내 곁을 지킴</p>`;
+  panel(`<div class="resbox brief"><h1>${def.name}</h1>${def.story ? storyBox(def) : ""}${def.journey ? portRow(def) : ""}${def.brief.map(t => `<p class="bline">${t}</p>`).join("")}</div>
   <details class="ctrl"${seen ? "" : " open"}><summary>조작 방법</summary>${ctrl}</details>
   <div class="row"><button class="btn main" id="bGo" style="min-height:54px;font-size:18px">전투 시작</button></div>`);
   $("#bGo").onclick = () => { try { Save.set("m1_ctrl_" + (army ? "a" : "h"), "1"); } catch (e) {} $("#panel").style.display = "none"; paused = false; lastT = performance.now(); acc = 0; if (!UI.tut && LEARN.drag < 1) firstCoach(); if (UI.tut) tutor(); };
@@ -65,6 +70,7 @@ function clampCam() {
   const hv = (SH - topH - botH) / 2 / cam.z, hx = SW / 2 / cam.z;
   const mg = W.def.journey ? -10 : 60, tp = W.def.journey ? 0 : -60; /* 여정: 맵 위 끝 바깥(검은 띠)이 안 보이게 */ cam.y = W.FH + mg - hv < tp + hv ? W.FH / 2 : Math.max(Math.min(cam.y, W.FH + mg - hv), tp + hv);
   const mx = W.def.journey ? 0 : 40; /* 여정: 맵 왼쪽·오른쪽 끝 바깥(흙길이 잘린 경계)이 안 보이게 */ cam.x = 750 + mx - hx < -mx + hx ? 375 : Math.max(Math.min(cam.x, 750 + mx - hx), -mx + hx);
+  const D = W.def; if (D.bx0 !== undefined) { const m = 40; /* 0장 좁힌 전장: 경계 밖은 조금만 보이게 */ cam.x = D.bx1 - D.bx0 + 2 * m < 2 * hx ? (D.bx0 + D.bx1) / 2 : Math.max(Math.min(cam.x, D.bx1 + m - hx), D.bx0 - m + hx); cam.y = D.by1 - D.by0 + 2 * m < 2 * hv ? (D.by0 + D.by1) / 2 : Math.max(Math.min(cam.y, D.by1 + m - hv), D.by0 - m + hv); }
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -102,6 +108,7 @@ const WG0 = [{ k: "narrow", t: "가까스로 생존", banner: "겨우 살아남�
 function winGrade(W) { const r = W && W.result; if (!r || !r.win) return null; const n = (r.lost[0] || 0) + (r.left[0] || 0), loss = n ? (r.lost[0] || 0) / n : 0;
   const h = W.heroI !== undefined ? Math.min(1, Math.max(0, W.hp[W.heroI]) / CFG.units.hero.hp) : 1;
   const g = n <= 6 ? (h >= 0.85 && loss === 0 ? 2 : h >= 0.3 ? 1 : 0) : (loss <= 0.1 && h >= 0.6 ? 2 : loss <= 0.55 && h >= 0.2 ? 1 : 0);
+  if (W.def && W.def.prologue) return WG0[0]; /* 프롤로그: 본진이 무너지고 혼자 빠져나옴 = 언제나 "겨우 살아남았다" */
   return (W.def && W.def.journey && !W.def.ch ? WG0 : WG)[g]; }
 function fpsStats(a) { if (!a.length) return { fps: 0, p95: 0 }; const s = [...a].sort((x, y) => x - y), avg = a.reduce((x, y) => x + y, 0) / a.length; return { fps: 1000 / avg, p95: s[Math.floor(s.length * 0.95)] }; }
 let autoQ = { t0: 0, done: false };
@@ -397,7 +404,9 @@ $("#pick").addEventListener("click", e => { const b = e.target.closest("button")
 // R03: 전장 전체 보기 (한 번 누르면 전체, 다시 누르면 원래 자리로)
 function toggleOverview() {
   if (!W) return;
-  if (!UI.ov) { UI.ov = { x: cam.x, y: cam.y, tz: cam.tz, zf: cam.zf, mz: UI.manualZoom, ac: UI.autoCam }; const vh = SH - topH - botH; cam.tz = cam.zf = Math.max(0.3, Math.min(vh / ((W.FH + 120) * baseZ()), SW / (800 * baseZ()))); cam.z = cam.zf * baseZ(); cam.x = 375; cam.y = W.FH / 2; UI.manualZoom = true; UI.autoCam = false; CTL.overview++; }
+  if (!UI.ov) { UI.ov = { x: cam.x, y: cam.y, tz: cam.tz, zf: cam.zf, mz: UI.manualZoom, ac: UI.autoCam }; const vh = SH - topH - botH; const D = W.def; if (D.journey) { /* 여정: 맵 바깥(검은 끝)으로 튀지 않게 — 0장은 다닐 수 있는 곳 전체, 그 뒤는 가로를 꽉 채우고 내 장수 쪽을 보여 줌 */ const bw = D.bx0 !== undefined ? D.bx1 - D.bx0 + 80 : 750, bh = D.by0 !== undefined ? D.by1 - D.by0 + 80 : W.FH, hy = W.heroI !== undefined ? W.y[W.heroI] : W.FH / 2;
+      cam.tz = cam.zf = Math.max(0.3, D.bx0 !== undefined ? Math.min(vh / (bh * baseZ()), SW / (bw * baseZ())) : SW / (bw * baseZ())); cam.z = cam.zf * baseZ(); cam.x = D.bx0 !== undefined ? (D.bx0 + D.bx1) / 2 : 375; cam.y = D.by0 !== undefined ? (D.by0 + D.by1) / 2 : hy; }
+    else { cam.tz = cam.zf = Math.max(0.3, Math.min(vh / ((W.FH + 120) * baseZ()), SW / (800 * baseZ()))); cam.z = cam.zf * baseZ(); cam.x = 375; cam.y = W.FH / 2; } UI.manualZoom = true; UI.autoCam = false; CTL.overview++; }
   else { const o = UI.ov; UI.ov = null; cam.x = o.x; cam.y = o.y; cam.tz = cam.zf = o.zf; cam.z = cam.zf * baseZ(); UI.manualZoom = o.mz; UI.autoCam = o.ac; }
   $("#ovBtn").classList.toggle("on", !!UI.ov); clampCam();
 }

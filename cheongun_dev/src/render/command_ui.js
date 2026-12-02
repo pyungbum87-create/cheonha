@@ -266,7 +266,7 @@ function drawOverlay(W) {
   }
   UI.selN = 0; for (const S of W.squads) if (S.alive && S.side === 0 && selSet.has(S.corps)) UI.selN++;
   // G1.2 R04: 전략 지휘 강조 (전술 모드에서). 병사는 어둡게, 군단 경계·병력·사기·경로·목표를 크게
-  const strat = OPT.stratView === "always" || (OPT.stratView === "slow" && UI.slowNow);
+  const strat = OPT.stratView === "always" || (OPT.stratView === "slow" && (UI.slow || (OPT.slowMode === "radial" && !!UI.radial))); /* 2026-12-02: 무쌍·완벽한 회피·적장 격파 때의 짧은 연출 슬로에는 안 켬 — 적 부대마다 네모칸이 0.5초 번쩍이던 원인 */
   if (strat) {
     c.fillStyle = "rgba(6,10,16,.42)"; c.fillRect(0, topH, SW, SH - topH - botH);
     for (const S of W.squads) { if (!S.alive || S.side !== 1) continue; const [fw, fh] = fwidth(S), h = Math.max(fw, fh) / 2 * cam.z, [sx, sy] = w2s(S.cx, S.cy); c.strokeStyle = "rgba(230,120,80,.75)"; c.fillStyle = "rgba(200,100,60,.12)"; c.lineWidth = 1.5; c.beginPath(); c.rect(sx - h, sy - h * 0.6, h * 2, h * 1.2); c.fill(); c.stroke(); }

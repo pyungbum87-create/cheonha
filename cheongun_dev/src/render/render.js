@@ -425,7 +425,9 @@ const TILE_W = 150; // 타일 한 장 = 월드 150 (병사 키 26)
 // 근접 시점 마을 그림 시험 (ART-1): 풀밭·흙길 타일 + 초가집·우물·울타리·수레·짚단
 const VIL = {}; for (const k in VILA) { const im = new Image(); im.src = VILA[k]; VIL[k] = im; }
 const VPROPS = [["house0", 120, 380, 110, 0], ["fence", 215, 395, 28, 0], ["house1", 640, 600, 96, 1], ["cart", 545, 690, 42, 1], ["hay", 690, 760, 38, 0], ["house1", 105, 1300, 96, 0], ["fence", 200, 1320, 28, 1], ["house0", 650, 1320, 110, 1], ["hay", 560, 1360, 36, 1], ["well", 560, 900, 54, 0], ["cart", 150, 760, 42, 0], ["fence", 640, 380, 28, 1]]; // [그림, x, y(발밑), 높이, 좌우반전]
-function vilWalls() { const out = []; for (const [k, x, y, h] of VPROPS) { if (!k.startsWith("house") && k !== "well") continue; const im = VIL[k], w = h * (im.naturalWidth || 1.3) / (im.naturalHeight || 1); out.push([x - w * 0.4, y - h * 0.38, w * 0.8, h * 0.36]); } return out; }
+const JCMP = { k: 0.55, cx: 375, cy: 1080 }; /* 0장 전장 줄이기: 장수 시작점 쪽으로 좌표를 0.55배로 모음 (journey.js jCompact와 같은 값) */
+function jcx(x, on) { return on ? JCMP.cx + (x - JCMP.cx) * JCMP.k : x; } function jcy(y, on) { return on ? JCMP.cy + (y - JCMP.cy) * JCMP.k : y; }
+function vilWalls(on) { const out = []; for (const [k, x0, y0, h0] of VPROPS) { const x = jcx(x0, on), y = jcy(y0, on), h = on ? h0 * 0.85 : h0; if (!k.startsWith("house") && k !== "well") continue; const im = VIL[k], w = h * (im.naturalWidth || 1.3) / (im.naturalHeight || 1); out.push([x - w * 0.4, y - h * 0.38, w * 0.8, h * 0.36]); } return out; }
 function drawVillage(c, W, x0, y0, x1, y1) {
   const z = cam.z, G = VIL.grass, D = VIL.dirt; if (!G.complete || !D.complete) return false;
   if (!drawVillage.p) drawVillage.p = [c.createPattern(G, "repeat"), c.createPattern(D, "repeat")];
@@ -433,15 +435,20 @@ function drawVillage(c, W, x0, y0, x1, y1) {
   pg.setTransform(new DOMMatrix([T * z / G.naturalWidth, 0, 0, T * z / G.naturalWidth, x0, y0])); c.fillStyle = pg; c.fillRect(0, 0, SW, SH);
   pd.setTransform(new DOMMatrix([T * z / D.naturalWidth, 0, 0, T * z / D.naturalWidth, x0 + 37, y0 + 91]));
   const road = [[[375, -20], [360, 300], [395, 620], [370, 900], [385, 1200], [375, 1520]], [[-20, 820], [200, 840], [370, 900], [560, 880], [770, 860]]];
+  const on = !!W.def.vk;
   for (const [lw, a] of [[96, 0.35], [74, 1]]) { c.globalAlpha = a; c.strokeStyle = pd; c.lineCap = "round"; c.lineJoin = "round"; c.lineWidth = lw * z;
-    for (const R of road) { c.beginPath(); R.forEach(([x, y], i) => { const [sx, sy] = w2s(x, y); i ? c.lineTo(sx, sy) : c.moveTo(sx, sy); }); c.stroke(); } }
+    for (const R of road) { c.beginPath(); R.forEach(([x, y], i) => { const [sx, sy] = w2s(jcx(x, on), jcy(y, on)); i ? c.lineTo(sx, sy) : c.moveTo(sx, sy); }); c.stroke(); } }
   c.globalAlpha = 1;
-  const L = VPROPS.filter(p => !(W.def.defend && p[0] === "well")).concat(W.def.defend ? [["well", 375, 1000, 54, 0]] : []).sort((a, b) => a[2] - b[2]);
+  const L = VPROPS.filter(p => !(W.def.defend && p[0] === "well")).concat(W.def.defend ? [["well", 375, 1000, 54, 0]] : []).map(([k, x, y, h, fl]) => [k, jcx(x, on), jcy(y, on), on ? h * 0.85 : h, fl]).sort((a, b) => a[2] - b[2]);
   for (const [k, x, y, h, fl] of L) { const im = VIL[k]; if (!im.complete) continue; const [sx, sy] = w2s(x, y), hh = h * z, ww = hh * im.naturalWidth / im.naturalHeight; if (sy < -hh || sy - hh > SH) continue;
     c.fillStyle = "rgba(0,0,0,0.22)"; c.beginPath(); c.ellipse(sx, sy - hh * 0.04, ww * 0.42, hh * 0.1, 0, 0, 6.283); c.fill();
     if (fl) { c.save(); c.translate(sx, 0); c.scale(-1, 1); c.drawImage(im, -ww / 2, sy - hh, ww, hh); c.restore(); } else c.drawImage(im, sx - ww / 2, sy - hh, ww, hh); }
   return true;
 }
+function drawBounds(c, W) { const d = W.def; if (d.bx0 === undefined) return; /* 0장: 다닐 수 있는 곳 바깥을 어둡게 (보이지 않는 벽 대신 눈에 보이는 경계) */
+  const [ax, ay] = w2s(d.bx0, d.by0), [bx, by] = w2s(d.bx1, d.by1), f = 26 * cam.z; c.fillStyle = "rgba(12,10,6,0.62)";
+  c.fillRect(0, 0, SW, ay - f); c.fillRect(0, by + f, SW, SH); c.fillRect(0, ay - f, ax - f, by - ay + 2 * f); c.fillRect(bx + f, ay - f, SW, by - ay + 2 * f);
+  for (const [g, X, Y, W2, H2] of [[c.createLinearGradient(0, ay - f, 0, ay), 0, ay - f, SW, f], [c.createLinearGradient(0, by + f, 0, by), 0, by, SW, f], [c.createLinearGradient(ax - f, 0, ax, 0), ax - f, ay - f, f, by - ay + 2 * f], [c.createLinearGradient(bx + f, 0, bx, 0), bx, ay - f, f, by - ay + 2 * f]]) { g.addColorStop(0, "rgba(12,10,6,0.62)"); g.addColorStop(1, "rgba(12,10,6,0)"); c.fillStyle = g; c.fillRect(X, Y, W2, H2); } }
 function drawGround(c, W, x0, y0, x1, y1) {
   if (W.def.theme === "village" && drawVillage(c, W, x0, y0, x1, y1)) return;
   const z = cam.z, s = TILE_W * z / 256;
@@ -546,7 +553,7 @@ function flagTint(img, side) { try { const cv = document.createElement("canvas")
 function drawBg(W) {
   const c = bg; c.setTransform(BD, 0, 0, BD, 0, 0); c.fillStyle = "#0b0e11"; c.fillRect(0, 0, SW, SH);
   const [x0, y0] = w2s(0, 0), [x1, y1] = w2s(750, W.FH);
-  if (ENVI.ok) drawGround(c, W, x0, y0, x1, y1); else {
+  if (ENVI.ok) { drawGround(c, W, x0, y0, x1, y1); drawBounds(c, W); } else {
   const gr = c.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, "#2a2c25"); gr.addColorStop(1, "#2f3529"); c.fillStyle = gr; c.fillRect(x0, y0, x1 - x0, y1 - y0);
   c.strokeStyle = "rgba(255,255,255,.035)"; c.lineWidth = 1; const step = 100 * cam.z;
   for (let y = y0; y < y1; y += step) { c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); } }
