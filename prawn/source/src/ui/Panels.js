@@ -137,3 +137,48 @@ export function recordDex(store, c, baitId) {
   if (c.cls?.rare) e.kings = (e.kings || 0) + 1;
   e.baits[baitId] = (e.baits[baitId] || 0) + 1;
 }
+
+// 가족 대결: 접속(서버 주소·이름·방) → 대기실(참가자, 방장이 시간 고르고 시작) → 결과
+const fmtW = (w) => (w >= 1000 ? (w / 1000).toFixed(2) + 'kg' : w + 'g');
+export class VersusPanel extends Modal {
+  constructor() { super('versus'); this.v = null; }
+  bind(v) { this.v = v; }
+  update(v) { this.v = v; if (this.isOpen) this.render(); }
+  showResult(v) { this.v = v; this.tab = 'result'; this.open(); }
+  render() {
+    const v = this.v, cfg = v.cfg, st = v.state, on = v.status === 'on';
+    let html = `<h2>${t('vsTitle')}</h2>`;
+    if (this.tab === 'result' && v.result) {
+      html += `<div class="vsres">${v.result.map((r, i) => `<div class="r ${r.id === v.me ? 'me' : ''}"><b>${['🥇', '🥈', '🥉'][i] || i + 1}</b><span>${esc(r.name)}</span><em>${fmtW(r.total)}</em><small>${r.count}${t('netTotal')} · ${t('netBest')} ${r.best}g</small></div>`).join('')}</div>
+        <p class="note">${t('vsReward')}</p><button class="vsok">${t('close')}</button>`;
+      this.body.innerHTML = html; this.body.querySelector('.vsok').onclick = () => { this.tab = null; this.render(); };
+      return;
+    }
+    if (v.status === 'off') {
+      html += `<label class="f">${t('vsServer')}<input id="vsServer" placeholder="xxxx.cpolar.cn" value="${esc(cfg.server || '')}" autocapitalize="off" autocomplete="off"></label>
+        <label class="f">${t('vsName')}<input id="vsName" maxlength="10" value="${esc(cfg.name || '')}"></label>
+        <label class="f">${t('vsRoom')}<input id="vsRoom" maxlength="8" value="${esc(cfg.room || 'FAMILY')}" autocapitalize="characters"></label>
+        ${v.err ? `<p class="warn">${t('vsErr_' + v.err) || v.err}</p>` : ''}
+        <button class="vsgo">${t('vsJoin')}</button><p class="note">${t('vsHelp')}</p>`;
+      this.body.innerHTML = html;
+      this.body.querySelector('.vsgo').onclick = () => {
+        const g = (id) => this.body.querySelector(id).value.trim();
+        if (!g('#vsName')) { this.body.querySelector('#vsName').focus(); return; }
+        v.join(g('#vsServer'), g('#vsName'), g('#vsRoom') || 'FAMILY');
+      };
+      return;
+    }
+    const m = st?.match, players = (st?.players || []).slice().sort((a, b) => b.total - a.total);
+    html += `<div class="vsst">${on ? `🟢 ${t('vsOnline')} · ${t('vsRoom')} <b>${esc(st?.room || cfg.room)}</b>` : `🟡 ${t('vsConnecting')}`}</div>
+      <div class="vslist">${players.map((p, i) => `<div class="r ${p.id === v.me ? 'me' : ''} ${p.online ? '' : 'off'}"><b>${i + 1}</b><span>${esc(p.name)}${p.host ? ' 👑' : ''}</span><em>${fmtW(p.total)}</em><small>${p.count}${t('netTotal')}</small></div>`).join('')}</div>`;
+    if (m?.state === 'run' || m?.state === 'count') html += `<p class="vsrun">${t('vsRunning')}</p>${v.isHost ? `<button class="vsstop">${t('vsStop')}</button>` : ''}`;
+    else if (v.isHost) html += `<div class="seg vsmin">${[10, 15, 30, 60].map((x) => `<button data-min="${x}" class="${x === (this.min || 15) ? 'on' : ''}">${x}${t('vsMin')}</button>`).join('')}</div><button class="vsstart">${t('vsStart')}</button>`;
+    else html += `<p class="note">${t('vsWaitHost')}</p>`;
+    html += `<button class="vsleave">${t('vsLeave')}</button>`;
+    this.body.innerHTML = html;
+    this.body.querySelector('.vsleave').onclick = () => v.leave();
+    this.body.querySelector('.vsstop')?.addEventListener('click', () => v.stop());
+    this.body.querySelector('.vsstart')?.addEventListener('click', () => { v.start(this.min || 15); this.close(); });
+    for (const b of this.body.querySelectorAll('[data-min]')) b.onclick = () => { this.min = +b.dataset.min; this.render(); };
+  }
+}

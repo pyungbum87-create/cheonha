@@ -17,6 +17,8 @@ export class HUD {
     this.$('#fs').onclick = () => h.onFullscreen();
     this.$('#lotBtn').onclick = () => { this.$('#menu').classList.add('hide'); h.onLottery(); };
     this.$('#dexBtn').onclick = () => { this.$('#menu').classList.add('hide'); h.onDex(); };
+    this.$('#vsBtn').onclick = () => { this.$('#menu').classList.add('hide'); h.onVersus(); };
+    this.$('#vsBoard').onclick = () => h.onVersus();
     this.$('#ticketChip').onclick = () => h.onLottery();
     for (const el of this.root.querySelectorAll('[data-diff]')) el.onclick = () => { h.onDifficulty(el.dataset.diff); this.#mark(); };
     for (const el of this.root.querySelectorAll('[data-lang]')) el.onclick = () => { i18n.set(el.dataset.lang); this.#mark(); this.refresh(); };
@@ -86,6 +88,16 @@ export class HUD {
     box.prepend(el); requestAnimationFrame(() => el.classList.add('in'));
     while (box.children.length > 3) box.lastChild.remove();
     setTimeout(() => { el.classList.remove('in'); setTimeout(() => el.remove(), 400); }, big ? 6000 : 4500);
+  }
+  // 대결 중 순위표(왼쪽) + 남은 시간
+  versusBoard(v) {
+    const el = this.$('#vsBoard'), st = v.state;
+    if (!v.active || !st) { el.classList.add('hide'); return; }
+    const m = st.match, left = v.left, mm = String(Math.floor(left / 60)).padStart(2, '0'), ss = String(Math.floor(left % 60)).padStart(2, '0');
+    const head = m.state === 'run' ? `⏱ ${mm}:${ss}` : m.state === 'count' ? t('vsCount') : m.state === 'end' ? t('vsEnded') : t('vsLobby');
+    const rows = st.players.slice().sort((a, b) => b.total - a.total).slice(0, 6)
+      .map((p, i) => `<div class="${p.id === v.me ? 'me' : ''}"><i>${i + 1}</i><span>${p.name.replace(/[<>&]/g, '')}</span><b>${p.total}g</b></div>`).join('');
+    el.innerHTML = `<div class="h">${v.status === 'on' ? '' : '⚠ '}${head}</div>${rows}`; el.classList.remove('hide');
   }
   hideCard() { clearTimeout(this._ct); this.$('#card').classList.remove('show'); }
   catchCard(c, showMs) {

@@ -56,6 +56,19 @@ class Patron {
   }
   addTo(scene) { scene.add(this.root, this.line, ...this.beads); }
   get busy() { return !!this.act; }
+  // 가족 대결: 이 자리를 원격 참가자에게 줌(이름표 표시). null 이면 다시 일반 손님
+  setRemote(r) {
+    this.remote = r;
+    if (this.tag) { this.root.remove(this.tag); this.tag.material.map.dispose(); this.tag = null; }
+    if (!r) return;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
+    g.fillStyle = 'rgba(12,18,16,.78)'; g.beginPath(); g.roundRect(4, 8, 248, 48, 24); g.fill();
+    g.strokeStyle = '#8dffb4'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = '#ffffff'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(r.name, 128, 33);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    this.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    this.tag.scale.set(0.56, 0.14, 1); this.tag.position.set(0, 1.42, 0); this.tag.renderOrder = 10; this.root.add(this.tag);
+  }
   begin(action) { this.act = action; action.start(this); }
 
   // 대 끝 위치(월드)
@@ -105,10 +118,11 @@ const ease = (u) => u * u * (3 - 2 * u);
 // 손님 한 번의 입질~수납. 단계는 표(STEPS)로: 각 단계가 자세를 돌려주고, 시간이 다 되면 다음 단계로.
 // 실패(헛챔질)면 fight 이후 단계를 건너뛰고 미끼 다시 끼우기.
 export class PatronAction {
-  constructor(cfg) { this.cfg = cfg; this.done = false; }
+  // info를 주면(원격 가족의 실제 포획) 반드시 성공하고 그 크기로 보여줌
+  constructor(cfg, info = null) { this.cfg = cfg; this.done = false; this.preset = info; }
   start(p) {
     const C = this.cfg;
-    this.hit = Math.random() < C.hitRate;
+    this.hit = this.preset ? true : Math.random() < C.hitRate;
     this.plan = this.hit ? ['bite', 'strike', 'fight', 'lift', 'swing', 'unhook', 'stow', 'rebait', 'cast'] : ['bite', 'strike', 'miss', 'rebait', 'cast'];
     this.i = -1; this.#next(p);
   }
@@ -127,15 +141,15 @@ export class PatronAction {
 PatronAction.ENTER = {
   fight: (p, a) => {
     // 무엇이 걸렸나: 징거미새우 크기 등급을 가중치로 뽑음
-    const cls = pickWeighted(SPECIES.prawn.classes), u = Math.random();
-    a.info = { species: 'prawn', cls: cls.label, len: cls.len[0] + (cls.len[1] - cls.len[0]) * u, weight: Math.round(cls.weight[0] + (cls.weight[1] - cls.weight[0]) * u) };
-    p.catch = a.cfg.spawn(a.info.len); p.catch.root.visible = true; p.hangP.set(p.floatAt.x, SCENE.waterY - 0.18, p.floatAt.z);
+    if (a.preset) a.info = a.preset;
+    else { const cls = pickWeighted(SPECIES.prawn.classes), u = Math.random(); a.info = { species: 'prawn', cls: cls.label, len: cls.len[0] + (cls.len[1] - cls.len[0]) * u, weight: Math.round(cls.weight[0] + (cls.weight[1] - cls.weight[0]) * u) }; }
+    p.catch = a.cfg.spawn(a.info.len, a.info.species); p.catch.root.visible = true; p.hangP.set(p.floatAt.x, SCENE.waterY - 0.18, p.floatAt.z);
   },
 };
 PatronAction.EXIT = {
   strike: (p, a, fx) => fx.ripple?.(p.floatAt.x, p.floatAt.z, 0.03, 0.02),
   fight: (p, a, fx) => { fx.ripple?.(p.hangP.x, p.hangP.z, 0.06, 0.07); fx.splash?.(p.hangP); },
-  stow: (p, a, fx) => { p.catch?.dispose(); p.catch = null; fx.onCatch?.({ who: p.name, ...a.info }); },
+  stow: (p, a, fx) => { p.catch?.dispose(); p.catch = null; if (!a.preset) fx.onCatch?.({ who: p.name, ...a.info }); },
   cast: (p, a, fx) => fx.ripple?.(p.floatAt.x, p.floatAt.z, 0.03, -0.03),
 };
 PatronAction.POSE = {
@@ -197,12 +211,23 @@ export class Patrons {
     this.next = rnd(...PATRON_FISHING.firstAfter);
     this.quiet = false; // 플레이어가 걸었을 때는 새 입질을 시작하지 않음
   }
+  // 원격 참가자 자리 배정: 앞쪽(맞은편) 자리부터
+  seatRemotes(players) {
+    const want = new Map(players.map((r) => [r.id, r]));
+    for (const p of this.list) if (p.remote && !want.has(p.remote.id)) p.setRemote(null);
+    for (const r of players) {
+      const has = this.list.find((p) => p.remote?.id === r.id);
+      if (has) { if (has.remote.name !== r.name) has.setRemote(r); continue; }
+      const seat = this.list.find((p) => !p.remote); if (seat) seat.setRemote(r);
+    }
+  }
+  remoteCatch(id, info) { const p = this.list.find((x) => x.remote?.id === id); if (p && !p.busy) p.begin(new PatronAction(this.cfg, info)); }
   trigger(i) { if (!this.list[i].busy) this.list[i].begin(new PatronAction(this.cfg)); }
   update(dt) {
     this.next -= dt;
     const active = this.list.filter((p) => p.busy).length;
     if (this.next <= 0 && !this.quiet && active < PATRON_FISHING.maxActive) {
-      const free = this.list.filter((p) => !p.busy);
+      const free = this.list.filter((p) => !p.busy && !p.remote);
       if (free.length) free[Math.floor(Math.random() * free.length)].begin(new PatronAction(this.cfg));
       this.next = rnd(...PATRON_FISHING.every) / this.list.length;
     }

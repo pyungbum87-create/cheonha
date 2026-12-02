@@ -20,7 +20,8 @@ import { Patrons } from './world/Patrons.js';
 import { i18n } from './ui/i18n.js';
 import { createCreature } from './creatures/CreatureFactory.js';
 import { Tickets } from './game/Tickets.js';
-import { LotteryPanel, CollectionPanel } from './ui/Panels.js';
+import { Versus } from './net/Versus.js';
+import { LotteryPanel, CollectionPanel, VersusPanel } from './ui/Panels.js';
 
 const canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -49,7 +50,7 @@ const foam = new SurfaceFoam(); water.addSurface(foam.mesh);
 const bubbles = new Bubbles(scene, ripple, foam);
 water.setTubes(room.tubes.map((m) => m.position), 0.6);
 const patrons = new Patrons(scene, room.floorY, camera, {
-  spawn: (len) => createCreature(scene, 'prawn', { length: len, lite: true }),
+  spawn: (len, sp = 'prawn') => createCreature(scene, sp, { length: len, lite: true }),
   ripple: (x, z, r, s) => ripple.drop(x, z, r, s),
   splash: () => audio.farSplash(),
   onCatch: (c) => hud.feed({ ...c, big: c.weight >= FEED_BIG }),
@@ -67,6 +68,14 @@ const input = new RodInput(canvas, { onZoom: (k) => { fovBase = THREE.MathUtils.
 input.onAim = (d) => game.setAim((rod.aim || 0) + d);
 const game = new Game({ scene, camera, rod, line, rigView, bite, ripple, bubbles, audio, hud, room, input, bus, store, water, life });
 game.tickets = new Tickets(store, hud, audio);
+// 가족 대결: ?vs=서버주소&room=방 으로 들어오면 바로 대결 창을 엶
+const vsPanel = new VersusPanel();
+const versus = new Versus({ store, hud, patrons, panel: vsPanel }); vsPanel.bind(versus);
+game.onCatch = (c) => versus.sendCatch(c);
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has('vs') || q.has('room')) { Object.assign(versus.cfg, { server: q.get('vs') ?? versus.cfg.server, room: q.get('room') || versus.cfg.room }); store.save(); vsPanel.open(); }
+}
 game.setDifficulty(store.data.difficulty in DIFFICULTY ? store.data.difficulty : 'normal');
 audio.vol = { ...store.data.vol };
 
@@ -86,6 +95,7 @@ hud.bind({
   onAim: (d) => game.setAim((rod.aim || 0) + d),
   onLottery: () => { audio.start(); lottery.open(); },
   onDex: () => dex.open(),
+  onVersus: () => { audio.start(); vsPanel.open(); },
   onVolume: (k, v) => { audio.setVolume(k, v); store.data.vol[k] = v; store.save(); },
   onFullscreen: () => { const el = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.())?.catch?.(() => {}); },
 });
@@ -145,7 +155,7 @@ function frame() {
 requestAnimationFrame(frame);
 document.getElementById('loading')?.remove(); document.getElementById('start')?.classList.remove('hide');
 
-window.__game = { patrons, foam, bubbles, water, game, line, bite, rod, camera, store, input, ripple, life }; // 테스트용
+window.__game = { versus, patrons, foam, bubbles, water, game, line, bite, rod, camera, store, input, ripple, life }; // 테스트용
 // 테스트: 렌더 없이 게임 시간을 빠르게 진행
 window.__spawn = (sp, len, x, y, z) => { const c = createCreature(scene, sp, { length: len }); c.root.position.set(x, y, z); c.update(0.016, 'hang', 0.5); return c; };
 window.__sim = (sec, fn) => { const out = []; const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { game.update(1 / 60); if (fn && i % 6 === 0) out.push(fn(i / 60)); } return out; };
