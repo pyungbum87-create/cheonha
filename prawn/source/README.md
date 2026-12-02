@@ -66,7 +66,7 @@
 - amb_crowd — "Restaurant busy full walla Mandarin" by kyles, Freesound #452408 (CC0) — 36초 루프, 게임에서 고음 깎아 원경 처리
 - amb_ac — "Old Air Conditioner Loop" by loganzsound, Freesound #873136 (CC0) — 14초 루프
 - catch_splash — "Coming out of water - woosh" by morganveilleux, Freesound #389987 (CC0) — 2.6초로 자름
-- 변환 스크립트: tools/make_loops.py (OGG + 예전 iPhone용 m4a 대체본)
+- 변환 스크립트: tools/make_loops.py (OGG + 예전 iPhone용 MP3 대체본)
 
 ## 2026-12-02 (6차)
 30. 손님 6명 → 실사 사진 카드(지피티 생성, 상표 지움) + 3D 대·찌 — 완료

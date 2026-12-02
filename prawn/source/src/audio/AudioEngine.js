@@ -1,7 +1,7 @@
 const SAMPLES = import.meta.glob('../sfx/*.ogg', { eager: true, import: 'default' });
-// 예전 iPhone(iOS 18.3 이하)은 OGG를 못 풀 수 있어 같은 이름의 AAC(m4a)로 다시 시도한다
-const FALLBACK = import.meta.glob('../sfx/*.m4a', { eager: true, import: 'default' });
-const nameOf = (k) => k.split('/').pop().replace(/\.(ogg|m4a)$/, '');
+// 예전 iPhone(iOS 18.3 이하)은 OGG를 못 풀 수 있어 같은 이름의 MP3로 다시 시도한다
+const FALLBACK = import.meta.glob('../sfx/*.mp3', { eager: true, import: 'default' });
+const nameOf = (k) => k.split('/').pop().replace(/\.(ogg|mp3)$/, '');
 const ALT = Object.fromEntries(Object.entries(FALLBACK).map(([k, u]) => [nameOf(k), u]));
 // 절차적 사운드 엔진 (녹음 파일 없이 Web Audio로 합성). 나중에 현장 녹음으로 교체할 수 있게 소리마다 함수 하나.
 export class AudioEngine {
