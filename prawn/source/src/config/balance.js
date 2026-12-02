@@ -116,6 +116,41 @@ export const PATRON_NAMES = [
   { ko: '천 사부', zh: '陈师傅' }, { ko: '류 언니', zh: '刘姐' }, { ko: '아창', zh: '阿强' },
 ];
 
+// 살림망 속 생물 행동 (지피티 상의 시작값: 평소엔 거의 가만히, 가끔 크게 움직임)
+// w: 고를 확률 가중치, dur: 지속(초), speed: m/s. pose: [몸 동작 모드, 세기]
+const B = (id, w, dur, speed) => ({ id, w, dur, speed });
+export const NET_LIFE = {
+  max: 12,
+  kind: { prawn: 'prawn', crayfish: 'craw', lobster: 'craw', crab: 'crab', eel: 'eel' },
+  water: {
+    prawn: [B('rest', 5, [3, 10]), B('walk', 3, [2, 5], [0.02, 0.06]), B('climb', 1.2, [4, 12], [0.01, 0.04]), B('turn', 1, [0.8, 1.6]), B('flip', 0.6, [0.12, 0.3], [0.4, 1.0])],
+    craw: [B('rest', 5, [3, 10]), B('walk', 3, [2, 5], [0.02, 0.05]), B('climb', 1, [3, 8], [0.01, 0.04]), B('turn', 1.2, [0.8, 1.6]), B('flip', 0.3, [0.15, 0.4], [0.4, 1.0])],
+    crab: [B('rest', 4, [3, 8]), B('side', 5, [2, 5], [0.03, 0.08]), B('turn', 1, [0.6, 1.2])], // 게 카드 모델은 벽 타기 대신 벽 따라 옆걸음
+    eel: [B('rest', 3, [4, 15]), B('circle', 3, [3, 8], [0.08, 0.2]), B('walk', 1.2, [2, 6], [0.05, 0.15])],
+  },
+  out: { // 물 밖으로 들었을 때: 처음 2초는 활동 3배, 6초에 걸쳐 평소로
+    prawn: [B('rest', 2, [1, 3]), B('flip', 3, [0.12, 0.3], [0.15, 0.35]), B('walk', 1, [1, 3], [0.02, 0.04])],
+    craw: [B('rest', 2, [1, 3]), B('walk', 2, [1, 3], [0.02, 0.05]), B('flip', 1, [0.2, 0.5], [0.1, 0.25])],
+    crab: [B('rest', 2, [1, 3]), B('side', 2, [2, 4], [0.02, 0.06])],
+    eel: [B('rest', 1, [0.8, 2]), B('circle', 2, [1, 3], [0.05, 0.12])],
+  },
+  pose: {
+    water: {
+      prawn: { rest: ['walk', 0.12], walk: ['walk', 0.6], climb: ['walk', 0.5], turn: ['walk', 0.4], flip: ['hang', 1.5] },
+      craw: { rest: ['walk', 0.12], walk: ['walk', 0.6], climb: ['walk', 0.5], turn: ['walk', 0.5], flip: ['hang', 1.4] },
+      crab: { rest: ['walk', 0.2], side: ['water', 0.9], turn: ['walk', 0.5] },
+      eel: { rest: ['walk', 0.12], circle: ['water', 0.8], walk: ['water', 0.5] },
+    },
+    out: {
+      prawn: { rest: ['hang', 0.7], flip: ['hang', 1.7], walk: ['walk', 1.0] },
+      craw: { rest: ['hang', 0.7], walk: ['walk', 0.9], flip: ['hang', 1.5] },
+      crab: { rest: ['hang', 0.9], side: ['hang', 1.0] },
+      eel: { rest: ['water', 1.3], circle: ['water', 1.6] },
+    },
+  },
+  highClimbEvery: [30, 60], // 망 전체에서 한 마리가 수면 가까이 올라오는 간격(초)
+};
+
 // 살림망 들어 보기 (지피티 상의 시작값)
 export const NET_VIEW = { lift: 0.52, up: 1.0, down: 0.9, drip: 2.5, eye: [0.3, 1.2, 0.62] }; // eye: 망 기준 눈 위치(x, 높이, z)
 

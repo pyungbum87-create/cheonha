@@ -5,6 +5,7 @@ import { createCreature } from '../creatures/CreatureFactory.js';
 import { t, i18n } from '../ui/i18n.js';
 import { recordDex } from '../ui/Panels.js';
 import { TAG_PRIZE } from '../config/balance.js';
+import { NetLife } from '../world/NetLife.js';
 
 const TAGS = [
   { color: 0xe8262b, name: 'tagRed', prize: 'przWatermelon' },
@@ -20,6 +21,8 @@ export class Game {
     this.state = 'rebait'; this.timer = 0; this.time = 0;
     this.strikeCool = 0; this.prevBeadY = this.line.beadIdx.map(() => 0);
     this.catches = []; this.outTime = 0; this.slackTime = 0;
+    this.netLife = new NetLife({ net: this.room.keepnet, ripple: this.ripple, audio: this.audio });
+    this.ndc = new THREE.Vector3();
     this.drops = []; this.dropPts = this.#makeDroplets();
     this.lastTension = 0; this.tickT = 0; this.shake = 0; this.creakT = 0;
     this.diff = DIFFICULTY[this.store.data.difficulty] || DIFFICULTY.normal;
@@ -46,7 +49,7 @@ export class Game {
     return new THREE.Vector3(SCENE.eye.x + this.spot.x, SCENE.eye.y, SCENE.eye.z);
   }
   // 새 판: 살림망 속 생물 비우기
-  clearNet() { for (const s of this.netList || []) s.dispose(); this.netList = []; }
+  clearNet() { this.netLife.dispose(); }
 
   // 살림망 들어 보기: 낚시 중(걸리지 않았을 때)만. 망과 안의 생물을 함께 들어 올리고, 닫으면 다시 내림
   viewNet(open) {
@@ -54,7 +57,6 @@ export class Game {
       if (this.state !== 'fishing' && this.state !== 'rebait') return;
       this.netPrev = this.state; this.state = 'net'; this.netPhase = 'up'; this.timer = 0; this.netLastH = 0; this.bite.reset();
       this.netBase = this.netBase ?? this.room.keepnet.position.y;
-      for (const s of this.netList || []) s.baseY = s.baseY ?? s.root.position.y;
       this.audio.clink(); this.hud.netSummary(true);
     } else if (this.state === 'net' && this.netPhase !== 'down') {
       this.netPhase = 'down'; this.timer = 0; this.hud.netSummary(false);
@@ -83,11 +85,7 @@ export class Game {
       const a = rand(0, Math.PI * 2), r = rand(0, SCENE.keepnet.r);
       this.drops.push({ p: new THREE.Vector3(K.x + Math.cos(a) * r, SCENE.waterY + SCENE.keepnet.above - SCENE.keepnet.height + h, K.z + Math.sin(a) * r), v: new THREE.Vector3(), life: 2 });
     }
-    for (const s of this.netList || []) {
-      s.root.position.y = s.baseY + h;
-      // 물 밖에서는 가끔 꿈틀
-      s.update(dt, h > 0.4 ? 'hang' : 'water', h > 0.4 ? 0.35 : 0.2);
-    }
+    this.netLife.setLift(h);
   }
 
   // 보여주기 중에는 시선이 생물에 완전히 고정
@@ -347,7 +345,7 @@ export class Game {
 
   #dropToNet() {
     this.line.locked = null; this.line.setCarried(0, 0); this.line.setCarried(1, 0); this.line.calm();
-    for (const C of this.catches) this.falling = [...(this.falling || []), { s: C.c, v: new THREE.Vector3(rand(-0.1, 0.1), -0.3, rand(-0.1, 0.1)), p: C.c.root.position.clone(), toNet: true }];
+    for (const C of this.catches) this.falling = [...(this.falling || []), { s: C.c, info: C.info, v: new THREE.Vector3(rand(-0.1, 0.1), -0.3, rand(-0.1, 0.1)), p: C.c.root.position.clone(), toNet: true }];
     this.catches = [];
     this.state = 'fishing'; this.bite.bait = [false, false]; this.rigView.baitVisible = false;
     this.hud.setPhase(t('rebaitNow'));
@@ -406,22 +404,17 @@ export class Game {
       if (f.p.y <= 0 && !f.toNet && !f.splashed) f.splashed = true;
       f.s.root.position.copy(f.p); f.s.update(dt, f.p.y > 0 ? 'hang' : 'water', 1);
       if (f.p.y < -0.25) {
-        if (f.toNet) this.#keepInNet(f.s); else f.s.dispose();
+        if (f.toNet) this.#keepInNet(f.s, f.info); else f.s.dispose();
         f.done = true;
       }
     }
     this.falling = this.falling.filter((f) => !f.done);
   }
   // 살림망 속에 쌓임 (물속이라 탁도에 따라 보이거나 안 보임)
-  #keepInNet(s) {
-    this.netList = this.netList || [];
-    if (this.netList.length >= 12) this.netList.shift().dispose();
-    const K = this.room.keepnet.position, a = rand(0, Math.PI * 2), r = rand(0, SCENE.keepnet.r * 0.55);
-    s.root.position.set(K.x + Math.cos(a) * r, SCENE.waterY - SCENE.keepnet.height + SCENE.keepnet.above + 0.03 + this.netList.length * 0.006, K.z + Math.sin(a) * r);
-    s.root.rotation.set(rand(-0.3, 0.3), rand(0, 6.28), rand(-0.2, 0.2));
-    s.update(0.016, 'water', 0.2);
-    s.baseY = s.root.position.y; this.netList.push(s);
-  }
+  #keepInNet(s, info) { this.netLife.add(s, info || { species: 'prawn' }); }
+
+  // 살림망이 화면 안에 있나 (안 보이면 생물 움직임을 3프레임에 한 번만 계산)
+  #netInView() { const K = this.room.keepnet.position; this.ndc.set(K.x, SCENE.waterY - 0.15, K.z).project(this.camera); return Math.abs(this.ndc.x) < 1.2 && Math.abs(this.ndc.y) < 1.2 && this.ndc.z < 1; }
 
   get focus() {
     const L = this.line;
@@ -435,6 +428,7 @@ export class Game {
   update(dt) {
     this.time += dt;
     const L = this.line, rod = this.rod;
+    this.netLife.update(dt, this.state === 'net' || this.#netInView());
     this.input.update(dt);
     if (this.state === 'fishing' || this.state === 'hooked') rod.setIntent(this.input.dPitch, this.input.dYaw);
     rod.load = L.tension;
