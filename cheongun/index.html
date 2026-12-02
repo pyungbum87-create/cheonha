@@ -563,6 +563,46 @@ function runCompanionSkills(W) {
 }
 
 // =====================================================================
+// 2026-12-02 이름 있는 장수의 고유 기술 (여정 전투). 지피티 상의 #1 표를 우리 수치로 맞춤.
+//  - 동료 5명: 조건이 맞으면 스스로 씀 (재사용 대기 cd초). 효과는 이 파일에서 직접 처리.
+//  - 적장(철악·묵진산·위천극)·두목: 기존 큰 한방(bossTick)에 기술 이름을 붙여 알림.
+//  - 결정론: 무작위는 W.R()만 사용.
+// =====================================================================
+const NSK = {
+  "강철운": { n: "관룡창", cd: 12, say: "적진을 꿰뚫는다!" },
+  "한태산": { n: "철벽진", cd: 18, say: "곁의 아군 피해 절반 (4초)" },
+  "백서린": { n: "낙성우", cd: 15, say: "화살비가 쏟아진다!" },
+  "윤천익": { n: "질풍돌격", cd: 16, say: "기병 돌파!" },
+  "진무현": { n: "군신호령", cd: 25, say: "전군 공격·방어 +25% (6초)" },
+};
+const BOSS_SK = { gcheol: "대지분쇄", gmuk: "흑룡관통", gwi: "천검연무", 흑곰: "광폭난타", 거암: "거산진탕" };
+function nskUnit(W, S) { return S.members.find(j => W.alive[j] && W.die[j] <= 0); }
+function nskFoes(W, x, y, r) { const out = []; for (const E of W.squads) { if (E.side !== 1 || !E.alive) continue; for (const j of E.members) if (W.alive[j] && W.die[j] <= 0 && Math.hypot(W.x[j] - x, W.y[j] - y) < r) out.push(j); } return out; }
+function nskHit(W, S, list, dmg, kb, x, y) { for (const j of list) { applyDmg(W, j, dmg, S, "melee"); if (kb) { const dx = W.x[j] - x, dy = W.y[j] - y, d = Math.hypot(dx, dy) || 1; W.kx[j] += dx / d * kb; W.ky[j] += dy / d * kb; } W.fxq.push({ k: "impact", x: W.x[j], y: W.y[j] }); } }
+function namedSkillsTick(W) {
+  if (!W.def.journey || W.tick % 4) return; const cd = W.nskCd || (W.nskCd = {});
+  for (const S of W.squads) {
+    if (S.side || !S.guard || !S.alive || !S.compRef) continue; const nm = S.compRef.name, K = NSK[nm]; if (!K || (cd[nm] || 0) > W.t) continue;
+    const m = nskUnit(W, S); if (m === undefined) continue; const x = W.x[m], y = W.y[m], lvM = 1 + 0.08 * ((S.compRef.lv || 1) - 1); let used = false;
+    if (nm === "강철운") { const near = nskFoes(W, x, y, 120); if (near.length >= 3) { let tx = 0, ty = 0; for (const j of near) { tx += W.x[j]; ty += W.y[j]; } tx = tx / near.length - x; ty = ty / near.length - y; const d = Math.hypot(tx, ty) || 1, ux = tx / d, uy = ty / d;
+        const line = nskFoes(W, x, y, 150).filter(j => { const rx = W.x[j] - x, ry = W.y[j] - y, f = rx * ux + ry * uy; return f > -5 && f < 150 && Math.abs(-rx * uy + ry * ux) < 18; }).slice(0, 10);
+        if (line.length >= 2) { nskHit(W, S, line, 9 * lvM, 60, x, y); W.fxq.push({ k: "skline", x, y, ux, uy, len: 150, c: [1, 0.85, 0.4] }); used = true; } } }
+    else if (nm === "한태산") { if (nskFoes(W, x, y, 70).length >= 5) { W.hanZone = { x, y, r: 95, until: W.t + 4 }; W.fxq.push({ k: "skring", x, y, r: 95, c: [0.5, 0.75, 1], dur: 4 }); used = true; } }
+    else if (nm === "백서린") { let best = null, bn = 0; for (const E of W.squads) { if (E.side !== 1 || !E.alive) continue; const d = Math.hypot(E.cx - x, E.cy - y); if (d > 240) continue; const n = nskFoes(W, E.cx, E.cy, 55).length; if (n > bn) { bn = n; best = E; } }
+      if (best && bn >= 5) { (W.nskQ || (W.nskQ = [])).push({ t: W.t + 0.7, x: best.cx, y: best.cy, r: 55, dmg: 6 * lvM, S }); W.fxq.push({ k: "skring", x: best.cx, y: best.cy, r: 55, c: [1, 0.55, 0.3], dur: 0.7 }); used = true; } }
+    else if (nm === "윤천익") { const near = nskFoes(W, x, y, 160); if (near.length >= 4) { let tx = 0, ty = 0; for (const j of near) { tx += W.x[j]; ty += W.y[j]; } tx = tx / near.length; ty = ty / near.length; const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1;
+        W.kx[m] += dx / d * 260; W.ky[m] += dy / d * 260; const path = nskFoes(W, x + dx * 0.5, y + dy * 0.5, Math.max(40, d * 0.6)).slice(0, 12); nskHit(W, S, path, 7 * lvM, 110, x, y); W.fxq.push({ k: "skline", x, y, ux: dx / d, uy: dy / d, len: d, c: [0.9, 0.95, 1] }); used = true; } }
+    else if (nm === "진무현") { let eng = 0; for (const A of W.squads) if (!A.side && A.alive && A.engaged) eng += A.alive; if (eng >= 8) { W.jinUntil = W.t + 6; for (const A of W.squads) if (!A.side && A.alive) addMorale(W, A, 10, "군신호령"); W.fxq.push({ k: "skring", x, y, r: 140, c: [1, 0.8, 0.3], dur: 1.2 }); used = true; } }
+    if (used) { cd[nm] = W.t + K.cd; W.fxq.push({ k: "banner", text: `${nm} · ${K.n}! ${K.say}` }); event(W, "named_skill", { who: nm, sk: K.n }); }
+  }
+  if (W.nskQ) for (let q = W.nskQ.length - 1; q >= 0; q--) { const A = W.nskQ[q]; if (W.t < A.t) continue; W.nskQ.splice(q, 1); nskHit(W, A.S, nskFoes(W, A.x, A.y, A.r).slice(0, 14), A.dmg, 30, A.x, A.y); W.fxq.push({ k: "bslam", x: A.x, y: A.y, hit: false, r: A.r }); }
+}
+/* hitUnit에서 부름: 철벽진 안의 아군은 받는 피해 절반, 군신호령 중엔 아군 공격 +25% · 받는 피해 -20% */
+function nskDmgMul(W, S, t) { let m = 1; if (W.jinUntil > W.t) { if (S.side === 0) m *= 1.25; if (W.side[t] === 0) m *= 0.8; }
+  const Z = W.hanZone; if (Z && Z.until > W.t && W.side[t] === 0 && Math.hypot(W.x[t] - Z.x, W.y[t] - Z.y) < Z.r) m *= 0.5; return m; }
+function bossSkillName(S) { return BOSS_SK[S.skin] || BOSS_SK[S.name] || BOSS_SK[S.id] || null; }
+
+// =====================================================================
 // 부장 (적 정예 지휘관) — 기존 적 그림에 색·크기·이름표·금색 고리만 더한다 (새 그림 없음)
 //  - 살아 있는 동안 소속 부대(host)를 강하게 하고, 쓰러지면 그 부대 강화가 풀리고 사기가 꺾인다(참수).
 //  - 선택 목표: 안 베어도 이길 수 있다. 판별 "첫 승리"에서 벤 부장만 현상금(군량)을 준다.
@@ -808,7 +848,7 @@ function step(W) {
   // 플레이어 명령은 틱 경계에서만 적용 (같은 시드 + 같은 틱 명령 = 같은 결과)
   if (W.replay) { while (W.replayIdx < W.replay.length && W.replay[W.replayIdx].tick <= W.tick) applyCmd(W, W.replay[W.replayIdx++]); }
   else if (W.cmdQ.length) { for (const c of W.cmdQ) { c.tick = W.tick; W.cmdLog.push(c); applyCmd(W, c); } W.cmdQ.length = 0; }
-  g2SpdTick(W); if (W.def.prologue) proStep(W); if (W.def.journey) jStep(W); runStageEvents(W); runCompanionSkills(W); officerTick(W); // 판 중간 사건 · 장수 스킬 자동 발동
+  g2SpdTick(W); if (W.def.prologue) proStep(W); if (W.def.journey) jStep(W); runStageEvents(W); if (W.def.journey) namedSkillsTick(W); else runCompanionSkills(W); officerTick(W); // 판 중간 사건 · 장수 스킬 자동 발동
   for (const S of W.squads) if (S.alive && S.flankUntil > W.t) S.morale = Math.max(0, S.morale - (CFG.orders.flankedDrain || 4) * W.dt); // G2: 포위당하면 사기 지속 하락
   for (const S of W.squads) if (S.boss && S.alive) S.morale = 100; // 적장은 도망치지 않음
   const dt = W.dt, C = CFG; W.t += dt; W.tick++;
@@ -1040,7 +1080,7 @@ function bossTick(W, dt) { // P1 적장 큰 한방: 0.75초 예고(붉은 원) �
         W.fxq.push({ k: "bslam", x: S.bx, y: S.by, hit, r: R }); S.bcd = el ? 4 : 4.5; } continue; }
     if (S.bcd <= 0 && h !== undefined && W.alive[h] && W.die[h] <= 0 && Math.hypot(W.x[h] - W.x[m], W.y[h] - W.y[m]) < 48) {
       const dx = W.x[h] - W.x[m], dy = W.y[h] - W.y[m], dd = Math.hypot(dx, dy) || 1, reach = Math.min(dd, 26);
-      S.bx = W.x[m] + dx / dd * reach; S.by = W.y[m] + dy / dd * reach; S.bwT = el ? 0.55 : 0.75; S.perfUsed = 0; W.fxq.push({ k: "bwarn", x: S.bx, y: S.by, bi: m, dur: S.bwT, r: S.bR }); } }
+      S.bx = W.x[m] + dx / dd * reach; S.by = W.y[m] + dy / dd * reach; S.bwT = el ? 0.55 : 0.75; S.perfUsed = 0; { const sn = bossSkillName(S); if (sn && !(S.snT > W.t)) { S.snT = W.t + 8; W.fxq.push({ k: "banner", text: `${S.name || S.id} · ${sn}!` }); } } W.fxq.push({ k: "bwarn", x: S.bx, y: S.by, bi: m, dur: S.bwT, r: S.bR }); } }
 }
 function heroMusou(W) {
   const i = W.heroI; if (i === undefined || W.musou < 100 || !W.alive[i] || W.die[i] > 0) return;
@@ -1092,6 +1132,7 @@ function hitUnit(W, i, t, S, mul) {
   if (T.flankUntil > W.t && T.flankBy.includes(S.id)) dmg *= CFG.orders.flankBonus;
   if (S.flankUntil > W.t) dmg *= CFG.orders.flankedAtk || 0.6; // G2: 포위당한 부대는 혼란
   if (W.g2gen) dmg *= g2HitMul(W, S, T);
+  if (W.jinUntil > W.t || W.hanZone) dmg *= nskDmgMul(W, S, t); // 고유 기술 (sim/named_skills.js)
   if (S.boss) dmg *= S.boss.dmg || 3;
   dmg *= S.dmgMul || 1; if (S.compRef) dmg *= 1.5 * (1 + 0.1 * (Math.min(S.compRef.lv || 1, 10) - 1)); // 장수: 공격 1.5배
   if (T.hero) dmg *= (W.def.heroTaken || CFG.heroTaken) * (heroAlone(W) ? (W.def.aloneMul || 2) : 1) * (W.dodgeT > 0 ? 0 : 1); // 주인공은 단단하지만, 적진에 혼자 들어가면 위험
@@ -1501,6 +1542,8 @@ function spawnFx(W) {
     else if (f.k === "impact") { for (let k = 0; k < 5; k++) P.push({ x: f.x, y: f.y, vx: (Math.random() - 0.5) * 80, vy: (Math.random() - 0.5) * 80, l: 0.4, l0: 0.4, s: 10, c: [1, 0.85, 0.55], add: true }); }
     else if (f.k === "land") { if (Math.random() < 0.3) P.push({ x: f.x, y: f.y, vx: 0, vy: -6, l: 0.3, l0: 0.3, s: 5, c: [0.6, 0.55, 0.45], add: false }); }
     else if (f.k === "banner") showBanner(f.text);
+    else if (f.k === "skline") { for (let q = 0; q < 26; q++) { const u = q / 25 * f.len; P.push({ x: f.x + f.ux * u + (Math.random() - 0.5) * 8, y: f.y + f.uy * u - 8 + (Math.random() - 0.5) * 8, vx: f.ux * 40, vy: f.uy * 40 - 20, l: 0.45 + q * 0.006, l0: 0.6, s: 12, c: f.c, add: true }); } buzz(15); } /* 고유 기술: 직선(관룡창·질풍돌격) */
+    else if (f.k === "skring") { const n = Math.min(40, 12 + f.r / 4 | 0); for (let q = 0; q < n; q++) { const an = q / n * 6.283; P.push({ x: f.x + Math.cos(an) * f.r, y: f.y + Math.sin(an) * f.r * 0.62, vx: 0, vy: -18, l: Math.min(1.4, f.dur || 0.8), l0: Math.min(1.4, f.dur || 0.8), s: 10, c: f.c, add: true }); } } /* 고유 기술: 범위(철벽진·낙성우·군신호령) */
     else if (f.k === "tip") { if (typeof toast === "function") toast(f.text, 1.8); }
     else if (f.k === "ev") { if (typeof CTL !== "undefined") CTL.ev[f.type] = (CTL.ev[f.type] || 0) + 1; const h = ON_EVENT[f.type]; if (h) h(f.data || {}); }
     else if (f.k === "rein") { updateUI(true); }
@@ -3223,10 +3266,10 @@ function jSave() { try { Save.set("cg_m1j", JSON.stringify(JP)); } catch (e) {} 
 function jLoad() { try { const s = Save.get("cg_m1j"); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 function jSlots() { const r = jRankI(JP.title); return r < 2 ? 99 : [0, 0, 3, 4][r] || 5; } /* 출전 칸: 백인장3·천인장4·만인장+5 (0·1장은 소규모라 제한 없음) */
 function jLimit(T) { const sl = jSlots(); return T && T.raid && !T.armyRaid ? Math.min(T.ch ? 3 : 2, sl) : sl; }
-function jPick(T) { const lim = jLimit(T); if (JP.comp.length <= lim) return null; if (!JP.selManual) JP.sel = []; JP.sel = (JP.sel || []).filter((i, k, a) => i < JP.comp.length && a.indexOf(i) === k).slice(0, lim);
-  if (JP.sel.length < lim) { const GN = { "강철운": 1, "한태산": 1, "백서린": 1, "윤천익": 1, "진무현": 1 }, rest = JP.comp.map((c, i) => [c, i]).filter(([, i]) => !JP.sel.includes(i)).sort((a, b) => (b[0].lv + (GN[b[0].name] ? 3 : 0)) - (a[0].lv + (GN[a[0].name] ? 3 : 0)) || b[1] - a[1]); /* 기본 명단: 이름 있는 장수(스킬 보유) 우선 */ while (JP.sel.length < lim && rest.length) JP.sel.push(rest.shift()[1]); }
+function jPick(T) { const lim = Math.min(jLimit(T), JP.comp.length); if (JP.comp.length < 2) return null; if (!JP.selManual) JP.sel = []; /* 0·1장(칸 제한 없음)도 쉬게 할 동료를 고를 수 있음 */ JP.sel = (JP.sel || []).filter((i, k, a) => i < JP.comp.length && a.indexOf(i) === k).slice(0, lim);
+  if (JP.sel.length < lim && !JP.selManual) { const GN = { "강철운": 1, "한태산": 1, "백서린": 1, "윤천익": 1, "진무현": 1 }, rest = JP.comp.map((c, i) => [c, i]).filter(([, i]) => !JP.sel.includes(i)).sort((a, b) => (b[0].lv + (GN[b[0].name] ? 3 : 0)) - (a[0].lv + (GN[a[0].name] ? 3 : 0)) || b[1] - a[1]); /* 기본 명단: 이름 있는 장수(스킬 보유) 우선 */ while (JP.sel.length < lim && rest.length) JP.sel.push(rest.shift()[1]); }
   return JP.sel; } /* 칸보다 동료가 많으면 출전 명단(기본: 레벨 높은 순) */
-function jAdd(type) { const c = { name: JN[JP.ni++ % JN.length], type, lv: 1, xp: 0 }; JP.comp.push(c); return c; }
+function jAdd(type) { const c = { name: JN[JP.ni++ % JN.length], type, lv: 1, xp: 0 }; JP.comp.push(c); if (JP.selManual && JP.sel && JP.sel.length < jLimit(JST[JP.stage] || {})) JP.sel.push(JP.comp.length - 1); return c; } /* 새 동료는 자리가 남으면 바로 출전 명단에 */
 /* 2026-12-02 사장님: 스토리 내내 우리가 수적으로 불리(적 최소 2배), 여러 방향에서 몰려옴.
    적 수는 출전 병력이 적어도 줄지 않음(기준 = 이 판 지휘 한도의 85%). 모자라는 만큼 왼쪽·오른쪽·위에서 증원으로 나눠 보냄. */
 function jOutnumber(T, d, A) {
@@ -3303,8 +3346,8 @@ function jCamp() { BGM.want("village");
   const list = JP.comp.map((c, i) => `<tr><td>${c.name} <small style="color:var(--sub)">${c.type === "shield" ? "방패" : "창"}</small></td><td class="n">Lv ${c.lv}</td></tr>`).join("") || `<tr><td colspan=2>아직 동료가 없다</td></tr>`;
   const vc = k => { const a = JP.vet[k]; return `신${a[0] + a[1]}${a[2] + a[3] + a[4] ? ` 숙${a[2] + a[3] + a[4]}` : ""}${a[5] ? ` 정${a[5]}` : ""}`; };
   const army = T && T.ch || jArmy() ? `<table><tr><td><b>일반 부대</b></td><td class="n">${(jArmy() * ((T && T.dm) || 1)).toLocaleString()}명</td></tr>${JTYPES.filter(k => k === "spear" || jTypeOpen(k) || JP.army[k]).map(k => `<tr><td>${JTN[k]} ${(JP.army[k] * ((T && T.dm) || 1)).toLocaleString()}</td><td class="n">${vc(k)}</td></tr>`).join("")}</table>` : "";
-  const PK = T ? jPick(T) : null, sel = PK ? `<p>${T.raid && !T.armyRaid ? "기습에 데려갈" : "출전할"} 동료 ${jLimit(T)}명을 고르시오 <small style="color:var(--sub)">(${JP.title} 출전 칸 ${jSlots()})</small></p><div class="row" style="flex-wrap:wrap">${JP.comp.map((c, i) => `<button class="btn ${JP.sel.includes(i) ? "main" : ""}" data-js="${i}" style="flex:none">${c.name} Lv ${c.lv}</button>`).join("")}</div>` : "";
-  const need = PK ? jLimit(T) : 0;
+  const PK = T ? jPick(T) : null, sel = PK ? `<p>${T.raid && !T.armyRaid ? "기습에 데려갈" : "출전할"} 동료를 고르시오 <small style="color:var(--sub)">(${JP.sel.length}/${Math.min(jLimit(T), JP.comp.length)} · 누르면 넣고 빼기, 꽉 차면 먼저 고른 동료와 바뀜)</small></p><div class="row" style="flex-wrap:wrap">${JP.comp.map((c, i) => `<button class="btn ${JP.sel.includes(i) ? "main" : ""}" data-js="${i}" style="flex:none">${c.name} Lv ${c.lv}</button>`).join("")}</div>` : "";
+  const need = PK ? Math.min(jLimit(T), JP.comp.length) : 0;
   const raidNote = T && T.lair && JP.raidRes !== undefined ? `<p class="good">밤 기습 결과: ${JP.raidRes >= 2 ? "망루 2곳 방화 → 덩치 1명 감소 · 적 공격 약화" : JP.raidRes === 1 ? "망루 1곳 방화 → 적 공격 약화" : "실패 → 효과 없음"}</p>` : T && ((T.buff && JP.flags[T.buff]) || (T.side && JP.flags[T.side])) ? `<p class="good">기습 성공 효과가 이번 전투에 적용됩니다.</p>` : "";
   const dm = (T && T.dm) || 1, recBtn = (k, label) => `<button class="btn" data-rec="${k}" ${tot >= cap || JP.food < cost[k] ? "disabled" : ""}>${label} +${dm} (군량 ${cost[k]})</button><button class="btn" data-rec5="${k}" ${tot + 5 > cap || JP.food < cost[k] * 5 ? "disabled" : ""}>+${5 * dm}</button>`;
   panel(`<div class="resbox"><h1>진영</h1><p><b>${JP.title}</b> · 나 Lv ${JP.lv} · 군량 ${JP.food}${cap ? ` · 지휘 ${(tot * dm).toLocaleString()} / ${(dm > 1 ? Math.round(cap * dm / 10) * 10 : cap).toLocaleString()}` : ""}</p><table><tr><td><b>친위대 (동료)</b></td><td class="n">${JP.comp.length}명</td></tr>${list}</table>${army}</div>
@@ -3319,7 +3362,7 @@ function jCamp() { BGM.want("village");
   if ($("#jRecS")) $("#jRecS").onclick = () => recC("spear"); if ($("#jRecD")) $("#jRecD").onclick = () => recC("shield");
   const recA = (k, n) => { n = Math.min(n, cap - tot, Math.floor(JP.food / cost[k])); if (n <= 0) return; JP.food -= n * cost[k]; JP.army[k] += n; JP.vet[k][0] += n; jSave(); jCamp(); };
   document.querySelectorAll("[data-rec]").forEach(b => b.onclick = () => recA(b.dataset.rec, 1)); document.querySelectorAll("[data-rec5]").forEach(b => b.onclick = () => recA(b.dataset.rec5, 5));
-  document.querySelectorAll("[data-js]").forEach(b => b.onclick = () => { const i = +b.dataset.js; JP.sel = JP.sel.includes(i) ? JP.sel.filter(x => x !== i) : JP.sel.length < need ? [...JP.sel, i] : JP.sel; JP.selManual = true; jSave(); jCamp(); });
+  document.querySelectorAll("[data-js]").forEach(b => b.onclick = () => { const i = +b.dataset.js; JP.sel = JP.sel.includes(i) ? JP.sel.filter(x => x !== i) : JP.sel.length < need ? [...JP.sel, i] : [...JP.sel.slice(1), i]; /* 꽉 찼으면 가장 먼저 고른 동료와 바꿈 */ JP.selManual = true; jSave(); jCamp(); });
   if ($("#jGo")) $("#jGo").onclick = () => { if (gift) { const g = Math.max(0, Math.min(gift, cap - JP.comp.length - jArmy())); JP.army.spear += g; JP.vet.spear[0] += g; JP.flags["gift" + JP.stage] = 1; jSave(); } jStart(); }; if ($("#jReset")) $("#jReset").onclick = () => { JP = jNew(); jSave(); jCamp(); }; $("#jMenu").onclick = () => { $("#panel").style.display = "none"; showMenu(); };
 }
 window.__j = { get JP() { return JP; }, set JP(v) { JP = v; }, jDef, jStart, jNew, JST, jAdd, jJump, jResult, jCamp };
