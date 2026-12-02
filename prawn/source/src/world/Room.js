@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { SCENE } from '../config/balance.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { contactShadow } from './Patrons.js';
 import marbleUrl from '../tex/marble.jpg';
 import concreteUrl from '../tex/concrete.jpg';
 import wallUrl from '../tex/wall.jpg';
@@ -14,7 +16,7 @@ export class Room {
       const t = loader.load(URLS[url]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]);
       if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
     };
-    const marble = (rx, ry) => new THREE.MeshPhysicalMaterial({ map: tex('tex/marble.jpg', [rx, ry]), roughness: 0.16, clearcoat: 0.7, clearcoatRoughness: 0.08, color: 0xb9c7bd });
+    const marble = (rx, ry) => new THREE.MeshPhysicalMaterial({ map: tex('tex/marble.jpg', [rx, ry]), roughness: 0.22, clearcoat: 0.85, clearcoatRoughness: 0.05, color: 0xb9c7bd });
 
     const floorY = SCENE.waterY + Ld.height - Ld.outerDrop - Ld.height; // 바닥 높이
     this.floorY = floorY;
@@ -44,7 +46,7 @@ export class Room {
     // 대리석 테두리 (윗면 + 바깥 옆면 + 안쪽 모서리)
     const ledgeTopY = SCENE.waterY + Ld.height;
     const ledge = (x0, x1, z0, z1) => {
-      const g = new THREE.BoxGeometry(x1 - x0, ledgeTopY - floorY, z1 - z0);
+      const g = new RoundedBoxGeometry(x1 - x0, ledgeTopY - floorY, z1 - z0, 3, 0.012);
       const m = new THREE.Mesh(g, marble((x1 - x0) / 0.9, (ledgeTopY - floorY) / 0.9));
       m.position.set((x0 + x1) / 2, (ledgeTopY + floorY) / 2, (z0 + z1) / 2); scene.add(m); return m;
     };
@@ -77,7 +79,7 @@ export class Room {
     const ceilY = floorY + roomH;
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD + 6), new THREE.MeshStandardMaterial({ color: 0x9aa3a0, roughness: 0.95 }));
     ceil.rotation.x = Math.PI / 2; ceil.position.set(0, ceilY, -2); scene.add(ceil);
-    const tubeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 0.97).multiplyScalar(4.5) });
+    const tubeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 0.97).multiplyScalar(7) });
     const fixtureMat = new THREE.MeshStandardMaterial({ color: 0xdedede, roughness: 0.5 });
     this.tubes = [];
     for (const z of [-0.8, -2.6, -4.4, -6.2]) for (const x of [-3.2, 0, 3.2]) {
@@ -147,6 +149,20 @@ export class Room {
   #props(floorY, topY) {
     const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.26, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xf1f1ec, roughness: 0.45, side: THREE.DoubleSide }));
     bucket.position.set(-0.95, floorY + 0.13, 0.75); this.scene.add(bucket);
+    const bs = contactShadow(0.5, 0.5); bs.position.set(-0.95, floorY + 0.002, 0.75); this.scene.add(bs);
+    const xs = contactShadow(0.55, 0.42, 0.8); xs.position.set(1.05, topY + 0.001, 0.18); xs.rotation.z = -0.4; this.scene.add(xs);
+    const cs = contactShadow(0.2, 0.2, 0.8); cs.position.set(0.72, topY + 0.001, 0.24); this.scene.add(cs);
+    // 벽과 바닥이 만나는 곳의 어두운 띠 (구운 AO 대신)
+    const aoC = document.createElement('canvas'); aoC.width = 4; aoC.height = 64; const ag = aoC.getContext('2d');
+    const gr = ag.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(0,0,0,0.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ag.fillStyle = gr; ag.fillRect(0, 0, 4, 64);
+    const aoT = new THREE.CanvasTexture(aoC);
+    for (const [x, z, ry, w] of [[0, SCENE.tank.minZ - 2.59, 0, 11], [-7, -2.5, Math.PI / 2, 12], [7, -2.5, -Math.PI / 2, 12]]) {
+      const ao = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.5), new THREE.MeshBasicMaterial({ map: aoT, transparent: true, depthWrite: false }));
+      ao.rotation.set(-Math.PI / 2, 0, ry); ao.position.set(x, floorY + 0.003, z + (ry === 0 ? 0.25 : 0)); if (ry) ao.position.x += -Math.sign(x) * 0.25; this.scene.add(ao);
+    }
+    // 대리석 테두리가 바닥과 만나는 곳
+    const T = SCENE.tank, Ld = SCENE.ledge;
+    const ls = contactShadow(T.maxX - T.minX + 0.8, 0.35, 0.7); ls.position.set(0, floorY + 0.002, T.maxZ + Ld.width + 0.06); this.scene.add(ls);
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.24), new THREE.MeshStandardMaterial({ color: 0x47b8bf, roughness: 0.7 }));
     box.position.set(1.05, topY + 0.1, 0.18); box.rotation.y = -0.4; this.scene.add(box);
     const strap = new THREE.Mesh(new THREE.BoxGeometry(0.345, 0.205, 0.02), new THREE.MeshStandardMaterial({ color: 0xe9e04a, roughness: 0.5 }));

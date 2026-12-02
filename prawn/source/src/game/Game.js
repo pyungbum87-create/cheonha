@@ -107,7 +107,7 @@ export class Game {
 
   // ───────── 챔질
   #strike(speed) {
-    this.strikeCool = 0.9;
+    this.strikeCool = 0.9; this.recoil = 1;
     const res = this.bite.onStrike();
     this.audio.swish(speed);
     const speedF = clamp((speed - HOOKSET.minTipSpeed) / (HOOKSET.goodTipSpeed - HOOKSET.minTipSpeed), 0, 1) * 0.35 + 0.65;
@@ -358,6 +358,7 @@ export class Game {
     if (L.tension > 0.25 && L.tension - this.lastTension > 0.15 && this.time - this.tickT > 0.12) { this.audio.lineTick(L.tension); this.tickT = this.time; }
     this.lastTension = L.tension;
     this.shake = Math.max(0, this.shake - dt * 3);
+    this.recoil = Math.max(0, (this.recoil || 0) - dt * 4);
 
     L.beadIdx.forEach((i, b) => {
       const y = L.pos[i * 3 + 1]; const vy = (y - this.prevBeadY[b]) / dt; this.prevBeadY[b] = y;

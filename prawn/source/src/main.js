@@ -15,19 +15,21 @@ import { HUD } from './ui/HUD.js';
 import { Store } from './game/Store.js';
 import { Game } from './game/Game.js';
 import { AmbientLife } from './world/AmbientLife.js';
+import { Patrons } from './world/Patrons.js';
 import { i18n } from './ui/i18n.js';
 import { createCreature } from './creatures/CreatureFactory.js';
 import { LotteryPanel, CollectionPanel } from './ui/Panels.js';
 
 const canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const mobile = matchMedia('(pointer:coarse)').matches;
 renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1a201e);
+scene.fog = new THREE.Fog(0x3a403d, 5, 16); // 실내 공기층: 먼 곳일수록 대비가 줄어듦
 const camera = new THREE.PerspectiveCamera(mobile ? SCENE.fovMobile : SCENE.fovDesktop, 1, 0.05, 30);
 camera.position.set(SCENE.eye.x, SCENE.eye.y, SCENE.eye.z);
 const look = new THREE.Vector3(SCENE.lookAt.x, SCENE.lookAt.y, SCENE.lookAt.z);
@@ -40,6 +42,8 @@ const room = new Room(scene, loader);
 const ripple = new RippleSim(renderer, SCENE.rippleRegion);
 const water = new WaterRenderer(renderer, scene, camera, SCENE.tank, ripple, SCENE.airstones);
 const bubbles = new Bubbles(scene, ripple);
+water.setTubes(room.tubes.map((m) => m.position), 0.6);
+const patrons = new Patrons(scene, room.floorY);
 const rod = new Rod(scene);
 const line = new FishingLine();
 const rigView = new RigView(scene, line);
@@ -94,9 +98,11 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 1 / 20);
   const t = clock.getElapsed();
   game.update(dt);
+  patrons.update(dt);
   const fv = game.focus; const follow = game.state === 'hooked' || game.state === 'landing' ? 0.75 : 0.3;
   camTarget.lerp(game.look.lerp(fv, follow), 1 - Math.exp(-dt * (follow > 0.5 ? 3 : 1.5)));
-  const target = camTarget;
+  // 챔질 순간 시선이 살짝 따라 올라가는 반동
+  const target = camTarget.clone(); target.y += Math.sin((game.recoil || 0) * Math.PI) * 0.05;
   // 자리 이동은 부드럽게, 무거운 몸부림은 화면이 살짝 흔들림
   camPos.lerp(game.eye, 1 - Math.exp(-dt * 2.5));
   const sh = game.shake * 0.004;

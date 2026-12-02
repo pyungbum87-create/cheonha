@@ -12,11 +12,8 @@ varying vec2 vUv; uniform sampler2D tColor; uniform sampler2D tDepth; uniform fl
 void main(){
   vec4 c = texture2D(tColor, vUv);
   float d = texture2D(tDepth, vUv).x;
-  vec2 q = vUv - 0.5; float vg = 1.0 - vignette * dot(q, q) * 1.6;
-  gl_FragColor = vec4(c.rgb * vg + flash, 1.0);
+  gl_FragColor = vec4(c.rgb + flash, 1.0);
   gl_FragDepth = d;
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
 }`;
 
 const WATER_VERT = `
@@ -42,6 +39,7 @@ uniform sampler2D tScene; uniform sampler2D tDepth; uniform sampler2D tReflect; 
 uniform mat4 reflectMatrix; uniform vec4 region; uniform float time; uniform float sigma; uniform vec3 murk;
 uniform float cameraNear; uniform float cameraFar; uniform vec3 airstones[3]; uniform vec3 camPos;
 uniform float rippleScale; uniform vec2 rippleTexel;
+uniform vec3 tubes[12]; uniform float tubeHalf; uniform float reflDim;
 
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
@@ -94,8 +92,25 @@ void main(){
 
   // 3. 반사 (평면 반사 + 법선 왜곡)
   vec4 rc = reflectMatrix * vec4(vWorld, 1.0);
-  vec2 ruv2 = rc.xy / rc.w + n.xz * 0.11 / (0.5 + dist * 0.35);
-  vec3 refl = texture2D(tReflect, ruv2).rgb;
+  vec2 ruv2 = rc.xy / rc.w + n.xz * 0.045 / (0.4 + dist * 0.25);
+  // 수면 미세 거칠기: 멀수록 반사가 번짐 (5탭)
+  float rough = 0.0012 + dist * 0.0012;
+  vec3 refl = texture2D(tReflect, ruv2).rgb * 0.4
+    + (texture2D(tReflect, ruv2 + vec2(rough, 0.0)).rgb + texture2D(tReflect, ruv2 - vec2(rough, 0.0)).rgb
+     + texture2D(tReflect, ruv2 + vec2(0.0, rough * 1.6)).rgb + texture2D(tReflect, ruv2 - vec2(0.0, rough * 1.6)).rgb) * 0.15;
+  // 밝은 조명은 남기고 어두운 벽 반사는 눌러 대비를 키움
+  float lum = dot(refl, vec3(0.3, 0.59, 0.11));
+  refl *= mix(reflDim, 1.0, smoothstep(0.9, 2.5, lum));
+  // 형광등 선광원 스펙큘러: 반사 광선에 가장 가까운 튜브 위 점 → GGX 근사 하이라이트 (물결에 따라 깨지며 반짝임)
+  vec3 Rv = reflect(-V, n); vec3 spec = vec3(0.0);
+  for (int i = 0; i < 12; i++) {
+    vec3 A = tubes[i] - vec3(tubeHalf, 0.0, 0.0), B = tubes[i] + vec3(tubeHalf, 0.0, 0.0);
+    vec3 L0 = A - vWorld, Ld = B - A;
+    float t = clamp((dot(Rv, L0) * dot(Rv, Ld) - dot(L0, Ld)) / max(dot(Ld, Ld) - pow(dot(Rv, Ld), 2.0), 1e-4), 0.0, 1.0);
+    vec3 L = normalize(L0 + Ld * t);
+    float d = max(dot(Rv, L), 0.0);
+    spec += vec3(1.0, 1.0, 0.97) * pow(d, 12000.0) * 2.5;
+  }
 
   // 4. 굴절 + 탁도
   vec2 suv = vClip.xy / vClip.w * 0.5 + 0.5;
@@ -114,11 +129,28 @@ void main(){
   float T = exp(-sigma * path);
   vec3 refr = under * T + murk * (1.0 - T);
 
-  vec3 col = mix(refr, refl, fres);
+  vec3 col = mix(refr, refl, fres) + spec * mix(0.25, 1.0, fres);
   col += vec3(0.55, 0.58, 0.55) * foam * 0.06;
   gl_FragColor = vec4(col, 1.0);
+}`;
+
+const BRIGHT = `varying vec2 vUv; uniform sampler2D tIn; uniform float thr;
+void main(){ vec3 c = texture2D(tIn, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(thr, thr * 2.0, l), 1.0); }`;
+const BLUR = `varying vec2 vUv; uniform sampler2D tIn; uniform vec2 dir;
+void main(){ vec3 c = texture2D(tIn, vUv).rgb * 0.227;
+  c += (texture2D(tIn, vUv + dir * 1.38).rgb + texture2D(tIn, vUv - dir * 1.38).rgb) * 0.316;
+  c += (texture2D(tIn, vUv + dir * 3.23).rgb + texture2D(tIn, vUv - dir * 3.23).rgb) * 0.07; gl_FragColor = vec4(c, 1.0); }`;
+const FINAL = `#include <common>
+varying vec2 vUv; uniform sampler2D tIn; uniform sampler2D tBloom; uniform sampler2D tBloom2; uniform float strength; uniform float vignette; uniform float time; uniform float grain;
+void main(){
+  vec3 c = texture2D(tIn, vUv).rgb + (texture2D(tBloom, vUv).rgb * 0.6 + texture2D(tBloom2, vUv).rgb * 0.4) * strength;
+  vec2 q = vUv - 0.5; c *= 1.0 - vignette * dot(q, q) * 1.6;
+  gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  // 아주 약한 필름 그레인 (화면 밝기 기준)
+  float g = fract(sin(dot(vUv * vec2(1213.1, 717.7) + time, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+  gl_FragColor.rgb += g * grain;
 }`;
 
 export class WaterRenderer {
@@ -151,21 +183,43 @@ export class WaterRenderer {
         cameraNear: { value: camera.near }, cameraFar: { value: camera.far },
         airstones: { value: airstones.map((a) => new THREE.Vector3(a.x, a.z, 0)) },
         camPos: { value: new THREE.Vector3() },
+        tubes: { value: Array.from({ length: 12 }, () => new THREE.Vector3(0, 99, 0)) }, tubeHalf: { value: 0.6 }, reflDim: { value: 0.62 },
       },
     });
+    this.waterMat.toneMapped = false;
     this.water = new THREE.Mesh(geo, this.waterMat);
     this.water.frustumCulled = false;
 
     this.copyMat = new THREE.ShaderMaterial({ vertexShader: COPY_VERT, fragmentShader: COPY_FRAG,
       depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth,
       uniforms: { tColor: { value: this.sceneRT.texture }, tDepth: { value: this.sceneRT.depthTexture }, vignette: { value: 0.55 }, flash: { value: 0 } } });
+    this.copyMat.toneMapped = false;
+    // 후처리: HDR 장면 → ¼ 해상도 밝은 부분 블룸 → 톤매핑·비네트·그레인 합성
+    this.postRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true });
+    const lin = { type: THREE.HalfFloatType, depthBuffer: false };
+    this.bloomA = new THREE.WebGLRenderTarget(4, 4, lin); this.bloomB = new THREE.WebGLRenderTarget(4, 4, lin);
+    this.bloomC = new THREE.WebGLRenderTarget(4, 4, lin); this.bloomD = new THREE.WebGLRenderTarget(4, 4, lin);
+    const mk = (frag, uniforms, toneMapped = false) => { const m = new THREE.ShaderMaterial({ vertexShader: COPY_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false }); m.toneMapped = toneMapped; return m; };
+    this.brightMat = mk(BRIGHT, { tIn: { value: null }, thr: { value: 1.25 } });
+    this.blurMat = mk(BLUR, { tIn: { value: null }, dir: { value: new THREE.Vector2() } });
+    this.finalMat = mk(FINAL, { tIn: { value: this.postRT.texture }, tBloom: { value: this.bloomB.texture }, tBloom2: { value: this.bloomD.texture }, strength: { value: 0.16 }, vignette: { value: 0.22 }, time: { value: 0 }, grain: { value: 0.012 } }, true);
+    this.fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.fsQuad.frustumCulled = false;
+    this.fsScene = new THREE.Scene(); this.fsScene.add(this.fsQuad); this.fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.copyMat);
     quad.frustumCulled = false; quad.renderOrder = -10;
     this.water.renderOrder = 0;
     this.post = new THREE.Scene(); this.post.add(quad); this.post.add(this.water);
   }
 
+  setTubes(list, half) { list.slice(0, 12).forEach((p, i) => this.waterMat.uniforms.tubes.value[i].copy(p)); this.waterMat.uniforms.tubeHalf.value = half; }
+
+  #pass(mat, target) { this.fsQuad.material = mat; this.renderer.setRenderTarget(target); this.renderer.render(this.fsScene, this.fsCam); }
+
   setSize(w, h) {
+    this.postRT.setSize(w, h);
+    const bw = Math.max(2, w >> 2), bh = Math.max(2, h >> 2);
+    this.bloomA.setSize(bw, bh); this.bloomB.setSize(bw, bh); this.bloomC.setSize(bw >> 1, bh >> 1); this.bloomD.setSize(bw >> 1, bh >> 1);
+    this.bw = bw; this.bh = bh;
     this.sceneRT.setSize(w, h);
     this.reflectRT.setSize(Math.max(2, Math.floor(w * this.reflectScale)), Math.max(2, Math.floor(h * this.reflectScale)));
   }
@@ -210,7 +264,18 @@ export class WaterRenderer {
     r.render(this.scene, this.camera);
 
     // 3. 화면 합성
-    r.setRenderTarget(null); r.clear();
+    r.setRenderTarget(this.postRT); r.clear();
     r.render(this.post, this.camera);
+    // 4. 블룸 (¼ → ⅛ 해상도) + 최종 합성
+    this.brightMat.uniforms.tIn.value = this.postRT.texture; this.#pass(this.brightMat, this.bloomA);
+    const B = this.blurMat.uniforms;
+    B.tIn.value = this.bloomA.texture; B.dir.value.set(1 / this.bw, 0); this.#pass(this.blurMat, this.bloomB);
+    B.tIn.value = this.bloomB.texture; B.dir.value.set(0, 1 / this.bh); this.#pass(this.blurMat, this.bloomA);
+    B.tIn.value = this.bloomA.texture; B.dir.value.set(2 / this.bw, 0); this.#pass(this.blurMat, this.bloomC);
+    B.tIn.value = this.bloomC.texture; B.dir.value.set(0, 2 / this.bh); this.#pass(this.blurMat, this.bloomD);
+    // bloomB 자리에 ¼ 결과를 다시 둠
+    B.tIn.value = this.bloomA.texture; B.dir.value.set(0, 0); this.#pass(this.blurMat, this.bloomB);
+    this.finalMat.uniforms.time.value = time % 10;
+    this.#pass(this.finalMat, null);
   }
 }
