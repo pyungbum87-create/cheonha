@@ -45,6 +45,7 @@ ul.st{list-style:none;padding:0;margin:8px 0}ul.st li{display:flex;justify-conte
 ul.st li.tot{font-size:17px;font-weight:800;border-top:2px solid rgba(255,255,255,.2);border-bottom:0;margin-top:6px}.pos{color:#8dffb4}.neg{color:#ff9d8c}
 .st-top{display:flex;gap:8px}.st-top div{flex:1;background:rgba(255,255,255,.05);border-radius:10px;padding:8px;text-align:center}.st-top small{display:block;opacity:.6;font-size:11px}.st-top b{font-size:17px}
 .st-mood{text-align:center;font-weight:700;margin:6px 0}.st-sub{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:12px;opacity:.8}.st-bal{text-align:center;margin:10px 0 0}.st-bal b{font-size:18px;color:#ffe08a}.st-next{display:block;width:100%;margin-top:10px;padding:12px;background:#2f6b4a;border-color:#58b07e}
+#clockChip.idle{border-color:#58b07e;background:rgba(47,107,74,.85);animation:pulse 1.6s ease-in-out infinite}#clockChip.idle b{font-size:13px}@keyframes pulse{50%{box-shadow:0 0 14px rgba(88,176,126,.8)}}
 #netBtn{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 52px);padding:9px 13px;font-size:13px}
 #netSum{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(14,20,18,.86);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 16px;min-width:230px;text-align:center;z-index:5}
 #netSum .row{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin:6px 0;font-size:13px}
@@ -137,7 +138,7 @@ ul.st li.tot{font-size:17px;font-weight:800;border-top:2px solid rgba(255,255,25
 <div class="hud">
   <div id="load"></div>
   <div class="chips">
-    <div class="chip"><small data-t="time"></small><b id="clock">60:00</b></div>
+    <div class="chip" id="clockChip" style="cursor:pointer"><small data-t="time"></small><b id="clock">60:00</b></div>
     <div class="chip"><small data-t="count"></small><b id="count">0</b></div>
     <div class="chip"><small data-t="weight"></small><b id="weight">0g</b></div>
   </div>

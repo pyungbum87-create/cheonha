@@ -10,6 +10,12 @@ export class Settlement {
     const d = this.d;
     // 예전 300P 지갑은 정리(사장님: 처음 포인트 필요 없음)
     if (!d.econV2) { d.econV2 = true; d.points = 0; d.ledger = []; d.sessStart = 0; d.sessionLeft = 0; store.save(); }
+    // 오류 환불(2026-12-02 19:40~): 시작 버튼이 이용료만 받고 판이 시작되지 않던 문제 → 그동안 낸 이용료를 돌려줌
+    if (!d.econV3) {
+      d.econV3 = true; const back = (d.ledger || []).filter((x) => x.type === 'fee').reduce((s, x) => s - x.amt, 0);
+      if (back > 0) { d.points = (d.points || 0) + back; d.ledger.push({ at: Date.now(), type: 'adjust', amt: back, note: '오류 환불', bal: d.points }); }
+      d.sessStart = 0; d.sessionLeft = 0; store.save();
+    }
     if (d.sessStart && d.sessionLeft > 0) this.house.begin(d.sessLuck ?? Math.random());
   }
   get d() { return this.store.data; }

@@ -79,12 +79,13 @@ const settlePanel = new SettlementPanel(); hud.wallet = settlement.wallet;
 // 시간 고르고 이용료 내기 → 새 판 시작 (가족 대결 중이면 모두 같은 운, 사장 조절 없음 = 공정)
 async function startSession(min) {
   const m = versus.state?.match, fair = m?.state === 'run' || m?.state === 'count';
+  if (settlement.wallet.balance < settlement.fee(min)) return false;
+  store.newRound(); game.clearNet(); game.tickets.sinceT = 0; game.tickets.guaranteed = false;
   if (!(await settlement.begin(min, fair ? { luck: m.luck ?? 0.5, fair: true } : {}))) return false;
-  store.newRound(); Object.assign(store.data, { sessionLeft: min * 60 }); game.clearNet(); game.tickets.sinceT = 0; game.tickets.guaranteed = false;
   hud.refresh(); hud.toast(i18n.t('stStarted').replace('{m}', min).replace('{fee}', settlement.fee(min))); return true;
 }
 const sessionPanel = new SessionPanel({ settlement, onStart: startSession });
-let ending = false;
+let ending = false, askedOnce = false;
 // 가족 대결: ?vs=서버주소&room=방 으로 들어오면 바로 대결 창을 엶
 const vsPanel = new VersusPanel();
 const versus = new Versus({ store, hud, patrons, panel: vsPanel, settlement }); vsPanel.bind(versus);
@@ -171,7 +172,7 @@ function frame() {
   water.render(t, [rigView.lineMesh, life.group, bubbles.mesh]);
   if (running) {
     if (settlement.active) { store.data.sessionLeft -= dt; settlement.update(dt); }
-    else if (!ending && !sessionPanel.isOpen && !settlePanel.isOpen) sessionPanel.open();
+    else if (!ending && !askedOnce && !sessionPanel.isOpen && !settlePanel.isOpen) { askedOnce = true; sessionPanel.open(); }
     sessionT += dt; game.tickets.tick(dt);
     if (settlement.d.sessStart && store.data.sessionLeft <= 0 && !ending) {
       // 시간 끝: 완료 보너스 추첨권 + 정산표 → "다음 시간 고르기"

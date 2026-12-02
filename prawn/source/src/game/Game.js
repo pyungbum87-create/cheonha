@@ -439,7 +439,9 @@ export class Game {
 
     const sk = L.getP(L.sinkerIdx, [0, 0, 0]);
     const rigInWater = sk[1] < -0.05;
-    if (this.state === 'fishing') { if (rigInWater) this.bite.update(dt); else if (this.bite.state !== 'idle') this.bite.reset(); }
+    // 이용 시간이 없으면(시작 전·끝난 뒤) 입질 없음
+    const paid = !this.settlement || this.settlement.active;
+    if (this.state === 'fishing') { if (rigInWater && paid) this.bite.update(dt); else if (this.bite.state !== 'idle') this.bite.reset(); }
     if (this.state === 'rebait') this.#updateRebait(dt);
     if (this.state === 'moving') this.#updateMoving(dt);
     if (this.state === 'hooked') this.#updateHooked(dt);

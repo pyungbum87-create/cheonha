@@ -212,7 +212,7 @@ export class SettlementPanel extends Modal {
 
 // 낚시 시작: 시간 고르기(15/30/60분, 이용료 차감) + 포인트 충전(혼자: 바로 / 가족 대결: 사장님 승인 대기)
 export class SessionPanel extends Modal {
-  constructor({ settlement, onStart }) { super('session'); this.s = settlement; this.onStart = onStart; this.min = 60; this.msg = ''; this.el.querySelector('.x').style.display = 'none'; this.el.onclick = null; }
+  constructor({ settlement, onStart }) { super('session'); this.s = settlement; this.onStart = onStart; this.min = 30; this.msg = ''; }
   render() {
     const w = this.s.wallet, fee = (m) => this.s.fee(m), bal = w.balance;
     const L = (this.s.store.data.ledger || []).slice(-4).reverse();
@@ -227,6 +227,7 @@ export class SessionPanel extends Modal {
       <div class="ss-row"><input id="ssAmt" type="number" min="1" max="1000" inputmode="numeric" placeholder="${t('ssCustom')}"><button class="ss-ch">${t(w.remote ? 'ssRequest' : 'ssChargeBtn')}</button></div>
       <p class="note">${t(w.remote ? 'ssRemoteNote' : 'ssLocalNote')}</p>
       ${this.msg ? `<p class="ss-msg">${this.msg}</p>` : ''}
+      <button class="ss-later">${t('ssLater')}</button>
       ${L.length ? `<ul class="st ss-led">${L.map((x) => `<li><span>${new Date(x.at).toLocaleTimeString().slice(0, 5)} ${t('led_' + x.type)}${x.note ? ' · ' + x.note : ''}</span><b class="${x.amt >= 0 ? 'pos' : 'neg'}">${x.amt > 0 ? '+' : ''}${x.amt}P</b></li>`).join('')}</ul>` : ''}`;
     for (const b of this.body.querySelectorAll('[data-m]')) b.onclick = () => { this.min = +b.dataset.m; this.msg = ''; this.render(); };
     const charge = async (a) => {
@@ -237,6 +238,7 @@ export class SessionPanel extends Modal {
     };
     for (const b of this.body.querySelectorAll('[data-a]')) b.onclick = () => charge(+b.dataset.a);
     this.body.querySelector('.ss-ch').onclick = () => charge(Math.floor(+this.body.querySelector('#ssAmt').value));
+    this.body.querySelector('.ss-later').onclick = () => this.close();
     this.body.querySelector('.ss-go').onclick = async () => { if (await this.onStart(this.min)) this.close(); else { this.msg = t('ssLack'); this.render(); } };
   }
 }

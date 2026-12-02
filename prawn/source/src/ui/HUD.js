@@ -17,6 +17,7 @@ export class HUD {
     this.$('#fs').onclick = () => h.onFullscreen();
     this.$('#lotBtn').onclick = () => { this.$('#menu').classList.add('hide'); h.onLottery(); };
     this.$('#dexBtn').onclick = () => { this.$('#menu').classList.add('hide'); h.onDex(); };
+    this.$('#clockChip').onclick = () => h.onSettle();
     this.$('#settleBtn').onclick = () => { this.$('#menu').classList.add('hide'); h.onSettle(); };
     this.$('#resetBtn').onclick = () => this.$('#resetBox').classList.toggle('hide');
     this.$('#resetNo').onclick = () => this.$('#resetBox').classList.add('hide');
@@ -52,7 +53,10 @@ export class HUD {
     this.$('#count').textContent = d.count;
     this.$('#weight').textContent = d.weight >= 1000 ? (d.weight / 1000).toFixed(2) + 'kg' : d.weight + 'g';
     const s = Math.max(0, Math.round(d.sessionLeft));
-    this.$('#clock').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    // 이용 시간이 없으면 시계 자리가 "▶ 낚시 시작" 버튼이 됨
+    const idle = !(d.sessStart && d.sessionLeft > 0);
+    this.$('#clockChip').classList.toggle('idle', idle);
+    this.$('#clock').textContent = idle ? t('ssIdle') : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
     this.$('#tickets').textContent = d.tickets;
     this.$('#pointsV').textContent = `${this.wallet ? this.wallet.balance : d.points ?? 0}P`;
     this.$('#netBtn').textContent = `${t('net')} ${d.count}`;
