@@ -8,6 +8,7 @@
       "storage": ["cheonha-", "cheonha_"],
       "caches": ["cheonha-", "cheonhav30sd-", "cheonhav28test-", "cheonhav20test-"]
     },
+    "cheongun": {"이름": "천군 (M1 여정 전투)", "paths": ["cheongun/", "cheongun_dev/"], "storage": ["cg_", "cg12_", "cg2_", "m1_", "cgReq"], "caches": []},
     "prawn": {"이름": "大头虾 징거미새우 낚시", "paths": ["prawn/"], "storage": ["dahuxia."], "caches": []},
     "beach": {"이름": "해변야시장", "paths": ["beach/", "dev/beach/"], "storage": ["ttbeach_"], "caches": ["ttbeach-"]},
     "deadroute": {"이름": "deadroute", "paths": ["deadroute/"], "storage": ["dr_"], "caches": []},

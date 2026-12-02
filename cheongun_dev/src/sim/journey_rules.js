@@ -46,7 +46,7 @@ function heroStep(W, i, S, U, dt) {
     const dx = tx - W.x[i], dy = ty - W.y[i], d = Math.hypot(dx, dy); W.hin = d > 14 ? [dx / d, dy / d] : [0, 0];
     for (const B of W.squads) if (B.bwT > 0 && B.bwT < 0.28 && Math.hypot(W.x[i] - B.bx, W.y[i] - B.by) < (B.bR || 34) + 2 && W.heroBot !== "nododge") { const ex = W.x[i] - B.bx, ey = W.y[i] - B.by, ed = Math.hypot(ex, ey) || 1; W.hin = [ex / ed, ey / ed]; heroDodge(W); } if (W.musou >= 100 && nearestEnemy(W, i, 40) >= 0) heroMusou(W); } }
   bossTick(W, dt); W.dodgeCd = Math.max(0, (W.dodgeCd || 0) - dt); W.perfCd = Math.max(0, (W.perfCd || 0) - dt); if (W.counterT > 0) { W.counterT -= dt; if (W.counterT <= 0) W.counterT = 0; }
-  if (W.dodgeT > 0) { W.dodgeT -= dt; W.x[i] += W.dodgeV[0] * dt; W.y[i] += W.dodgeV[1] * dt; W.kx[i] = W.ky[i] = 0; S.cx = W.x[i]; S.cy = W.y[i]; return; } // 구르는 동안 공격·이동 입력 없음
+  if (W.dodgeT > 0) { const e0 = 0.33 - W.dodgeT, E = e => { const q = Math.min(1, Math.max(0, e / 0.25)); return 1 - (1 - q) * (1 - q); }, dd = (E(e0 + dt) - E(e0)) * 0.33; W.dodgeT -= dt; W.x[i] += W.dodgeV[0] * dd; W.y[i] += W.dodgeV[1] * dd; W.kx[i] = W.ky[i] = 0; S.cx = W.x[i]; S.cy = W.y[i]; return; } // 구르는 동안 공격·이동 입력 없음
   const [mx, my] = W.hin, m = Math.hypot(mx, my); let vx = 0, vy = 0;
   if (m > 0.05) { vx = mx * U.speed; vy = my * U.speed; }
   W.hcd -= dt; W.comboW -= dt; if (W.comboW <= 0) W.comboI = 0;
@@ -63,7 +63,7 @@ function heroStep(W, i, S, U, dt) {
 function heroDodge(W) { // P2 회피(시험): 0.25초 빠르게 미끄러짐 + 그동안 무적, 재사용 2초
   const i = W.heroI; if (i === undefined || !W.alive[i] || W.die[i] > 0 || (W.dodgeCd || 0) > 0) return;
   let [dx, dy] = W.hin || [0, 0], m = Math.hypot(dx, dy); if (m < 0.1) { dx = -W.fx[i]; dy = -W.fy[i]; m = Math.hypot(dx, dy) || 1; }
-  W.dodgeT = 0.33; W.dodgeCd = 2; W.dodgeV = [dx / m * 150, dy / m * 150]; // 0.33초 구르기(3장), 약 50 이동 W.fxq.push({ k: "dodge", x: W.x[i], y: W.y[i] });
+  W.dodgeT = 0.33; W.dodgeCd = 2; W.dodgeV = [dx / m * 150, dy / m * 150]; W.fxq.push({ k: "dodge", x: W.x[i], y: W.y[i] }); /* 0.33초 무적, 약 50 이동 (앞 0.25초에 박차듯 이동, 뒤는 자세 복구). 전엔 이 효과 줄이 주석 뒤에 묻혀 안 나왔음 */
   if (!(W.perfCd > 0)) for (const B of W.squads) if (B.bwT > 0 && B.bwT <= 0.3 && !B.perfUsed && Math.hypot(W.x[i] - B.bx, W.y[i] - B.by) < (B.bR || 34) + 8) { // 정확한 회피: 맞기 0.3초 안
     B.perfUsed = 1; W.perfCd = 3; W.counterT = 1.5; W.musou = Math.min(100, W.musou + 10); W.stats.perfect = (W.stats.perfect || 0) + 1; W.fxq.push({ k: "perfect", x: W.x[i], y: W.y[i] }); break; }
 }
