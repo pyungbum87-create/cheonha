@@ -35,6 +35,7 @@
     "sea": {"이름": "sea", "paths": ["sea/", "dev/sea/"], "storage": ["deepsea_"], "caches": ["deepsea-"]},
     "stylestudio": {"이름": "stylestudio", "paths": ["stylestudio/"], "storage": ["cs_"], "caches": []},
     "tuantuan": {"이름": "퇀퇀", "paths": ["tuantuan/"], "storage": ["tuantuan"], "caches": ["tuantuan-"]},
-    "wolchuk": {"이름": "wolchuk", "paths": ["wolchuk/"], "storage": ["wolchuk."], "caches": []}
+    "wolchuk": {"이름": "wolchuk", "paths": ["wolchuk/"], "storage": ["wolchuk."], "caches": []},
+    "rich40": {"이름": "마흔, 부자되기 (게임2 40대 부자되기 타이쿤)", "paths": ["rich40/"], "storage": ["rich40_"], "caches": ["rich40-"]}
   }
 }

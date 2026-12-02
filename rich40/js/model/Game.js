@@ -1,0 +1,244 @@
+// 게임 진행 담당: 한 달 행동 → 월말 정산 → 사건 → 엔딩. 화면은 모름(이벤트로만 알림)
+import { Rng, clamp } from '../core/core.js';
+import { START, ACTIONS, SIDEJOBS, BUSINESSES, HOMES, RENTALS, PRODUCTS } from '../data.js';
+import { Stats, Career, Family } from './life.js';
+import { Housing, RentalSet } from './property.js';
+import { Portfolio } from './holdings.js';
+import { SideJobs, Businesses, Pension } from './income.js';
+import { Economy, EventDeck, EndingJudge } from './world.js';
+
+const WEALTH_STEPS = [5000, 15000, 40000, 100000, 250000];
+
+export class Game {
+  constructor(bus, gender = 'm', seed) {
+    this.bus = bus; this.gender = gender; this.rng = new Rng(seed);
+    this.month = 0; this.cash = START.cash; this.time = START.timePerMonth;
+    this.stats = new Stats(); this.career = new Career(); this.family = new Family();
+    this.housing = new Housing(); this.rentals = new RentalSet(); this.portfolio = new Portfolio();
+    this.side = new SideJobs(); this.biz = new Businesses(); this.pension = new Pension();
+    this.econ = new Economy(); this.deck = new EventDeck();
+    this.flags = { setback: false, broke: 0, ended: null, lastFamilyMonth: 0 };
+    this.pending = null; this.history = [];
+  }
+
+  // ---------- 읽기 ----------
+  get age() { return START.age + Math.floor(this.month / 12); }
+  get monthOfYear() { return (this.month % 12) + 1; }
+  get year() { return Math.floor(this.month / 12) + 1; }
+  get debt() { return this.housing.loan.balance + this.rentals.debt + this.biz.debt; }
+  get assets() { return Math.max(0, this.cash) + this.portfolio.value + this.pension.balance + this.housing.value + this.housing.deposit + this.rentals.value + this.biz.value; }
+  get netWorth() { return Math.round(this.assets - this.debt + Math.min(0, this.cash)); }
+  get wealthStage() { return 1 + WEALTH_STEPS.filter((v) => this.netWorth >= v).length; }
+  get passiveIncome() {
+    const port = this.portfolio.list.reduce((s, h) => s + h.payout() + (h.id === 'deposit' ? h.value * this.econ.rate / 12 : 0), 0);
+    const rent = this.rentals.list.reduce((s, r) => s + r.value * r.spec.yieldM, 0);
+    const bizAvg = this.biz.shops.reduce((s, b) => s + b.spec.mu * 0.6, 0);
+    return Math.round(port + rent + bizAvg + this.pension.annuity);
+  }
+
+  // ---------- 이번 달 행동(시간 1칸) ----------
+  #spendTime() { if (this.time <= 0) return false; this.time--; return true; }
+  #pay(cost) { if (!cost) return true; if (this.cash < cost) return false; this.cash -= cost; return true; }
+
+  doAction(cat, id) {
+    const a = ACTIONS[cat].find((x) => x.id === id);
+    if (!a) return { ok: false, msg: '없는 행동' };
+    if (this.time <= 0) return { ok: false, msg: '이번 달 시간을 다 썼다. ‘다음 달’을 눌러요.' };
+    if (a.cost && this.cash < a.cost) return { ok: false, msg: '돈이 부족하다.' };
+    this.#spendTime(); this.#pay(a.cost);
+    if (a.effect) this.stats.change(a.effect);
+    if (cat === 'family') this.flags.lastFamilyMonth = this.month;
+    let msg = `${a.name} 완료`;
+    if (a.gain) { const g = this.rng.int(...a.gain); this.cash += g; msg += ` (+${g}만원)`; }
+    const sp = a.special && this.#special[a.special];
+    if (sp) msg = sp.call(this) || msg;
+    this.bus.emit('changed'); return { ok: true, msg };
+  }
+
+  #special = {
+    negotiate() { return this.career.negotiate(this.stats, this.rng, this.year).msg; },
+    jobchange() { const r = this.career.jobChange(this.stats, this.rng); if (r.ok && this.flags.unemployed) this.flags.unemployed = false; return r.msg; },
+    dualIncome() { const on = this.family.toggleDual(); return on ? '배우자가 다시 일을 시작했다. 수입↑, 가족 시간↓' : '배우자가 일을 쉬기로 했다. 가족 시간↑'; },
+    frugal() { this.family.startFrugal(); return '고정비를 정리했다. 1년 동안 생활비 8% 절감'; },
+    budget() { this.family.startFrugal(); return '부부가 함께 예산을 세웠다. 1년 동안 생활비 8% 절감'; },
+    checkup() { if (this.stats.get('health') < 50) { this.stats.change({ health: 6 }); return '검진에서 일찍 발견해 치료했다. 건강 회복'; } return '검진 결과 이상 없음. 마음이 놓인다'; },
+  };
+
+  doSideJob(id) {
+    const s = SIDEJOBS.find((x) => x.id === id);
+    if (!this.side.canDo(s, this.stats)) return { ok: false, msg: `기술 ${s.needSkill} 이상 필요` };
+    if (this.time <= 0) return { ok: false, msg: '이번 달 시간을 다 썼다.' };
+    if (this.side.needsSeed(s) && !this.#pay(s.seed)) return { ok: false, msg: `처음 재고 비용 ${s.seed}만원이 필요` };
+    this.#spendTime(); this.side.work(s); this.bus.emit('changed');
+    return { ok: true, msg: `${s.name} — 이번 달 예상 수입 ${this.side.income(s)}만원` };
+  }
+
+  openShop(id) {
+    const b = BUSINESSES.find((x) => x.id === id);
+    const own = Math.ceil(b.cost * 0.3);
+    if (this.cash < own) return { ok: false, msg: `자기 자금 ${own.toLocaleString()}만원 이상 필요(나머지는 창업 대출)` };
+    const pay = Math.min(this.cash, b.cost); const loan = b.cost - pay;
+    if (!this.biz.open(b, loan)) return { ok: false, msg: '가게는 4개까지' };
+    this.cash -= pay; this.stats.change({ stress: 8 }); this.bus.emit('changed');
+    return { ok: true, msg: `${b.name} 개업!${loan ? ` 창업 대출 ${loan.toLocaleString()}만원(5년 상환).` : ''} 매달 직접 관리하면 이익이 커진다.` };
+  }
+  manageShops() {
+    if (!this.biz.count) return { ok: false, msg: '운영 중인 가게가 없다.' };
+    if (!this.#spendTime()) return { ok: false, msg: '이번 달 시간을 다 썼다.' };
+    this.biz.manage(); this.bus.emit('changed'); return { ok: true, msg: '이번 달 가게를 직접 챙긴다.' };
+  }
+  closeShop(i) { const r = this.biz.close(i); this.cash += r; this.bus.emit('changed'); return { ok: true, msg: `폐업 정리, ${r}만원 회수` }; }
+
+  buy(pid, amt) {
+    if (amt > this.cash) return { ok: false, msg: '현금이 부족하다.' };
+    this.cash -= amt; this.portfolio.get(pid).buy(amt); this.bus.emit('changed');
+    return { ok: true, msg: `${PRODUCTS.find((p) => p.id === pid).name} ${amt}만원 매수` };
+  }
+  sell(pid, amt) {
+    const got = this.portfolio.get(pid).sell(amt); this.cash += got; this.bus.emit('changed');
+    return { ok: got > 0, msg: got > 0 ? `${Math.round(got)}만원 매도` : '팔 것이 없다.' };
+  }
+  setPension(v) { this.pension.setMonthly(v); this.bus.emit('changed'); return { ok: true, msg: v ? `매달 ${v}만원 연금 납입` : '연금 납입 중단' }; }
+
+  homeQuote(id) { return this.housing.quote(HOMES.find((h) => h.id === id), this.econ); }
+  // 대출 심사(가상): 원리금이 월 소득의 40%를 넘으면 거절
+  monthlyIncomeEst() { return this.career.salary + this.family.spouseIncome(START.spouseSalary, this.econ.inflIndex) + this.passiveIncome; }
+  moveHome(id) {
+    const target = HOMES.find((h) => h.id === id); const q = this.homeQuote(id);
+    if (q.cashNeed > this.cash) return { ok: false, msg: `현금 ${q.cashNeed.toLocaleString()}만원 필요` };
+    if (q.monthly > this.monthlyIncomeEst() * 0.4) return { ok: false, msg: '대출 심사 탈락: 소득 대비 상환액이 너무 크다(40% 초과)' };
+    this.housing.move(target, this.econ); this.cash -= q.cashNeed; this.stats.change({ stress: 4, family: 5 });
+    this.bus.emit('changed'); return { ok: true, msg: `${target.name}(으)로 이사!` };
+  }
+  buyRental(id) {
+    const spec = RENTALS.find((r) => r.id === id); const price = Math.round(spec.price * this.econ.reIndex);
+    const cash = Math.round(price * 1.025 - price * 0.5);
+    if (cash > this.cash) return { ok: false, msg: `현금 ${cash.toLocaleString()}만원 필요` };
+    this.rentals.buy(spec, this.econ); this.cash -= cash; this.bus.emit('changed');
+    return { ok: true, msg: `${spec.name} 매입. 매달 임대료가 들어온다.` };
+  }
+  sellRental(i) { const r = this.rentals.sell(i); this.cash += r; this.bus.emit('changed'); return { ok: true, msg: `매도, ${r.toLocaleString()}만원 회수` }; }
+  repayLoan(amt) { const a = this.housing.loan.repay(Math.min(amt, this.cash)); this.cash -= a; this.bus.emit('changed'); return { ok: a > 0, msg: a ? `대출 ${a.toLocaleString()}만원 상환` : '갚을 대출이 없다.' }; }
+
+  // ---------- 사건 선택지 ----------
+  resolveChoice(choice) {
+    const e = this.pending; if (!e) return null; this.pending = null;
+    const r = (this.#choices[e.choice] || {})[choice]?.call(this) || '';
+    this.bus.emit('changed'); return r;
+  }
+  #choices = {
+    scam: {
+      yes() { const lost = Math.min(this.cash, 1500); this.cash -= lost; this.stats.change({ stress: 15, family: -6 }); this.flags.setback = true; return `연락이 끊겼다… ${lost}만원을 잃었다. ‘원금 보장 고수익’은 없다.`; },
+      no() { this.stats.change({ stress: -2 }); return '거절했다. 나중에 사기로 밝혀졌다는 뉴스를 봤다.'; },
+    },
+    jeonse: {
+      yes() { this.cash -= 150; const stuck = this.housing.jeonseTrouble(0.3); this.flags.jeonseLaw = this.month + 6; return `법적 절차 시작(비용 150만원). ${stuck}만원은 6개월 뒤 돌려받는다.`; },
+      no() { const stuck = this.housing.jeonseTrouble(0.3); this.flags.jeonseLaw = this.month + 18; this.stats.change({ stress: 8 }); return `기다리기로 했다. ${stuck}만원이 1년 반 동안 묶인다.`; },
+    },
+  };
+
+  // ---------- 월말 정산 ----------
+  endMonth() {
+    if (this.flags.ended) return null;
+    const rep = { income: [], expense: [], notes: [], event: null, news: null };
+    const add = (arr, name, v) => { if (Math.round(v)) arr.push([name, Math.round(v)]); };
+    if (this.econ.step(this.rng)) rep.news = this.econ.phase;
+    const infl = this.econ.inflIndex;
+    // 수입
+    add(rep.income, '월급', this.career.salary); add(rep.income, '실업급여', this.career.benefit);
+    add(rep.income, '배우자 수입', this.family.spouseIncome(START.spouseSalary, infl));
+    const sj = this.side.settle(this.stats); sj.lines.forEach(([n, v]) => add(rep.income, n, v));
+    const bz = this.biz.settle(this.econ, this.rng, this.stats); bz.lines.forEach(([n, v]) => add(rep.income, n, v));
+    bz.closed.forEach((n) => rep.notes.push(`${n} 폐업… 매출 부진을 견디지 못했다.`));
+    this.rentals.list.forEach((r) => { add(rep.income, `${r.spec.name} 임대료`, r.income(this.rng)); r.grow(this.econ, this.rng); });
+    add(rep.income, '배당', this.portfolio.monthly(this.econ, this.rng));
+    // 지출
+    add(rep.expense, '생활비', this.family.livingCost(infl)); add(rep.expense, '교육비', this.family.eduCost(infl));
+    add(rep.expense, '돌봄비', this.family.childcareCost()); add(rep.expense, '월세', this.housing.monthlyRent());
+    const hp = this.housing.loan.pay(this.econ); add(rep.expense, '주택대출 이자', hp.interest); add(rep.expense, '주택대출 원금', hp.principal);
+    this.rentals.list.forEach((r) => { const p = r.loan.pay(this.econ); add(rep.expense, `${r.spec.name} 대출`, p.interest + p.principal); });
+    add(rep.expense, '창업 대출 상환', this.biz.payLoans(this.econ));
+    add(rep.expense, '보유세', this.housing.holdTax()); add(rep.expense, '연금 납입', this.pension.contribute());
+    const net = rep.income.reduce((s, x) => s + x[1], 0) - rep.expense.reduce((s, x) => s + x[1], 0);
+    this.cash += net; rep.net = net;
+    if (this.cash < 0) this.#coverShortfall(rep);
+    if (this.cash < 0) { const it = -this.cash * 0.012; this.cash -= it; rep.notes.push(`현금이 모자라 카드론 이자 ${Math.round(it)}만원이 붙었다.`); this.stats.change({ stress: 3 }); }
+    this.housing.grow(this.econ, this.rng);
+    // 몸과 마음의 자연 변화
+    this.stats.change({ health: -0.25, perf: this.stats.get('perf') > 40 ? -2 : 1, stress: this.career.employed ? 1 : 3 });
+    if (this.month - this.flags.lastFamilyMonth > 2) this.stats.change({ family: -2 });
+    this.stats.change({ stress: this.cash < 0 ? 4 : -1, family: this.housing.home.happy > 0 ? 0.5 : 0 });
+    if (this.flags.jeonseLaw && this.month >= this.flags.jeonseLaw) { const r = this.housing.recoverStuck(); this.flags.jeonseLaw = 0; rep.notes.push(`묶였던 전세금 ${r}만원을 돌려받았다.`); }
+    this.career.monthTick(); this.family.monthTick();
+    // 연말
+    if (this.monthOfYear === 12) {
+      const promo = this.career.annualReview(this.stats, this.rng); if (promo) rep.notes.push(promo);
+      const refund = this.pension.yearEnd(); if (refund) { this.cash += refund; rep.notes.push(`연금 세액공제 환급 ${refund}만원(가상)`); }
+      this.family.birthday();
+    }
+    // 사건
+    const ev = this.deck.draw(this, this.rng);
+    if (ev) rep.event = this.#applyEvent(ev);
+    // 다음 달
+    this.month++; this.time = START.timePerMonth;
+    this.flags.broke = this.netWorth < -3000 ? this.flags.broke + 1 : 0;
+    if (this.flags.broke >= 3 || this.month >= START.months || this.stats.get('health') <= 0) rep.ending = this.finish();
+    this.history.push(this.netWorth);
+    this.bus.emit('month', rep); this.bus.emit('changed');
+    return rep;
+  }
+
+  // 현금이 마이너스면 안전한 상품부터 자동 매도
+  #coverShortfall(rep) {
+    for (const id of ['deposit', 'bond', 'dividend', 'index', 'gold', 'stock', 'coin']) {
+      if (this.cash >= 0) break;
+      const h = this.portfolio.get(id); if (h.value <= 0) continue;
+      const got = h.sell(Math.min(h.value, -this.cash / 0.997 + 1)); this.cash += got;
+      rep.notes.push(`현금 부족으로 ${h.spec.name} ${Math.round(got)}만원 자동 매도`);
+    }
+  }
+
+  #applyEvent(e) {
+    const out = { ...e, msg: '' };
+    if (e.money) { const m = this.rng.int(...e.money); this.cash += m; out.msg = m >= 0 ? `+${m}만원` : `${m}만원`; }
+    if (e.effect) this.stats.change(e.effect);
+    if (e.special === 'jobloss') { const sev = this.career.loseJob(); this.cash += sev; this.flags.setback = true; out.msg = `퇴직금·위로금 ${sev}만원. ‘이직 면접’으로 재취업하자.`; }
+    if (e.special === 'bizHit') { this.biz.hit(this.rng); out.msg = '가게 단골이 줄었다. 직접 관리가 필요하다.'; }
+    if (e.choice) this.pending = e;
+    return out;
+  }
+
+  summary() {
+    const port = this.portfolio.value, rent = this.rentals.equity, bizV = this.biz.value * 3;
+    const top = [['portfolio', port], ['rental', rent], ['biz', bizV]].sort((a, b) => b[1] - a[1])[0][0];
+    const net = this.netWorth, passive = this.passiveIncome;
+    return {
+      net, passive, top, franchise: this.biz.isFranchise, rich: net >= 150000 || passive >= 900,
+      bankrupt: this.flags.broke >= 3, health: this.stats.get('health'), family: this.stats.get('family'),
+      satisfaction: this.stats.satisfaction + this.housing.home.happy, employed: this.career.employed,
+      ownHomeNoDebt: this.housing.owned && this.housing.loan.balance < 1, pension: this.pension.balance,
+      hadSetback: this.flags.setback || this.biz.failedEver, debt: this.debt, assets: this.assets,
+    };
+  }
+  finish() {
+    const s = this.summary(); const end = EndingJudge.judge(s);
+    const score = Math.round(clamp(s.net / 1000, -50, 400) + s.passive / 10 + s.satisfaction);
+    this.flags.ended = { end, s, score };
+    return this.flags.ended;
+  }
+
+  // ---------- 저장 ----------
+  toJSON() {
+    return {
+      v: 1, g: this.gender, seed: this.rng.seed, m: this.month, c: this.cash, t: this.time, st: this.stats, ca: this.career, fa: this.family,
+      ho: this.housing, re: this.rentals, po: this.portfolio, sj: this.side, bz: this.biz, pe: this.pension, ec: this.econ, dk: this.deck, f: this.flags, h: this.history,
+    };
+  }
+  static load(bus, o) {
+    const g = new Game(bus, o.g, o.seed);
+    g.month = o.m; g.cash = o.c; g.time = o.t; g.stats.load(o.st); g.career.load(o.ca); g.family.load(o.fa); g.housing.load(o.ho);
+    g.rentals.load(o.re); g.portfolio.load(o.po); g.side.load(o.sj); g.biz.load(o.bz); g.pension.load(o.pe); g.econ.load(o.ec); g.deck.load(o.dk);
+    g.flags = o.f; g.history = o.h || [];
+    return g;
+  }
+}
