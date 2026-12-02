@@ -1,6 +1,6 @@
 // 사람 쪽: 상태 수치, 직장, 가족
 import { clamp } from '../core/core.js';
-import { CAREER, START, LIVING, EDU_BY_AGE } from '../data.js';
+import { CAREER, START, LIVING, EDU_BY_AGE, FAMILY_TYPES, NAMES } from '../data.js';
 
 export class Stats {
   #v;
@@ -52,24 +52,40 @@ export class Career {
 }
 
 export class Family {
-  #kids; #dual = false; #frugal = 0;
-  constructor() { this.#kids = START.kids.map((k) => ({ ...k })); }
+  #type; #married; #kids; #dual; #frugal = 0; #dates = 0;
+  constructor(typeId = 'family') {
+    const t = FAMILY_TYPES.find((f) => f.id === typeId);
+    this.#type = t.id; this.#married = t.married; this.#dual = t.dual;
+    this.#kids = t.kids.map((k) => ({ ...k, name: NAMES[k.id] }));
+  }
+  get type() { return FAMILY_TYPES.find((f) => f.id === this.#type); }
+  get married() { return this.#married; }
+  get hasKids() { return this.#kids.length > 0; }
   get kids() { return this.#kids.map((k) => ({ ...k })); }
-  get dualIncome() { return this.#dual; }
+  get dualIncome() { return this.#married && this.#dual; }
+  get dates() { return this.#dates; }
+  // 행동 조건 확인(data.js의 need 값)
+  allows(need) { return !need || ({ married: this.#married, kids: this.hasKids, single: !this.#married })[need]; }
   toggleDual() { this.#dual = !this.#dual; return this.#dual; }
+  date() { this.#dates++; }
+  marry() { this.#married = true; this.#dual = true; this.#dates = 0; }
+  haveBaby(rng) { const boy = rng.chance(0.5); const k = { id: boy ? 'son' : 'daughter', age: 0, name: rng.pick(NAMES.babies) }; this.#kids.push(k); return k; }
   // 가계부로 고정비를 줄이면 1년 동안 생활비 8% 절감(가상)
   startFrugal() { this.#frugal = 12; }
   get frugal() { return this.#frugal > 0; }
-  livingCost(inflIndex) { const f = this.#frugal > 0 ? 0.92 : 1; return Math.round((LIVING.base + LIVING.perKid * this.#kids.length) * inflIndex * f); }
+  livingCost(inflIndex) {
+    const f = this.#frugal > 0 ? 0.92 : 1;
+    return Math.round(((this.#married ? LIVING.married : LIVING.single) + LIVING.perKid * this.#kids.length) * inflIndex * f);
+  }
   eduCost(inflIndex) {
     return Math.round(this.#kids.reduce((s, k) => s + (EDU_BY_AGE.find(([a, b]) => k.age >= a && k.age <= b)?.[2] || 0), 0) * inflIndex);
   }
-  childcareCost() { return this.#dual && this.#kids.some((k) => k.age < 8) ? 60 : 0; }
-  spouseIncome(base, inflIndex) { return this.#dual ? Math.round(base * inflIndex) : 0; }
+  childcareCost() { return this.dualIncome && this.#kids.some((k) => k.age < 8) ? 60 : 0; }
+  spouseIncome(base, inflIndex) { return this.dualIncome ? Math.round(base * inflIndex) : 0; }
   monthTick() { if (this.#frugal > 0) this.#frugal--; }
   birthday() { this.#kids.forEach((k) => k.age++); }
-  // 자녀 그림 단계: 3,9,14,17,21,27
-  kidStage(k) { const s = [3, 9, 14, 17, 21, 27]; let i = 0; s.forEach((a, j) => { if (k.age >= a) i = j; }); return s[i]; }
-  toJSON() { return { k: this.#kids, d: this.#dual, f: this.#frugal }; }
-  load(o) { this.#kids = o.k; this.#dual = o.d; this.#frugal = o.f; }
+  // 자녀 그림 단계: 3,9,14,17,21,27 (0~2세도 3세 그림)
+  kidArt(k) { const s = [3, 9, 14, 17, 21, 27]; let i = 0; s.forEach((a, j) => { if (k.age >= a) i = j; }); return `${k.id}_${s[i]}`; }
+  toJSON() { return { t: this.#type, m: this.#married, k: this.#kids, d: this.#dual, f: this.#frugal, n: this.#dates }; }
+  load(o) { this.#type = o.t || 'family'; this.#married = o.m ?? true; this.#kids = o.k; this.#dual = o.d; this.#frugal = o.f; this.#dates = o.n || 0; }
 }

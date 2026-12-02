@@ -4,12 +4,36 @@ import { won } from '../core/core.js';
 import { ACTIONS, SIDEJOBS, BUSINESSES, PRODUCTS, HOMES, RENTALS } from '../data.js';
 
 const STAT_NAMES = { health: '건강', stress: '스트레스', family: '가족', skill: '기술', perf: '성과' };
-const chips = (effect = {}) => Object.entries(effect).map(([k, v]) => el('span', { cls: 'chip ' + ((k === 'stress' ? -v : v) > 0 ? 'up' : 'down') }, `${STAT_NAMES[k]} ${v > 0 ? '+' : ''}${v}`));
+export const statName = (g, k) => (k === 'family' ? (g.family.married ? '가족' : '관계') : STAT_NAMES[k]);
+export const familyLabel = (f) => (f.married ? `기혼 · ${f.kids.length ? `아이 ${f.kids.length}` : '아이 없음'}` : '미혼 1인 가구');
+const chips = (effect = {}, g = null) => Object.entries(effect).map(([k, v]) => el('span', { cls: 'chip ' + ((k === 'stress' ? -v : v) > 0 ? 'up' : 'down') }, `${g ? statName(g, k) : STAT_NAMES[k]} ${v > 0 ? '+' : ''}${v}`));
+
+// 메뉴를 처음 열 때 한 번 보여 주는 설명
+const HINTS = {
+  work: '일을 하면 <b>성과</b>가 쌓여 연말에 승진·연봉이 올라요. <b>기술</b>이 높으면 이직·강의 부업·창업이 유리해요. 야근은 돈 대신 건강과 가족을 깎아요.',
+  side: '부업은 월급 말고 버는 돈. 같은 부업을 꾸준히 하면 레벨이 올라 수입이 커져요.',
+  invest: '<b>행동을 쓰지 않아요.</b> 남는 현금을 넣어 두면 매달 경기에 따라 오르내려요. 안전한 것(예금·채권)과 흔들리는 것(주식·코인)을 섞어 보세요. 모든 수치는 가상이에요.',
+  estate: '<b>행동을 쓰지 않아요.</b> 월세 → 전세 → 내 집으로 옮길 수 있어요. 집을 사면 대출을 쓰고, 매달 갚는 돈이 소득의 40%를 넘으면 은행이 거절해요.',
+  biz: '창업비의 30%만 있으면 나머지는 창업 대출로 열 수 있어요. 매달 <b>직접 관리</b>(행동 1번)하면 이익이 커지고, 망할 위험도 있어요.',
+  family: '가족(관계) 수치는 두 달 넘게 챙기지 않으면 줄어요. 낮아지면 갈등·외로움 사건이 생겨요.',
+  health: '건강이 낮으면 병원비 사건, 스트레스가 높으면 번아웃이 와요. 건강이 0이 되면 게임이 끝나요.',
+  money: '고정비를 줄이면 1년 동안 생활비가 8% 줄어요. 작은 절약이 10년 동안 크게 쌓여요.',
+  assets: '<b>순자산</b> = 가진 것 전부 − 빚. 그래프는 매달 순자산 변화예요.',
+  members: '가족 한 사람 한 사람의 나이와 상황이에요. 아이는 해마다 자라요.',
+};
 
 class GameSheet extends Sheet {
-  constructor(ui, title) { super(ui.root, title); this.ui = ui; }
+  constructor(ui, title, key) { super(ui.root, title); this.ui = ui; this.key = key; }
   get game() { return this.ui.game; }
-  act(res) { this.ui.toast.show(res.msg, res.ok); this.refresh(); this.ui.refresh(); }
+  act(res) { this.refresh(); this.ui.acted(res); }
+  open() {
+    super.open(); this.ui.sheetOpened(this.key);
+    const p = this.ui.platform;
+    if (HINTS[this.key] && !p.load('hint_' + this.key)) {
+      const h = el('div', { cls: 'hint' }, el('p', { html: HINTS[this.key] }), el('button', { cls: 'btn', on: { click: () => { h.remove(); p.save('hint_' + this.key, 1); } } }, '알겠어요'));
+      this.sheet.insertBefore(h, this.body);
+    }
+  }
   timeNote() { return el('p', { cls: 'note' }, `이번 달 남은 시간 ${'●'.repeat(this.game.time)}${'○'.repeat(3 - this.game.time)} · 현금 ${won(this.game.cash)}`); }
   card(art, title, sub, chipsArr, btnText, onClick, disabled = false) {
     return el('div', { cls: 'card' + (disabled ? ' off' : '') }, img(art, 'card-art'),
@@ -20,13 +44,13 @@ class GameSheet extends Sheet {
 
 // 직장·가족·건강·돈 관리: 데이터(ACTIONS)만 바꿔 같은 패널을 쓴다
 export class ActionSheet extends GameSheet {
-  constructor(ui, cat, title) { super(ui, title); this.cat = cat; }
+  constructor(ui, cat, title) { super(ui, title, cat); this.cat = cat; }
   render() {
     const g = this.game; this.body.replaceChildren(this.timeNote());
     if (this.cat === 'work') this.body.append(el('p', { cls: 'note' }, `${g.career.title} · 월급 ${won(g.career.salary)} · 성과 ${Math.round(g.stats.get('perf'))} · 기술 ${Math.round(g.stats.get('skill'))}`));
-    for (const a of ACTIONS[this.cat]) {
+    for (const a of ACTIONS[this.cat].filter((x) => g.family.allows(x.need))) {
       const sub = a.cost ? `비용 ${a.cost}만원` : (a.special === 'jobchange' && !g.career.employed ? '재취업 도전' : '');
-      this.body.append(this.card(a.card, a.name, sub, chips(a.effect), '하기', () => this.act(g.doAction(this.cat, a.id)), g.time <= 0));
+      this.body.append(this.card(a.card, a.name, sub, chips(a.effect, g), '하기', () => this.act(g.doAction(this.cat, a.id)), g.time <= 0));
     }
   }
 }
@@ -60,7 +84,7 @@ export class BizSheet extends GameSheet {
 export class InvestSheet extends GameSheet {
   render() {
     const g = this.game; const p = g.portfolio;
-    this.body.replaceChildren(el('p', { cls: 'note' }, `현금 ${won(g.cash)} · 투자 ${won(p.value)} · 경기: ${g.econ.phase.label} · 기준금리 ${(g.econ.rate * 100).toFixed(1)}%(가상)`));
+    this.body.replaceChildren(el('p', { cls: 'free-note' }, '⏱ 행동을 쓰지 않아요'), el('p', { cls: 'note' }, `현금 ${won(g.cash)} · 투자 ${won(p.value)} · 경기: ${g.econ.phase.label} · 기준금리 ${(g.econ.rate * 100).toFixed(1)}%(가상)`));
     for (const pr of PRODUCTS) {
       const h = p.get(pr.id); const pct = h.invested > 0 ? ((h.value / h.invested - 1) * 100).toFixed(1) : '0.0';
       this.body.append(el('div', { cls: 'inv' }, img(pr.icon, 'icon'),
@@ -79,7 +103,7 @@ export class InvestSheet extends GameSheet {
 export class EstateSheet extends GameSheet {
   render() {
     const g = this.game; const h = g.housing;
-    this.body.replaceChildren(el('div', { cls: 'row big' }, img(h.home.bg, 'thumb tall'), el('div', {}, el('b', {}, `지금 집: ${h.home.name}`),
+    this.body.replaceChildren(el('p', { cls: 'free-note' }, '⏱ 행동을 쓰지 않아요'), el('div', { cls: 'row big' }, img(h.home.bg, 'thumb tall'), el('div', {}, el('b', {}, `지금 집: ${h.home.name}`),
       el('small', {}, h.owned ? `시세 ${won(h.value)} · 대출 ${won(h.loan.balance)}` : `보증금 ${won(h.deposit)}${h.home.rent ? ` · 월세 ${h.home.rent}만원` : ''}${h.loan.balance ? ` · 전세대출 ${won(h.loan.balance)}` : ''}`))));
     if (h.loan.balance > 0) this.body.append(el('button', { cls: 'btn', on: { click: () => this.act(g.repayLoan(1000)) } }, '대출 1000만원 미리 갚기'));
     this.body.append(el('h4', {}, '이사하기 (집을 사면 대출 60%까지, 상환액이 소득 40% 넘으면 거절)'));
@@ -112,5 +136,18 @@ export class AssetSheet extends GameSheet {
     x.strokeStyle = '#71977C'; x.lineWidth = 4; x.beginPath();
     hist.forEach((v, i) => { const px = (i / (hist.length - 1)) * 620 + 10, py = 210 - ((v - min) / (max - min || 1)) * 190; i ? x.lineTo(px, py) : x.moveTo(px, py); });
     x.stroke(); return c;
+  }
+}
+
+export class FamilySheet extends GameSheet {
+  render() {
+    const g = this.game; const f = g.family; const sp = g.spouse;
+    const member = (art, name, sub) => el('div', { cls: 'row member' }, img(art, 'thumb face-thumb'), el('div', {}, el('b', {}, name), el('small', {}, sub)));
+    this.body.replaceChildren(el('p', { cls: 'note' }, `${familyLabel(f)} · ${statName(g, 'family')} ${Math.round(g.stats.get('family'))}점 — 낮아지면 갈등·외로움 사건이 생겨요.`),
+      member(`${g.gender}_neutral`, `${g.name} (나, ${g.age}세)`, `${g.career.title} · 월급 ${won(g.career.salary)}`));
+    if (sp) this.body.append(member(`${sp.art}_neutral`, `${sp.title} ${sp.name}`, f.dualIncome ? '직장 다님(맞벌이)' : '집안일·육아 담당'));
+    f.kids.forEach((k) => this.body.append(member(f.kidArt(k), `${k.id === 'son' ? '아들' : '딸'} ${k.name} (${k.age}세)`, k.age < 7 ? '어린이집·유치원' : k.age < 13 ? '초등학생' : k.age < 19 ? '중·고등학생' : k.age < 25 ? '대학생' : '사회인')));
+    if (!sp) this.body.append(el('p', { cls: 'note' }, f.dates >= 2 ? '요즘 만나는 사람이 있다. 곧 좋은 소식이 있을지도?' : '‘소개팅·새로운 만남’을 하면 결혼할 기회가 생겨요(선택은 자유).'));
+    this.body.append(el('p', { cls: 'note' }, `이번 달 생활비 약 ${won(f.livingCost(g.econ.inflIndex))} · 교육비 ${won(f.eduCost(g.econ.inflIndex))}`));
   }
 }

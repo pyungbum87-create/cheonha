@@ -6,12 +6,22 @@ export const START = {
   cash: 3000, salary: 470, spouseSalary: 300,
   housing: 'rent', rentDeposit: 1000, rent: 70,
   stats: { health: 70, stress: 45, family: 60, skill: 35, perf: 40 },
-  kids: [{ id: 'son', age: 9 }, { id: 'daughter', age: 4 }],
   timePerMonth: 3,
 };
 
 // 생활비(가족 수·물가 반영), 교육비(자녀 나이별)
-export const LIVING = { base: 170, perKid: 30 };
+export const LIVING = { single: 115, married: 170, perKid: 30 };
+
+// 가족 상황: 시작 조건(가상). 이름은 화면 표시용
+export const NAMES = { m: '김준호', f: '이수진', wife: '박지은', husband: '정민수', son: '준서', daughter: '하은', babies: ['서윤', '도윤', '하준', '지우'] };
+export const FAMILY_TYPES = [
+  { id: 'single', name: '미혼 1인 가구', desc: '혼자 사는 마흔. 생활비가 적고 시간이 자유롭다. 인연을 만나 결혼할 수도 있다.',
+    cash: 4500, married: false, dual: false, kids: [], stats: { family: 50 }, statName: '관계' },
+  { id: 'couple', name: '기혼 · 아이 없음', desc: '맞벌이 부부. 두 사람 수입이 있지만 아이 계획도 고민이다.',
+    cash: 3800, married: true, dual: true, kids: [], stats: { family: 60 }, statName: '가족' },
+  { id: 'family', name: '기혼 · 아이 둘', desc: '초등학생 아들과 유치원생 딸. 교육비가 들지만 가족이 큰 힘이 된다.',
+    cash: 3000, married: true, dual: false, kids: [{ id: 'son', age: 9 }, { id: 'daughter', age: 4 }], stats: { family: 62 }, statName: '가족' },
+];
 export const EDU_BY_AGE = [[0, 6, 25], [7, 12, 55], [13, 18, 80], [19, 24, 70], [25, 99, 0]];
 
 // 직급: 이름, 월급 배율
@@ -22,14 +32,14 @@ export const CAREER = [
 
 // 경제 국면 (뉴스 그림 키, 지수·부동산·금리 영향)
 export const PHASES = {
-  normal:    { label: '평범한 경기',  news: 'news_boom',      idx: 0.006, idxVol: 0.04, re: 0.003, rate: 0.045, infl: 0.0022 },
-  boom:      { label: '경기 호황',    news: 'news_boom',      idx: 0.013, idxVol: 0.04, re: 0.006, rate: 0.048, infl: 0.0028 },
-  recession: { label: '경기 침체',    news: 'news_recession', idx: -0.008, idxVol: 0.06, re: -0.003, rate: 0.040, infl: 0.0012 },
-  inflation: { label: '물가 급등',    news: 'news_inflation', idx: 0.002, idxVol: 0.05, re: 0.004, rate: 0.058, infl: 0.0045 },
-  rateCut:   { label: '금리 인하',    news: 'news_ratedown',  idx: 0.010, idxVol: 0.045, re: 0.007, rate: 0.035, infl: 0.0025 },
-  rateHike:  { label: '금리 인상',    news: 'news_rateup',    idx: -0.002, idxVol: 0.05, re: -0.002, rate: 0.062, infl: 0.0030 },
-  reBoom:    { label: '부동산 과열',  news: 'news_reboom',    idx: 0.005, idxVol: 0.04, re: 0.011, rate: 0.050, infl: 0.0030 },
-  reSlump:   { label: '부동산 침체',  news: 'news_reslump',   idx: 0.004, idxVol: 0.045, re: -0.008, rate: 0.050, infl: 0.0020 },
+  normal:    { label: '평범한 경기', hint: '평소와 비슷. 꾸준히 적립하기 좋은 때',  news: 'news_boom',      idx: 0.006, idxVol: 0.04, re: 0.003, rate: 0.045, infl: 0.0022 },
+  boom:      { label: '경기 호황', hint: '주식·지수 펀드↑, 가게 매출↑',    news: 'news_boom',      idx: 0.013, idxVol: 0.04, re: 0.006, rate: 0.048, infl: 0.0028 },
+  recession: { label: '경기 침체', hint: '주식↓, 실직 위험 조심, 채권·금은 버팀목',    news: 'news_recession', idx: -0.008, idxVol: 0.06, re: -0.003, rate: 0.040, infl: 0.0012 },
+  inflation: { label: '물가 급등', hint: '생활비↑, 금리도 오를 수 있음',    news: 'news_inflation', idx: 0.002, idxVol: 0.05, re: 0.004, rate: 0.058, infl: 0.0045 },
+  rateCut:   { label: '금리 인하', hint: '대출 이자↓, 채권↑, 집값↑ 경향',    news: 'news_ratedown',  idx: 0.010, idxVol: 0.045, re: 0.007, rate: 0.035, infl: 0.0025 },
+  rateHike:  { label: '금리 인상', hint: '대출 이자↑, 채권↓, 집값 주춤',    news: 'news_rateup',    idx: -0.002, idxVol: 0.05, re: -0.002, rate: 0.062, infl: 0.0030 },
+  reBoom:    { label: '부동산 과열', hint: '집값↑ 빠르게, 대출 심사·이자 부담 주의',  news: 'news_reboom',    idx: 0.005, idxVol: 0.04, re: 0.011, rate: 0.050, infl: 0.0030 },
+  reSlump:   { label: '부동산 침체', hint: '집값↓, 집을 싸게 살 기회일 수도',  news: 'news_reslump',   idx: 0.004, idxVol: 0.045, re: -0.008, rate: 0.050, infl: 0.0020 },
 };
 export const PHASE_NEXT = {
   normal: ['boom', 'recession', 'rateCut', 'rateHike', 'reBoom', 'inflation'],
@@ -96,13 +106,18 @@ export const ACTIONS = {
     { id: 'negotiate', name: '연봉 협상 시도', card: 'career_04', special: 'negotiate', once: 'year' },
     { id: 'jobchange', name: '이직 면접 보기', card: 'career_03', special: 'jobchange' },
   ],
+  // need: married(기혼만) / kids(아이 있을 때) / single(미혼만)
   family: [
-    { id: 'dinner', name: '가족 외식', card: 'hh_dineout', cost: 25, effect: { family: 7, stress: -4 } },
-    { id: 'childcare', name: '아이와 시간 보내기', card: 'hh_childcare', effect: { family: 6, stress: -2 } },
-    { id: 'meeting', name: '부부 재무 회의', card: 'hh_meeting', effect: { family: 3 }, special: 'budget' },
-    { id: 'chores', name: '가사 분담', card: 'hh_housework', effect: { family: 4, stress: 1 } },
-    { id: 'dualIncome', name: '맞벌이 시작/중단', card: 'hh_dualincome', special: 'dualIncome' },
-    { id: 'trip', name: '가족 여행', card: 'ach_trip', cost: 250, effect: { family: 16, stress: -12, health: 3 } },
+    { id: 'dinner', name: '가족 외식', need: 'married', card: 'hh_dineout', cost: 25, effect: { family: 7, stress: -4 } },
+    { id: 'childcare', name: '아이와 시간 보내기', need: 'kids', card: 'hh_childcare', effect: { family: 6, stress: -2 } },
+    { id: 'meeting', name: '부부 재무 회의', need: 'married', card: 'hh_meeting', effect: { family: 3 }, special: 'budget' },
+    { id: 'chores', name: '가사 분담', need: 'married', card: 'hh_housework', effect: { family: 4, stress: 1 } },
+    { id: 'dualIncome', name: '배우자 일 시작/쉬기', need: 'married', card: 'hh_dualincome', special: 'dualIncome' },
+    { id: 'trip', name: '가족 여행', need: 'married', card: 'ach_trip', cost: 250, effect: { family: 16, stress: -12, health: 3 } },
+    { id: 'friends', name: '친구들과 모임', need: 'single', card: 'hh_dineout', cost: 15, effect: { family: 6, stress: -6 } },
+    { id: 'parents', name: '부모님 찾아뵙기', card: 'ach_parents', cost: 10, effect: { family: 5, stress: -2 } },
+    { id: 'dating', name: '소개팅·새로운 만남', need: 'single', card: 'fam_love', cost: 20, effect: { family: 4, stress: -2 }, special: 'dating' },
+    { id: 'soloTrip', name: '혼자 여행', need: 'single', card: 'ach_hobby', cost: 120, effect: { stress: -14, health: 3 } },
   ],
   health: [
     { id: 'exercise', name: '운동', card: 'place_gym', cost: 8, effect: { health: 6, stress: -5 } },
@@ -120,7 +135,7 @@ export const EVENTS = [
   { id: 'bonus', title: '성과급을 받았다', art: 'ev_bonus', weight: 6, cond: 'perfHigh', money: [150, 600], effect: { stress: -3 } },
   { id: 'promoEv', title: '팀장님이 칭찬했다', art: 'ev_promotion', weight: 4, cond: 'perfHigh', effect: { perf: 6, stress: -2 } },
   { id: 'kidPass', title: '아이가 원하는 학교에 합격했다', art: 'ev_admission', weight: 2, cond: 'kidTeen', effect: { family: 10, stress: -5 } },
-  { id: 'reconcile', title: '가족과 오랜만에 속 깊은 대화를 했다', art: 'ev_reconcile', weight: 3, cond: 'familyLow', effect: { family: 12 } },
+  { id: 'reconcile', title: '가족과 오랜만에 속 깊은 대화를 했다', art: 'ev_reconcile', weight: 3, cond: 'marriedLow', effect: { family: 12 } },
   { id: 'recover', title: '부모님 건강이 좋아지셨다', art: 'ev_recovery', weight: 2, effect: { family: 4, stress: -4 } },
   { id: 'jobloss', title: '회사 구조조정으로 실직했다', art: 'crisis_jobloss', weight: 2, cond: 'employedLowSkill', special: 'jobloss' },
   { id: 'scam', title: '‘원금 보장 고수익’ 투자 권유를 받았다', art: 'crisis_scam', weight: 3, choice: 'scam' },
@@ -130,8 +145,11 @@ export const EVENTS = [
   { id: 'car', title: '차가 고장 나 수리비가 들었다', art: 'crisis_car', weight: 4, money: [-180, -60], effect: { stress: 3 } },
   { id: 'repair', title: '집에 누수가 생겼다', art: 'crisis_repair', weight: 3, money: [-150, -40], effect: { stress: 3 } },
   { id: 'overspend', title: '이번 달 카드값이 예상보다 많이 나왔다', art: 'crisis_overspend', weight: 4, money: [-220, -70], effect: { stress: 4 } },
+  { id: 'lonely', title: '주말 내내 아무와도 말하지 않았다', art: 'm_sad', weight: 3, cond: 'singleLow', effect: { stress: 6, family: -3 } },
   { id: 'burnout', title: '번아웃이 왔다', art: 'bad_overwork', weight: 3, cond: 'stressHigh', effect: { health: -10, perf: -8, stress: 5 } },
-  { id: 'conflict', title: '부부 사이에 냉기가 흐른다', art: 'bad_family', weight: 3, cond: 'familyLow', effect: { family: -8, stress: 6 } },
+  { id: 'conflict', title: '부부 사이에 냉기가 흐른다', art: 'bad_family', weight: 3, cond: 'marriedLow', effect: { family: -8, stress: 6 } },
+  { id: 'proposal', title: '오래 만난 사람과 결혼 이야기가 나왔다', art: 'fam_love', weight: 8, cond: 'canMarry', choice: 'proposal' },
+  { id: 'baby', title: '아이를 가질지 이야기를 나눴다', art: 'fam_kids', weight: 4, cond: 'canHaveBaby', choice: 'baby' },
   { id: 'bizBad', title: '가게 근처에 경쟁점이 생겼다', art: 'crisis_deficit', weight: 3, cond: 'hasBiz', special: 'bizHit' },
 ];
 
@@ -139,14 +157,14 @@ export const EVENTS = [
 export const ENDINGS = [
   { id: 'bankrupt', art: 'end_bankrupt', grade: 'F', title: '파산', text: '빚이 자산을 넘어섰다. 하지만 인생은 끝나지 않았다.' },
   { id: 'health', art: 'end_health', grade: 'D', title: '건강을 잃은 50대', text: '돈은 모았지만 몸이 먼저 무너졌다.' },
-  { id: 'broken', art: 'end_broken', grade: 'D', title: '혼자 남은 거실', text: '통장은 채웠지만 가족과의 대화가 끊겼다.' },
+  { id: 'broken', art: 'end_broken', grade: 'D', title: '혼자 남은 거실', text: '통장은 채웠지만 가족과의 대화가 끊겼다.', single: ['고립된 50대', '일과 돈에만 매달리다 사람들과 멀어졌다.'] },
   { id: 'landlord', art: 'end_landlord', grade: 'S', title: '빌딩 건물주', text: '월세가 월급을 넘어섰다. 진짜 자유다.' },
   { id: 'franchise', art: 'end_franchise', grade: 'S', title: '프랜차이즈 사업가', text: '작은 가게가 여러 개의 매장이 되었다.' },
   { id: 'investor', art: 'end_investor', grade: 'S', title: '전업 투자자', text: '꾸준한 투자가 복리로 돌아왔다.' },
   { id: 'freedom', art: 'end_freedom', grade: 'A', title: '경제적 자유', text: '일하지 않아도 생활비가 들어온다.' },
   { id: 'ownhome', art: 'end_ownhome', grade: 'B', title: '빚 없는 내 집', text: '대출 없는 우리 집, 그게 제일 든든하다.' },
   { id: 'retire', art: 'end_retire', grade: 'B', title: '든든한 은퇴 준비', text: '연금과 저축으로 노후가 걱정 없다.' },
-  { id: 'family', art: 'end_family', grade: 'B', title: '소소한 가족 행복', text: '부자는 아니어도 웃음이 많은 집.' },
+  { id: 'family', art: 'end_family', grade: 'B', title: '소소한 가족 행복', text: '부자는 아니어도 웃음이 많은 집.', single: ['곁에 좋은 사람들', '가족은 없어도, 함께 웃을 사람들이 곁에 있다.'] },
   { id: 'worker', art: 'end_worker', grade: 'C', title: '안정적인 직장인', text: '큰 굴곡 없이 성실하게 10년을 버텼다.' },
   { id: 'reemploy', art: 'end_reemploy', grade: 'C', title: '다시 일어선 50대', text: '실패를 딛고 다시 일을 시작했다.' },
   { id: 'debt', art: 'end_debt', grade: 'D', title: '빚에 쫓기는 삶', text: '매달 이자를 막기에 바쁘다.' },

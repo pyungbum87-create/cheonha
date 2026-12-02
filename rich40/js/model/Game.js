@@ -1,6 +1,6 @@
 // 게임 진행 담당: 한 달 행동 → 월말 정산 → 사건 → 엔딩. 화면은 모름(이벤트로만 알림)
 import { Rng, clamp } from '../core/core.js';
-import { START, ACTIONS, SIDEJOBS, BUSINESSES, HOMES, RENTALS, PRODUCTS } from '../data.js';
+import { START, ACTIONS, SIDEJOBS, BUSINESSES, HOMES, RENTALS, PRODUCTS, FAMILY_TYPES, NAMES } from '../data.js';
 import { Stats, Career, Family } from './life.js';
 import { Housing, RentalSet } from './property.js';
 import { Portfolio } from './holdings.js';
@@ -10,10 +10,11 @@ import { Economy, EventDeck, EndingJudge } from './world.js';
 const WEALTH_STEPS = [5000, 15000, 40000, 100000, 250000];
 
 export class Game {
-  constructor(bus, gender = 'm', seed) {
+  constructor(bus, gender = 'm', seed, familyType = 'family') {
+    const ft = FAMILY_TYPES.find((f) => f.id === familyType);
     this.bus = bus; this.gender = gender; this.rng = new Rng(seed);
-    this.month = 0; this.cash = START.cash; this.time = START.timePerMonth;
-    this.stats = new Stats(); this.career = new Career(); this.family = new Family();
+    this.month = 0; this.cash = ft.cash; this.time = START.timePerMonth;
+    this.stats = new Stats({ ...START.stats, ...ft.stats }); this.career = new Career(); this.family = new Family(ft.id);
     this.housing = new Housing(); this.rentals = new RentalSet(); this.portfolio = new Portfolio();
     this.side = new SideJobs(); this.biz = new Businesses(); this.pension = new Pension();
     this.econ = new Economy(); this.deck = new EventDeck();
@@ -23,6 +24,8 @@ export class Game {
 
   // ---------- 읽기 ----------
   get age() { return START.age + Math.floor(this.month / 12); }
+  get name() { return NAMES[this.gender]; }
+  get spouse() { return this.family.married ? (this.gender === 'm' ? { art: 'wife', name: NAMES.wife, title: '아내' } : { art: 'husband', name: NAMES.husband, title: '남편' }) : null; }
   get monthOfYear() { return (this.month % 12) + 1; }
   get year() { return Math.floor(this.month / 12) + 1; }
   get debt() { return this.housing.loan.balance + this.rentals.debt + this.biz.debt; }
@@ -36,6 +39,15 @@ export class Game {
     return Math.round(port + rent + bizAvg + this.pension.annuity);
   }
 
+  // 이번 달 예상 수지(사건·투자 변동 제외)
+  forecast() {
+    const infl = this.econ.inflIndex; const r = this.econ.rate;
+    const inc = this.career.salary + this.career.benefit + this.family.spouseIncome(START.spouseSalary, infl);
+    const loan = this.housing.loan.balance ? this.housing.loan.balance * (r + 0.012) / 12 + this.housing.loan.balance / 360 : 0;
+    const out = this.family.livingCost(infl) + this.family.eduCost(infl) + this.family.childcareCost() + this.housing.monthlyRent() + loan + this.pension.monthly;
+    return Math.round(inc - out);
+  }
+
   // ---------- 이번 달 행동(시간 1칸) ----------
   #spendTime() { if (this.time <= 0) return false; this.time--; return true; }
   #pay(cost) { if (!cost) return true; if (this.cash < cost) return false; this.cash -= cost; return true; }
@@ -43,6 +55,7 @@ export class Game {
   doAction(cat, id) {
     const a = ACTIONS[cat].find((x) => x.id === id);
     if (!a) return { ok: false, msg: '없는 행동' };
+    if (!this.family.allows(a.need)) return { ok: false, msg: '지금 가족 상황에서는 할 수 없다.' };
     if (this.time <= 0) return { ok: false, msg: '이번 달 시간을 다 썼다. ‘다음 달’을 눌러요.' };
     if (a.cost && this.cash < a.cost) return { ok: false, msg: '돈이 부족하다.' };
     this.#spendTime(); this.#pay(a.cost);
@@ -58,7 +71,8 @@ export class Game {
   #special = {
     negotiate() { return this.career.negotiate(this.stats, this.rng, this.year).msg; },
     jobchange() { const r = this.career.jobChange(this.stats, this.rng); if (r.ok && this.flags.unemployed) this.flags.unemployed = false; return r.msg; },
-    dualIncome() { const on = this.family.toggleDual(); return on ? '배우자가 다시 일을 시작했다. 수입↑, 가족 시간↓' : '배우자가 일을 쉬기로 했다. 가족 시간↑'; },
+    dualIncome() { const on = this.family.toggleDual(); return on ? `${this.spouse.title}가 일을 시작했다. 수입↑, 가족 시간↓` : `${this.spouse.title}가 일을 쉬기로 했다. 가족 시간↑`; },
+    dating() { this.family.date(); return this.family.dates >= 2 ? '마음이 잘 맞는 사람을 만나고 있다.' : '좋은 만남이었다. 몇 번 더 만나 보자.'; },
     frugal() { this.family.startFrugal(); return '고정비를 정리했다. 1년 동안 생활비 8% 절감'; },
     budget() { this.family.startFrugal(); return '부부가 함께 예산을 세웠다. 1년 동안 생활비 8% 절감'; },
     checkup() { if (this.stats.get('health') < 50) { this.stats.change({ health: 6 }); return '검진에서 일찍 발견해 치료했다. 건강 회복'; } return '검진 결과 이상 없음. 마음이 놓인다'; },
@@ -127,6 +141,14 @@ export class Game {
     this.bus.emit('changed'); return r;
   }
   #choices = {
+    proposal: {
+      yes() { this.cash -= 1200; this.family.marry(); this.stats.change({ family: 18, stress: -6 }); return `결혼했다! 결혼 비용 1,200만원. 이제 ${this.spouse.title} ${this.spouse.name}와 함께한다(맞벌이).`; },
+      no() { this.stats.change({ family: -4 }); return '지금은 아니라고 말했다. 혼자의 삶도 소중하다.'; },
+    },
+    baby: {
+      yes() { const k = this.family.haveBaby(this.rng); this.stats.change({ family: 12, stress: 6 }); return `${k.name}(이)가 태어났다! 생활비·교육비가 늘어난다.`; },
+      no() { return '지금은 둘의 삶에 집중하기로 했다.'; },
+    },
     scam: {
       yes() { const lost = Math.min(this.cash, 1500); this.cash -= lost; this.stats.change({ stress: 15, family: -6 }); this.flags.setback = true; return `연락이 끊겼다… ${lost}만원을 잃었다. ‘원금 보장 고수익’은 없다.`; },
       no() { this.stats.change({ stress: -2 }); return '거절했다. 나중에 사기로 밝혀졌다는 뉴스를 봤다.'; },
