@@ -34,15 +34,27 @@ function clawTexture() {
 }
 
 // 단면 반지름 함수 r(t) (t:0~1, 앞→뒤)로 X축 방향 회전체를 만들고 높이/폭 비율로 납작하게
-function lathe(len, rf, { sy = 1, sz = 0.82, belly = 0.7, seg = 22, rad = 20 } = {}) {
+// pleura: 배마디 옆판(아래로 늘어진 둥근 날개) 길이(반지름 비율) — 마디마다 둥근 날개가 되어 아랫선이 물결 모양
+// gill: 두흉갑 아래 옆(아가미방)이 불룩한 정도
+function lathe(len, rf, { sy = 1, sz = 0.82, belly = 0.7, seg = 22, rad = 20, pleura = 0, gill = 0 } = {}) {
   const pts = [];
   for (let i = 0; i <= seg; i++) { const t = i / seg; pts.push(new THREE.Vector2(Math.max(1e-4, rf(t)), t * len)); }
   const g = new THREE.LatheGeometry(pts, rad);
   // Lathe는 Y축 회전체 → X축으로 눕힘 (앞 = +X)
   g.rotateZ(Math.PI / 2);
   const a = g.attributes.position;
+  const ss = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
   for (let i = 0; i < a.count; i++) {
-    let y = a.getY(i) * sy, z = a.getZ(i) * sz;
+    let y0 = a.getY(i), z0 = a.getZ(i);
+    const r = Math.hypot(y0, z0), phi = Math.abs(Math.atan2(z0, y0)); // 0 = 등, π = 배
+    const t = Math.min(1, Math.max(0, -a.getX(i) / len)); // 앞(0) → 뒤(1)
+    if (gill) { const k = ss(1.3, 1.9, phi) * (1 - ss(2.5, 3.0, phi)) * Math.sin(Math.PI * Math.min(1, t * 1.15)); y0 -= k * gill * r * 0.6; z0 *= 1 + k * gill; }
+    if (pleura) {
+      const side = ss(1.15, 1.75, phi) * (1 - ss(2.55, 3.05, phi)), lobe = Math.pow(Math.sin(Math.PI * t), 0.7);
+      y0 -= side * lobe * pleura * r; z0 *= 1 - side * lobe * pleura * 0.18;
+      y0 += ss(2.6, 3.1, phi) * pleura * r * 0.55; // 배 가운데는 안으로 → 옆판이 더 내려와 보임
+    }
+    let y = y0 * sy, z = z0 * sz;
     if (y < 0) y *= belly;
     a.setY(i, y); a.setZ(i, z);
   }
@@ -112,7 +124,7 @@ export class Shrimp {
 
     // 1) 두흉갑: 몸길이의 약 42%, 높고 옆이 납작
     const cl = 0.42 * L;
-    const carGeo = lathe(cl, (t) => 0.105 * L * Math.pow(Math.sin(Math.PI * (0.12 + t * 0.85)), 0.6) * (0.7 + 0.3 * t), { sy: 1.15, sz: 0.78, belly: 0.62 });
+    const carGeo = lathe(cl, (t) => 0.105 * L * Math.pow(Math.sin(Math.PI * (0.12 + t * 0.85)), 0.6) * (0.7 + 0.3 * t), { sy: 1.1, sz: 0.74, belly: 0.66, gill: cray ? 0.1 : 0.22, seg: 26, rad: 28 });
     const car = new THREE.Mesh(carGeo, mShell); car.position.set(0.02 * L, 0.02 * L, 0); this.body.add(car); this.projectable.push(car);
     if (cray) car.scale.set(1, 1.0, 1.25);
     // 2) 이마뿔: 위로 휘고 톱니가 있는 칼날
@@ -136,7 +148,7 @@ export class Shrimp {
       const j = new THREE.Group(); j.position.set(i === 0 ? x0 : -segL[i - 1] * 0.9, i === 0 ? 0.015 * L : 0, 0); parent.add(j);
       const r0 = segR[i], r1 = segR[Math.min(5, i + 1)];
       // 앞쪽은 앞 마디 속으로 들어가고(좁음) 뒤쪽 테두리가 살짝 부풂 → 겹친 외골격
-      const g = lathe(segL[i] * 1.12, (t) => { const r = r0 + (r1 - r0) * t; return t < 0.12 ? r * (0.88 + t) : r * (1 + 0.04 * Math.sin(t * Math.PI)); }, { sy: 1.05, sz: 0.84, belly: 0.62, seg: 14 });
+      const g = lathe(segL[i] * 1.12, (t) => { const r = r0 + (r1 - r0) * t; return t < 0.12 ? r * (0.88 + t) : r * (1 + 0.04 * Math.sin(t * Math.PI)); }, { sy: 1.05, sz: 0.84, belly: 0.62, seg: 14, rad: 24, pleura: cray ? 0.25 : (i < 5 ? 0.42 : 0.2) });
       const m = new THREE.Mesh(g, mShell); m.position.x = segL[i] * 0.06; j.add(m); this.projectable.push(m);
       if (cray) m.scale.set(1, 0.9, 1.3);
       if (i < 5 && !lite) { // 헤엄다리

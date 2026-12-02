@@ -26,6 +26,7 @@ jobs = [
   ('9a582acc-870769_18412227-hq.mp3', 'amb_air',   1, 8.0, 36.0, 2.0, '64k', -20),
   ('76dddba4-452408_612689-hq.mp3',   'amb_crowd', 2, 1.0, 36.0, 2.5, '80k', -20),
   ('25636143-873136_16682330-hq.mp3', 'amb_ac',    1, 0.5, 14.0, 1.5, '48k', -24),
+  ('27f33e3f-679146_6803900-hq.mp3',  'amb_pool',  2, 58.0, 36.0, 2.5, '72k', -22),
 ]
 for f, name, ch, st, ln, xf, br, lufs in jobs:
     save(loop(load(f, SR, ch), SR, st, ln, xf), SR, ch, name, br, lufs)

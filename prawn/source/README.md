@@ -64,6 +64,7 @@
 - 경로: GitHub Mcamento8/open-game-sfx-index (CC0 모음)
 - amb_air — "Aquarium Pump and Bubbles" by CHallSmith, Freesound #870769 (CC0) — 36초 루프로 자르고 교차 페이드
 - amb_crowd — "Restaurant busy full walla Mandarin" by kyles, Freesound #452408 (CC0) — 36초 루프, 게임에서 고음 깎아 원경 처리
+- amb_pool — "Indoor swimming pool field recording – recreational pool" by rthijs, Freesound #679146 (CC0) — 58초부터 36초 루프, 고음 깎아 배경 물소리로
 - amb_ac — "Old Air Conditioner Loop" by loganzsound, Freesound #873136 (CC0) — 14초 루프
 - catch_splash — "Coming out of water - woosh" by morganveilleux, Freesound #389987 (CC0) — 2.6초로 자름
 - 변환 스크립트: tools/make_loops.py (OGG + 예전 iPhone용 MP3 대체본)
@@ -130,4 +131,9 @@
    - 게임: 메뉴 ☰ → 👨‍👩‍👧 가족 대결. 상대는 옆자리 손님 자리에 초록 이름표로 앉고, 실제로 잡으면 그 자리에서 챔질→들어 올림→양동이 연출 + 알림판. 왼쪽 순위표·남은 시간. 끝나면 결과(🥇🥈🥉) + 참가 추첨권 1장(1등 +1)
    - cpolar: 공식 문서상 HTTP 터널이 WebSocket 지원, 무료 주소는 24시간 안에 바뀜. 무료 대역폭이 낮아(지피티: 1Mbps 안내, 미확인) 처음 접속 때 6MB 받는 데 시간 걸림 → 미리 한 번 열어 두기
    - 테스트: 로컬 서버 + 브라우저 2개로 입장·시작·포획 중계·순위·결과까지 확인. 실제 cpolar·중국 접속은 미확인
-   - 배포 묶음: dahuxia_vs.zip (게임 + server/시작.bat + 사용법.txt)
+   - 배포 묶음: dahuxia_vs.zip (게임 + server/start.bat + HOWTO.txt)
+
+## 2026-12-02 (13차) 새우 몸통 개선(A안, 무료) · 수영장 물소리
+48. 새우 몸통 — 배마디마다 아래로 늘어진 둥근 옆판(pleura)을 만들어 아랫선이 물결 모양(실제 새우의 마디감), 두흉갑 아래 옆 아가미방 불룩, 단면 정밀도 증가. 사진 투영은 그대로 따라옴
+49. 수영장 물소리(#679146) — 목소리가 가장 적은 58초 구간 36초 루프, 120Hz~3.5kHz, -16dB 상당
+50. 그림 생성은 ChatGPT 이미지 한도 초과(21:03 이후 가능) → 그 뒤 추첨함·카운터 배경·종이·경품 재생성·왕새우 진행

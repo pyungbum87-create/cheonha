@@ -54,6 +54,12 @@ export class AudioEngine {
       const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 150; hp.connect(lp);
       lp.connect(this.amb); const v = C.createGain(); v.gain.value = 0.4; lp.connect(v).connect(this.verb);
       this.#loop('amb_crowd', hp, 0.28);
+    } else if (name === 'amb_pool') {
+      // 실내 수조 물소리(수영장 녹음): 물소리 -16dB, 아이 목소리는 고음을 깎아 뒤로
+      const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 120;
+      const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3500; hp.connect(lp).connect(this.amb);
+      const v = C.createGain(); v.gain.value = 0.3; lp.connect(v).connect(this.verb);
+      this.#loop('amb_pool', hp, 0.2);
     } else if (name === 'amb_ac') {
       P.fan?.gain.setTargetAtTime(0, t, 0.8);
       const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 100;
