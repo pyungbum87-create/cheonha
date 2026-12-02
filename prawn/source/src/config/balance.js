@@ -42,9 +42,10 @@ export const RIG = {
 };
 
 export const DIFFICULTY = {
-  easy:   { label: '초급', sigma: 0.9, guide: true,  brushRate: 0.6 },
-  normal: { label: '중급', sigma: 3.2, guide: false, brushRate: 1.0 },
-  hard:   { label: '고급', sigma: 7,  guide: false, brushRate: 1.4 },
+  // drift: 수조 물결·흐름에 찌가 흔들리는 정도
+  easy:   { label: '초급', sigma: 0.9, guide: true,  brushRate: 0.6, drift: 0.5 },
+  normal: { label: '중급', sigma: 3.2, guide: false, brushRate: 1.0, drift: 1.0 },
+  hard:   { label: '고급', sigma: 7,  guide: false, brushRate: 1.4, drift: 1.5 },
 };
 
 // 새우 체급: 길이(m, 꼬리~이마), 무게(g), 출현 가중치

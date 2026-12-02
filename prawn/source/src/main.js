@@ -20,6 +20,7 @@ import { Patrons } from './world/Patrons.js';
 import { i18n } from './ui/i18n.js';
 import { createCreature } from './creatures/CreatureFactory.js';
 import { Tickets } from './game/Tickets.js';
+import { WaterMotion } from './world/WaterMotion.js';
 import { Versus } from './net/Versus.js';
 import { LotteryPanel, CollectionPanel, VersusPanel } from './ui/Panels.js';
 
@@ -51,12 +52,15 @@ const bubbles = new Bubbles(scene, ripple, foam);
 water.setTubes(room.tubes.map((m) => m.position), 0.6);
 const patrons = new Patrons(scene, room.floorY, camera, {
   spawn: (len, sp = 'prawn') => createCreature(scene, sp, { length: len, lite: true }),
-  ripple: (x, z, r, s) => ripple.drop(x, z, r, s),
+  ripple: (x, z, r, s) => { ripple.drop(x, z, r, s); waterMotion.pulse(x, z, Math.min(0.006, Math.abs(s) * 0.1 + 0.002)); },
   splash: () => audio.farSplash(),
   onCatch: (c) => hud.feed({ ...c, big: c.weight >= FEED_BIG }),
 });
 const rod = new Rod(scene);
 const line = new FishingLine();
+const waterMotion = new WaterMotion();
+line.surfaceH = (x, z, t) => waterMotion.height(x, z, t);
+line.currentAt = (x, y, z, t) => waterMotion.current(x, y, z, t);
 const rigView = new RigView(scene, line);
 const bite = new BiteAI(bus, line);
 const life = new AmbientLife(scene, ripple);
@@ -76,6 +80,7 @@ game.onCatch = (c) => versus.sendCatch(c);
   const q = new URLSearchParams(location.search);
   if (q.has('vs') || q.has('room')) { Object.assign(versus.cfg, { server: q.get('vs') ?? versus.cfg.server, room: q.get('room') || versus.cfg.room }); store.save(); vsPanel.open(); }
 }
+game.waterMotion = waterMotion;
 game.setDifficulty(store.data.difficulty in DIFFICULTY ? store.data.difficulty : 'normal');
 audio.vol = { ...store.data.vol };
 
@@ -95,6 +100,10 @@ hud.bind({
   onAim: (d) => game.setAim((rod.aim || 0) + d),
   onLottery: () => { audio.start(); lottery.open(); },
   onDex: () => dex.open(),
+  onReset: (kind) => {
+    if (kind === 'all') { versus.leave(); store.wipe(); location.reload(); return; }
+    store.newRound(); game.clearNet(); game.tickets.sinceT = 0; game.tickets.guaranteed = false; sessionT = 0; hud.refresh(); hud.toast(i18n.t('resetDone'));
+  },
   onVersus: () => { audio.start(); vsPanel.open(); },
   onVolume: (k, v) => { audio.setVolume(k, v); store.data.vol[k] = v; store.save(); },
   onFullscreen: () => { const el = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.())?.catch?.(() => {}); },
@@ -131,6 +140,7 @@ function frame() {
   adaptRes(dt);
   patrons.quiet = game.state === 'hooked' || game.state === 'landing';
   patrons.update(dt);
+  waterMotion.update(dt);
   const fv = game.focus; const follow = game.showing || game.state === 'net' ? 1 : game.state === 'hooked' || game.state === 'landing' ? 0.75 : game.state === 'rebait' ? 0.55 : 0.3;
   camTarget.lerp(game.look.lerp(fv, follow), 1 - Math.exp(-dt * (follow > 0.5 ? 3 : 1.5)));
   // 챔질 순간 시선이 살짝 따라 올라가는 반동

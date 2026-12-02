@@ -25,7 +25,6 @@ export class Game {
     this.diff = DIFFICULTY[this.store.data.difficulty] || DIFFICULTY.normal;
     this.spot = SPOTS.find((s) => s.id === this.store.data.spot) || SPOTS[0];
     this.baitDef = BAITS.find((b) => b.id === this.store.data.bait) || BAITS[0];
-    this.line.surfaceH = (x, z, tt) => 0.0007 * Math.sin(x * 9 + tt * 1.7) * Math.cos(z * 7 - tt * 1.3);
     this.rigView.setBait(this.baitDef);
     this.bite.roll = () => this.#rollCatch();
     this.setDouble(!!this.store.data.double);
@@ -46,6 +45,9 @@ export class Game {
     if (this.state === 'net' && this.netPhase !== 'down') { const K = this.room.keepnet.position; return new THREE.Vector3(K.x + NET_VIEW.eye[0], NET_VIEW.eye[1], K.z + NET_VIEW.eye[2]); }
     return new THREE.Vector3(SCENE.eye.x + this.spot.x, SCENE.eye.y, SCENE.eye.z);
   }
+  // 새 판: 살림망 속 생물 비우기
+  clearNet() { for (const s of this.netList || []) s.dispose(); this.netList = []; }
+
   // 살림망 들어 보기: 낚시 중(걸리지 않았을 때)만. 망과 안의 생물을 함께 들어 올리고, 닫으면 다시 내림
   viewNet(open) {
     if (open) {
@@ -93,7 +95,7 @@ export class Game {
   get look() { return new THREE.Vector3(SCENE.lookAt.x + this.spot.x + Math.sin(this.rod.aim || 0) * 1.6, SCENE.lookAt.y, SCENE.lookAt.z); }
   // 찌 던질 방향(좌우). 대가 그쪽으로 돌아가고 채비가 따라감
   setAim(a) { this.rod.aim = clamp(a, -0.45, 0.45); this.store.data.aim = this.rod.aim; this.store.save(); }
-  setDifficulty(key) { this.diff = DIFFICULTY[key]; this.store.data.difficulty = key; this.store.save(); this.water.setMurk(this.diff.sigma); this.life.setVisibility(this.diff.sigma); this.#applyRates(); }
+  setDifficulty(key) { this.diff = DIFFICULTY[key]; this.store.data.difficulty = key; this.store.save(); this.water.setMurk(this.diff.sigma); this.life.setVisibility(this.diff.sigma); this.waterMotion?.setStrength(this.diff.drift ?? 1); this.#applyRates(); }
   setBait(id) { this.baitDef = BAITS.find((b) => b.id === id) || BAITS[0]; this.store.data.bait = id; this.store.save(); this.rigView.setBait(this.baitDef); this.rigView.baitVisible = false; this.bite.baitOn = false; this.#applyRates(); if (this.state === 'fishing') this.beginRebait(); }
   setDouble(on) { this.line.branchOn = on; this.bite.double = on; this.store.data.double = on; this.store.save(); if (this.state === 'fishing') this.beginRebait(); }
   #applyRates() { this.bite.hotspot = this.spot.rate * this.baitDef.rate; this.bite.diffBrush = this.diff.brushRate * this.spot.brush; }

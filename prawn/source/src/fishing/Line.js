@@ -60,6 +60,7 @@ export class FishingLine {
     this.hookForce = [[0, 0, 0], [0, 0, 0]];
     this.buoyFrac = [0.55, 0.55];            // 물속 생물의 부력 비율(게는 무거움)
     this.surfaceH = () => 0;
+    this.currentAt = null;                   // (x,y,z,t) → [vx,vz] 물 흐름 (WaterMotion)
     this.locked = null;                      // {idx, p:[x,y,z]} 손으로 잡은 바늘
     this.branchOn = false;                   // 쌍바늘 사용 여부
   }
@@ -96,6 +97,12 @@ export class FishingLine {
     const sub = 10; const h = dt / sub;
     const n = this.n, p = this.pos, q = this.prev, w = this.w;
     const [hA, hB] = this.hooks;
+    // 수면 높이·물 흐름은 한 프레임에 한 번만 계산(모바일 비용 절약)
+    const SH = (this._sh = this._sh || new Float32Array(n)), CX = (this._cx = this._cx || new Float32Array(n)), CZ = (this._cz = this._cz || new Float32Array(n));
+    for (let i = 0; i < n; i++) {
+      const k = i * 3; SH[i] = this.surfaceH(p[k], p[k + 2], time);
+      if (this.currentAt && i !== 0 && p[k + 1] < SH[i] + 0.01) { const c = this.currentAt(p[k], p[k + 1], p[k + 2], time); CX[i] = c[0]; CZ[i] = c[1]; } else { CX[i] = 0; CZ[i] = 0; }
+    }
     for (let s = 0; s < sub; s++) {
       for (let i = 0; i < n; i++) {
         if (i >= this.nMain && !this.branchOn) continue;
@@ -103,7 +110,7 @@ export class FishingLine {
         let vx = (p[k] - q[k]) / h, vy = (p[k + 1] - q[k + 1]) / h, vz = (p[k + 2] - q[k + 2]) / h;
         const m = 1 / w[i];
         let fx = this.extForce[k], fy = -G * m + this.extForce[k + 1], fz = this.extForce[k + 2];
-        const depth = this.surfaceH(p[k], p[k + 2], time) - p[k + 1];
+        const depth = SH[i] - p[k + 1];
         const r = this.radius[i];
         const sub01 = Math.min(1, Math.max(0, (depth + r) / (2 * r)));
         const hk = i === hA ? 0 : i === hB ? 1 : -1;
@@ -124,7 +131,9 @@ export class FishingLine {
         if (depth > -r) c = hk >= 0 && this.carried[hk] > 0 ? 3.5 : 9;
         const cy = this.isBead[i] && sub01 > 0.02 && sub01 < 0.98 ? 28 : c;
         const e = Math.exp(-c * h), ey = Math.exp(-cy * h);
-        vx = vx * e + fx / m * h; vy = vy * ey + fy / m * h; vz = vz * e + fz / m * h;
+        // 물속에서는 물과의 상대 속도에 저항이 걸림 → 흐름을 따라 줄·찌가 천천히 밀림
+        const inW = depth > -r, cx = inW ? CX[i] : 0, cz = inW ? CZ[i] : 0;
+        vx = (vx - cx) * e + cx + fx / m * h; vy = vy * ey + fy / m * h; vz = (vz - cz) * e + cz + fz / m * h;
         q[k] = p[k]; q[k + 1] = p[k + 1]; q[k + 2] = p[k + 2];
         p[k] += vx * h; p[k + 1] += vy * h; p[k + 2] += vz * h;
       }

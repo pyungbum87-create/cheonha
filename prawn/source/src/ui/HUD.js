@@ -17,6 +17,11 @@ export class HUD {
     this.$('#fs').onclick = () => h.onFullscreen();
     this.$('#lotBtn').onclick = () => { this.$('#menu').classList.add('hide'); h.onLottery(); };
     this.$('#dexBtn').onclick = () => { this.$('#menu').classList.add('hide'); h.onDex(); };
+    this.$('#resetBtn').onclick = () => this.$('#resetBox').classList.toggle('hide');
+    this.$('#resetNo').onclick = () => this.$('#resetBox').classList.add('hide');
+    this.$('#resetRound').onclick = () => { this.$('#resetBox').classList.add('hide'); this.$('#menu').classList.add('hide'); h.onReset('round'); };
+    // 전부 지우기는 한 번 더 눌러야 실행 (실수 방지)
+    this.$('#resetAll').onclick = (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = t('resetSure'); setTimeout(() => { delete b.dataset.sure; b.textContent = t('resetAll'); }, 4000); return; } h.onReset('all'); };
     this.$('#vsBtn').onclick = () => { this.$('#menu').classList.add('hide'); h.onVersus(); };
     this.$('#vsBoard').onclick = () => h.onVersus();
     this.$('#ticketChip').onclick = () => h.onLottery();
