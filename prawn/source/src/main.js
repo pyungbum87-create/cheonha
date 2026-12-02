@@ -6,6 +6,7 @@ import { RippleSim } from './render/RippleSim.js';
 import { WaterRenderer } from './render/WaterRenderer.js';
 import { Room } from './world/Room.js';
 import { Bubbles } from './world/Bubbles.js';
+import { SurfaceFoam } from './world/SurfaceFoam.js';
 import { Rod } from './fishing/Rod.js';
 import { FishingLine } from './fishing/Line.js';
 import { RigView } from './fishing/RigView.js';
@@ -43,7 +44,8 @@ if (mobile) SCENE.rippleRegion.res = 256; // 모바일: 파동 계산 격자 절
 const ripple = new RippleSim(renderer, SCENE.rippleRegion);
 const water = new WaterRenderer(renderer, scene, camera, SCENE.tank, ripple, SCENE.airstones);
 if (mobile) water.reflectScale = 0.35;
-const bubbles = new Bubbles(scene, ripple);
+const foam = new SurfaceFoam(); water.addSurface(foam.mesh);
+const bubbles = new Bubbles(scene, ripple, foam);
 water.setTubes(room.tubes.map((m) => m.position), 0.6);
 const patrons = new Patrons(scene, room.floorY, camera);
 const rod = new Rod(scene);
@@ -120,7 +122,8 @@ function frame() {
   camera.position.set(camPos.x + Math.sin(t * 0.31) * 0.004 + (Math.random() - 0.5) * sh, camPos.y + Math.sin(t * 0.47) * 0.003 + (Math.random() - 0.5) * sh, camPos.z);
   camera.lookAt(target);
   if (Math.abs(camera.fov - fovBase) > 0.01) { camera.fov += (fovBase - camera.fov) * 0.2; camera.updateProjectionMatrix(); }
-  water.render(t, [rigView.lineMesh, life.group]);
+  bubbles.setViewport(renderer.domElement.height, camera.fov);
+  water.render(t, [rigView.lineMesh, life.group, bubbles.mesh]);
   if (running) {
     store.data.sessionLeft -= dt; sessionT += dt;
     if (store.data.sessionLeft <= 0) { store.data.tickets++; store.data.sessionLeft = 3600; hud.toast(i18n.t('hourDone')); }
@@ -132,7 +135,7 @@ function frame() {
 requestAnimationFrame(frame);
 document.getElementById('loading')?.remove(); document.getElementById('start')?.classList.remove('hide');
 
-window.__game = { game, line, bite, rod, camera, store, input, ripple, life }; // 테스트용
+window.__game = { foam, bubbles, water, game, line, bite, rod, camera, store, input, ripple, life }; // 테스트용
 // 테스트: 렌더 없이 게임 시간을 빠르게 진행
 window.__spawn = (sp, len, x, y, z) => { const c = createCreature(scene, sp, { length: len }); c.root.position.set(x, y, z); c.update(0.016, 'hang', 0.5); return c; };
 window.__sim = (sec, fn) => { const out = []; const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { game.update(1 / 60); if (fn && i % 6 === 0) out.push(fn(i / 60)); } return out; };

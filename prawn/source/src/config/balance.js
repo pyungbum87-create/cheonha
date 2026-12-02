@@ -9,7 +9,7 @@ export const SCENE = {
   hand: { x: 0.2, y: 0.22, z: 0.42 },
   lookAt: { x: 0.1, y: 0.02, z: -1.35 },
   fovDesktop: 28, fovMobile: 22, fovMin: 14, fovMax: 50,
-  airstones: [ { x: -0.95, z: -1.9, rate: 34 }, { x: 1.35, z: -2.9, rate: 28 }, { x: -2.9, z: -3.2, rate: 30 } ],
+  airstones: [ { x: -0.95, z: -1.9, rate: 75 }, { x: 1.35, z: -2.9, rate: 60 }, { x: -2.9, z: -3.2, rate: 65 } ],
   rippleRegion: { minX: -1.6, minZ: -3.2, size: 3.2, res: 512 },
   keepnet: { x: -0.6, z: -0.42, r: 0.19, height: 0.55, above: 0.07 },
 };

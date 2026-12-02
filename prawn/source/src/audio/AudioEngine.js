@@ -1,7 +1,11 @@
 const SAMPLES = import.meta.glob('../sfx/*.ogg', { eager: true, import: 'default' });
+// 예전 iPhone(iOS 18.3 이하)은 OGG를 못 풀 수 있어 같은 이름의 AAC(m4a)로 다시 시도한다
+const FALLBACK = import.meta.glob('../sfx/*.m4a', { eager: true, import: 'default' });
+const nameOf = (k) => k.split('/').pop().replace(/\.(ogg|m4a)$/, '');
+const ALT = Object.fromEntries(Object.entries(FALLBACK).map(([k, u]) => [nameOf(k), u]));
 // 절차적 사운드 엔진 (녹음 파일 없이 Web Audio로 합성). 나중에 현장 녹음으로 교체할 수 있게 소리마다 함수 하나.
 export class AudioEngine {
-  constructor() { this.ctx = null; this.vol = { amb: 0.8, sfx: 0.9 }; this.lastBubble = 0; this.buf = {}; }
+  constructor() { this.ctx = null; this.vol = { amb: 0.8, sfx: 0.9 }; this.lastBubble = 0; this.buf = {}; this.airTarget = { gain: 0.5, pan: 0 }; this.proc = {}; }
 
   start() {
     if (this.ctx) { this.ctx.resume(); return; }
@@ -13,13 +17,55 @@ export class AudioEngine {
     this.verb = C.createConvolver(); this.verb.buffer = this.#impulse(1.1, 2.6);
     const vg = C.createGain(); vg.gain.value = 0.28; this.verb.connect(vg); vg.connect(this.master);
     this.noiseBuf = this.#noise(2);
-    // CC0 녹음 샘플 (OpenGameArt: artisticdude RPG Sound Pack, Ogrebane Battle Sound Effects)
+    // CC0 녹음 샘플 (OpenGameArt·Freesound, 출처는 README 「소리 출처」)
     this.buf = {};
-    for (const [k, url] of Object.entries(SAMPLES)) {
-      const name = k.split('/').pop().replace('.ogg', '');
-      fetch(url).then((r) => r.arrayBuffer()).then((a) => C.decodeAudioData(a)).then((b) => { this.buf[name] = b; }).catch(() => {});
-    }
     this.#ambience();
+    for (const [k, url] of Object.entries(SAMPLES)) {
+      const name = nameOf(k);
+      this.#decode(url).catch(() => (ALT[name] ? this.#decode(ALT[name]) : Promise.reject()))
+        .then((b) => { this.buf[name] = b; this.#onSample(name); }).catch(() => {});
+    }
+  }
+
+  #decode(url) { return fetch(url).then((r) => r.arrayBuffer()).then((a) => new Promise((ok, no) => this.ctx.decodeAudioData(a, ok, no))); }
+
+  // 반복 재생 (시작 위치를 무작위로 해 여러 번 들어도 같은 구간부터 시작하지 않게)
+  #loop(name, out, gain) {
+    const C = this.ctx, src = C.createBufferSource(); src.buffer = this.buf[name]; src.loop = true;
+    const g = C.createGain(); g.gain.setValueAtTime(0, C.currentTime); g.gain.setTargetAtTime(gain, C.currentTime, 1.2);
+    src.connect(g).connect(out); src.start(0, Math.random() * this.buf[name].duration); return g;
+  }
+
+  // 현장 녹음이 도착하면 그 자리를 대신하던 합성음을 줄인다
+  #onSample(name) {
+    const C = this.ctx, t = C.currentTime, P = this.proc;
+    if (name === 'amb_air') {
+      P.pump?.gain.setTargetAtTime(0, t, 0.8); P.motor?.gain.setTargetAtTime(0, t, 0.8);
+      this.airPan = C.createStereoPanner ? C.createStereoPanner() : C.createGain();
+      this.airPan.connect(this.amb);
+      const v = C.createGain(); v.gain.value = 0.35; this.airPan.connect(v).connect(this.verb);
+      this.airGain = this.#loop('amb_air', this.airPan, this.airTarget.gain);
+      this.setAirstone(this.airTarget.dist ?? 2.6, this.airTarget.dx ?? 0);
+    } else if (name === 'amb_crowd') {
+      P.babbleOff = true;
+      // 먼 웅성거림: 고음을 깎아 거리감, 잔향을 더 섞는다
+      const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+      lp.connect(this.amb); const v = C.createGain(); v.gain.value = 0.5; lp.connect(v).connect(this.verb);
+      this.#loop('amb_crowd', lp, 0.16);
+    } else if (name === 'amb_ac') {
+      P.fan?.gain.setTargetAtTime(0, t, 0.8);
+      this.#loop('amb_ac', this.amb, 0.32);
+    }
+  }
+
+  // 가장 가까운 산소기까지의 거리(m)와 좌우 차이(m): 가까울수록 크게, 방향 쪽으로 기울여 들린다
+  setAirstone(dist, dx) {
+    const gain = Math.min(0.75, 0.6 * Math.exp(-(dist - 2.5) / 1.5));
+    this.airTarget = { gain, dist, dx };
+    if (!this.airGain) return;
+    const t = this.ctx.currentTime;
+    this.airGain.gain.setTargetAtTime(gain, t, 0.8);
+    this.airPan.pan?.setTargetAtTime(Math.max(-0.8, Math.min(0.8, dx / 2)), t, 0.8);
   }
 
   setVolume(kind, v) { this.vol[kind] = v; if (this.ctx) this[kind].gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
@@ -45,21 +91,21 @@ export class AudioEngine {
     const pump = this.#src(); const pf = C.createBiquadFilter(); pf.type = 'bandpass'; pf.frequency.value = 850; pf.Q.value = 0.9;
     const pg = C.createGain(); pg.gain.value = 0.035;
     const lfo = C.createOscillator(); lfo.frequency.value = 11; const lg = C.createGain(); lg.gain.value = 0.02; lfo.connect(lg).connect(pg.gain); lfo.start();
-    pump.connect(pf).connect(pg).connect(this.amb); pg.connect(this.verb); pump.start();
+    pump.connect(pf).connect(pg).connect(this.amb); pg.connect(this.verb); pump.start(); this.proc.pump = pg;
     // 산소 펌프 모터 웅웅
     const mot = C.createOscillator(); mot.type = 'sawtooth'; mot.frequency.value = 100; const mf = C.createBiquadFilter(); mf.type = 'lowpass'; mf.frequency.value = 220;
-    const mg = C.createGain(); mg.gain.value = 0.006; mot.connect(mf).connect(mg).connect(this.amb); mot.start();
+    const mg = C.createGain(); mg.gain.value = 0.006; mot.connect(mf).connect(mg).connect(this.amb); mot.start(); this.proc.motor = mg;
     // 3. 벽걸이 선풍기: 바람 소리 + 천천히 회전하며 커졌다 작아짐
     const fan = this.#src(); const ff = C.createBiquadFilter(); ff.type = 'lowpass'; ff.frequency.value = 1100;
     const fg = C.createGain(); fg.gain.value = 0.025; const fl = C.createOscillator(); fl.frequency.value = 0.09; const flg = C.createGain(); flg.gain.value = 0.015;
-    fl.connect(flg).connect(fg.gain); fl.start(); fan.connect(ff).connect(fg).connect(this.amb); fan.start();
+    const fo = C.createGain(); fl.connect(flg).connect(fg.gain); fl.start(); fan.connect(ff).connect(fg).connect(fo).connect(this.amb); fan.start(); this.proc.fan = fo;
     // 4. 냉장고 컴프레서 (가끔 켜짐)
     const fr = C.createOscillator(); fr.type = 'triangle'; fr.frequency.value = 58; const frg = C.createGain(); frg.gain.value = 0; fr.connect(frg).connect(this.amb); fr.start();
     const cycle = () => { const t = C.currentTime; frg.gain.setTargetAtTime(0.012, t, 1.5); frg.gain.setTargetAtTime(0, t + 25 + Math.random() * 20, 2); setTimeout(cycle, 60000 + Math.random() * 30000); };
     setTimeout(cycle, 4000);
     // 5. 멀리서 들리는 대화 (포먼트 잡음 웅얼거림) — 실제 녹음으로 교체 권장
     const babble = () => {
-      if (!this.ctx) return;
+      if (!this.ctx || this.proc.babbleOff) return;
       const t = C.currentTime; const syll = 4 + Math.floor(Math.random() * 10);
       const pan = C.createStereoPanner ? C.createStereoPanner() : null; if (pan) pan.pan.value = Math.random() * 1.6 - 0.8;
       const out = C.createGain(); out.gain.value = 0.02 + Math.random() * 0.02;
@@ -106,7 +152,13 @@ export class AudioEngine {
     if (verb) { const v = C.createGain(); v.gain.value = verb; g.connect(v).connect(this.verb); }
     src.start(); return true;
   }
-  splash(size = 1) { this.#burst({ dur: 0.25 + size * 0.25, f: 2600, q: 0.6, gain: 0.12 * size, sweep: 0.35 }); for (let i = 0; i < 3 * size; i++) setTimeout(() => this.bubble(0.7), 30 + Math.random() * 160); }
+  splash(size = 1) {
+    // 물 밖으로 끌려 나올 때: 실제 녹음 (작은 새우는 작게, 무거운 놈은 크게)
+    if (size >= 1 && this.#sample(['catch_splash'], Math.min(0.95, 0.3 + size * 0.12), 1.1 - Math.min(0.25, size * 0.03), 'sfx', 0.25)) {
+      for (let i = 0; i < 2; i++) setTimeout(() => this.bubble(0.7), 60 + Math.random() * 200); return;
+    }
+    this.#burst({ dur: 0.25 + size * 0.25, f: 2600, q: 0.6, gain: 0.12 * size, sweep: 0.35 }); for (let i = 0; i < 3 * size; i++) setTimeout(() => this.bubble(0.7), 30 + Math.random() * 160);
+  }
   plop() { this.#burst({ dur: 0.12, f: 700, q: 2, gain: 0.08, sweep: 1.8 }); this.bubble(1.3); }
   drip() { if (!this.ctx) return; const C = this.ctx, t = C.currentTime, f = 1200 + Math.random() * 1400;
     const o = C.createOscillator(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.2, t + 0.03);

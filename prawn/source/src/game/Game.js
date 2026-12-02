@@ -54,12 +54,19 @@ export class Game {
     this.spot = SPOTS.find((s) => s.id === id) || SPOTS[0]; this.store.data.spot = this.spot.id; this.store.save();
     this.state = 'moving'; this.timer = 0; this.bite.reset(); this.hud.setPhase(t('moving'));
   }
+  // 가장 가까운 산소기 소리 (거리·좌우)
+  #airstoneSound() {
+    const e = this.eye; let best = null;
+    for (const a of SCENE.airstones) { const d = Math.hypot(a.x - e.x, a.z - e.z); if (!best || d < best.d) best = { d, dx: a.x - e.x }; }
+    this.audio.setAirstone(best.d, best.dx);
+  }
   #applySpot(instant) {
     const x = this.spot.x;
     this.rod.handTarget.copy(this.hand); if (instant) this.rod.hand.copy(this.hand);
     this.room.keepnet.position.x = SCENE.keepnet.x + x;
     this.ripple.setCenter(x);
     this.life.setCenter(x);
+    this.#airstoneSound();
     this.#applyRates();
   }
 
@@ -382,7 +389,7 @@ export class Game {
     this.#updateFalling(dt);
     this.bubbles.update(dt, this.time);
     this.life.update(dt, this.time, this.state === 'fishing' ? L.anchor : null);
-    if (this.bubbles.popCount > 0) { const n = Math.min(3, this.bubbles.popCount); for (let i = 0; i < n; i++) if (Math.random() < 0.35) this.audio.bubble(); this.bubbles.popCount = 0; }
+    if (this.bubbles.popCount > 0) { const n = Math.min(3, this.bubbles.popCount); for (let i = 0; i < n; i++) if (Math.random() < 0.06) this.audio.bubble(); this.bubbles.popCount = 0; }
     if (!this.skipFx) this.ripple.update(2);
     this.rigView.update();
     this.hud.guide(this.diff.guide && this.state === 'fishing' ? this.bite.readiness : 0);

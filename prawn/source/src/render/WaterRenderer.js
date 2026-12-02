@@ -39,7 +39,7 @@ uniform sampler2D tScene; uniform sampler2D tDepth; uniform sampler2D tReflect; 
 uniform mat4 reflectMatrix; uniform vec4 region; uniform float time; uniform float sigma; uniform vec3 murk;
 uniform float cameraNear; uniform float cameraFar; uniform vec3 airstones[3]; uniform vec3 camPos;
 uniform float rippleScale; uniform vec2 rippleTexel;
-uniform vec3 tubes[12]; uniform float tubeHalf; uniform float reflDim;
+uniform vec3 tubes[12]; uniform float tubeHalf; uniform float reflDim; uniform float specGain; uniform float specAA; uniform float specTilt; uniform float reflGain;
 
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
@@ -48,18 +48,22 @@ float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ s += a *
 
 // 잔물결 높이 (위치마다 다른 패턴: 두 방향 스크롤 + 산소기 주변 난류)
 float detailH(vec2 p, out float turb, out float foam){
-  turb = 0.0; foam = 0.0;
+  turb = 0.0; foam = 0.0; float h0b = 0.0;
   for (int i = 0; i < 3; i++){
     vec2 a = airstones[i].xy; float d = length(p - a);
     float t = exp(-d * d / 0.09);
     turb += t;
-    float f = fbm(p * 26.0 + vec2(time * 1.7, -time * 2.1) + float(i) * 9.0);
-    foam += smoothstep(0.62, 0.85, f) * exp(-d * d / 0.018);
+    // 끓어오름: 상승류가 만든 낮은 융기(중심이 천천히 흔들림) + 그 위의 빠른 끓는 요철
+    vec2 c = a + (vec2(noise(vec2(time * 0.7, float(i) * 3.1)), noise(vec2(float(i) * 5.3, time * 0.6))) - 0.5) * 0.05;
+    float dc = length(p - c);
+    float b = exp(-dc * dc / 0.012);
+    foam += b;
+    h0b += b * (1.1 + 1.4 * fbm(p * 13.0 + vec2(time * 1.9, -time * 1.6) + float(i) * 7.0));
   }
   float h = fbm(p * 3.1 + vec2(time * 0.05, time * 0.032)) * 0.5
           + fbm(p * 7.3 - vec2(time * 0.09, -time * 0.06)) * 0.28
           + fbm(p * 19.0 + vec2(-time * 0.21, time * 0.17)) * 0.08;
-  h += turb * fbm(p * 9.0 + vec2(time * 0.9, time * 0.6)) * 0.7;
+  h += turb * fbm(p * 9.0 + vec2(time * 0.9, time * 0.6)) * 0.4 + h0b * 0.9;
   return h;
 }
 
@@ -92,7 +96,7 @@ void main(){
 
   // 3. 반사 (평면 반사 + 법선 왜곡)
   vec4 rc = reflectMatrix * vec4(vWorld, 1.0);
-  vec2 ruv2 = rc.xy / rc.w + n.xz * 0.045 / (0.4 + dist * 0.25);
+  vec2 ruv2 = rc.xy / rc.w + n.xz * 0.07 / (0.4 + dist * 0.25);
   // 수면 미세 거칠기: 멀수록 반사가 번짐 (5탭)
   float rough = 0.0012 + dist * 0.0012;
   vec3 refl = texture2D(tReflect, ruv2).rgb * 0.4
@@ -100,17 +104,24 @@ void main(){
      + texture2D(tReflect, ruv2 + vec2(0.0, rough * 1.6)).rgb + texture2D(tReflect, ruv2 - vec2(0.0, rough * 1.6)).rgb) * 0.15;
   // 밝은 조명은 남기고 어두운 벽 반사는 눌러 대비를 키움
   float lum = dot(refl, vec3(0.3, 0.59, 0.11));
-  refl *= mix(reflDim, 1.0, smoothstep(0.9, 2.5, lum));
+  refl *= mix(reflDim, 1.0, smoothstep(0.9, 2.5, lum)) * reflGain;
   // 형광등 선광원 스펙큘러: 반사 광선에 가장 가까운 튜브 위 점 → GGX 근사 하이라이트 (물결에 따라 깨지며 반짝임)
-  vec3 Rv = reflect(-V, n); vec3 spec = vec3(0.0);
-  for (int i = 0; i < 12; i++) {
+  // 평면 반사(텍스처)와 같은 정도로만 노멀을 기울여 하이라이트가 형광등 반사선 주변에만 생기게 하고,
+  // 픽셀 안의 노멀 변화(분산)만큼 거칠기를 키워 반짝임 깨짐·흰 얼룩(에일리어싱)을 막는다 (Specular AA)
+  vec3 ns = normalize(vec3(n.x * specTilt, 1.0, n.z * specTilt));
+  vec3 Rv = reflect(-V, ns); vec3 spec = vec3(0.0);
+  vec3 ndx = dFdx(ns), ndy = dFdy(ns);
+  float a2 = 0.00017 + specAA * min(0.5 * (dot(ndx, ndx) + dot(ndy, ndy)), 0.02) + foam * 0.0004;
+  float ex = 2.0 / a2 - 2.0; float en = sqrt(0.00017 / a2);
+  if (specGain > 0.001) for (int i = 0; i < 12; i++) {
     vec3 A = tubes[i] - vec3(tubeHalf, 0.0, 0.0), B = tubes[i] + vec3(tubeHalf, 0.0, 0.0);
     vec3 L0 = A - vWorld, Ld = B - A;
     float t = clamp((dot(Rv, L0) * dot(Rv, Ld) - dot(L0, Ld)) / max(dot(Ld, Ld) - pow(dot(Rv, Ld), 2.0), 1e-4), 0.0, 1.0);
     vec3 L = normalize(L0 + Ld * t);
     float d = max(dot(Rv, L), 0.0);
-    spec += vec3(1.0, 1.0, 0.97) * pow(d, 12000.0) * 2.5;
+    spec += vec3(1.0, 1.0, 0.97) * pow(d, ex) * en * 1.6 * specGain;
   }
+  spec = min(spec, vec3(3.0));
 
   // 4. 굴절 + 탁도
   vec2 suv = vClip.xy / vClip.w * 0.5 + 0.5;
@@ -130,7 +141,6 @@ void main(){
   vec3 refr = under * T + murk * (1.0 - T);
 
   vec3 col = mix(refr, refl, fres) + spec * mix(0.25, 1.0, fres);
-  col += vec3(0.55, 0.58, 0.55) * foam * 0.06;
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -183,7 +193,7 @@ export class WaterRenderer {
         cameraNear: { value: camera.near }, cameraFar: { value: camera.far },
         airstones: { value: airstones.map((a) => new THREE.Vector3(a.x, a.z, 0)) },
         camPos: { value: new THREE.Vector3() },
-        tubes: { value: Array.from({ length: 12 }, () => new THREE.Vector3(0, 99, 0)) }, tubeHalf: { value: 0.6 }, reflDim: { value: 0.62 },
+        tubes: { value: Array.from({ length: 12 }, () => new THREE.Vector3(0, 99, 0)) }, tubeHalf: { value: 0.6 }, reflDim: { value: 0.62 }, specGain: { value: 0.0 }, specAA: { value: 0.0 }, specTilt: { value: 0.25 }, reflGain: { value: 1 },
       },
     });
     this.waterMat.toneMapped = false;
@@ -210,6 +220,9 @@ export class WaterRenderer {
     this.water.renderOrder = 0;
     this.post = new THREE.Scene(); this.post.add(quad); this.post.add(this.water);
   }
+
+  // 물 메시 다음에 그려야 하는 수면 위 효과(거품막 등)
+  addSurface(obj) { obj.renderOrder = Math.max(obj.renderOrder, 1); this.post.add(obj); }
 
   setTubes(list, half) { list.slice(0, 12).forEach((p, i) => this.waterMat.uniforms.tubes.value[i].copy(p)); this.waterMat.uniforms.tubeHalf.value = half; }
 

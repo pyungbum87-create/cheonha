@@ -62,6 +62,11 @@
 - swish_2/3.wav — "Battle Sound Effects" by Ogrebane, OpenGameArt (CC0)
 - bubble.wav — "RPG Sound Pack" by artisticdude, OpenGameArt (CC0)
 - 경로: GitHub Mcamento8/open-game-sfx-index (CC0 모음)
+- amb_air — "Aquarium Pump and Bubbles" by CHallSmith, Freesound #870769 (CC0) — 36초 루프로 자르고 교차 페이드
+- amb_crowd — "Restaurant busy full walla Mandarin" by kyles, Freesound #452408 (CC0) — 36초 루프, 게임에서 고음 깎아 원경 처리
+- amb_ac — "Old Air Conditioner Loop" by loganzsound, Freesound #873136 (CC0) — 14초 루프
+- catch_splash — "Coming out of water - woosh" by morganveilleux, Freesound #389987 (CC0) — 2.6초로 자름
+- 변환 스크립트: tools/make_loops.py (OGG + 예전 iPhone용 m4a 대체본)
 
 ## 2026-12-02 (6차)
 30. 손님 6명 → 실사 사진 카드(지피티 생성, 상표 지움) + 3D 대·찌 — 완료
@@ -84,3 +89,12 @@
 - 탁한 물(중·고급)에서 안 보이는 바닥 새우는 계산 생략
 - 버그 수정: 추첨함 스타일(.box)이 시작 화면에 번지던 문제
 - 검증: 다섯 어종 포획 시험 통과, 아티팩트 실제 호스트에서 그림 로딩 확인
+
+## 2026-12-02 (8차) 산소기 거품 사실감 + 현장 녹음 적용
+35. 산소기 기포 부자연스러움 (지피티 시니어 TA 상의) — 완료
+   - 회색 구체 → 카메라를 보는 빌보드: 가장자리 고리 + 작은 하이라이트만, 안쪽은 투명. 보이는 픽셀만 깊이를 써서 물 탁도가 기포 깊이대로 적용 → 깊은 기포는 묻히고 수면 근처만 은빛 점
+   - 크기 분포 0.4~1.2mm 70% / 1.2~2.5mm 25% / 2.5~4mm 5%, 상승 0.12~0.30m/s, 산소기당 초당 60~75개, 1픽셀보다 작으면 흐리게
+   - 수면 끓어오름: 중심이 흔들리는 낮은 융기 + 빠른 요철(물 셰이더), 기포 터짐은 위·아래 임펄스 섞음
+   - 수면 거품막(SurfaceFoam): 1~6mm 투명 고리, 0.15~0.8초(8%는 1.2~2.2초), 바깥으로 1~5cm/s
+   - 흰 얼룩: 원인은 형광등 해석 스펙큘러가 물결 노멀 전체로 계산되어 넓게 퍼진 것(A/B로 확인). 평면 반사만 남기고(지피티 권고 A/B 결과) 반사 일렁임 0.045→0.07. specGain 값으로 다시 켤 수 있음(노멀 분산 기반 Specular AA 포함)
+36. 사장님이 보낸 녹음 4개(에어컨 파일은 2개가 같은 파일) 적용 — 완료. 실내 수영장(#679146)은 아직 안 옴 → 기존 합성 물소리 유지
