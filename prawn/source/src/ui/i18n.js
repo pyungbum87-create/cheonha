@@ -17,6 +17,8 @@ const T = {
     stolenGuide: '미끼가 털린 것 같아요 (초급 안내)', guideNow: '지금 들어 올리세요', heavy: '묵직하다!',
     caught: '포획', prizeShrimp: '경품 새우!', double: '더블히트!', doubleBonus: '쌍바늘 더블히트 — 추첨권 +1', hourDone: '1시간 이용 완료! 경품 추첨권 1장',
     tagRed: '빨간 케이블타이', tagBlue: '파란 케이블타이', tagYellow: '노란 케이블타이', tagGreen: '초록 케이블타이',
+    lotteryTitle: '경품 추첨', draw: '뽑기', lotteryNote: '게임 안의 가상 경품입니다. 현금·실물로 바꿀 수 없어요. 꽝 없음.', freeHourAdded: '낚시 시간 60분이 추가됐어요',
+    dexTitle: '도감', dexSpecies: '생물', dexPrizes: '경품', dexCount: '포획', dexFirst: '첫 포획', dexUnknown: '아직 못 잡았어요', openLottery: '경품 추첨', openDex: '도감',
     przWatermelon: '수박 1통', przDrinks: '음료수 2병', przFruitBox: '과일 상자', przFree: '무료 낚시 1시간',
   },
   zh: {
@@ -36,6 +38,8 @@ const T = {
     stolenGuide: '饵好像被吃掉了（初级提示）', guideNow: '现在提竿', heavy: '好沉！',
     caught: '上鱼', prizeShrimp: '奖品虾！', double: '双飞！', doubleBonus: '双钩双飞 — 抽奖券 +1', hourDone: '钓满1小时！获得抽奖券1张',
     tagRed: '红色扎带', tagBlue: '蓝色扎带', tagYellow: '黄色扎带', tagGreen: '绿色扎带',
+    lotteryTitle: '抽奖', draw: '抽一张', lotteryNote: '游戏内虚拟奖品，不能兑换现金或实物。没有空签。', freeHourAdded: '钓鱼时间增加60分钟',
+    dexTitle: '图鉴', dexSpecies: '生物', dexPrizes: '奖品', dexCount: '捕获', dexFirst: '首次捕获', dexUnknown: '还没钓到', openLottery: '抽奖', openDex: '图鉴',
     przWatermelon: '西瓜1个', przDrinks: '饮料2瓶', przFruitBox: '水果箱', przFree: '免费钓1小时',
   },
 };

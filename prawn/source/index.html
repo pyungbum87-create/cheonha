@@ -55,6 +55,29 @@ button:active{transform:scale(.97)}
 #phase{bottom:max(64px,env(safe-area-inset-bottom))}
 .loading{margin:10px auto;font-size:14px;opacity:.85}.loading i{display:block;height:3px;width:160px;margin:10px auto 0;background:linear-gradient(90deg,#a8662a 30%,transparent 30%);background-size:200% 100%;animation:ld 1.1s linear infinite;border-radius:2px}
 @keyframes ld{from{background-position:100% 0}to{background-position:-100% 0}}
+.bi{width:22px;height:22px;object-fit:contain;vertical-align:-6px;margin-right:6px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(5,8,7,.72);display:grid;place-items:center;padding:12px}
+.modal .sheet{position:relative;width:min(520px,100%);max-height:calc(100vh - 24px);overflow:auto;background:#151b19;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:16px}
+.modal h2{font-size:18px;margin:0 0 10px}.modal .x{position:absolute;right:10px;top:10px;padding:4px 10px}
+.box{position:relative;width:170px;height:140px;margin:10px auto 14px;background:linear-gradient(#d4262c,#9b1418);border-radius:10px;box-shadow:inset 0 -10px 0 rgba(0,0,0,.18),0 8px 20px rgba(0,0,0,.4)}
+.box .lid{position:absolute;left:-6px;right:-6px;top:-10px;height:18px;background:#b51c22;border-radius:6px}
+.box .hole{position:absolute;left:50%;top:-6px;width:70px;height:10px;margin-left:-35px;background:#2a0607;border-radius:6px}
+.box .lbl{position:absolute;inset:auto 0 26px;text-align:center;color:#ffd77a;font:700 26px/1 "Noto Serif SC",serif;letter-spacing:.1em}
+.box.shake{animation:shk .12s linear infinite}@keyframes shk{0%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}100%{transform:rotate(-4deg)}}
+.slip.fly{position:absolute;left:50%;top:-8px;width:34px;height:20px;margin-left:-17px;background:#f6edd6;border-radius:2px;animation:fly 1s ease-in forwards}@keyframes fly{to{transform:translateY(-60px) rotate(20deg)}}
+.paper{margin:0 auto 12px;width:220px;padding:12px;background:#f6edd6;color:#2a2116;border-radius:4px;text-align:center;animation:unf .45s ease-out;box-shadow:0 6px 18px rgba(0,0,0,.4)}@keyframes unf{from{transform:scaleY(.1);opacity:0}}
+.paper img{width:150px;height:110px;object-fit:contain;display:block;margin:6px auto}.paper .tier{display:inline-block;color:#fff;padding:2px 10px;border-radius:10px;font-size:13px}.paper .pname{font-weight:700;font-size:17px}
+.ticket{margin:8px auto;width:140px;padding:16px 8px;border:2px dashed #a8662a;border-radius:8px;color:#a8662a;font-weight:700;background:#fff8e8}
+.draw{display:block;margin:0 auto 10px;padding:12px 28px;font-size:16px;background:#a8662a;border-color:#f0b878}.draw:disabled{opacity:.45}
+.odds{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font-size:12px;opacity:.85}.odds i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.note{font-size:12px;opacity:.6;text-align:center;margin-top:8px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{flex:1}.tabs button.on{background:#a8662a;border-color:#f0b878}
+.card{display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid rgba(255,255,255,.07)}.card>img{width:110px;height:60px;object-fit:contain;flex:none}
+.card.unk>img,.pz.unk img{filter:brightness(0);opacity:.35}.card .info{flex:1;min-width:0}.card .row{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;opacity:.9;margin-top:2px}
+.card .mini{width:16px;height:16px;vertical-align:-3px;margin-right:3px}.grades{display:flex;gap:4px;margin-top:5px}.grades i{font-style:normal;font-size:11px;padding:1px 7px;border-radius:8px;border:1px solid rgba(255,255,255,.2);opacity:.45}.grades i.on{opacity:1;background:#2f6b4a;border-color:#58b07e}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.pz{position:relative;background:rgba(255,255,255,.04);border-radius:10px;padding:6px;text-align:center;font-size:12px}
+.pz img{width:100%;height:64px;object-fit:contain}.pz>i{position:absolute;left:4px;top:4px;font-style:normal;font-size:10px;color:#fff;padding:0 5px;border-radius:6px}.pz em{position:absolute;right:6px;top:4px;font-style:normal;color:#ffd77a}.pz .ticket{width:auto;padding:8px 2px;font-size:11px;margin:12px 0}
+#ticketChip{padding:8px 10px;border-color:#f0b878}
 </style>
 </head>
 <body>
@@ -68,7 +91,7 @@ button:active{transform:scale(.97)}
     <div class="chip"><small data-t="count"></small><b id="count">0</b></div>
     <div class="chip"><small data-t="weight"></small><b id="weight">0g</b></div>
   </div>
-  <div class="tr"><button id="menuBtn" aria-label="menu">☰</button></div>
+  <div class="tr"><button id="ticketChip" class="hide">🎟 <b id="ticketN">0</b></button><button id="menuBtn" aria-label="menu">☰</button></div>
   <div class="tools"><button id="baitBtn"></button><button id="hookBtn"></button><button id="spotBtn"></button><button id="aimL" aria-label="left">◀</button><button id="aimR" aria-label="right">▶</button></div>
   <button id="rebait" data-t="rebait"></button>
   <div id="phase" class="hide"></div>
@@ -79,6 +102,7 @@ button:active{transform:scale(.97)}
 <div id="baitPanel" class="panel pick hide"></div>
 <div id="spotPanel" class="panel pick hide"></div>
 <div id="menu" class="panel menu hide">
+  <div style="display:flex;gap:6px;margin-bottom:6px"><button id="lotBtn" style="flex:1" data-t="openLottery"></button><button id="dexBtn" style="flex:1" data-t="openDex"></button></div>
   <h3 data-t="lang"></h3>
   <div class="seg"><button data-lang="ko">한국어</button><button data-lang="zh">中文</button></div>
   <h3 data-t="menuDiff"></h3>

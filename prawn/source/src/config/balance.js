@@ -121,3 +121,43 @@ export const SPOTS = [
 ];
 
 export const DOUBLE_HIT_CHANCE = 0.12; // 쌍바늘 두 바늘 모두 미끼가 있을 때 동시에 걸릴 확률
+
+// ───── 경품 추첨 (게임 내 가상 경품, 현금 가치 없음). 등급 확률 합 100%, 꽝 없음, 확률 공개
+export const PRIZE_TIERS = [
+  { id: 'S', name: { ko: '특등', zh: '特等奖' }, p: 1, color: '#f2c04c' },
+  { id: 'A', name: { ko: '1등', zh: '一等奖' }, p: 4, color: '#e8553a' },
+  { id: 'B', name: { ko: '2등', zh: '二等奖' }, p: 15, color: '#3fa0e0' },
+  { id: 'C', name: { ko: '3등', zh: '三等奖' }, p: 30, color: '#4fbf6a' },
+  { id: 'D', name: { ko: '참가상', zh: '参与奖' }, p: 50, color: '#a9b2ad' },
+];
+export const PRIZES = [
+  { id: 'durian', tier: 'S', name: { ko: '두리안', zh: '榴莲' } },
+  { id: 'freeHour', tier: 'S', name: { ko: '무료 낚시 1시간', zh: '免费钓1小时' } },
+  { id: 'fruitBox', tier: 'A', name: { ko: '과일 상자', zh: '水果箱' } },
+  { id: 'watermelon', tier: 'A', name: { ko: '수박', zh: '西瓜' } },
+  { id: 'melon', tier: 'A', name: { ko: '멜론', zh: '哈密瓜' } },
+  { id: 'mango', tier: 'B', name: { ko: '망고', zh: '芒果' } },
+  { id: 'pineapple', tier: 'B', name: { ko: '파인애플', zh: '菠萝' } },
+  { id: 'grapes', tier: 'B', name: { ko: '포도', zh: '葡萄' } },
+  { id: 'coconut', tier: 'B', name: { ko: '코코넛', zh: '椰子' } },
+  { id: 'dragonfruit', tier: 'B', name: { ko: '용과', zh: '火龙果' } },
+  { id: 'sugarcane', tier: 'B', name: { ko: '통 사탕수수', zh: '整根甘蔗' } },
+  { id: 'orange', tier: 'C', name: { ko: '오렌지', zh: '橙子' } },
+  { id: 'pomelo', tier: 'C', name: { ko: '자몽', zh: '柚子' } },
+  { id: 'apple', tier: 'C', name: { ko: '사과', zh: '苹果' } },
+  { id: 'pear', tier: 'C', name: { ko: '배', zh: '梨' } },
+  { id: 'mandarin', tier: 'C', name: { ko: '귤', zh: '砂糖橘' } },
+  { id: 'banana', tier: 'C', name: { ko: '바나나', zh: '香蕉' } },
+  { id: 'cola', tier: 'D', name: { ko: '콜라', zh: '可乐' } },
+  { id: 'soda', tier: 'D', name: { ko: '사이다', zh: '雪碧汽水' } },
+  { id: 'water', tier: 'D', name: { ko: '생수', zh: '矿泉水' } },
+  { id: 'greenTea', tier: 'D', name: { ko: '녹차', zh: '绿茶' } },
+  { id: 'oolong', tier: 'D', name: { ko: '우롱차', zh: '乌龙茶' } },
+  { id: 'juice', tier: 'D', name: { ko: '과일주스', zh: '果汁' } },
+  { id: 'yogurt', tier: 'D', name: { ko: '요구르트 음료', zh: '乳酸菌饮料' } },
+  { id: 'snack', tier: 'D', name: { ko: '과자', zh: '零食' } },
+];
+// 케이블타이 지정 경품 → 경품 id
+export const TAG_PRIZE = { tagRed: 'watermelon', tagBlue: 'cola', tagYellow: 'fruitBox', tagGreen: 'freeHour' };
+// 크기 등급 (모든 어종 공통: 그 종의 길이 범위 안에서 4등분) → 도감 5종 × 4 = 20칸
+export const SIZE_GRADES = [{ ko: '소', zh: '小' }, { ko: '중', zh: '中' }, { ko: '대', zh: '大' }, { ko: '특대', zh: '特大' }];

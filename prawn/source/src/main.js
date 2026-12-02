@@ -17,6 +17,7 @@ import { Game } from './game/Game.js';
 import { AmbientLife } from './world/AmbientLife.js';
 import { i18n } from './ui/i18n.js';
 import { createCreature } from './creatures/CreatureFactory.js';
+import { LotteryPanel, CollectionPanel } from './ui/Panels.js';
 
 const canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -55,6 +56,10 @@ game.setDifficulty(store.data.difficulty in DIFFICULTY ? store.data.difficulty :
 audio.vol = { ...store.data.vol };
 
 let running = false;
+const lottery = new LotteryPanel(store, audio, () => hud.refresh());
+const dex = new CollectionPanel(store);
+// 옛 저장 형식의 경품(i18n 키) → 경품 id로 옮김
+store.data.prizes = store.data.prizes.map((p) => (p.id ? p : { id: ({ przWatermelon: 'watermelon', przDrinks: 'cola', przFruitBox: 'fruitBox', przFree: 'freeHour' })[p.prize], from: p.from, at: p.at }));
 hud.bind({
   onStart: () => { audio.start(); running = true; },
   onRebait: () => game.beginRebait(),
@@ -63,6 +68,8 @@ hud.bind({
   onSpot: (id) => game.moveSpot(id),
   onDouble: (on) => game.setDouble(on),
   onAim: (d) => game.setAim((rod.aim || 0) + d),
+  onLottery: () => { audio.start(); lottery.open(); },
+  onDex: () => dex.open(),
   onVolume: (k, v) => { audio.setVolume(k, v); store.data.vol[k] = v; store.save(); },
   onFullscreen: () => { const el = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.())?.catch?.(() => {}); },
 });

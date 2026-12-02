@@ -1,5 +1,6 @@
 import { i18n, t } from './i18n.js';
-import { SPECIES, BAITS, SPOTS } from '../config/balance.js';
+import { SPECIES, BAITS, SPOTS, PRIZES } from '../config/balance.js';
+import { baitImg } from './assets.js';
 
 // 화면 UI: 낚시 중에는 찌를 가리지 않게 가장자리에 작게
 export class HUD {
@@ -12,6 +13,9 @@ export class HUD {
     this.$('#menuBtn').onclick = () => this.#toggle('#menu');
     this.$('#menuClose').onclick = () => this.$('#menu').classList.add('hide');
     this.$('#fs').onclick = () => h.onFullscreen();
+    this.$('#lotBtn').onclick = () => { this.$('#menu').classList.add('hide'); h.onLottery(); };
+    this.$('#dexBtn').onclick = () => { this.$('#menu').classList.add('hide'); h.onDex(); };
+    this.$('#ticketChip').onclick = () => h.onLottery();
     for (const el of this.root.querySelectorAll('[data-diff]')) el.onclick = () => { h.onDifficulty(el.dataset.diff); this.#mark(); };
     for (const el of this.root.querySelectorAll('[data-lang]')) el.onclick = () => { i18n.set(el.dataset.lang); this.#mark(); this.refresh(); };
     this.$('#volAmb').oninput = (e) => h.onVolume('amb', +e.target.value);
@@ -42,13 +46,16 @@ export class HUD {
     this.$('#tickets').textContent = d.tickets;
     this.$('#best').textContent = d.best ? d.best + 'g' : '-';
     const bait = BAITS.find((b) => b.id === d.bait) || BAITS[0], spot = SPOTS.find((x) => x.id === d.spot) || SPOTS[0];
-    this.$('#baitBtn').innerHTML = `<i class="sw" style="background:#${bait.color.toString(16).padStart(6, '0')}"></i>${n(bait.name)}`;
+    const bimg = (b) => (baitImg(b.id) ? `<img class="bi" src="${baitImg(b.id)}" alt="">` : `<i class="sw" style="background:#${b.color.toString(16).padStart(6, '0')}"></i>`);
+    this.$('#baitBtn').innerHTML = `${bimg(bait)}${n(bait.name)}`;
     this.$('#spotBtn').textContent = `${t('spot')} · ${n(spot.name)}`;
     this.$('#hookBtn').textContent = d.double ? t('doubleHook') : t('single');
-    this.$('#baitPanel').innerHTML = `<h3>${t('baitPick')}</h3>` + BAITS.map((b) => `<button data-bait="${b.id}" class="${b.id === bait.id ? 'on' : ''}"><i class="sw" style="background:#${b.color.toString(16).padStart(6, '0')}"></i>${n(b.name)}</button>`).join('');
+    this.$('#baitPanel').innerHTML = `<h3>${t('baitPick')}</h3>` + BAITS.map((b) => `<button data-bait="${b.id}" class="${b.id === bait.id ? 'on' : ''}">${bimg(b)}${n(b.name)}</button>`).join('');
     this.$('#spotPanel').innerHTML = `<h3>${t('spotPick')}</h3>` + SPOTS.map((x) => `<button data-spot="${x.id}" class="${x.id === spot.id ? 'on' : ''}">${n(x.name)}</button>`).join('');
     const pz = this.$('#prizes');
-    pz.innerHTML = d.prizes.length ? d.prizes.slice(-8).reverse().map((p) => `<li>${t(p.prize)} <small>${t(p.from)}</small></li>`).join('') : `<li class="muted">${t('none')}</li>`;
+    const pn = (p) => { const x = PRIZES.find((q) => q.id === p.id); return x ? n(x.name) : t(p.prize || ''); };
+    pz.innerHTML = d.prizes.length ? d.prizes.slice(-8).reverse().map((p) => `<li>${pn(p)} <small>${p.from === 'lottery' ? t('openLottery') : t(p.from)}</small></li>`).join('') : `<li class="muted">${t('none')}</li>`;
+    this.$('#ticketChip').classList.toggle('hide', !d.tickets); this.$('#ticketN').textContent = d.tickets;
     this.$('#log').innerHTML = d.log.slice(0, 8).map((x) => `<li>${n(SPECIES[x.sp || 'prawn'].name)} ${x.l}cm · ${x.w}g${x.tag ? ' · 🎁' : ''}</li>`).join('') || `<li class="muted">${t('none')}</li>`;
   }
   setPhase(text) { const el = this.$('#phase'); el.textContent = text; el.classList.toggle('hide', !text); }

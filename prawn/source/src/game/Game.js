@@ -3,6 +3,8 @@ import { SCENE, HOOKSET, DIFFICULTY, SPECIES, BAITS, SPOTS, TAG_CHANCE, DOUBLE_H
 import { clamp, rand, pickWeighted } from '../core/EventBus.js';
 import { createCreature } from '../creatures/CreatureFactory.js';
 import { t, i18n } from '../ui/i18n.js';
+import { recordDex } from '../ui/Panels.js';
+import { TAG_PRIZE } from '../config/balance.js';
 
 const TAGS = [
   { color: 0xe8262b, name: 'tagRed', prize: 'przWatermelon' },
@@ -259,7 +261,8 @@ export class Game {
     d.species = d.species || {}; d.species[c.species] = (d.species[c.species] || 0) + 1;
     d.log.unshift({ w: c.weight, l: Math.round(c.len * 1000) / 10, sp: c.species, cls: c.cls.label, tag: c.tag?.name || null, at: Date.now() });
     d.log = d.log.slice(0, 50);
-    if (c.tag) { d.prizes.push({ prize: c.tag.prize, from: c.tag.name, at: Date.now() }); this.audio.prize(); }
+    if (c.tag) { d.prizes.push({ id: TAG_PRIZE[c.tag.name], from: c.tag.name, at: Date.now() }); this.audio.prize(); }
+    recordDex(this.store, c, this.baitDef.id);
     this.store.save();
     this.hud.catchCard(c);
     this.hud.haptic([40]);
