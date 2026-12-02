@@ -1,85 +1,59 @@
 import * as THREE from 'three';
-import { taperTube } from './Shrimp.js';
+import topUrl from '../tex/crab_top.webp';
+import botUrl from '../tex/crab_bot.webp';
 
-// 중국 참게(大闸蟹) 절차적 3D 모델. 등딱지 윗면에 사진 투영(위에서 본 사진), 다리 4쌍 + 털 달린 집게.
-// 원점 = 집게 끝(미끼를 문 곳). 몸은 -X 쪽, 등 = +Y.
+// 참게(大闸蟹): 실사 윗면·아랫면 사진을 붙인 얇은 "사진 카드" 모델.
+// 게는 원래 납작하므로 카드 방식이 현업에서도 쓰이는 저비용 고사실 기법이다.
+// 등딱지 부분은 돔으로 부풀리고, 다리 부분은 정점 셰이더로 흔들어 몸부림을 표현한다.
+const loader = new THREE.TextureLoader();
+let TEX = null;
+function textures() {
+  if (TEX) return TEX;
+  const t = loader.load(topUrl), b = loader.load(botUrl);
+  for (const x of [t, b]) { x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; }
+  TEX = { t, b }; return TEX;
+}
+
+function cardMaterial(map, flip, uni) {
+  const m = new THREE.MeshPhysicalMaterial({ map, alphaTest: 0.4, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2, side: THREE.FrontSide });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uT = uni.uT; sh.uniforms.uFlail = uni.uFlail;
+    sh.vertexShader = 'uniform float uT; uniform float uFlail;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec2 q = uv - 0.5; float r = length(q);
+      float dome = smoothstep(0.24, 0.0, r) * 0.055;
+      float ang = atan(q.y, q.x);
+      float leg = smoothstep(0.2, 0.45, r);
+      float wig = sin(uT * 9.0 + ang * 5.0) * 0.025 + sin(uT * 13.0 + ang * 3.0) * 0.012;
+      transformed.z += ${flip ? '-' : ''}(dome) + (leg * wig * uFlail - leg * leg * 0.05) * ${flip ? '-1.0' : '1.0'};`);
+  };
+  return m;
+}
+
 export class Crab {
-  constructor(scene, { length = 0.07, tag = null, photo = null } = {}) {
+  constructor(scene, { length = 0.07, tag = null } = {}) {
     this.scene = scene; this.length = length; this.species = 'crab'; this.tag = tag;
-    const W = length; // 등딱지 폭
+    const S = length * 3.1;
+    const { t, b } = textures();
+    this.uni = { uT: { value: Math.random() * 10 }, uFlail: { value: 0.3 } };
     this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); scene.add(this.root);
-    const shellCol = new THREE.Color(0x4d4a2e);
-    const mShell = photo ? new THREE.MeshPhysicalMaterial({ map: photo.tex, roughness: 0.4, clearcoat: 0.7 })
-      : new THREE.MeshPhysicalMaterial({ color: shellCol, roughness: 0.45, clearcoat: 0.6 });
-    const mLeg = new THREE.MeshPhysicalMaterial({ color: 0x5b4f30, roughness: 0.55, clearcoat: 0.35 });
-    const mFur = new THREE.MeshStandardMaterial({ color: 0x3b2c1a, roughness: 1 });
-    const mBelly = new THREE.MeshStandardMaterial({ color: 0xd9d2b8, roughness: 0.6 });
-
-    // 등딱지: 납작한 돔, 앞쪽이 약간 넓은 둥근 사각
-    const g = new THREE.SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2);
-    const a = g.attributes.position; const uv = new Float32Array(a.count * 2);
-    for (let i = 0; i < a.count; i++) {
-      let x = a.getX(i), y = a.getY(i), z = a.getZ(i);
-      const sq = 1 + 0.12 * Math.cos(Math.atan2(z, x) * 4);       // 둥근 사각
-      x *= 0.46 * W * sq; z *= 0.5 * W * sq * (1 + 0.08 * x / W); y *= 0.22 * W;
-      a.setXYZ(i, x, y, z);
-      uv[i * 2] = 0.5 + z / (1.15 * W); uv[i * 2 + 1] = 0.5 + x / (1.15 * W); // 윗면 사진: 머리(+X)가 위쪽
-    }
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.computeVertexNormals();
-    const shell = new THREE.Mesh(g, mShell); shell.position.set(-0.55 * W, 0, 0); this.body.add(shell);
-    const belly = new THREE.Mesh(new THREE.CircleGeometry(0.46 * W, 28), mBelly); belly.rotation.x = Math.PI / 2; belly.scale.set(1, 1.05, 1); belly.position.set(-0.55 * W, -0.002, 0); this.body.add(belly);
-    // 눈
-    for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.03 * W, 8, 6), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.2 })); e.position.set(-0.12 * W, 0.06 * W, s * 0.09 * W); this.body.add(e); }
-
-    const tube = (len, r0, r1, mat) => { const t = new THREE.CylinderGeometry(r1, r0, len, 7); t.rotateZ(-Math.PI / 2); t.translate(len / 2, 0, 0); return new THREE.Mesh(t, mat); };
-    // 다리 4쌍: 넓적한 마디 3개 (끝마디는 털 있는 뾰족한 발끝)
-    this.legs = [];
-    const V = (x, y) => new THREE.Vector3(x, y, 0);
-    for (let k = 0; k < 4; k++) for (const s of [-1, 1]) {
-      const hip = new THREE.Group(); hip.position.set(-0.4 * W - k * 0.14 * W, 0.0, s * 0.42 * W); this.body.add(hip);
-      const l1 = new THREE.Mesh(taperTube([V(0, 0), V(0.2 * W, 0.03 * W), V(0.4 * W, 0.02 * W)], 0.055 * W, 0.045 * W, 6, 8), mLeg); l1.scale.set(1, 1, 0.55); hip.add(l1);
-      const kn = new THREE.Group(); kn.position.set(0.4 * W, 0.02 * W, 0); hip.add(kn);
-      const l2 = new THREE.Mesh(taperTube([V(0, 0), V(0.18 * W, -0.02 * W), V(0.36 * W, -0.05 * W)], 0.045 * W, 0.035 * W, 6, 8), mLeg); l2.scale.set(1, 1, 0.55); kn.add(l2);
-      const kn2 = new THREE.Group(); kn2.position.set(0.36 * W, -0.05 * W, 0); kn.add(kn2);
-      kn2.add(new THREE.Mesh(taperTube([V(0, 0), V(0.12 * W, -0.03 * W), V(0.24 * W, -0.09 * W)], 0.032 * W, 0.006 * W, 6, 7), mLeg));
-      hip.rotation.set(0, s * (-Math.PI / 2 + 0.35 - k * 0.32), 0);
-      this.legs.push({ hip, kn, kn2, s, k });
-    }
-    // 집게 2개: 털(大闸蟹 특징) 뭉치
-    this.claws = [];
-    for (const s of [-1, 1]) {
-      const sh = new THREE.Group(); sh.position.set(-0.18 * W, 0, s * 0.3 * W); this.body.add(sh);
-      const arm = tube(0.4 * W, 0.05 * W, 0.06 * W, mLeg); sh.add(arm);
-      const wr = new THREE.Group(); wr.position.x = 0.4 * W; arm.add(wr);
-      const palm = tube(0.3 * W, 0.09 * W, 0.08 * W, mLeg); palm.scale.set(1, 1.2, 0.8); wr.add(palm);
-      const fur = new THREE.Mesh(new THREE.SphereGeometry(0.11 * W, 10, 8), mFur); fur.scale.set(1.5, 1, 1.1); fur.position.set(0.12 * W, -0.02 * W, 0); wr.add(fur);
-      const f1 = tube(0.2 * W, 0.04 * W, 0.008 * W, new THREE.MeshStandardMaterial({ color: 0xd8c9a6, roughness: 0.5 })); f1.position.x = 0.28 * W; wr.add(f1);
-      const dac = new THREE.Group(); dac.position.set(0.28 * W, 0.035 * W, 0); wr.add(dac);
-      dac.add(tube(0.2 * W, 0.035 * W, 0.006 * W, new THREE.MeshStandardMaterial({ color: 0xd8c9a6, roughness: 0.5 })));
-      sh.rotation.set(0, s * -0.9, 0); wr.rotation.set(0, s * 1.3, 0);
-      this.claws.push({ sh, wr, dac, s });
-    }
+    const g = new THREE.PlaneGeometry(S, S, 40, 40);
+    const top = new THREE.Mesh(g, cardMaterial(t, false, this.uni));
+    top.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
+    const bot = new THREE.Mesh(g, cardMaterial(b, true, this.uni));
+    bot.rotation.set(Math.PI / 2, 0, -Math.PI / 2); bot.scale.x = -1;
+    const off = new THREE.Group(); off.position.x = -S * 0.3; off.add(top, bot); this.body.add(off);
     if (tag) {
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.3 * W, 0.012 * W, 6, 24), new THREE.MeshStandardMaterial({ color: tag.color, roughness: 0.5 }));
-      band.rotation.x = Math.PI / 2; band.scale.set(1.6, 1.3, 1); band.position.set(-0.55 * W, 0.0, 0); this.body.add(band);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(S * 0.12, S * 0.006, 6, 24), new THREE.MeshStandardMaterial({ color: tag.color, roughness: 0.5 }));
+      band.rotation.x = Math.PI / 2; band.scale.set(1.3, 1, 1); off.add(band);
     }
-    this.t = Math.random() * 10; this.curl = 0; this.antennae = [];
+    this.antennae = []; this.curl = 0; this.t = 0;
   }
 
   update(dt, mode = 'hang', intensity = 1) {
-    this.t += dt; const t = this.t;
-    const walk = mode === 'walk';
-    for (const L of this.legs) {
-      const ph = t * (walk ? 9 : 6) + L.k * 1.6 + (L.s > 0 ? Math.PI : 0);
-      const flail = mode === 'hang' ? 0.5 : 0.25;
-      L.hip.rotation.z = (mode === 'hang' ? -0.3 : -0.15) + Math.sin(ph) * flail * intensity;
-      L.kn.rotation.z = -0.6 + Math.cos(ph) * 0.3 * intensity;
-      L.kn2.rotation.z = -0.5 + Math.sin(ph * 1.3) * 0.2 * intensity;
-    }
-    for (const C of this.claws) {
-      C.sh.rotation.z = Math.sin(t * 2.3 + C.s) * 0.35 * intensity;
-      C.dac.rotation.z = Math.max(0, Math.sin(t * 4 + C.s)) * 0.5 * intensity;
-    }
+    this.t += dt; this.uni.uT.value += dt;
+    const target = (mode === 'hang' ? 1.0 : mode === 'water' ? 0.6 : 0.25) * intensity;
+    this.uni.uFlail.value += (target - this.uni.uFlail.value) * Math.min(1, dt * 4);
+    this.curl = Math.abs(Math.sin(this.t * 2));
     this.root.updateMatrixWorld(true);
   }
   dispose() { this.scene.remove(this.root); }

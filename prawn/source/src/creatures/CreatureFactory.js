@@ -5,6 +5,11 @@ import { Eel } from './Eel.js';
 import prawnUrl from '../tex/prawn.jpg';
 import prawnData from '../tex/prawn.json';
 import { PHOTO_EXTRA } from './photos.js';
+import clawPrawn from '../tex/claw_prawn.jpg';
+import clawCray from '../tex/claw_cray.jpg';
+import clawLob from '../tex/claw_lob.jpg';
+const CLAW = { prawn: clawPrawn, crayfish: clawCray, lobster: clawLob };
+function clawTex(sp) { const t = tex(CLAW[sp]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1); return t; }
 
 // 어종별 생물 생성 (팩토리). 사진 텍스처는 한 번만 불러와 공유.
 const loader = new THREE.TextureLoader();
@@ -24,14 +29,14 @@ export function createCreature(scene, species, { length, tag = null, lite = fals
     prawnMat = prawnMat || photoMat(prawnUrl);
     // 기준점: [모델 x ÷ 몸길이, 사진 x(px)] — 꼬리 끝, 두흉갑 뒤, 눈, 이마뿔 끝
     return new Shrimp(scene, { length, tag, lite, male, kind: 'prawn',
-      photo: { material: prawnMat, data: prawnData, kY: 870, anchors: [[-0.95, 30], [-0.35, 600], [0.02, 873], [0.24, 1078]] } });
+      photo: { material: prawnMat, data: prawnData, kY: 870, anchors: [[-0.95, 30], [-0.35, 600], [0.02, 873], [0.24, 1078]] }, clawMap: clawTex('prawn') });
   }
   if (species === 'crayfish' || species === 'lobster') {
     const P = PHOTO_EXTRA[species];
     const photo = P ? { material: (P.mat = P.mat || photoMat(P.url)), data: P.data, kY: P.kY, anchors: P.anchors } : null;
-    return new Shrimp(scene, { length, tag, lite, male: true, kind: species, photo });
+    return new Shrimp(scene, { length, tag, lite, male: true, kind: species, photo, clawMap: clawTex(species) });
   }
-  if (species === 'crab') { const P = PHOTO_EXTRA.crab; return new Crab(scene, { length, tag, photo: P ? { tex: tex(P.url) } : null }); }
+  if (species === 'crab') return new Crab(scene, { length, tag });
   if (species === 'eel') { const P = PHOTO_EXTRA.eel; return new Eel(scene, { length, tag, photo: P ? { tex: tex(P.url), ...P.map } : null }); }
   throw new Error('unknown species ' + species);
 }

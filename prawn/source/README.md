@@ -56,3 +56,22 @@
 28. 생활감: 맞은편·옆 손님 6명(의자·양동이·대·찌·가끔 챔질) — 완료
 29. 챔질 순간 시선 반동 — 완료
 보류: 실제 현장 녹음(사장님 녹음 필요), 사진 벽 분리 투영, 손님 모델 고급화
+
+## 사용한 외부 소리 (CC0, 표기 의무 없음 — 감사 표기)
+- chainmail1/2.wav — "RPG Sound Pack" by artisticdude, OpenGameArt (CC0)
+- swish_2/3.wav — "Battle Sound Effects" by Ogrebane, OpenGameArt (CC0)
+- bubble.wav — "RPG Sound Pack" by artisticdude, OpenGameArt (CC0)
+- 경로: GitHub Mcamento8/open-game-sfx-index (CC0 모음)
+
+## 2026-12-02 (6차)
+30. 손님 6명 → 실사 사진 카드(지피티 생성, 상표 지움) + 3D 대·찌 — 완료
+31. 참게 → 윗면·아랫면 실사 사진 카드 + 다리 흔들림 셰이더 — 완료
+32. 징거미·가재·랍스터 집게 → 실사 사진 질감 — 완료 (몸통은 이전부터 사진)
+33. 쌍바늘: 미끼 끼울 때 두 바늘이 화면에 보이고 하나씩 끼움, 버튼에 바늘 그림 — 완료
+34. 현장 녹음: 지피티와 Freesound CC0 목록 확보(아래). 작업 공간에서 Freesound 다운로드가 막혀 실제 적용은 GitHub CC0 팩의 철망·휙 소리만. 나머지는 사장님 PC로 받아야 함
+   - 산소기 Aquarium Pump and Bubbles (CHallSmith, CC0) https://freesound.org/people/CHallSmith/sounds/870769/
+   - 중국어 식당 웅성거림 (kyles, CC0) https://freesound.org/people/kyles/sounds/452408/
+   - 실내 수영장 (rthijs, CC0) https://freesound.org/people/rthijs/sounds/679146/
+   - 에어컨 루프 (loganzsound, CC0) https://freesound.org/people/loganzsound/sounds/873136/
+   - 물에서 꺼내는 소리 (morganveilleux, CC0) https://freesound.org/people/morganveilleux/sounds/389987/
+   - 대나무 낚싯대 휙 (Mrthenoronha, CC0) — 지피티 제시, 페이지 미검증

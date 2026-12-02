@@ -85,10 +85,16 @@ export class Game {
     this.timer += dt;
     const h = this.hand;
     const hand = [h.x - 0.12, h.y + 0.18, h.z - 0.25];
-    if (this.timer < 1.0) {
-      this.line.locked = { idx: this.line.hooks[0], p: hand }; this.rod.setIntent(0.35, -0.1);
-      if (this.timer > 0.45 && !this.rigView.bait.visible) { this.rigView.baitVisible = true; this.audio.flap(); }
+    // 손에 바늘을 들고 미끼를 끼움 — 쌍바늘이면 두 바늘이 나란히 보이고 하나씩 끼움
+    const dbl = this.line.branchOn, T = dbl ? 1.9 : 1.2;
+    if (this.timer < T) {
+      const hookA = { idx: this.line.hooks[0], p: hand };
+      this.line.locked = dbl ? [hookA, { idx: this.line.hooks[1], p: [hand[0] + 0.035, hand[1] - 0.025, hand[2] + 0.01] }] : hookA;
+      this.rod.setIntent(0.35, -0.1);
+      if (this.timer > 0.5 && !this.baitDone0) { this.baitDone0 = true; this.rigView.setBaitVisible(0, true); this.audio.flap(); }
+      if (dbl && this.timer > 1.2 && !this.baitDone1) { this.baitDone1 = true; this.rigView.setBaitVisible(1, true); this.audio.flap(); }
     } else {
+      this.baitDone0 = this.baitDone1 = false;
       this.line.locked = null;
       const tip = this.rod.restTip;
       this.line.lay([tip.x, tip.y, tip.z], tip.x + rand(-0.05, 0.05), tip.z - rand(0.0, 0.08));
@@ -325,6 +331,7 @@ export class Game {
   get focus() {
     const L = this.line;
     if ((this.state === 'hooked' || this.state === 'landing') && this.catches.length) { const h = L.getP(L.hooks[this.catches[0].slot], [0, 0, 0]); return new THREE.Vector3(h[0], Math.max(h[1], -0.05), h[2]); }
+    if (this.state === 'rebait' && this.timer > 0.15) { const h = L.getP(L.hooks[0], [0, 0, 0]); return new THREE.Vector3(h[0], h[1] - 0.2, h[2] - 0.15); }
     const b = L.getP(L.beadIdx[2], [0, 0, 0]); return new THREE.Vector3(b[0], Math.min(b[1], 0.05), Math.min(b[2], -0.6));
   }
 

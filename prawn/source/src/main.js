@@ -43,7 +43,7 @@ const ripple = new RippleSim(renderer, SCENE.rippleRegion);
 const water = new WaterRenderer(renderer, scene, camera, SCENE.tank, ripple, SCENE.airstones);
 const bubbles = new Bubbles(scene, ripple);
 water.setTubes(room.tubes.map((m) => m.position), 0.6);
-const patrons = new Patrons(scene, room.floorY);
+const patrons = new Patrons(scene, room.floorY, camera);
 const rod = new Rod(scene);
 const line = new FishingLine();
 const rigView = new RigView(scene, line);
@@ -99,7 +99,7 @@ function frame() {
   const t = clock.getElapsed();
   game.update(dt);
   patrons.update(dt);
-  const fv = game.focus; const follow = game.state === 'hooked' || game.state === 'landing' ? 0.75 : 0.3;
+  const fv = game.focus; const follow = game.state === 'hooked' || game.state === 'landing' ? 0.75 : game.state === 'rebait' ? 0.55 : 0.3;
   camTarget.lerp(game.look.lerp(fv, follow), 1 - Math.exp(-dt * (follow > 0.5 ? 3 : 1.5)));
   // 챔질 순간 시선이 살짝 따라 올라가는 반동
   const target = camTarget.clone(); target.y += Math.sin((game.recoil || 0) * Math.PI) * 0.05;

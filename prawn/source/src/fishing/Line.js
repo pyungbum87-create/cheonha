@@ -178,8 +178,8 @@ export class FishingLine {
         const hk = this.hooks[A.hook || 0] * 3;
         p[hk] += (A.x + 0.03 - p[hk]) * st; p[hk + 1] += (A.y + 0.005 - p[hk + 1]) * st; p[hk + 2] += (A.z - p[hk + 2]) * st;
       }
-      if (this.locked) {
-        const k = this.locked.idx * 3, L = this.locked.p;
+      if (this.locked) for (const lk of [].concat(this.locked)) {
+        const k = lk.idx * 3, L = lk.p;
         p[k] = L[0]; p[k + 1] = L[1]; p[k + 2] = L[2]; q[k] = p[k]; q[k + 1] = p[k + 1]; q[k + 2] = p[k + 2];
       }
       // 바닥·벽

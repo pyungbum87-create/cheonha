@@ -94,7 +94,7 @@ class Antenna {
 }
 
 export class Shrimp {
-  constructor(scene, { length = 0.15, tag = null, male = true, kind = 'prawn', photo = null, lite = false } = {}) {
+  constructor(scene, { length = 0.15, tag = null, male = true, kind = 'prawn', photo = null, lite = false, clawMap = null } = {}) {
     this.scene = scene; this.length = length; this.tag = tag; this.kind = kind; this.species = kind;
     const L = length;
     // 종류별 생김새 표 (분기 대신 데이터)
@@ -155,16 +155,17 @@ export class Shrimp {
     // 6) 2번 집게다리: 길고 굵은 푸른 집게 (수컷은 몸길이 이상)
     const cL = cray ? 0.62 * L : (male ? 1.15 : 0.7) * L, cr = cray ? 0.022 * L : (male ? 0.016 : 0.011) * L;
     if (cray) mClaw.map = null, mClaw.color.set(prof.claw);
+    if (clawMap) { mClaw.map = clawMap; mClaw.color.set(0xffffff); mClaw.roughness = 0.3; mClaw.needsUpdate = true; }
     const tube = (len, r0, r1, mat) => { const g = new THREE.CylinderGeometry(r1, r0, len, 9, 1); g.rotateZ(-Math.PI / 2); g.translate(len / 2, 0, 0); return new THREE.Mesh(g, mat); };
     this.claws = [];
     for (const s of [-1, 1]) {
       const sh = new THREE.Group(); sh.position.set(-0.05 * L, -0.05 * L, s * 0.03 * L); this.body.add(sh);
       const merus = tube(cL * 0.3, cr * 0.9, cr, mClaw); sh.add(merus);
       const el = new THREE.Group(); el.position.x = cL * 0.3; merus.add(el);
-      el.add(new THREE.Mesh(new THREE.SphereGeometry(cr * 1.1, 8, 6), mJoint));
+      el.add(new THREE.Mesh(new THREE.SphereGeometry(cr * 1.05, 8, 6), mClaw));
       const carpus = tube(cL * 0.28, cr, cr * 1.05, mClaw); el.add(carpus);
       const wr = new THREE.Group(); wr.position.x = cL * 0.28; carpus.add(wr);
-      wr.add(new THREE.Mesh(new THREE.SphereGeometry(cr * 1.1, 8, 6), mJoint));
+      wr.add(new THREE.Mesh(new THREE.SphereGeometry(cr * 1.05, 8, 6), mClaw));
       // 손바닥: 길쭉한 타원체 (가재류는 크고 납작), 손가락: 끝이 뾰족하게 휜 테이퍼 튜브
       const pl = cL * (cray ? 0.34 : 0.24), pw = cray ? cr * 2.6 : cr * 1.35;
       const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), mClaw); palm.scale.set(pl * 0.5, pw, pw * (cray ? 0.55 : 0.9)); palm.position.x = pl * 0.5; wr.add(palm);

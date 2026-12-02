@@ -1,6 +1,7 @@
+const SAMPLES = import.meta.glob('../sfx/*.ogg', { eager: true, import: 'default' });
 // 절차적 사운드 엔진 (녹음 파일 없이 Web Audio로 합성). 나중에 현장 녹음으로 교체할 수 있게 소리마다 함수 하나.
 export class AudioEngine {
-  constructor() { this.ctx = null; this.vol = { amb: 0.8, sfx: 0.9 }; this.lastBubble = 0; }
+  constructor() { this.ctx = null; this.vol = { amb: 0.8, sfx: 0.9 }; this.lastBubble = 0; this.buf = {}; }
 
   start() {
     if (this.ctx) { this.ctx.resume(); return; }
@@ -12,6 +13,12 @@ export class AudioEngine {
     this.verb = C.createConvolver(); this.verb.buffer = this.#impulse(1.1, 2.6);
     const vg = C.createGain(); vg.gain.value = 0.28; this.verb.connect(vg); vg.connect(this.master);
     this.noiseBuf = this.#noise(2);
+    // CC0 녹음 샘플 (OpenGameArt: artisticdude RPG Sound Pack, Ogrebane Battle Sound Effects)
+    this.buf = {};
+    for (const [k, url] of Object.entries(SAMPLES)) {
+      const name = k.split('/').pop().replace('.ogg', '');
+      fetch(url).then((r) => r.arrayBuffer()).then((a) => C.decodeAudioData(a)).then((b) => { this.buf[name] = b; }).catch(() => {});
+    }
     this.#ambience();
   }
 
@@ -91,12 +98,20 @@ export class AudioEngine {
     s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
   }
 
+  #sample(names, gain = 0.5, rate = 1, bus = 'sfx', verb = 0.2) {
+    const list = names.map((n) => this.buf[n]).filter(Boolean); if (!this.ctx || !list.length) return false;
+    const C = this.ctx, src = C.createBufferSource(); src.buffer = list[Math.floor(Math.random() * list.length)];
+    src.playbackRate.value = rate * (0.92 + Math.random() * 0.16);
+    const g = C.createGain(); g.gain.value = gain; src.connect(g).connect(this[bus]);
+    if (verb) { const v = C.createGain(); v.gain.value = verb; g.connect(v).connect(this.verb); }
+    src.start(); return true;
+  }
   splash(size = 1) { this.#burst({ dur: 0.25 + size * 0.25, f: 2600, q: 0.6, gain: 0.12 * size, sweep: 0.35 }); for (let i = 0; i < 3 * size; i++) setTimeout(() => this.bubble(0.7), 30 + Math.random() * 160); }
   plop() { this.#burst({ dur: 0.12, f: 700, q: 2, gain: 0.08, sweep: 1.8 }); this.bubble(1.3); }
   drip() { if (!this.ctx) return; const C = this.ctx, t = C.currentTime, f = 1200 + Math.random() * 1400;
     const o = C.createOscillator(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.2, t + 0.03);
     const g = C.createGain(); g.gain.setValueAtTime(0.02, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.06); }
-  swish(speed) { this.#burst({ dur: 0.18, f: 900 + speed * 900, q: 1.4, gain: Math.min(0.08, 0.02 * speed), sweep: 1.6, verb: 0.1 }); }
+  swish(speed) { if (this.#sample(['swish_2', 'swish_3'], Math.min(0.5, 0.12 * speed), 1.15, 'sfx', 0.1)) return; this.#burst({ dur: 0.18, f: 900 + speed * 900, q: 1.4, gain: Math.min(0.08, 0.02 * speed), sweep: 1.6, verb: 0.1 }); }
   // 줄이 팽팽해지는 "팅" (나일론 줄 진동)
   lineTick(strength) {
     if (!this.ctx) return; const C = this.ctx, t = C.currentTime;
@@ -116,6 +131,7 @@ export class AudioEngine {
   flap() { this.#burst({ dur: 0.05, f: 3200, q: 3, gain: 0.05, verb: 0.15 }); }
   // 철망 살림망
   clink() {
+    if (this.#sample(['chainmail1', 'chainmail2'], 0.45, 1.25)) return;
     if (!this.ctx) return; const C = this.ctx, t = C.currentTime;
     for (const [f, a] of [[1830, 0.03], [2950, 0.02], [4410, 0.012], [5220, 0.008]]) {
       const o = C.createOscillator(); o.frequency.value = f * (0.98 + Math.random() * 0.04);

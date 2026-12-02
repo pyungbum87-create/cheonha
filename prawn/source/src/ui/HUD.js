@@ -49,7 +49,8 @@ export class HUD {
     const bimg = (b) => (baitImg(b.id) ? `<img class="bi" src="${baitImg(b.id)}" alt="">` : `<i class="sw" style="background:#${b.color.toString(16).padStart(6, '0')}"></i>`);
     this.$('#baitBtn').innerHTML = `${bimg(bait)}${n(bait.name)}`;
     this.$('#spotBtn').textContent = `${t('spot')} · ${n(spot.name)}`;
-    this.$('#hookBtn').textContent = d.double ? t('doubleHook') : t('single');
+    const hk = (x) => `<path d="M${x} 2v9a3 3 0 0 1-6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`;
+    this.$('#hookBtn').innerHTML = `<svg width="${d.double ? 22 : 12}" height="16" viewBox="0 0 ${d.double ? 22 : 12} 16" style="vertical-align:-3px;margin-right:5px">${hk(9)}${d.double ? hk(19) : ''}</svg>${d.double ? t('doubleHook') : t('single')}`;
     this.$('#baitPanel').innerHTML = `<h3>${t('baitPick')}</h3>` + BAITS.map((b) => `<button data-bait="${b.id}" class="${b.id === bait.id ? 'on' : ''}">${bimg(b)}${n(b.name)}</button>`).join('');
     this.$('#spotPanel').innerHTML = `<h3>${t('spotPick')}</h3>` + SPOTS.map((x) => `<button data-spot="${x.id}" class="${x.id === spot.id ? 'on' : ''}">${n(x.name)}</button>`).join('');
     const pz = this.$('#prizes');
