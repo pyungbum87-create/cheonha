@@ -63,7 +63,7 @@ function heroStep(W, i, S, U, dt) {
 function heroDodge(W) { // P2 회피(시험): 0.25초 빠르게 미끄러짐 + 그동안 무적, 재사용 2초
   const i = W.heroI; if (i === undefined || !W.alive[i] || W.die[i] > 0 || (W.dodgeCd || 0) > 0) return;
   let [dx, dy] = W.hin || [0, 0], m = Math.hypot(dx, dy); if (m < 0.1) { dx = -W.fx[i]; dy = -W.fy[i]; m = Math.hypot(dx, dy) || 1; }
-  W.dodgeT = 0.33; W.dodgeCd = 2; W.dodgeV = [dx / m * 150, dy / m * 150]; W.fxq.push({ k: "dodge", x: W.x[i], y: W.y[i] }); /* 0.33초 무적, 약 50 이동 (앞 0.25초에 박차듯 이동, 뒤는 자세 복구). 전엔 이 효과 줄이 주석 뒤에 묻혀 안 나왔음 */
+  W.dodgeT = 0.33; W.dodgeCd = 2; const sp = (W.def.dodgeTier || 1) >= 2 ? 182 : 150; W.dodgeV = [dx / m * sp, dy / m * sp]; /* 2단계 번개 대시(백인장~): 거리 약 50 → 60 */ W.fxq.push({ k: "dodge", x: W.x[i], y: W.y[i] }); /* 0.33초 무적, 약 50 이동 (앞 0.25초에 박차듯 이동, 뒤는 자세 복구). 전엔 이 효과 줄이 주석 뒤에 묻혀 안 나왔음 */
   if (!(W.perfCd > 0)) for (const B of W.squads) if (B.bwT > 0 && B.bwT <= 0.3 && !B.perfUsed && Math.hypot(W.x[i] - B.bx, W.y[i] - B.by) < (B.bR || 34) + 8) { // 정확한 회피: 맞기 0.3초 안
     B.perfUsed = 1; W.perfCd = 3; W.counterT = 1.5; W.musou = Math.min(100, W.musou + 10); W.stats.perfect = (W.stats.perfect || 0) + 1; W.fxq.push({ k: "perfect", x: W.x[i], y: W.y[i] }); break; }
 }

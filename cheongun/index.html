@@ -178,7 +178,7 @@ details.ctrl{margin:6px 0 10px;background:#141b22;border:1px solid #3a4a58;borde
   <div style="text-align:right"><span class="enemy" id="hEnemy">0</span><small>적군</small></div>
   <button id="slowBtn" data-l="전술" title="전술 모드: 느리게 보며 지휘">🐢</button><button id="camBtn" data-l="추적" title="카메라가 나를 따라감">◎</button><button id="ovBtn" data-l="전체" title="전장 전체 보기">⛶</button><button id="pauseBtn" data-l="정지">Ⅱ</button>
 </div>
-<div id="joyZone"></div><div id="musouBtn"><b>무쌍</b><i></i></div><div id="dodgeBtn" class="gbtn">구르기</div><div id="gCharge" class="gbtn">돌격!</div><div id="gFollow" class="gbtn on">따르라</div><div id="bot"><button id="allBtn">전군</button><div id="cards"></div></div><div id="strip"></div><div id="pick"></div>
+<div id="joyZone"></div><div id="musouBtn"><b>무쌍</b><i></i></div><div id="dodgeBtn" class="gbtn">회피</div><div id="gCharge" class="gbtn">돌격!</div><div id="gFollow" class="gbtn on">따르라</div><div id="bot"><button id="allBtn">전군</button><div id="cards"></div></div><div id="strip"></div><div id="pick"></div>
 <div id="hint"></div><div id="banner"></div><div id="perf"></div>
 <div id="adv"><div style="font-size:18px;font-weight:800">광고 재생 중 (모의)</div><div id="advT" style="font-size:40px;font-weight:900">2</div><button class="btn" id="advCancel" style="flex:none;min-width:160px">취소</button></div>
 
@@ -626,8 +626,8 @@ function bossSkillName(S) { return BOSS_SK[S.skin] || BOSS_SK[S.name] || BOSS_SK
 
 // ---------------------------------------------------------------------
 // 2026-12-02 적 부장·적장 고유 기술 (예고 0.9초 → 발동). 장이 지날수록 영리해짐:
-//  0·1장: 기본 / 2장~: 재사용 15% 빨라지고 장수를 우선 노림 / 3장~: 내 구르기가 쿨일 때를 노려서 씀
-//  구르기(무적)로 피하면 "완벽 회피" — 맞으면 장수는 heroTaken 배율로 아픔
+//  0·1장: 기본 / 2장~: 재사용 15% 빨라지고 장수를 우선 노림 / 3장~: 내 회피가 쿨일 때를 노려서 씀
+//  회피(무적)로 피하면 "완벽 회피" — 맞으면 장수는 heroTaken 배율로 아픔
 // ---------------------------------------------------------------------
 const ESK = {
   적구: { n: "광견난도", k: "frenzy", cd: 14 }, 독아: { n: "독아습", k: "dash", cd: 12, dmg: 9, len: 130 },
@@ -648,7 +648,7 @@ function eskTick(W) {
     if (hd < (ch >= 2 ? 190 : 140)) { tx = W.x[h]; ty = W.y[h]; }
     else { let best = 1e9; for (const A of W.squads) { if (A.side || !A.alive || A.hero) continue; const d = Math.hypot(A.cx - x, A.cy - y); if (d < best && d < 140) { best = d; tx = A.cx; ty = A.cy; } } }
     if (tx === undefined) continue;
-    if (ch >= 3 && hd < 190 && W.dodgeCd <= 0 && W.R() < 0.6) { S.eskT = W.t + 0.5; continue; } /* 3장~: 내가 구르기를 쓸 수 있을 땐 잠깐 기다림 */
+    if (ch >= 3 && hd < 190 && W.dodgeCd <= 0 && W.R() < 0.6) { S.eskT = W.t + 0.5; continue; } /* 3장~: 내가 회피를 쓸 수 있을 땐 잠깐 기다림 */
     S.eskT = W.t + K.cd * (ch >= 3 ? 0.85 : ch === 2 ? 1.1 : 1.25); const dmul = 1 + 0.12 * ch, dx = tx - x, dy = ty - y, dd = Math.hypot(dx, dy) || 1, ux = dx / dd, uy = dy / dd;
     W.fxq.push({ k: "banner", text: `${S.officer ? "부장 " : ""}${nm} · ${K.n}!` });
     if (K.k === "frenzy") { S.frenzyT = W.t + 5; S.dmgMul = (S.dmgMul || 1); S._fz = (S._fz || 0) + 1; W.fxq.push({ k: "skring", x, y, r: 40, c: [1, 0.25, 0.15], dur: 5 }); continue; }
@@ -1134,7 +1134,7 @@ function heroStep(W, i, S, U, dt) {
 function heroDodge(W) { // P2 회피(시험): 0.25초 빠르게 미끄러짐 + 그동안 무적, 재사용 2초
   const i = W.heroI; if (i === undefined || !W.alive[i] || W.die[i] > 0 || (W.dodgeCd || 0) > 0) return;
   let [dx, dy] = W.hin || [0, 0], m = Math.hypot(dx, dy); if (m < 0.1) { dx = -W.fx[i]; dy = -W.fy[i]; m = Math.hypot(dx, dy) || 1; }
-  W.dodgeT = 0.33; W.dodgeCd = 2; W.dodgeV = [dx / m * 150, dy / m * 150]; W.fxq.push({ k: "dodge", x: W.x[i], y: W.y[i] }); /* 0.33초 무적, 약 50 이동 (앞 0.25초에 박차듯 이동, 뒤는 자세 복구). 전엔 이 효과 줄이 주석 뒤에 묻혀 안 나왔음 */
+  W.dodgeT = 0.33; W.dodgeCd = 2; const sp = (W.def.dodgeTier || 1) >= 2 ? 182 : 150; W.dodgeV = [dx / m * sp, dy / m * sp]; /* 2단계 번개 대시(백인장~): 거리 약 50 → 60 */ W.fxq.push({ k: "dodge", x: W.x[i], y: W.y[i] }); /* 0.33초 무적, 약 50 이동 (앞 0.25초에 박차듯 이동, 뒤는 자세 복구). 전엔 이 효과 줄이 주석 뒤에 묻혀 안 나왔음 */
   if (!(W.perfCd > 0)) for (const B of W.squads) if (B.bwT > 0 && B.bwT <= 0.3 && !B.perfUsed && Math.hypot(W.x[i] - B.bx, W.y[i] - B.by) < (B.bR || 34) + 8) { // 정확한 회피: 맞기 0.3초 안
     B.perfUsed = 1; W.perfCd = 3; W.counterT = 1.5; W.musou = Math.min(100, W.musou + 10); W.stats.perfect = (W.stats.perfect || 0) + 1; W.fxq.push({ k: "perfect", x: W.x[i], y: W.y[i] }); break; }
 }
@@ -1417,7 +1417,7 @@ let REG = {}, ATL, MSK;
 const ARTI = { ok: false, col: null, mask: null };
 // G1.3 지형·깃발·효과 (지피티 승인 53~59, 화면 전용)
 const FXI = {}; for (const k in FXA) { const i = new Image(); i.onload = () => FXI[k] = i; i.src = FXA[k]; }
-const OFX = [], GDEC = [], DUST = [], GHO = [], DASHF = [2, 3, 4, 4, 5]; // GDEC = 땅에 남는 자국 (금간 땅 등) // 그림 효과 목록 (화면 전용): {k, x, y, t0, dur, w0, w1, rot, a}
+const OFX = [], GDEC = [], DUST = [], GHO = [], DASHF = [2, 3, 4, 4, 5], SIDEF = [2, 3, 3, 3, 4]; // GDEC = 땅에 남는 자국 (금간 땅 등) // 그림 효과 목록 (화면 전용): {k, x, y, t0, dur, w0, w1, rot, a}
 function decDraw(c, k, sx, sy, w, a) { const im = FXI[k]; if (!im || a <= 0.01) return; const h = w * im.height / im.width; c.globalAlpha = Math.min(1, a); c.drawImage(im, sx - w / 2, sy - h / 2, w, h); c.globalAlpha = 1; }
 function fxDraw(c, k, sx, sy, w, rot, a, hk) { const im = FXI[k]; if (!im || a <= 0.01) return; const h = (hk || 1) * w * im.height / im.width; c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = Math.min(1, a); c.translate(sx, sy); if (rot) c.rotate(rot); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); }
 const TWR = { ok: null, burnt: null, gr: null, grb: null, gt: null, gtb: null }; // 망루 그림 (온전 / 불탄, 지피티 생성) — 탄 망루는 실제 높이 비율 0.76
@@ -1691,7 +1691,7 @@ function render(W, alpha) {
       // ART-2 시험: 0장 마을에서는 새 인물 그림(정지 그림 1장) + 코드 움직임 — 걸음 흔들림·베기 기울임·맞으면 밀림
       const gk = gSkin(S); let skn = gk ? "ch_" + gk : (W.def.journey && (!W.def.ch || S.skin === "wolf")) || ((S.hero || S.compRef) && ANM[S.hero ? heroSkin(W.def.rank).slice(3) : "c" + S.type] && ANM[S.hero ? heroSkin(W.def.rank).slice(3) : "c" + S.type].clips) ? (S.hero ? heroSkin(W.def.rank) : S.compRef ? "ch_c" + S.type : S.skin && (name !== "cavalry" || S.skin === "chief" || S.skin === "wolf") ? "ch_" + S.skin : null) : null; let pose = 1; const skn0 = skn; // 십인장부터 갑옷 차림
       if (gk) { const won = W.result && (W.result.win ? !S.side : S.side), P2 = dying ? "_down" : S.bwT > 0 && GSP[gk] ? GSP[gk] : W.hit[i] > 0.02 || now / 1000 - (ANIM.hurtT ? ANIM.hurtT[i] : -9) < 0.22 ? "_hurt" : an === "attack" && fr >= 2 ? "_atk" : won ? (gk === "gcheol" ? "_taunt" : GSP[gk] ? "_command" : "_cheer") : ""; if (W.hit[i] > 0.02) { if (!ANIM.hurtT) ANIM.hurtT = new Float32Array(MAXI).fill(-9); ANIM.hurtT[i] = now / 1000; } if (P2 && REG[skn + P2]) { pose = CHAF[skn.slice(3) + P2] || 1; skn += P2; } } /* 장수 전용: 필살·맞음·공격·승리 */
-      else if (skn && S.hero) { const dv = W.dodgeV || [1, 0], P2 = dying ? "_down" : W.dodgeT > 0 && Math.abs(dv[0]) >= Math.abs(dv[1]) * 0.75 ? "_roll" + Math.min(3, 1 + ((1 - W.dodgeT / 0.33) * 3 | 0)) : W.dodgeT > 0 ? "" /* 위·아래 회피: 번개 대시 (걷기 그림 중 보폭 큰 장 + 잔상, 아래 DSH) */ : now - (UI.muT || 0) < 450 && REG[skn + "_musou"] ? "_musou" : now - (UI.ctT || 0) < 320 && REG[skn + "_counter"] ? "_counter" : now - (UI.hsT || 0) < (UI.hsP === "_atk3" ? 300 : 230) ? (UI.hsP && REG[skn + UI.hsP] ? UI.hsP : "_atk") : now - HURT.t < 260 ? "_hurt" : W.result && W.result.win ? "_cheer" : ""; if (P2 && REG[skn + P2]) { pose = CHAF[skn.slice(3) + P2] || 1; skn += P2; } } // 자세 바꾸기 (정지 그림 여러 장)
+      else if (skn && S.hero) { const dv = W.dodgeV || [1, 0], P2 = dying ? "_down" : W.dodgeT > 0 ? "" /* 회피: 구르기 그림은 안 씀. 1단계 비키기 / 2단계 번개 대시 (아래 DSH) */ : now - (UI.muT || 0) < 450 && REG[skn + "_musou"] ? "_musou" : now - (UI.ctT || 0) < 320 && REG[skn + "_counter"] ? "_counter" : now - (UI.hsT || 0) < (UI.hsP === "_atk3" ? 300 : 230) ? (UI.hsP && REG[skn + UI.hsP] ? UI.hsP : "_atk") : now - HURT.t < 260 ? "_hurt" : W.result && W.result.win ? "_cheer" : ""; if (P2 && REG[skn + P2]) { pose = CHAF[skn.slice(3) + P2] || 1; skn += P2; } } // 자세 바꾸기 (정지 그림 여러 장)
       else if (skn && skn !== "ch_brute" && skn !== "ch_chief") { const P2 = dying ? "_down" : W.hit[i] > 0.02 || now / 1000 - (ANIM.hurtT ? ANIM.hurtT[i] : -9) < 0.22 ? "_hurt" : an === "attack" && fr >= 2 ? "_atk" : S.compRef && W.result && W.result.win ? "_cheer" : ""; if (W.hit[i] > 0.02) { if (!ANIM.hurtT) ANIM.hurtT = new Float32Array(MAXI).fill(-9); ANIM.hurtT[i] = now / 1000; } if (P2 && REG[skn + P2]) { pose = CHAF[skn.slice(3) + P2] || 1; skn += P2; } } // 동료·적: 칠 때·쓰러질 때
       if (skn === "ch_brute" && dying && REG.ch_brute_down) { skn = "ch_brute_down"; pose = CHAF.brute_down || 1; } else if (skn === "ch_brute" && S.bwT > 0 && REG.ch_brute_atk) { skn = "ch_brute_atk"; pose = CHAF.brute_atk || 1; } else if (skn === "ch_brute" && S.bcd > 3.6 && REG.ch_brute_slam) { skn = "ch_brute_slam"; pose = CHAF.brute_slam || 1; }
       if (skn === "ch_chief" || skn === "ch_wolf") { const P3 = dying ? "_down" : S.bwT > 0 ? "_wind" : (S.bcd > 4.1 || (an === "attack" && fr >= 2)) ? "_chop" : ""; if (P3 && REG[skn + P3]) { pose = CHAF[skn.slice(3) + P3] || 1; skn += P3; } } // 두목: 치켜듦 → 내려찍음
@@ -1702,20 +1702,23 @@ function render(W, alpha) {
       const lying = skn && skn.endsWith("_down"), RG = skn && REG[skn];
       if (RG && skn0) { const HB = namedH(S), dn = ANIM.dir ? DIR5[(ANIM.dir[i] || 2) - 1][0] : "SE";
         let AF = animPick(i, skn0.slice(3), skn.slice(skn0.length), an === "walk" || an === "run" ? moving && !dying : false, dn, ANIM.dist[i], HB, now, dying ? 1 - a : undefined), DSH = null;
-        if (S.hero && !dying && W.dodgeT > 0 && W.dodgeV && Math.abs(W.dodgeV[0]) < Math.abs(W.dodgeV[1]) * 0.75) { const ac2 = skn0.slice(3), C2 = ANM[ac2] && ANM[ac2].clips, v = W.dodgeV, m = Math.hypot(v[0], v[1]) || 1, dg = Math.abs(v[0]) / m > 0.38, d2 = (v[1] < 0 ? "N" : "S") + (dg ? "E" : ""), c2 = C2 && C2["w" + d2], e = 0.33 - W.dodgeT; /* 위·아래(·비스듬히) 회피 = 번개 대시: 박차기(눌림) → 보폭 큰 장으로 미끄러짐(늘임) → 자세 복구 */
-          if (c2) { AF = { c: ac2, nm: "w" + d2, k: Math.min(c2.n - 1, DASHF[Math.min(DASHF.length - 1, (e / 0.066) | 0)]), m: c2 }; const r = e < 0.03 ? 0 : e < 0.25 ? 1 : 1 + (e - 0.25) / 0.08; DSH = { fl: v[0] < -0.05, sx: e < 0.03 ? 1.06 : e < 0.25 ? 0.96 : 0.96 + 0.04 * Math.min(1, r - 1), sy: e < 0.03 ? 0.92 : e < 0.25 ? 1.06 : 1.06 - 0.06 * Math.min(1, r - 1), rot: dg && e >= 0.03 && e < 0.25 ? Math.sign(v[0]) * 0.14 : 0 }; } }
+        if (S.hero && !dying && W.dodgeT > 0 && W.dodgeV) { const ac2 = skn0.slice(3), C2 = ANM[ac2] && ANM[ac2].clips, v = W.dodgeV, m = Math.hypot(v[0], v[1]) || 1, ux = v[0] / m, uy = v[1] / m, e = 0.33 - W.dodgeT, T2 = (W.def.dodgeTier || 1) >= 2;
+          /* 1단계 슬쩍 비키기: 적(보던 쪽)을 바라본 채 옆걸음 그림으로 미끄러짐. 2단계 번개 대시: 가는 방향 걷기 그림 중 보폭 큰 장 + 잔상 */
+          const ad = Math.abs(ux), d2 = T2 ? (ad > 0.92 ? "E" : (uy < 0 ? "N" : "S") + (ad > 0.38 ? "E" : "")) : "E", c2 = C2 && (C2["w" + d2] || C2.wE), FR = T2 ? DASHF : SIDEF;
+          if (c2) { AF = { c: ac2, nm: C2["w" + d2] ? "w" + d2 : "wE", k: Math.min(c2.n - 1, FR[Math.min(FR.length - 1, (e / 0.066) | 0)]), m: c2 }; const r = e < 0.03 ? 0 : e < 0.25 ? 1 : 1 + (e - 0.25) / 0.08, q = T2 ? 1 : 0.5, lean = T2 ? (ad > 0.38 && ad <= 0.92 ? Math.sign(ux) * 0.14 : 0) : ux * 0.17; /* 비키기는 가는 쪽으로 최대 10° 기울기 */
+            DSH = { fl: T2 ? ux < -0.05 : !!ANIM.lfl, sx: e < 0.03 ? 1 + 0.06 * q : e < 0.25 ? 1 - 0.04 * q : 1 - 0.04 * q + 0.04 * q * Math.min(1, r - 1), sy: e < 0.03 ? 1 - 0.08 * q : e < 0.25 ? 1 + 0.06 * q : 1 + 0.06 * q - 0.06 * q * Math.min(1, r - 1), rot: e >= 0.03 && e < 0.25 ? lean : 0, t2: T2 }; } }
         const AR = AF && REG["A:" + AF.c + ":" + AF.nm + ":" + AF.k];
         if (AR) { const fl2 = DSH ? DSH.fl : fxv < -0.05 || (Math.abs(fxv) <= 0.05 && ANIM.fl && ANIM.fl[i]); if (!ANIM.fl) ANIM.fl = new Uint8Array(MAXI); ANIM.fl[i] = fl2 ? 1 : 0;
           const kk = HB * z / (AF.m.b || 96), qx = DSH ? DSH.sx : 1, qy = DSH ? DSH.sy : 1, w = AR.w * kk * qx, hh = AR.h * kk * qy, ax = (fl2 ? AR.w - AF.m.ax : AF.m.ax) * kk * qx, hk = !dying && W.hit[i] > 0 ? W.hit[i] / 0.12 : 0, kx = -W.fx[i] * 3.5 * z * hk, ky = -W.fy[i] * 3.5 * z * hk;
           const cx = sx - ax + w / 2 + kx, cy = sy - AF.m.ay * kk * qy + hh / 2 + ky, rr = DSH ? DSH.rot : 0;
           if (dying && CORPSE.last[i] !== W.gen[i] && CORPSE.list.length < 260 && AF.k === AF.m.n - 1) { CORPSE.last[i] = W.gen[i]; CORPSE.list.push({ wx, wy, dx: (cx - sx) / z, dy: (cy - sy) / z, w: w / z, h: hh / z, u0: fl2 ? AR.u1 : AR.u0, v0: AR.v0, u1: fl2 ? AR.u0 : AR.u1, v1: AR.v1, tilt: 0, c: [1, 1, 1], t0: now + W.die[i] * 1000, life: S.boss ? 10000 : 6000 }); }
           keyA[sN] = sy - 0.5; putS(stage, sN++, sx, sy - 1 * z, HB * z * 0.6, HB * z * 0.13, REG.dot.u0, REG.dot.v0, REG.dot.u1, REG.dot.v1, 0, 0, 0.35 * (dying ? a : 1), 0, 0, 0, 0);
-          if (S.hero) { const dz = W.dodgeT > 0 && !dying; /* 회피 잔상 (구르기·대시 공통): 40ms마다 남기고 0.12초에 사라짐, 정확한 회피면 금빛 */
-            if (dz && now - (GHO.lt || 0) > 38) { GHO.lt = now; GHO.push({ wx, wy, dx: (cx - sx) / z, dy: (cy - sy) / z, w: w / z, h: hh / z, u0: fl2 ? AR.u1 : AR.u0, v0: AR.v0, u1: fl2 ? AR.u0 : AR.u1, v1: AR.v1, rot: rr, t0: now }); if (GHO.length > 6) GHO.shift(); }
-            if (ANIM.dz && !dz) DUST.push({ k: "dust_s", x: wx, y: wy - 4, t0: now, dur: 300, w0: 22, w1: 40 }); ANIM.dz = dz; /* 착지 먼지 */
+          if (S.hero) { const dz = W.dodgeT > 0 && !dying; if (!dz) ANIM.lfl = fl2; /* 비키기 때 바라볼 쪽 = 회피 직전에 보던 쪽 */ /* 잔상: 2단계 번개 대시만. 40ms마다 남기고 0.15초에 사라짐, 정확한 회피면 금빛 */
+            if (dz && DSH && DSH.t2 && now - (GHO.lt || 0) > 38) { GHO.lt = now; GHO.push({ wx, wy, dx: (cx - sx) / z, dy: (cy - sy) / z, w: w / z, h: hh / z, u0: fl2 ? AR.u1 : AR.u0, v0: AR.v0, u1: fl2 ? AR.u0 : AR.u1, v1: AR.v1, rot: rr, t0: now }); if (GHO.length > 3) GHO.shift(); }
+            if (ANIM.dz && !dz) DUST.push({ k: "dust_s", x: wx, y: wy - 4, t0: now, dur: 220, w0: 18, w1: 34 }); ANIM.dz = dz; /* 멈출 때 먼지 */
             const gold = now - (PERF.t || -9e9) < 600;
-            for (const g of GHO) { const ag = (now - g.t0) / 120; if (ag >= 1 || ag < 0) continue; const [gx, gy] = w2s(g.wx, g.wy); if (Math.abs(gx - sx) < 2 && Math.abs(gy - sy) < 2) continue;
-              keyA[sN] = sy - 0.6; putS(stage, sN++, gx + g.dx * z, gy + g.dy * z, g.w * z, g.h * z, g.u0, g.v0, g.u1, g.v1, g.rot, 0.5, 0.38 * (1 - ag), 0, gold ? 1 : 0.6, gold ? 0.85 : 0.85, gold ? 0.5 : 1); } }
+            for (const g of GHO) { const ag = (now - g.t0) / 150; if (ag >= 1 || ag < 0) continue; const [gx, gy] = w2s(g.wx, g.wy); if (Math.abs(gx - sx) < 2 && Math.abs(gy - sy) < 2) continue;
+              keyA[sN] = sy - 0.6; putS(stage, sN++, gx + g.dx * z, gy + g.dy * z, g.w * z, g.h * z, g.u0, g.v0, g.u1, g.v1, g.rot, 0.5, 0.45 * (1 - ag) * (1 - ag), 0, gold ? 1 : 0.6, gold ? 0.85 : 0.85, gold ? 0.5 : 1); } }
           keyA[sN] = sy; putS(stage, sN++, cx, cy, w, hh, fl2 ? AR.u1 : AR.u0, AR.v0, fl2 ? AR.u0 : AR.u1, AR.v1, rr, fl, dying ? Math.max(a, 0.55) : 1, 0, TT[0], TT[1], TT[2]);
           continue; } }
       if (RG) { const HW = namedH(S) * pose, h = HW * z, w = h * RG.w / RG.h, flip = fxv < -0.05 || (Math.abs(fxv) <= 0.05 && ANIM.fl && ANIM.fl[i]);
@@ -2415,7 +2418,7 @@ function startBattle(id, opts = {}) { try { const d0 = opts.def || {}; animLoad(
   cam.level = -1; cam.follow = true; cam.followAt = 0; zoomForCount(true); cam.zf = cam.tz; cam.z = cam.zf * baseZ();
   { let sy = 0, n = 0, front = 1e9; for (const S of W.squads) if (S.side === 0 && S.alive) { sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); } cam.x = 375; cam.y = n ? (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf : W.FH / 2; }
   if (def.startZoom) { cam.tz = cam.zf = def.startZoom; cam.z = cam.zf * baseZ(); cam.y = def.startY || cam.y; UI.autoCam = false; } // 튜토리얼: 아군과 거점이 한 화면에
-  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard); for (const id of ["#gCharge", "#gFollow"]) $(id).style.display = g ? "flex" : "none"; $("#gFollow").classList.add("on"); $("#gCharge").classList.remove("on"); } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 3.0 : Math.max(cam.zf, 1.4); /* 0장(여정 시작) 장수 크게 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
+  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard); for (const id of ["#gCharge", "#gFollow"]) $(id).style.display = g ? "flex" : "none"; $("#gFollow").classList.add("on"); $("#gCharge").classList.remove("on"); } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 4.5 : Math.max(cam.zf, 1.4); /* 0장(여정 시작) 장수 크게: 3.0 → 4.5 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
   $("#hRank").textContent = def.rank || ""; running = true; paused = false; acc = 0; lastT = performance.now(); ft.length = 0;
   $("#slowBtn").style.display = OPT.slowMode === "button" ? "" : "none"; $("#slowBtn").classList.remove("on"); $("#ovBtn").classList.remove("on");
   resize(); clampCam(); updateUI(true); hint();
@@ -2428,14 +2431,14 @@ function showBrief(def) {
   paused = true; const army = !(def.journey && !def.ch), seen = (() => { try { return Save.get("m1_ctrl_" + (army ? "a" : "h")) === "1"; } catch (e) { return false; } })();
   const ctrl = army ? `<div class="gest"><div><b>끌어 놓기</b><span>깃발을 끌어<br>이동 · 적 위면 공격</span></div><div><b>누르고 버튼</b><span>깃발 누른 뒤<br>방어·포위·돌격</span></div><div><b>두 손가락</b><span>확대·축소</span></div></div>
     <p>깃발 <b>길게 누르기</b> = 전술 메뉴 · 아래 칸 길게 누르기 = 여러 군단 선택</p>`
-    : `<div class="gest"><div><b>왼쪽 끌기</b><span>주인공 이동<br>공격은 자동</span></div><div><b>구르기</b><span>적 공격을<br>피한다</span></div><div><b>무쌍</b><span>게이지가 차면<br>큰 기술</span></div></div>
+    : `<div class="gest"><div><b>왼쪽 끌기</b><span>주인공 이동<br>공격은 자동</span></div><div><b>회피</b><span>적 공격을<br>피한다</span></div><div><b>무쌍</b><span>게이지가 차면<br>큰 기술</span></div></div>
     <p><b>돌격!</b> = 동료가 적에게 · <b>따라라</b> = 동료가 내 곁을 지킴</p>`;
   panel(`<div class="resbox brief"><h1>${def.name}</h1>${def.journey ? portRow(def) : ""}${def.brief.map(t => `<p class="bline">${t}</p>`).join("")}</div>
   <details class="ctrl"${seen ? "" : " open"}><summary>조작 방법</summary>${ctrl}</details>
   <div class="row"><button class="btn main" id="bGo" style="min-height:54px;font-size:18px">전투 시작</button></div>`);
   $("#bGo").onclick = () => { try { Save.set("m1_ctrl_" + (army ? "a" : "h"), "1"); } catch (e) {} $("#panel").style.display = "none"; paused = false; lastT = performance.now(); acc = 0; if (!UI.tut && LEARN.drag < 1) firstCoach(); if (UI.tut) tutor(); };
 }
-const ZOOMS = [[20, 3.3], [45, 2.65], [90, 2.15], [150, 1.8], [400, 1.4], [1200, 1.1], [4000, 0.85], [1e9, 0.68]]; /* 2026-12-02 초반(병력 적을 때) 장수를 크게 */
+const ZOOMS = [[20, 4.3], [45, 3.7], [90, 2.8], [150, 2.16], [400, 1.54], [1200, 1.1], [4000, 0.85], [1e9, 0.68]]; /* 2026-12-02 오후: 병력 적을 때 1.3~1.5배 더 크게(20명 이하 4.3) → 1200명부터 전과 같음 */
 const busy = () => UI.sel.length > 0 || !!UI.g || !!UI.radial || !!UI.pick || !!UI.ov;
 function zoomForCount(force) {
   const n = W.counts[0]; let lv = 0; while (n > ZOOMS[lv][0]) lv++;
@@ -2498,10 +2501,11 @@ function finaleTick(W, t) {
 }
 // 승리 등급: 크게 이겼을 때만 "대승". 아군 손실률과 주인공 체력으로 판정 (소규모 판은 주인공 체력 위주)
 const WG = [{ k: "narrow", t: "간신히 승리", banner: "간신히 이겼다 — 피해가 크다" }, { k: "win", t: "승리", banner: "승리!" }, { k: "great", t: "대승", banner: "대승!" }];
+const WG0 = [{ k: "narrow", t: "가까스로 생존", banner: "겨우 살아남았다" }, { k: "win", t: "승리", banner: "적을 물리쳤다!" }, { k: "great", t: "완승", banner: "홀로 적을 제압했다!" }]; /* 0장: 병사 혼자 싸우는 판 */
 function winGrade(W) { const r = W && W.result; if (!r || !r.win) return null; const n = (r.lost[0] || 0) + (r.left[0] || 0), loss = n ? (r.lost[0] || 0) / n : 0;
   const h = W.heroI !== undefined ? Math.min(1, Math.max(0, W.hp[W.heroI]) / CFG.units.hero.hp) : 1;
   const g = n <= 6 ? (h >= 0.85 && loss === 0 ? 2 : h >= 0.3 ? 1 : 0) : (loss <= 0.1 && h >= 0.6 ? 2 : loss <= 0.55 && h >= 0.2 ? 1 : 0);
-  return WG[g]; }
+  return (W.def && W.def.journey && !W.def.ch ? WG0 : WG)[g]; }
 function fpsStats(a) { if (!a.length) return { fps: 0, p95: 0 }; const s = [...a].sort((x, y) => x - y), avg = a.reduce((x, y) => x + y, 0) / a.length; return { fps: 1000 / avg, p95: s[Math.floor(s.length * 0.95)] }; }
 let autoQ = { t0: 0, done: false };
 const QHIST = []; // 화질 자동 조정 이력 (해상도 배율 변경)
@@ -2733,7 +2737,7 @@ ovC.addEventListener("pointermove", e => {
   const x = e.clientX, y = e.clientY;
   if (g.type === "pinch") {
     if (PT.size < 2) return; const [a, b] = [...PT.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    cam.tz = cam.zf = Math.max(0.3, Math.min(4, g.z0 * d / g.d0)); cam.z = cam.zf * baseZ(); UI.manualZoom = true;
+    cam.tz = cam.zf = Math.max(0.3, Math.min(5, g.z0 * d / g.d0)); cam.z = cam.zf * baseZ(); UI.manualZoom = true;
     cam.x = g.w[0] - (mx - SW / 2) / cam.z; cam.y = g.w[1] - (my - topH - (SH - topH - botH) / 2) / cam.z; cam.followAt = performance.now(); clampCam(); return;
   }
   if (g.type === "flagPress") {
@@ -3376,7 +3380,7 @@ function jOutnumber(T, d, A) {
   for (let q = 0; q < k; q++) { const [t, from, type, x, y] = plan[q], n = Math.round(need * (q + 1) / k) - Math.round(need * q / k); if (n <= 0) continue;
     const sq = { type, n, x, y: Math.round(y), from, ai: { start: 0 } }; jScale(T, sq); d.events.push({ type: "reinforce", when: { t }, squads: [sq], say: (from === "left" ? "왼쪽" : "오른쪽") + "에서 적 증원!" }); } }
 function jDef() {
-  jFix(); const T = JST[JP.stage], A = JP.comp.length + jArmy(), bio = jBio(JP.stage, T), d = { theme: T.ch || bio ? "plain" : "village", bio, walls: T.ch ? T.walls : bio ? [] : vilWalls(), journey: true, ch: T.ch || 0, id: "J" + JP.stage, name: T.name, rank: JP.title, limit: 99999, time: T.ch ? (T.ch >= 2 ? 420 : 360) : 300, FH: T.FH || 1500, weather: T.weather, objectives: T.objectives, enemyCap: T.enemyCap || (T.ch >= 2 ? 150 : undefined), dm: T.dm || 1, events: T.events ? jEvents(T) : undefined, heroTaken: T.ch === 1 ? 0.68 : T.ch ? 0.5 : 0.3, /* 2026-12-02: 십인장(0·1장) 라인이 너무 쉬움 → 장수가 더 아프게 */ heroDownOk: !!(T.ch && (!T.raid || T.armyRaid)), aloneMul: T.ch && !T.raid ? 4 : 2, heroMul: (T.ch === 1 ? 0.7 : 0.8) + (JP.lv - 1) * (T.ch ? 0.04 : 0.08),
+  jFix(); const T = JST[JP.stage], A = JP.comp.length + jArmy(), bio = jBio(JP.stage, T), d = { theme: T.ch || bio ? "plain" : "village", bio, walls: T.ch ? T.walls : bio ? [] : vilWalls(), journey: true, dodgeTier: ["백인장", "천인장", "만인장"].some(r => String(JP.title || "").includes(r)) || T.ch >= 2 ? 2 : 1, /* 회피: 십인장까지 슬쩍 비키기, 백인장 승급부터 번개 대시 */ ch: T.ch || 0, id: "J" + JP.stage, name: T.name, rank: JP.title, limit: 99999, time: T.ch ? (T.ch >= 2 ? 420 : 360) : 300, FH: T.FH || 1500, weather: T.weather, objectives: T.objectives, enemyCap: T.enemyCap || (T.ch >= 2 ? 150 : undefined), dm: T.dm || 1, events: T.events ? jEvents(T) : undefined, heroTaken: T.ch === 1 ? 0.68 : T.ch ? 0.5 : 0.3, /* 2026-12-02: 십인장(0·1장) 라인이 너무 쉬움 → 장수가 더 아프게 */ heroDownOk: !!(T.ch && (!T.raid || T.armyRaid)), aloneMul: T.ch && !T.raid ? 4 : 2, heroMul: (T.ch === 1 ? 0.7 : 0.8) + (JP.lv - 1) * (T.ch ? 0.04 : 0.08),
     raid: T.raid, defend: T.defend, lair: T.lair, hero: { x: 375, y: T.FH ? T.FH - 140 : T.raid ? 1350 : 1080 }, ally: [], reserve: 0, enemy: JSON.parse(JSON.stringify(typeof T.enemy === "function" ? T.enemy(Math.max(6, A, T.ch && T.cap && !T.raid ? Math.round(T.cap * 0.85) : 0)) : T.enemy)), points: T.points ? JSON.parse(JSON.stringify(T.points)) : undefined, brief: [...T.intro] };
   const PK = jPick(T); JP.comp.forEach((c, i) => { if (PK && !PK.includes(i)) return; d.ally.push({ id: c.name, type: c.type, n: 1, x: 375 + (i % 5 - 2) * 28, y: d.hero.y + 36 + (i / 5 | 0) * 22, comp: c }); });
   if ((!T.raid || T.armyRaid) && T.ch) { // 일반 부대: 병종별로 10명 안팎씩 나눠 배치 (포위 가능), 숙련 기록은 vetQ로 병사마다
@@ -3488,7 +3492,7 @@ function jResetBtn(b) { if (!b) return; b.onclick = () => { if (!b._arm) { b._ar
 function showMenu() { BGM.want("title");
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (!DEV && !jLoad() && !Save.get("m1_pro_seen")) { Save.set("m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-02 16:02 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-02 17:58 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });

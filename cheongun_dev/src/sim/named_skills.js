@@ -40,8 +40,8 @@ function bossSkillName(S) { return BOSS_SK[S.skin] || BOSS_SK[S.name] || BOSS_SK
 
 // ---------------------------------------------------------------------
 // 2026-12-02 적 부장·적장 고유 기술 (예고 0.9초 → 발동). 장이 지날수록 영리해짐:
-//  0·1장: 기본 / 2장~: 재사용 15% 빨라지고 장수를 우선 노림 / 3장~: 내 구르기가 쿨일 때를 노려서 씀
-//  구르기(무적)로 피하면 "완벽 회피" — 맞으면 장수는 heroTaken 배율로 아픔
+//  0·1장: 기본 / 2장~: 재사용 15% 빨라지고 장수를 우선 노림 / 3장~: 내 회피가 쿨일 때를 노려서 씀
+//  회피(무적)로 피하면 "완벽 회피" — 맞으면 장수는 heroTaken 배율로 아픔
 // ---------------------------------------------------------------------
 const ESK = {
   적구: { n: "광견난도", k: "frenzy", cd: 14 }, 독아: { n: "독아습", k: "dash", cd: 12, dmg: 9, len: 130 },
@@ -62,7 +62,7 @@ function eskTick(W) {
     if (hd < (ch >= 2 ? 190 : 140)) { tx = W.x[h]; ty = W.y[h]; }
     else { let best = 1e9; for (const A of W.squads) { if (A.side || !A.alive || A.hero) continue; const d = Math.hypot(A.cx - x, A.cy - y); if (d < best && d < 140) { best = d; tx = A.cx; ty = A.cy; } } }
     if (tx === undefined) continue;
-    if (ch >= 3 && hd < 190 && W.dodgeCd <= 0 && W.R() < 0.6) { S.eskT = W.t + 0.5; continue; } /* 3장~: 내가 구르기를 쓸 수 있을 땐 잠깐 기다림 */
+    if (ch >= 3 && hd < 190 && W.dodgeCd <= 0 && W.R() < 0.6) { S.eskT = W.t + 0.5; continue; } /* 3장~: 내가 회피를 쓸 수 있을 땐 잠깐 기다림 */
     S.eskT = W.t + K.cd * (ch >= 3 ? 0.85 : ch === 2 ? 1.1 : 1.25); const dmul = 1 + 0.12 * ch, dx = tx - x, dy = ty - y, dd = Math.hypot(dx, dy) || 1, ux = dx / dd, uy = dy / dd;
     W.fxq.push({ k: "banner", text: `${S.officer ? "부장 " : ""}${nm} · ${K.n}!` });
     if (K.k === "frenzy") { S.frenzyT = W.t + 5; S.dmgMul = (S.dmgMul || 1); S._fz = (S._fz || 0) + 1; W.fxq.push({ k: "skring", x, y, r: 40, c: [1, 0.25, 0.15], dur: 5 }); continue; }

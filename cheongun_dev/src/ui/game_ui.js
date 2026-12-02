@@ -15,7 +15,7 @@ function startBattle(id, opts = {}) { try { const d0 = opts.def || {}; animLoad(
   cam.level = -1; cam.follow = true; cam.followAt = 0; zoomForCount(true); cam.zf = cam.tz; cam.z = cam.zf * baseZ();
   { let sy = 0, n = 0, front = 1e9; for (const S of W.squads) if (S.side === 0 && S.alive) { sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); } cam.x = 375; cam.y = n ? (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf : W.FH / 2; }
   if (def.startZoom) { cam.tz = cam.zf = def.startZoom; cam.z = cam.zf * baseZ(); cam.y = def.startY || cam.y; UI.autoCam = false; } // 튜토리얼: 아군과 거점이 한 화면에
-  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard); for (const id of ["#gCharge", "#gFollow"]) $(id).style.display = g ? "flex" : "none"; $("#gFollow").classList.add("on"); $("#gCharge").classList.remove("on"); } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 3.0 : Math.max(cam.zf, 1.4); /* 0장(여정 시작) 장수 크게 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
+  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard); for (const id of ["#gCharge", "#gFollow"]) $(id).style.display = g ? "flex" : "none"; $("#gFollow").classList.add("on"); $("#gCharge").classList.remove("on"); } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 4.5 : Math.max(cam.zf, 1.4); /* 0장(여정 시작) 장수 크게: 3.0 → 4.5 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
   $("#hRank").textContent = def.rank || ""; running = true; paused = false; acc = 0; lastT = performance.now(); ft.length = 0;
   $("#slowBtn").style.display = OPT.slowMode === "button" ? "" : "none"; $("#slowBtn").classList.remove("on"); $("#ovBtn").classList.remove("on");
   resize(); clampCam(); updateUI(true); hint();
@@ -28,14 +28,14 @@ function showBrief(def) {
   paused = true; const army = !(def.journey && !def.ch), seen = (() => { try { return Save.get("m1_ctrl_" + (army ? "a" : "h")) === "1"; } catch (e) { return false; } })();
   const ctrl = army ? `<div class="gest"><div><b>끌어 놓기</b><span>깃발을 끌어<br>이동 · 적 위면 공격</span></div><div><b>누르고 버튼</b><span>깃발 누른 뒤<br>방어·포위·돌격</span></div><div><b>두 손가락</b><span>확대·축소</span></div></div>
     <p>깃발 <b>길게 누르기</b> = 전술 메뉴 · 아래 칸 길게 누르기 = 여러 군단 선택</p>`
-    : `<div class="gest"><div><b>왼쪽 끌기</b><span>주인공 이동<br>공격은 자동</span></div><div><b>구르기</b><span>적 공격을<br>피한다</span></div><div><b>무쌍</b><span>게이지가 차면<br>큰 기술</span></div></div>
+    : `<div class="gest"><div><b>왼쪽 끌기</b><span>주인공 이동<br>공격은 자동</span></div><div><b>회피</b><span>적 공격을<br>피한다</span></div><div><b>무쌍</b><span>게이지가 차면<br>큰 기술</span></div></div>
     <p><b>돌격!</b> = 동료가 적에게 · <b>따라라</b> = 동료가 내 곁을 지킴</p>`;
   panel(`<div class="resbox brief"><h1>${def.name}</h1>${def.journey ? portRow(def) : ""}${def.brief.map(t => `<p class="bline">${t}</p>`).join("")}</div>
   <details class="ctrl"${seen ? "" : " open"}><summary>조작 방법</summary>${ctrl}</details>
   <div class="row"><button class="btn main" id="bGo" style="min-height:54px;font-size:18px">전투 시작</button></div>`);
   $("#bGo").onclick = () => { try { Save.set("m1_ctrl_" + (army ? "a" : "h"), "1"); } catch (e) {} $("#panel").style.display = "none"; paused = false; lastT = performance.now(); acc = 0; if (!UI.tut && LEARN.drag < 1) firstCoach(); if (UI.tut) tutor(); };
 }
-const ZOOMS = [[20, 3.3], [45, 2.65], [90, 2.15], [150, 1.8], [400, 1.4], [1200, 1.1], [4000, 0.85], [1e9, 0.68]]; /* 2026-12-02 초반(병력 적을 때) 장수를 크게 */
+const ZOOMS = [[20, 4.3], [45, 3.7], [90, 2.8], [150, 2.16], [400, 1.54], [1200, 1.1], [4000, 0.85], [1e9, 0.68]]; /* 2026-12-02 오후: 병력 적을 때 1.3~1.5배 더 크게(20명 이하 4.3) → 1200명부터 전과 같음 */
 const busy = () => UI.sel.length > 0 || !!UI.g || !!UI.radial || !!UI.pick || !!UI.ov;
 function zoomForCount(force) {
   const n = W.counts[0]; let lv = 0; while (n > ZOOMS[lv][0]) lv++;
@@ -98,10 +98,11 @@ function finaleTick(W, t) {
 }
 // 승리 등급: 크게 이겼을 때만 "대승". 아군 손실률과 주인공 체력으로 판정 (소규모 판은 주인공 체력 위주)
 const WG = [{ k: "narrow", t: "간신히 승리", banner: "간신히 이겼다 — 피해가 크다" }, { k: "win", t: "승리", banner: "승리!" }, { k: "great", t: "대승", banner: "대승!" }];
+const WG0 = [{ k: "narrow", t: "가까스로 생존", banner: "겨우 살아남았다" }, { k: "win", t: "승리", banner: "적을 물리쳤다!" }, { k: "great", t: "완승", banner: "홀로 적을 제압했다!" }]; /* 0장: 병사 혼자 싸우는 판 */
 function winGrade(W) { const r = W && W.result; if (!r || !r.win) return null; const n = (r.lost[0] || 0) + (r.left[0] || 0), loss = n ? (r.lost[0] || 0) / n : 0;
   const h = W.heroI !== undefined ? Math.min(1, Math.max(0, W.hp[W.heroI]) / CFG.units.hero.hp) : 1;
   const g = n <= 6 ? (h >= 0.85 && loss === 0 ? 2 : h >= 0.3 ? 1 : 0) : (loss <= 0.1 && h >= 0.6 ? 2 : loss <= 0.55 && h >= 0.2 ? 1 : 0);
-  return WG[g]; }
+  return (W.def && W.def.journey && !W.def.ch ? WG0 : WG)[g]; }
 function fpsStats(a) { if (!a.length) return { fps: 0, p95: 0 }; const s = [...a].sort((x, y) => x - y), avg = a.reduce((x, y) => x + y, 0) / a.length; return { fps: 1000 / avg, p95: s[Math.floor(s.length * 0.95)] }; }
 let autoQ = { t0: 0, done: false };
 const QHIST = []; // 화질 자동 조정 이력 (해상도 배율 변경)
@@ -333,7 +334,7 @@ ovC.addEventListener("pointermove", e => {
   const x = e.clientX, y = e.clientY;
   if (g.type === "pinch") {
     if (PT.size < 2) return; const [a, b] = [...PT.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    cam.tz = cam.zf = Math.max(0.3, Math.min(4, g.z0 * d / g.d0)); cam.z = cam.zf * baseZ(); UI.manualZoom = true;
+    cam.tz = cam.zf = Math.max(0.3, Math.min(5, g.z0 * d / g.d0)); cam.z = cam.zf * baseZ(); UI.manualZoom = true;
     cam.x = g.w[0] - (mx - SW / 2) / cam.z; cam.y = g.w[1] - (my - topH - (SH - topH - botH) / 2) / cam.z; cam.followAt = performance.now(); clampCam(); return;
   }
   if (g.type === "flagPress") {
