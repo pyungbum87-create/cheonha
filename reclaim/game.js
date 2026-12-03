@@ -16,7 +16,7 @@ if(API){const dpr=Math.min(2,info.pixelRatio||1);c.width=Math.max(1,Math.round((
  const s=Math.min(c.width/W,c.height/H);view={s,ox:(c.width-W*s)/2,oy:(c.height-H*s)/2}}
 else{c.width=W;c.height=H}
 function mkCanvas(w,h){const cv=API?API.createCanvas():document.createElement('canvas');cv.width=w;cv.height=h;return cv}
-const BUILD='1125-0200';
+const BUILD='1203-1200';
 // 안전장치: 음수 반지름이면 그리기 전체가 멈추므로 보정
 (function(){const P=Object.getPrototypeOf(g);if(!P||P.__safe)return;P.__safe=true;const oa=P.arc,oe=P.ellipse;
  if(oa)P.arc=function(x,y,r,a0,a1,ccw){return oa.call(this,x,y,r>0&&isFinite(r)?r:0,a0,a1,ccw)};
@@ -380,7 +380,7 @@ function raidTick(dt){const r=raid;if(r.slow>0){r.slow-=dt;dt*=.35}r.t+=dt;r.fla
  r.burn.forEach(b=>b.t-=dt);r.burn=r.burn.filter(b=>b.t>0);r.shots.forEach(s=>s.t-=dt);r.shots=r.shots.filter(s=>s.t>0);r.zs=r.zs.filter(z=>z.hp>0);
  const alive=Object.keys(r.zhp).filter(k=>!r.lost.includes(+k)).length;if((r.wave>=r.waves.length&&!r.zs.length)||!alive||r.t>r.n*1.0+80){if(r.zs.length&&alive)message(L('동이 트자 감염체들이 물러났다','天亮了，丧尸退去了'),2);raidEnd()}}
 function raidEnd(){const r=raid;raid=null;R.raidN=(R.raidN||0)+1;R.raid=R.day+3+(R.day%2);const lost=r.lost,grey=[],dmg=[];
- lost.forEach(i=>{const d=R.hb.d[i];if(d.dmg){d.s=0;d.left=HB[i].boss?1:2;d.dmg=0;if(HB[i].boss)d.bn=3;grey.push(i)}else{d.dmg=1;dmg.push(i)}d.bar=0;d.bhp=0;track('raid_lost',{i,grey:grey.includes(i)?1:0})});R.hb.d.forEach(d=>{if(d.bar)d.bhp=barMax(d)});
+ lost.forEach(i=>{const d=R.hb.d[i];d.dmg=0;d.bar=0;d.bhp=0;dmg.push(i);track('raid_lost',{i})});if(lost.length)R.prodCut=1;R.hb.d.forEach(d=>{if(d.bar)d.bhp=barMax(d)});
  const win=!lost.length,stars=win?1+(r.broke?0:1)+(Object.keys(r.zhp).every(k=>r.zhp[k]>=ZONE_MAX)?1:0):0,rw={};
  if(win){rw.scrap=1+stars;rw.plank=1+stars;if(stars>=3)rw.rope=1}for(const k in r.bonus)rw[k]=(rw[k]||0)+r.bonus[k];if(r.blood&&win)for(const k in rw)rw[k]*=2;giveR(rw);
  if(win){R.cnt.held++;R.raidWins=(R.raidWins||0)+1;R.raidStreak=(R.raidStreak||0)+1}else R.raidStreak=0;
@@ -438,7 +438,7 @@ function drawRaidRes(){const q=R.raidRes;q.t+=1/60;bannerT=0;g.fillStyle='rgba(4
  txt(L('쓰러뜨린 감염체 ','击倒丧尸 ')+q.killed+'/'+q.n+L('  (내 손으로 ','  （亲手 ')+q.tapK+')',375,y+346,18,'#dfe6ee','center',false);
  if(q.streak>=2)txt('🔥 '+L('연속 방어 ','连续守住 ')+q.streak+L('회','次'),375,y+380,18,'#ffcf6a','center',false);
  const rs=Object.keys(q.rw).length?costStr(q.rw,1):L('없음','无');rr(70,y+404,610,56,14,'#0e1320','#3a4458',2);txt(L('전리품: ','战利品：')+rs+(q.dbl?L(' (2배 받음)',' （已翻倍）'):''),375,y+432,19,'#ffe7c0','center',false);
- let ly=y+492;q.dmg.forEach(i=>{para(L(josa('「'+HB[i].n[0]+'」','이','가')+' 파손됐어요. 보급이 멈춰요 — 구역을 눌러 복구하세요.','「'+HB[i].n[1]+'」受损，补给停止——点区域修复。'),375,ly,16,'#ffb0a0',600,24,'center');ly+=52});
+ let ly=y+492;if(q.dmg.length){para(L('방어선이 뚫려 내일 아침 보급이 절반으로 줄어요. 땅은 지켰어요.','防线被突破，明早补给减半。土地还在。'),375,ly,16,'#ffb0a0',600,24,'center');ly+=52}
  q.grey.forEach(i=>{para(L(josa('「'+HB[i].n[0]+'」','이','가')+' 다시 회색이 됐어요. 원정으로 되찾아야 해요.','「'+HB[i].n[1]+'」又变灰了，需要远征夺回。'),375,ly,16,'#ff8a7a',600,24,'center');ly+=52});
  if(q.win&&q.stars<3)para('💡 '+LL(raidAdvice()),375,ly,16,'#ffe7a0',600,24,'center');
  const by=y+760-96;if(Object.keys(q.rw).length&&!q.dbl){button(70,by,300,76,L('📺 전리품 2배','📺 战利品翻倍'),'blue',21,()=>showAd('raid_double',()=>{giveR(q.rw);q.dbl=1;persist();AudioFx.cue('win')}),{id:'rr_ad'});button(384,by,296,76,L('받기','领取'),'gold',24,()=>{R.raidRes=null;persist()},{id:'rr_ok'})}
@@ -467,7 +467,7 @@ function raidGuideScreen(){bannerT=0;g.fillStyle='rgba(6,8,14,.96)';g.fillRect(0
   if(k===0){if(!wsp('barricade',375,cy+20,170))rr(300,cy,150,26,4,'#6a5038');rr(325,cy-46,100,10,5,'#1a1010');rr(325,cy-46,100*(.55+.2*Math.sin(t)),10,5,'#7fe0a0');for(let j=0;j<3;j++){const zx=250+j*120,zy=cy-10+Math.sin(t*3+j)*3;sprite('inf_walker','attack',t+j,zx,zy,62,zx<375?1:-1,6)}}
   if(k===1){drawTowerAt(150,cy+60,.9);for(let j=0;j<3;j++){const zx=430+j*90,zy=cy+30;sprite('inf_walker','walk',t+j,zx,zy,60,-1,6);if(Math.sin(t*6+j*2)>.3){g.strokeStyle='#ffe27a';g.lineWidth=3;g.beginPath();g.moveTo(150,cy-20);g.lineTo(zx,zy-28);g.stroke()}}sprite('surv0','idle',t,260,cy+60,70,1,6)}
   if(k===2){sprite('inf_walker','walk',t,300,cy+40,70,1,6);drawFinger(300,cy-10);if(!wsp('barricade',530,cy+40,130))rr(470,cy+20,120,22,4,'#6a5038');rr(480,cy-30,100,10,5,'#1a1010');rr(480,cy-30,100*(.3+.6*((t*.5)%1)),10,5,'#ffcf6a');txt('🔨',600,cy-20,26,'#fff','center',false)}});
- para(L('뚫린 구역은 「파손」되어 보급이 멈춰요(복구 가능). 파손된 채 또 뚫리면 다시 회색이 돼요. 막아내면 별 개수만큼 전리품!','被攻破的区域会「受损」，补给停止（可修复）。受损时再被攻破会重新变灰。守住按星级获得战利品！'),375,1110,18,'#ffd0c0',660,28,'center');
+ para(L('뚫려도 땅은 안 뺏겨요. 대신 다음 날 보급이 절반! 막아내면 별 개수만큼 전리품!','被攻破也不会丢地，但第二天补给减半！守住按星级获得战利品！'),375,1110,18,'#ffd0c0',660,28,'center');
  button(150,1190,450,84,L('알겠어요','明白了'),'gold',26,()=>{R.rgSeen=1;persist();sc=rgFrom},{id:'rg_ok'})}
 // ---- 3장 「강을 거슬러」
 const RV=[{n:['갈대 어촌','芦苇渔村'],nests:3,z:6,prod:{cooked:1,rope:1}},{n:['무너진 다리','断桥'],toll:true,prod:{}},{n:['강변 제재소','河边锯木厂'],nests:4,z:8,prod:{plank:3}},{n:['상류 정수장','上游净水厂'],nests:1,boss:true,z:7,prod:{water:3,med:1}}];
@@ -497,7 +497,7 @@ function drinkCoffee(){const r=R.res,v=R.vit;if(!(r.coffee>0)){message(L('커피
 function reclaimR(di){const d=R.rv.d[di],h=RV[di];R.anim={rg:'rv',i:di,t:0};if(sc==='town'||sc==='sea'){sc='world';setTimeout(()=>{if(sc==='world'&&!worldSel)sc='town'},2800)}d.s=2;d.left=0;R.rv.max=Math.max(R.rv.max,di);track('reclaim_river',{di,day:R.day});setTimeout(()=>gotDoc(5+di),600);AudioFx.cue('win');vib('long');
  const ls=h.toll?[['다리 밑 사람들이 길을 터 주었다. 이제 상류로 올라갈 수 있어요.','桥下的人让开了水路。现在可以往上游去了。'],['[지도]의 강 화면에서 떠돌이 선단과 물건을 바꿀 수 있어요. (하루 3번)','在[地图]的河流页面可以和流浪船队交换物资。（每天3次）']]:[[josa('「'+h.n[0]+'」','을','를')+' 되찾았다! 강물이 조금 맑아졌다.','「'+h.n[1]+'」夺回来了！河水清了一些。'],['매일 아침 보급: '+costStr(h.prod,1),'每天早上补给：'+costStr(h.prod,1)]];
  popTip({head:h.toll?L('다리 통과','通过断桥'):L('구역 수복','夺回区域'),lines:ls,t:0});if(di===2)addSurvivor(3);persist()}
-function startRiverD(di){const h=RV[di],d=R.rv.d[di];markLand();R.cnt.lands++;save.stats.lands++;mission('land');track('land_start',{day:R.day,river:true,di,comp:compId()});let s=R.day*419+di*89+11;const rnd=()=>{s=(s*16807)%2147483647;return (s%10000)/10000};
+function startRiverD(di){if(ch2On()){startPurge('rv',di);return}const h=RV[di],d=R.rv.d[di];markLand();R.cnt.lands++;save.stats.lands++;mission('land');track('land_start',{day:R.day,river:true,di,comp:compId()});let s=R.day*419+di*89+11;const rnd=()=>{s=(s*16807)%2147483647;return (s%10000)/10000};
  const objs=[];if(h.boss)objs.push({k:'nest',big:true,root:true,x:375,y:520,n:d.bn||8});else for(let j=0;j<d.left;j++)objs.push({k:'nest',x:j%2?520:230,y:470+j*Math.floor(900/Math.max(1,d.left)),n:2});
  for(let i=0;i<6;i++)objs.push({k:'tree',x:70+rnd()*610,y:380+rnd()*1100,hp:3});for(let i=0;i<4;i++)objs.push({k:'bush',x:90+rnd()*570,y:500+rnd()*1000,n:1});for(let i=0;i<4;i++)objs.push({k:'crate',x:160+rnd()*430,y:620+i*230+rnd()*60,n:1});
  const zs=[];for(let i=0;i<h.z;i++){const x=120+rnd()*510,y=400+i*Math.floor(1050/h.z);zs.push({x,y,hx:x,hy:y,hp:3,a:0,hit:0,w:rnd()*6,run:i%3===1})}
@@ -553,7 +553,7 @@ function reclaimC(di){const d=R.ct.d[di],h=CT[di];R.anim={rg:'ct',i:di,t:0};if(s
 function cityMorning(){if(!ch4On())return;const v=R.vit;if(R.surv.some(s2=>s2.id===4&&s2.fed)&&v.hp<100){v.hp=Math.min(100,v.hp+20);fxText(RAFT_X,RAFT_Y-60,L('서린: 체력 +20','书林：体力 +20'),'#c8ffc8')}
  if(R.ended&&R.day>=(R.regrow||0)){R.regrow=R.day+6;const cand=[];['rv','ct'].forEach(rg=>R[rg].d.forEach((d,i)=>{const h=(rg==='rv'?RV:CT)[i];if(d.s&&!h.toll&&!h.boss&&!h.heart)cand.push([rg,i])}));if(cand.length&&R.day>(R.endDay||0)+2){const [rg,i]=cand[(R.day*7)%cand.length],d=R[rg].d[i];d.s=0;d.left=1;track('regrow',{rg,i});AudioFx.cue('thunder');popTip({head:L('회색 잔당','灰色残党'),lines:[['심장은 멎었지만, 「'+(rg==='rv'?RV:CT)[i].n[0]+'」에 작은 둥지가 다시 돋았다.','源心停跳了，但「'+(rg==='rv'?RV:CT)[i].n[1]+'」又冒出了一个小巢。'],['[지도]에서 원정을 가 태우세요. 되찾은 땅은 지켜야 남아요.','去[地图]出发烧掉它。夺回的土地要守住才算数。']],t:0})}}}
 function bombMake(){if(!canPayC(BOMB_COST)){message(L('재료가 모자라요: ','材料不够：')+costStr(BOMB_COST),1.8);return}payC(BOMB_COST);R.res.bomb=(R.res.bomb||0)+1;R.cnt.bomb++;AudioFx.cue('build');vib('medium');track('bomb_craft',{n:R.cnt.bomb});persist()}
-function startCityD(di){const h=CT[di],d=R.ct.d[di];markLand();R.cnt.lands++;save.stats.lands++;mission('land');track('land_start',{day:R.day,city:true,di,comp:compId()});let s=R.day*523+di*97+13;const rnd=()=>{s=(s*16807)%2147483647;return (s%10000)/10000};
+function startCityD(di){if(ch2On()){startPurge('ct',di);return}const h=CT[di],d=R.ct.d[di];markLand();R.cnt.lands++;save.stats.lands++;mission('land');track('land_start',{day:R.day,city:true,di,comp:compId()});let s=R.day*523+di*97+13;const rnd=()=>{s=(s*16807)%2147483647;return (s%10000)/10000};
  const objs=[];if(h.heart)objs.push({k:'nest',big:true,heart:true,x:375,y:560,n:d.bn===undefined?HEART_CORE:d.bn,shell:d.sh===undefined?HEART_SHELL:d.sh});else for(let j=0;j<d.left;j++)objs.push({k:'nest',x:j%2?500:250,y:480+j*Math.floor(900/Math.max(1,d.left)),n:2});
  for(let i=0;i<5;i++)objs.push({k:'crate',x:230+rnd()*290,y:660+i*200+rnd()*60,n:1});
  const zs=[];for(let i=0;i<h.z;i++){const x=200+rnd()*350,y=420+i*Math.floor(1050/h.z);zs.push({x,y,hx:x,hy:y,hp:3,a:0,hit:0,w:rnd()*6,run:i%3===2})}
@@ -659,13 +659,13 @@ function reclaim(di){const d=R.hb.d[di],h=HB[di];R.anim={rg:'hb',i:di,t:0};if(sc
  popTip({head:L('구역 수복','夺回区域'),lines:[['「'+h.n[0]+'」 구역을 되찾았다! 회색이 걷히고 색이 돌아왔다.','「'+h.n[1]+'」夺回来了！灰色褪去，颜色回来了。'],['매일 아침 보급: '+costStr(h.prod,1),'每天早上补给：'+costStr(h.prod,1)],['며칠마다 감염이 되밀려와요. [항구 지도]에서 방벽을 세우면 지킬 수 있어요.','每隔几天感染会反扑。在[港口地图]建起路障就能守住。']],t:0});if(di===0)addSurvivor(2);persist()}
 function harborMorning(){if(!ch2On())return;const hb=R.hb,sum={};hb.d.forEach((d,i)=>{if(d.s&&!d.dmg)for(const k in HB[i].prod)sum[k]=(sum[k]||0)+HB[i].prod[k]});R.rv.d.forEach((d,i)=>{if(d.s)for(const k in RV[i].prod)sum[k]=(sum[k]||0)+RV[i].prod[k]});if(R.ct)R.ct.d.forEach((d,i)=>{if(d.s)for(const k in CT[i].prod)sum[k]=(sum[k]||0)+CT[i].prod[k]});
  {const add=(o)=>{for(const k in o)sum[k]=(sum[k]||0)+o[k]};add({plank:2,plastic:1,cloth:1});if(R.tb&&R.tb.farm)add({berry:3});if(R.tb&&R.tb.clinic)add({med:1})}
- if(Object.keys(sum).length){for(const k in sum)R.res[k]=(R.res[k]||0)+sum[k];message((ch4On()?L('땅의 보급: ','土地补给：'):ch3On()?L('항구·강 보급: ','港口·河流补给：'):L('항구 보급: ','港口补给：'))+costStr(sum,1),2.6)}
+ if(R.prodCut){for(const k in sum)sum[k]=Math.ceil(sum[k]/2);R.prodCut=0}if(Object.keys(sum).length){for(const k in sum)R.res[k]=(R.res[k]||0)+sum[k];message((ch4On()?L('땅의 보급: ','土地补给：'):ch3On()?L('항구·강 보급: ','港口·河流补给：'):L('항구 보급: ','港口补给：'))+costStr(sum,1),2.6)}
  if(false&&hb.flow&&R.day===hb.flow-1)radioShow={l:['항구 무전: 내일 새벽 감염 역류가 옵니다. 방벽 없는 구역은 다시 회색이 돼요!','港口电台：明天凌晨会有感染回流。没有路障的区域会再次变灰！'],t:10};
  raidMorning();
  if(false&&hb.flow&&R.day>=hb.flow){hb.flow=R.day+6;const rec=hb.d.map((d,i)=>i).filter(i=>hb.d[i].s);if(!rec.length)return;if(rec.some(i=>hb.d[i].bar))R.cnt.held++;const un=rec.filter(i=>!hb.d[i].bar);
   if(un.length){const i=un[un.length-1],d=hb.d[i];d.s=0;d.left=HB[i].boss?1:2;if(HB[i].boss)d.bn=3;track('flow_lost',{i});AudioFx.cue('thunder');popTip({head:L('감염 역류','感染回流'),lines:[['밤사이 회색이 되밀려와 「'+HB[i].n[0]+'」 구역을 다시 덮었다.','夜里灰色反扑，「'+HB[i].n[1]+'」再次被吞没。'],['둥지 '+d.left+'개를 다시 태워야 해요. 되찾은 뒤에는 방벽을 세우세요.','需要再烧掉'+d.left+'个巢穴。夺回后记得建路障。']],t:0})}
   else{track('flow_held',{});message(L('방벽이 감염 역류를 막아냈다!','路障挡住了感染回流！'),3)}}}
-function startHarborD(di){const h=HB[di],d=R.hb.d[di];markLand();R.cnt.lands++;save.stats.lands++;track('land_start',{day:R.day,harbor:true,di});let s=R.day*313+di*71+7;const rnd=()=>{s=(s*16807)%2147483647;return (s%10000)/10000};
+function startHarborD(di){if(ch2On()){startPurge('hb',di);return}const h=HB[di],d=R.hb.d[di];markLand();R.cnt.lands++;save.stats.lands++;track('land_start',{day:R.day,harbor:true,di});let s=R.day*313+di*71+7;const rnd=()=>{s=(s*16807)%2147483647;return (s%10000)/10000};
  const objs=[{k:'light',x:375,y:330,n:0,lit:true}];if(h.boss)objs.push({k:'nest',big:true,x:375,y:620,n:d.bn||6});else for(let j=0;j<d.left;j++)objs.push({k:'nest',x:j%2?480:270,y:560+j*Math.floor(900/Math.max(1,d.left)),n:2});
  for(let i=0;i<5;i++)objs.push({k:'crate',x:230+rnd()*290,y:700+i*190+rnd()*60,n:1});
  const zs=[];for(let i=0;i<h.z;i++){const x=220+rnd()*310,y=450+i*Math.floor(1050/h.z);zs.push({x,y,hx:x,hy:y,hp:3,a:0,hit:0,w:rnd()*6,run:i%3===2})}
@@ -756,7 +756,7 @@ let A=null;// 1막 탈출 상태(저장 안 함)
 let Land=null;// 상륙 상태
 let buildPick=null,sleeping=false,act=null,fx=[],debris=[],gulls=[],spawnT=0,fishing=null;
 let guideTip=null,guidePage=0,guideRet='title',resetArm=0,failInfo=null,zoneT=0,dayendT=0,g1T=0,camY=0;
-function isPlay(){return sc==='act1'||sc==='sea'||sc==='land'||sc==='town'}
+function isPlay(){return sc==='act1'||sc==='sea'||sc==='land'||sc==='town'||sc==='purge'}
 
 // ================================================================ 매일 보상
 function dailyInit(){const t=todayKey();if(save.daily&&save.daily.day===t)return;let h=0;for(const ch of t)h=(h*31+ch.charCodeAt(0))|0;const pool=MISSIONS.map((m,i)=>i),pick=[];
@@ -873,7 +873,7 @@ function fireTile(){return R.deck.find(d=>d.m&&d.m.k==='fire')}
 function fireLit(){const f=fireTile();return !!(f&&f.m.fuel>0)}
 function nearTile(d,r=1.25){const p=tilePos(d.x,d.y);return Math.hypot(seaP.x-p.x,seaP.y-p.y)<=T*r+2}
 function markLand(){if(R.landed!==R.day){R.landed=R.day;R.landN=1}else R.landN=(R.landN||1)+1}
-function canLand(){return R.landed!==R.day||(R.landN||1)<2}
+function canLand(){return (R&&ch2On())||R.landed!==R.day||(R.landN||1)<2}
 function islandOpen(){return R.day>=Z().island&&R.t<112&&canLand()&&!inStorm()}
 function morningEvents(resume){if(resume)return;
  for(const d of R.deck)if(d.m&&d.m.k==='rain')d.m.w=Math.min(6,(d.m.w||0)+1);// 새벽 이슬
@@ -898,7 +898,7 @@ function seaTick(dt){if(raid){raidTick(dt);return}const Zn=Z(),v=R.vit,spd=sleep
  const ft=fireTile(),warm=fireLit()&&ft&&nearTile(ft,1.6);
  v.thirst-=.30*dtt;v.hunger-=.22*dtt;
  if(warm)v.temp+=.6*dtt;else if(night)v.temp-=.30*Zn.cold*dtt;else v.temp+=.10*dtt*(v.temp<70?1:0);
- if(storm&&!warm)v.temp-=.28*dtt;if(sleeping&&ft&&fireLit())v.temp+=.2*dtt;
+ if(storm&&!warm)v.temp-=.28*dtt;if(sleeping&&ft&&fireLit())v.temp+=.2*dtt;if(sc==='town'&&ch2On()){v.thirst=Math.max(v.thirst,88);v.hunger=Math.max(v.hunger,88);v.temp=Math.max(v.temp,85);v.hp=Math.min(100,v.hp+1.2*dtt)}
  let bad=0;for(const k of ['thirst','hunger','temp'])if(v[k]<=0){v[k]=0;bad++}
  if(bad)v.hp-=.55*bad*dtt;else if(v.thirst>40&&v.hunger>40&&v.temp>40)v.hp+=.12*dtt;
  for(const k in v)v[k]=Math.max(0,Math.min(100,v[k]));
@@ -1131,6 +1131,141 @@ function artLand(o){if(o.k==='tree'){wsp(o.hp<3?'tree_chop':'tree',o.x,o.y+30,15
  if(o.k==='bush')return wsp('bush',o.x,o.y+20,100,'bottom');if(o.k==='rock')return wsp('rock',o.x,o.y+24,110,'bottom');
  if(o.k==='hut'){wsp('hut',o.x,o.y+70,280,'bottom');return true}if(o.k==='crate'){drawGlow(o.x,o.y,34,'y',.35);return icon('crate',o.x,o.y,50)}
  if(o.k==='stream'){for(let x=0;x<W;x+=148)wspPart('stream',0,0,1,1,x,o.y-74,150,150);txt(L('개울 (물 뜨기)','小溪（打水）'),o.x,o.y,18,'#e8f4ff','center');return true}return false}
+// ==== 소탕전: 대량 좀비 땅 되찾기 ====
+const PW=1500,PH=2400,PG_T=90,PG_PICK=[10,30,50,70],PG_RESC=[6,26,46];
+let PG=null;
+const PWEP={harp:{n:['작살총','鱼叉枪'],d:['일직선으로 꿰뚫어요','直线贯穿'],ic:'🔱'},nail:{n:['못총','钉枪'],d:['부채꼴로 5발','扇形5发'],ic:'📌'},molo:{n:['화염병','燃烧瓶'],d:['불바다 4초','火海4秒'],ic:'🔥'},drum:{n:['매단 기름통','吊油桶'],d:['몸 주위를 돌며 들이받아요','绕身旋转撞击'],ic:'🛢'},
+ anch:{n:['폐선 닻','废船锚'],d:['주위를 내리쳐 밀쳐내요','砸地击退周围'],ic:'⚓'},net:{n:['전기 어망','电渔网'],d:['여럿을 감전시키고 느리게','电击多只并减速'],ic:'⚡'},gas:{n:['가스통 폭탄','煤气罐炸弹'],d:['잠시 뒤 큰 폭발','延迟大爆炸'],ic:'💣'},flare:{n:['신호탄','信号弹'],d:['동료 공격 속도 2배','同伴攻速翻倍'],ic:'🎆'}};
+const PG_ZN={hb:HB,rv:RV,ct:CT};
+function pgBonus(){const hb=R.hb.d,b={harp:!!hb[0].s,heal:!!hb[1].s,zap:!!hb[2].s,shell:!!hb[3].s};const n=R.rv.d.filter(d=>d.s).length+(R.ct?R.ct.d.filter(d=>d.s).length:0);b.dmg=1+n*.08+(R.pop||0)*.02;return b}
+function startPurge(rg,di){const Z=PG_ZN[rg][di],ri=rg==='hb'?0:rg==='rv'?1:2,diff=1+ri*.45+di*.12,boss=!!(Z.boss||Z.heart);
+ track('purge_start',{rg,di,day:R.day,surv:R.surv.length});R.cnt.lands++;save.stats.lands++;mission('land');
+ const team=R.surv.slice(0,2).map((s2,k)=>({id:s2.id,named:true,x:750+(k?50:-50),y:1700,cd:k*.3,face:1}));
+ PG={rg,di,diff,boss,t:0,p:{x:750,y:1760,hp:100,mx:100,face:1,inv:0,mt:0},zs:[],shots:[],fires:[],bombs:[],loot:[],got:{},team,kill:0,w:{gun:1},cd:{},pickI:0,pick:null,resc:[],rescN:0,heart:null,state:'go',revive:0,flare:0,spawnT:0,banner:{t:2.4,s:L('「'+Z.n[0]+'」 탈환전!','夺回「'+Z.n[1]+'」！')},bonus:pgBonus(),cam:{x:750,y:1760},sup:{}};
+ if(R.pgTut)PG.banner.s2=null;else PG.banner.s2=L('손가락으로 끌어서 움직여요. 공격은 자동!','拖动手指移动，攻击自动！');
+ sc='purge';R.ff=false;joy=null;shake(8,.4);vib('medium');AudioFx.cue('thunder');
+ const rocks=[];let s=R.day*97+di*13+ri*7;const rnd=()=>{s=(s*16807)%2147483647;return (s%10000)/10000};const deco=rg==='rv'?['tree','rock','bush']:['car','car2','barricade','debris_crate'];
+ for(let i=0;i<22;i++)rocks.push({k:deco[Math.floor(rnd()*deco.length)],x:120+rnd()*(PW-240),y:200+rnd()*(PH-400),w:90+rnd()*70});PG.deco=rocks.filter(o=>Math.hypot(o.x-750,o.y-1760)>220)}
+function pgSpawnOne(k,x,y){const P=PG,T={w:[3,58,84],r:[2,104,80],b:[26,44,132],h:[0,0,0]}[k],hp=T[0]*(1+(P.diff-1)*.55)*(k==='b'&&P.boss?1.4:1);P.zs.push({k,x,y,hp,mx:hp,sp:T[1]*(.88+Math.random()*.24),h:T[2],hit:0,face:1,ph:Math.random()*8,slow:0,kb:0,kx:0,ky:0})}
+function pgSpawnRing(n,k){const P=PG,p=P.p,a0=Math.random()*TAU;for(let i=0;i<n;i++){const a=a0+(Math.random()-.5)*.9,d=470+Math.random()*90;let x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d*1.35;x=Math.max(30,Math.min(PW-30,x));y=Math.max(60,Math.min(PH-30,y));pgSpawnOne(k,x,y)}}
+function pgCap(){return Math.min(qualityLow?70:130,26+PG.t*1.6)}
+function pgNear(x,y,r){let b=null,bd=r;for(const z of PG.zs){if(z.hp<=0)continue;const d=Math.hypot(z.x-x,z.y-y);if(d<bd){bd=d;b=z}}return b}
+function pgDense(){const P=PG;let best=null,bn=0;for(let i=0;i<Math.min(P.zs.length,24);i++){const z=P.zs[Math.floor(Math.random()*P.zs.length)];if(!z||Math.abs(z.x-P.cam.x)>380||Math.abs(z.y-P.cam.y)>640)continue;let n=0;for(const q of P.zs)if(Math.abs(q.x-z.x)<110&&Math.abs(q.y-z.y)<110)n++;if(n>bn){bn=n;best=z}}return best}
+function pgHit(z,d,kb,ang){if(!z||z.hp<=0)return;z.hp-=d;z.hit=.12;if(kb&&z.k!=='b'){z.kx+=Math.cos(ang)*kb;z.ky+=Math.sin(ang)*kb}if(z.hp<=0)pgKill(z)}
+function pgKill(z){const P=PG;P.kill++;(P.dead||(P.dead=[])).push({x:z.x,y:z.y,k:z.k,h:z.h,f:z.face,t:.7});if(P.dead.length>50)P.dead.shift();if(z.k==='b')fx.push({x:z.x,y:z.y-60,s:'💥',col:'#ffcf6a',t:0});if(z.k==='b'){shake(10,.3);vib('heavy');P.slow=.3;P.loot.push({x:z.x,y:z.y,k:'scrap',n:3},{x:z.x+30,y:z.y,k:'plank',n:2})}
+ else if(Math.random()<.045){const pr=Object.keys(PG_ZN[P.rg][P.di].prod||{plank:1}),ks=pr.concat(['scrap','plank']);P.loot.push({x:z.x,y:z.y,k:ks[Math.floor(Math.random()*ks.length)],n:1})}
+ if(P.kill%25===0)vib('light')}
+function pgDmg(){return 2*PG.bonus.dmg}
+function pgFire(dt){const P=PG,p=P.p,B=P.bonus,D=pgDmg(),cd=P.cd,tick=(k,t)=>{cd[k]=(cd[k]||0)-dt;if(cd[k]<=0){cd[k]=t;return true}return false},lv=k=>P.w[k]||0;
+ if(tick('gun',.42)){const z=pgNear(p.x,p.y-30,440);if(z){P.shots.push({x:p.x,y:p.y-40,tx:z.x,ty:z.y-30,t:.08,col:'#fff2c0'});pgHit(z,D,10,Math.atan2(z.y-p.y,z.x-p.x));AudioFx.cue('hit')}}
+ if(lv('harp')&&tick('harp',1.3-lv('harp')*.18)){const z=pgNear(p.x,p.y,520);if(z){const a=Math.atan2(z.y-30-(p.y-40),z.x-p.x);P.bombs.push({k:'harp',x:p.x,y:p.y-40,vx:Math.cos(a)*900,vy:Math.sin(a)*900,t:.7,pierce:3+lv('harp')*2,hitL:[],d:D*1.6*(1+lv('harp')*.35)})}}
+ if(lv('nail')&&tick('nail',1.0-lv('nail')*.12)){const z=pgNear(p.x,p.y,360);if(z){const a=Math.atan2(z.y-p.y,z.x-p.x),n=3+lv('nail')*2;for(let i=0;i<n;i++){const aa=a+(i-(n-1)/2)*.16;P.bombs.push({k:'nail',x:p.x,y:p.y-36,vx:Math.cos(aa)*760,vy:Math.sin(aa)*760,t:.42,pierce:1,hitL:[],d:D*.8})}}}
+ if(lv('molo')&&tick('molo',3.4-lv('molo')*.4)){const z=pgDense()||pgNear(p.x,p.y,500);if(z){P.fires.push({x:z.x,y:z.y,t:3.5+lv('molo')*.5,r:80+lv('molo')*16,d:D*1.1*(1+lv('molo')*.3)});AudioFx.cue('fire')}}
+ if(lv('drum')){P.drA=(P.drA||0)+dt*3.2;const n=1+lv('drum'),R2=120;for(let i=0;i<n;i++){const a=P.drA+i*TAU/n,x=p.x+Math.cos(a)*R2,y=p.y-30+Math.sin(a)*R2*.8;for(const z of P.zs){if(z.hp>0&&Math.abs(z.x-x)<38&&Math.abs(z.y-30-y)<38&&(z.dh||0)<=0){z.dh=.45;pgHit(z,D*1.3*(1+lv('drum')*.3),26,a)}}}}
+ if(lv('anch')&&tick('anch',4.2-lv('anch')*.5)){const r=150+lv('anch')*25;P.ring={x:p.x,y:p.y,t:.35,r};for(const z of P.zs)if(Math.hypot(z.x-p.x,z.y-p.y)<r)pgHit(z,D*2.2*(1+lv('anch')*.35),70,Math.atan2(z.y-p.y,z.x-p.x));shake(9,.25);vib('medium');AudioFx.cue('thunder')}
+ if(lv('net')&&tick('net',3-lv('net')*.35)){let src={x:p.x,y:p.y-30};const hit=[];for(let i=0;i<3+lv('net')*2;i++){let b=null,bd=260;for(const z of P.zs){if(z.hp<=0||hit.includes(z))continue;const d=Math.hypot(z.x-src.x,z.y-30-src.y);if(d<bd){bd=d;b=z}}if(!b)break;hit.push(b);P.shots.push({x:src.x,y:src.y,tx:b.x,ty:b.y-30,t:.18,col:'#8fe8ff',w:4});b.slow=1.8;pgHit(b,D*1.2*(1+lv('net')*.3),0,0);src={x:b.x,y:b.y-30}}}
+ if(lv('gas')&&tick('gas',5-lv('gas')*.6)){P.bombs.push({k:'gas',x:p.x,y:p.y,vx:0,vy:0,t:1.2,r:170+lv('gas')*25,d:D*4*(1+lv('gas')*.35)})}
+ if(lv('flare')&&tick('flare',9-lv('flare'))){P.flare=4+lv('flare');fxText(p.x,p.y-120,L('신호탄! 동료 사격 2배','信号弹！同伴火力翻倍'),'#ffb0d0');AudioFx.cue('win')}
+ // 동료
+ for(const m of P.team){m.cd-=dt*(P.flare>0?2:1);if(m.cd<=0){const z=pgNear(m.x,m.y-30,380);m.cd=z?.85:.2;if(z){P.shots.push({x:m.x,y:m.y-36,tx:z.x,ty:z.y-30,t:.08,col:'#bfe8ff'});pgHit(z,D*.6,6,Math.atan2(z.y-m.y,z.x-m.x))}}}
+ // 되찾은 땅 지원
+ if(B.harp&&tick('s_harp',6)){for(let i=0;i<3;i++){const z=pgNear(p.x+(i-1)*200,p.y-200,700);if(!z)break;const sx=P.cam.x+(i-1)*260,sy=P.cam.y+700,a=Math.atan2(z.y-sy,z.x-sx);P.bombs.push({k:'harp',x:sx,y:sy,vx:Math.cos(a)*1000,vy:Math.sin(a)*1000,t:1.2,pierce:6,hitL:[],d:D*2,sup:1})}}
+ if(B.heal)p.hp=Math.min(p.mx,p.hp+1.2*dt);
+ if(B.zap&&tick('s_zap',3)){const on=P.zs.filter(z=>z.hp>0&&Math.abs(z.x-P.cam.x)<380&&Math.abs(z.y-P.cam.y)<660);for(let i=0;i<4&&on.length;i++){const z=on.splice(Math.floor(Math.random()*on.length),1)[0];P.shots.push({x:z.x,y:z.y-200,tx:z.x,ty:z.y-30,t:.2,col:'#bff4ff',w:5});pgHit(z,D*1.6,0,0)}}
+ if(B.shell&&tick('s_shell',10)){const z=pgDense();if(z){P.bombs.push({k:'gas',x:z.x,y:z.y,vx:0,vy:0,t:.9,r:180,d:D*5,sup:1})}}}
+function pgTick(dt){const P=PG;if(!P||P.pick||P.state!=='go')return;if(P.slow>0){P.slow-=dt;dt*=.4}P.t+=dt;R.pgTut=R.pgTut||(P.t>6?1:0);const p=P.p;P.flare=Math.max(0,P.flare-dt);if(P.banner)P.banner.t-=dt;
+ // 이동
+ if(joy&&joy.on){const dx=joy.x-joy.sx,dy=joy.y-joy.sy,d=Math.hypot(dx,dy);if(d>6){const m=Math.min(1,d/70),sp=250*m*dt;p.x=Math.max(30,Math.min(PW-30,p.x+dx/d*sp));p.y=Math.max(90,Math.min(PH-30,p.y+dy/d*sp));if(Math.abs(dx)>3)p.face=dx>0?1:-1;p.mt+=dt}}
+ P.cam.x+=(Math.max(375,Math.min(PW-375,p.x))-P.cam.x)*Math.min(1,dt*8);P.cam.y+=(Math.max(667,Math.min(PH-667,p.y-60))-P.cam.y)*Math.min(1,dt*8);
+ // 무기 고르기
+ if(P.pickI<PG_PICK.length&&P.t>=PG_PICK[P.pickI]){P.pickI++;pgOffer();return}
+ // 구출
+ if(P.rescN<PG_RESC.length&&P.t>=PG_RESC[P.rescN]){P.rescN++;let x,y,k=0;do{const a=Math.random()*TAU;x=p.x+Math.cos(a)*420;y=p.y+Math.sin(a)*520;k++}while((x<80||x>PW-80||y<160||y>PH-80)&&k<20);P.resc.push({x:Math.max(80,Math.min(PW-80,x)),y:Math.max(160,Math.min(PH-80,y)),pr:0,done:false});message(L('구조 신호! 화살표를 따라가 생존자 곁에 서 있어요','求救信号！跟着箭头走，站到幸存者身边'),2.2);AudioFx.cue('warn')}
+ for(const s2 of P.resc){if(s2.done)continue;if(Math.hypot(p.x-s2.x,p.y-s2.y)<80){s2.pr+=dt/1.2;if(s2.pr>=1){s2.done=true;pgRescue(s2)}}else s2.pr=Math.max(0,s2.pr-dt*.5)}
+ // 심장
+ if(!P.heart&&P.t>=74){let x=p.x,y=p.y-460;if(y<200)y=p.y+460;x=Math.max(160,Math.min(PW-160,x));const hh=70*P.diff*(P.boss?1.6:1);P.heart={x,y,hp:hh,mx:hh,sp:0};P.banner={t:2.6,s:L('감염 심장이 나타났다! 부숴라!','感染之心出现了！摧毁它！')};AudioFx.cue('thunder');shake(12,.5);vib('long');if(P.boss)pgSpawnRing(2,'b')}
+ // 스폰
+ P.spawnT-=dt;const alive=P.zs.length;if(P.spawnT<=0&&alive<pgCap()){P.spawnT=.5;const rr2=Math.min(.42,.08+P.t/220+(P.diff-1)*.15);const n=Math.min(Math.ceil(pgCap()-alive),3+Math.floor(P.t/14));const k=Math.random()<rr2?'r':'w';pgSpawnRing(n,k)}
+ if(P.t>=40&&!P.b1){P.b1=1;pgSpawnRing(1,'b');message(L('덩치가 온다!','巨尸来了！'),1.6)}if(P.t>=62&&!P.b2){P.b2=1;pgSpawnRing(P.boss?2:1,'b')}
+ if(P.heart&&P.heart.hp>0){P.heart.sp-=dt;if(P.heart.sp<=0&&alive<pgCap()+20){P.heart.sp=1.6;for(let i=0;i<3;i++)pgSpawnOne(Math.random()<.3?'r':'w',P.heart.x+(Math.random()-.5)*120,P.heart.y+(Math.random()-.5)*80)}}
+ pgFire(dt);
+ // 투사체
+ for(const b of P.bombs){b.t-=dt;if(b.k==='gas'){if(b.t<=0){b.done=1;P.ring={x:b.x,y:b.y,t:.4,r:b.r,col:'#ffb060'};for(const z of P.zs)if(Math.hypot(z.x-b.x,z.y-b.y)<b.r)pgHit(z,b.d,60,Math.atan2(z.y-b.y,z.x-b.x));if(P.heart&&Math.hypot(P.heart.x-b.x,P.heart.y-b.y)<b.r+60)P.heart.hp-=b.d;shake(12,.3);vib('heavy');AudioFx.cue('thunder')}continue}
+  b.x+=b.vx*dt;b.y+=b.vy*dt;for(const z of P.zs){if(z.hp<=0||b.hitL.includes(z))continue;if(Math.abs(z.x-b.x)<30&&Math.abs(z.y-30-b.y)<40){b.hitL.push(z);pgHit(z,b.d,b.k==='harp'?30:14,Math.atan2(b.vy,b.vx));if(b.hitL.length>=b.pierce){b.done=1;break}}}
+  if(P.heart&&!b.hh&&Math.hypot(P.heart.x-b.x,P.heart.y-b.y)<70){b.hh=1;P.heart.hp-=b.d;P.heart.hit=.12;b.done=b.k==='nail'?1:b.done}if(b.t<=0)b.done=1}
+ P.bombs=P.bombs.filter(b=>!b.done);
+ for(const f of P.fires){f.t-=dt;for(const z of P.zs)if(z.hp>0&&Math.hypot(z.x-f.x,z.y-f.y)<f.r)pgHit(z,f.d*dt,0,0);if(P.heart&&Math.hypot(P.heart.x-f.x,P.heart.y-f.y)<f.r+50)P.heart.hp-=f.d*dt*.5}P.fires=P.fires.filter(f=>f.t>0);
+ // 심장에 기본 사격
+ if(P.heart&&P.heart.hp>0){const d=Math.hypot(P.heart.x-p.x,P.heart.y-p.y);if(d<440){P.cd.hgun=(P.cd.hgun||0)-dt;if(P.cd.hgun<=0){P.cd.hgun=.42;P.heart.hp-=pgDmg();P.heart.hit=.1;P.shots.push({x:p.x,y:p.y-40,tx:P.heart.x,ty:P.heart.y-40,t:.08,col:'#fff2c0'})}}}if(P.heart&&P.heart.hp<=0){pgWin();return}
+ // 좀비 이동·공격 (격자 밀어내기)
+ const G={};for(const z of P.zs){const key=(z.x/56|0)+','+(z.y/56|0);(G[key]||(G[key]=[])).push(z)}
+ let hurt=0;for(const z of P.zs){if(z.hp<=0)continue;z.hit=Math.max(0,z.hit-dt);z.dh=(z.dh||0)-dt;z.slow=Math.max(0,z.slow-dt);const dx=p.x-z.x,dy=p.y-z.y,d=Math.hypot(dx,dy)||1;const sp=z.sp*(z.slow>0?.45:1)*(z.hit>0?.5:1);
+  if(d>30){z.x+=dx/d*sp*dt;z.y+=dy/d*sp*dt}else hurt+=z.k==='b'?26:z.k==='r'?9:11;z.face=dx>0?1:-1;z.x+=z.kx*dt*8;z.y+=z.ky*dt*8;z.kx*=.82;z.ky*=.82;
+  const cx=z.x/56|0,cy=z.y/56|0;for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){const c=G[(cx+ox)+','+(cy+oy)];if(!c)continue;for(const q of c){if(q===z)continue;const ex=z.x-q.x,ey=z.y-q.y,e=ex*ex+ey*ey;const rr3=(z.k==='b'||q.k==='b')?60:30;if(e<rr3*rr3&&e>.01){const ee=Math.sqrt(e),f=(rr3-ee)/ee*.25;z.x+=ex*f;z.y+=ey*f}}}}
+ if(hurt>0&&p.inv<=0){p.hp-=Math.min(26,hurt*.55)*(P.diff>1.3?1.15:1)*(R.pgTut?1:.5);p.inv=.5;vib('light');shake(4,.1)}p.inv=Math.max(0,p.inv-dt);
+ P.zs=P.zs.filter(z=>z.hp>0);
+ // 동료 따라오기
+ P.team.forEach((m,i)=>{const a=(i/Math.max(1,P.team.length))*TAU+P.t*.4,tx=p.x+Math.cos(a)*70,ty=p.y+Math.sin(a)*45,dx=tx-m.x,dy=ty-m.y,d=Math.hypot(dx,dy);if(d>4){const s3=Math.min(d,320*dt);m.x+=dx/d*s3;m.y+=dy/d*s3;m.face=dx>0?1:-1;m.mt=(m.mt||0)+dt}});
+ // 전리품
+ for(const o of P.loot){const d=Math.hypot(p.x-o.x,p.y-o.y);if(d<140){o.x+=(p.x-o.x)*Math.min(1,dt*10);o.y+=(p.y-20-o.y)*Math.min(1,dt*10)}if(d<36&&!o.got){o.got=1;P.got[o.k]=(P.got[o.k]||0)+o.n;AudioFx.cue('pick')}}P.loot=P.loot.filter(o=>!o.got);
+ P.shots.forEach(s=>s.t-=dt);P.shots=P.shots.filter(s=>s.t>0);if(P.ring){P.ring.t-=dt;if(P.ring.t<=0)P.ring=null}
+ if(p.hp<=0){p.hp=0;P.state='down';AudioFx.cue('thunder');vib('long');track('purge_down',{rg:P.rg,di:P.di,t:Math.round(P.t)})}}
+function pgRescue(s2){const P=PG;R.pop=(R.pop||0)+1;if(P.team.length<5)P.team.push({id:-1,x:s2.x,y:s2.y,cd:.5,face:1,tint:['#e86a5a','#6ab0e8','#7fe0a0','#e8c86a','#c08ae8'][P.team.length%5]});P.p.hp=Math.min(P.p.mx,P.p.hp+15);P.bonus=pgBonus();
+ message(L('생존자 구출! 함께 싸워요 (동료 ','救出幸存者！一起战斗（同伴 ')+P.team.length+'/5)',2);fxText(s2.x,s2.y-100,L('구출!','救出！'),'#c8ffc8');AudioFx.cue('win');vib('medium');track('purge_rescue',{n:P.team.length})}
+function pgOffer(){const P=PG,ks=Object.keys(PWEP),own=ks.filter(k=>P.w[k]&&P.w[k]<3),nw=ks.filter(k=>!P.w[k]),slots=Object.keys(P.w).filter(k=>k!=='gun').length;let pool=own.concat(slots<3?nw:[]);pool.sort(()=>Math.random()-.5);
+ if(P.pickI===1&&!R.pgTut2)pool=['molo','drum','harp'];const o=pool.slice(0,3);if(!o.length){P.p.hp=P.p.mx;return}P.pick={o,t:0};AudioFx.cue('ui')}
+function pgChoose(k){const P=PG;P.w[k]=(P.w[k]||0)+1;P.pick=null;R.pgTut2=1;P.cd[k]=0;fxText(P.p.x,P.p.y-120,PWEP[k].ic+' '+LL(PWEP[k].n)+(P.w[k]>1?' Lv'+P.w[k]:''),'#ffe27a');AudioFx.cue('build');vib('medium');track('purge_pick',{k,lv:P.w[k]})}
+function pgWin(){const P=PG;P.state='win';P.slow=0;for(const z of P.zs)(P.dead||(P.dead=[])).push({x:z.x,y:z.y,k:z.k,h:z.h,f:z.face,t:.9});P.zs=[];shake(16,.6);vib('long');AudioFx.cue('win');
+ const st=1+(P.team.filter(m=>m.id<0).length>=3?1:0)+(P.p.hp>=50?1:0);P.stars=st;const Z=PG_ZN[P.rg][P.di],rw=Object.assign({},P.got);for(const k in (Z.prod||{}))rw[k]=(rw[k]||0)+Z.prod[k]*(st>=3?2:1);rw.scrap=(rw.scrap||0)+st;P.rw=rw;track('purge_win',{rg:P.rg,di:P.di,t:Math.round(P.t),kill:P.kill,stars:st})}
+function pgLeave(win,dbl){const P=PG;if(!P)return;const rw=win?P.rw:{};if(!win)for(const k in P.got)rw[k]=Math.ceil(P.got[k]*.5);for(const k in rw)R.res[k]=(R.res[k]||0)+rw[k]*(dbl?2:1);R.t=Math.min(R.t+14,110);
+ PG=null;fx=[];sc='town';townSel=-1;worldSel=null;const v=R.vit;v.hp=Math.max(v.hp,60);
+ if(win){const f=P.rg==='rv'?reclaimR:P.rg==='ct'?reclaimC:reclaim;const d=R[P.rg].d[P.di];setTimeout(()=>{if(R&&!R[P.rg].d[P.di].s){if(P.rg==='ct'){d.bn=0;d.sh=0}f(P.di)}},300)}else message(L('후퇴했다. 주운 것의 절반을 챙겼다','撤退了。带回一半战利品'),2);persist()}
+function pgRevive(){showAd('purge_revive',()=>{const P=PG;if(!P)return;P.revive=1;P.state='go';P.p.hp=70;P.p.inv=2;for(const z of P.zs)if(Math.hypot(z.x-P.p.x,z.y-P.p.y)<380)pgHit(z,999,0,0);P.ring={x:P.p.x,y:P.p.y,t:.5,r:380,col:'#ffffff'};shake(14,.4)})}
+function drawPurge(){const P=PG,p=P.p,cx=P.cam.x-375,cy=P.cam.y-667;g.fillStyle=P.rg==='rv'?'#33452a':'#3a3d40';g.fillRect(0,0,W,H);g.save();g.translate(-cx,-cy);
+ if(P.rg==='rv'&&imgs.tile_grass){for(let x=Math.floor(cx/256)*256;x<cx+W;x+=256)for(let y=Math.floor(cy/256)*256;y<cy+H;y+=256)g.drawImage(imgs.tile_grass,x,y,257,257)}else{const C=P.rg==='ct'?['#34363b','#2e3035','#3b3d42']:['#4a4740','#423f38','#55514a'];for(let x=Math.floor(cx/160)*160;x<cx+W;x+=160)for(let y=Math.floor(cy/160)*160;y<cy+H;y+=160){const h=((x*73856093)^(y*19349663))>>>0;g.fillStyle=C[h%3];g.fillRect(x,y,161,161);if(h%5===0){g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.ellipse(x+40+h%80,y+50+(h>>3)%60,50,22,(h%7)*.4,0,TAU);g.fill()}if(h%7===0){g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=2;g.beginPath();g.moveTo(x+20,y+30+h%90);g.lineTo(x+80,y+60+h%50);g.lineTo(x+140,y+40+h%70);g.stroke()}if(P.rg==='hb'&&h%4===1){g.fillStyle='#6a5038';for(let k=0;k<3;k++)g.fillRect(x+30,y+40+k*26,100,18)}}}
+ g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=10;g.strokeRect(0,0,PW,PH);
+ for(const o of P.deco)if(Math.abs(o.x-P.cam.x)<500&&Math.abs(o.y-P.cam.y)<800)wsp(o.k,o.x,o.y,o.w,'bottom');
+ for(const f of P.fires){g.save();g.globalCompositeOperation='lighter';drawGlow(f.x,f.y,f.r*1.4,'o',.5*Math.min(1,f.t)+.12*Math.sin(frame*18));g.restore();for(let k=0;k<5;k++){const a=k*1.25+frame*.6;txt('🔥',f.x+Math.cos(a)*f.r*.55,f.y+Math.sin(a)*f.r*.3,24,'#fff','center',false)}}
+ if(P.dead){for(const d of P.dead){d.t-=1/60;g.save();g.globalAlpha=Math.max(0,Math.min(1,d.t*2));sprite(d.k==='r'?'inf_runner':'inf_walker','down',(0.7-d.t)*6,d.x,d.y,d.h,d.f,-1);g.restore()}P.dead=P.dead.filter(d=>d.t>0)}
+ for(const o of P.loot){const b=Math.sin(frame*6+o.x)*4;drawGlow(o.x,o.y-10,26,'y',.35);if(!icon(o.k,o.x,o.y-14+b,34))circ(o.x,o.y-10,10,'#ffe27a','#111',2)}
+ for(const s2 of P.resc){if(s2.done)continue;wsp('car',s2.x,s2.y+30,120,'bottom');const b=Math.sin(frame*5)*5;rr(s2.x-34,s2.y-130+b,68,36,12,'#fff3d6','#7a2a1a',3);txt('🆘',s2.x,s2.y-112+b,22,'#fff','center',false);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=3;g.beginPath();g.arc(s2.x,s2.y,80,0,TAU);g.stroke();if(s2.pr>0){g.strokeStyle='#7fe0a0';g.lineWidth=8;g.beginPath();g.arc(s2.x,s2.y,80,-Math.PI/2,-Math.PI/2+TAU*s2.pr);g.stroke()}}
+ if(P.heart&&P.heart.hp>0){const h=P.heart;drawNest({x:h.x,y:h.y,big:true,n:3});if(h.hit>0){h.hit-=1/60;g.save();g.globalAlpha=.4;circ(h.x,h.y,70,'#fff');g.restore()}rr(h.x-80,h.y-110,160,14,7,'#1a1010','#000',2);rr(h.x-80,h.y-110,160*Math.max(0,h.hp/h.mx),14,7,'#ff5a4a')}
+ const ents=P.zs.map(z=>({y:z.y,z})).concat([{y:p.y,pl:1}],P.team.map(m=>({y:m.y,m})));ents.sort((a,b)=>a.y-b.y);
+ for(const e of ents){if(e.z){const z=e.z;if(Math.abs(z.x-P.cam.x)>420||Math.abs(z.y-P.cam.y)>740)continue;if(z.k==='b'){g.save();g.globalCompositeOperation='lighter';drawGlow(z.x,z.y-50,80,'r',.5);g.restore()}g.save();if(z.hit>0)g.globalAlpha=.55;if(z.slow>0&&frame%6<3)g.globalAlpha=.7;if(!sprite(z.k==='r'?'inf_runner':'inf_walker',Math.hypot(z.x-p.x,z.y-p.y)<40?'attack':'walk',frame+z.ph,z.x,z.y,z.h,z.face,z.k==='r'?11:7))circ(z.x,z.y-26,z.k==='b'?30:16,'#6a7a6a','#111',3);g.restore();if(z.k==='b'){rr(z.x-40,z.y-z.h-14,80,9,4,'#1a1010');rr(z.x-40,z.y-z.h-14,80*z.hp/z.mx,9,4,'#ff5a4a')}}
+  else if(e.m){const m=e.m;g.save();g.globalAlpha=.3;circ(m.x,m.y,18,'#000');g.restore();circ(m.x,m.y,22,'rgba(0,0,0,0)',m.named?'#8fd0ff':m.tint,3);sprite(m.named?'surv'+m.id:'hero',(m.mt||0)>0?'walk':'idle',frame*.9+m.x*.01,m.x,m.y+4,m.named?80:70,m.face,10,.92);if(P.flare>0)drawGlow(m.x,m.y-40,30,'y',.5)}
+  else{if(p.inv>0&&frame%6<3){}else drawHero(p,null,96);if(P.state==='go'&&p.hp<p.mx){rr(p.x-36,p.y-118,72,8,4,'#1a1010');rr(p.x-36,p.y-118,72*p.hp/p.mx,8,4,p.hp>40?'#7fe0a0':'#ff6a5a')}}}
+ if(P.w.drum){const n=1+P.w.drum;for(let i=0;i<n;i++){const a=P.drA+i*TAU/n;txt('🛢',p.x+Math.cos(a)*120,p.y-30+Math.sin(a)*96,34,'#fff','center',false)}}
+ for(const b of P.bombs){if(b.k==='gas'){const k=1-b.t/1.2;txt('💣',b.x,b.y-10,30,'#fff','center',false);g.save();g.globalAlpha=.25+.25*Math.sin(frame*20);g.strokeStyle='#ff8a4a';g.lineWidth=4;g.beginPath();g.arc(b.x,b.y,b.r*Math.max(.2,k),0,TAU);g.stroke();g.restore()}else{g.save();g.strokeStyle=b.k==='harp'?(b.sup?'#9fe8ff':'#ffe9b0'):'#d0d6dc';g.lineWidth=b.k==='harp'?5:3;g.beginPath();const l=b.k==='harp'?.05:.025;g.moveTo(b.x-b.vx*l,b.y-b.vy*l);g.lineTo(b.x,b.y);g.stroke();g.restore()}}
+ for(const s of P.shots){g.save();g.globalAlpha=Math.min(1,s.t/.08);g.strokeStyle=s.col;g.lineWidth=s.w||3;g.beginPath();g.moveTo(s.x,s.y);g.lineTo(s.tx,s.ty);g.stroke();g.restore()}
+ if(P.ring){g.save();g.globalAlpha=Math.min(1,P.ring.t*3);g.strokeStyle=P.ring.col||'#e8d0a0';g.lineWidth=10;g.beginPath();g.arc(P.ring.x,P.ring.y,P.ring.r*(1.1-P.ring.t),0,TAU);g.stroke();g.restore()}
+ drawFx(0);g.restore();
+ // 화살표
+ const arrow=(x,y,col,ic)=>{const sx=x-cx,sy=y-cy;if(sx>20&&sx<W-20&&sy>160&&sy<H-200)return;const a=Math.atan2(sy-667,sx-375),ex=375+Math.cos(a)*320,ey=Math.max(200,Math.min(H-240,667+Math.sin(a)*560));g.save();g.translate(ex,ey);g.rotate(a);g.fillStyle=col;g.beginPath();g.moveTo(30,0);g.lineTo(-14,-18);g.lineTo(-14,18);g.fill();g.restore();txt(ic,ex,ey-34,26,'#fff','center',false)};
+ for(const s2 of P.resc)if(!s2.done)arrow(s2.x,s2.y,'#7fe0a0','🆘');if(P.heart&&P.heart.hp>0)arrow(P.heart.x,P.heart.y,'#ff6a5a','☣');
+ pgHud();
+ if(P.banner&&P.banner.t>0){const a=Math.min(1,P.banner.t*1.5);g.save();g.globalAlpha=a;rr(60,440,630,P.banner.s2?130:90,20,'rgba(20,8,6,.88)','#ffcf6a',3);txt(P.banner.s,375,485,32,'#ffe2a0','center');if(P.banner.s2)txt(P.banner.s2,375,540,19,'#fff','center',false);g.restore()}
+ if(!R.pgTut&&P.t<6&&!(joy&&joy.on)){drawFinger(375+Math.sin(frame*3)*80,1000);txt(L('여기를 끌어서 움직이기','在这里拖动移动'),375,1100,20,'#fff','center')}
+ if(P.pick)pgPickDraw();if(P.state==='down')pgDownDraw();if(P.state==='win')pgWinDraw()}
+function pgHud(){const P=PG,p=P.p;rr(16,24,718,112,18,'rgba(8,10,14,.82)','#ffcf6a',2);const Z=PG_ZN[P.rg][P.di];txt(LL(Z.n)+L(' 탈환전',' 夺回战'),36,52,20,'#ffe2a0','left',false);
+ const f=Math.min(1,P.t/PG_T);rr(36,72,500,14,7,'#222');rr(36,72,500*f,14,7,P.heart?'#ff6a5a':'#ffcf6a');PG_PICK.forEach(t=>txt('🎁',36+500*t/PG_T,66,14,'#fff','center',false));PG_RESC.forEach(t=>txt('🆘',36+500*t/PG_T,98,12,'#fff','center',false));txt('☣',536,79,16,'#ff8a7a','center',false);
+ const obj=P.heart?L('☣ 감염 심장을 부숴라!','☣ 摧毁感染之心！'):L('구출 ','救援 ')+P.team.filter(m=>m.id<0).length+'/3 · '+L('심장까지 ','心脏出现 ')+Math.max(0,Math.ceil(74-P.t))+L('초','秒');txt(obj,36,120,16,P.heart?'#ff9a8a':'#c8e6ff','left',false);
+ txt('✕ '+P.kill,714,52,20,'#ffcf6a','right',false);rr(560,72,154,14,7,'#222');rr(560,72,154*p.hp/p.mx,14,7,p.hp>40?'#7fe0a0':'#ff6a5a');txt('❤ '+Math.ceil(p.hp),714,108,16,'#fff','right',false);
+ let x=36;const ks=Object.keys(P.w).filter(k=>k!=='gun');rr(16,1240,718,70,16,'rgba(8,10,14,.75)');ks.forEach((k,i)=>{rr(30+i*96,1248,84,54,12,'#1a2230','#ffcf6a',2);txt(PWEP[k].ic,58+i*96,1276,26,'#fff','center',false);txt('Lv'+P.w[k],96+i*96,1292,13,'#ffe27a','center',false)});
+ const B=P.bonus,bs=(B.harp?'🔱':'')+(B.heal?'💚':'')+(B.zap?'⚡':'')+(B.shell?'💥':'');if(bs)txt(L('땅의 지원 ','领地支援 ')+bs,330,1276,17,'#c8ffc8','left',false);txt(L('동료 ','同伴 ')+P.team.length,714,1276,17,'#bfe8ff','right',false);
+ const gs=Object.keys(P.got);if(gs.length){g.font='bold 15px sans-serif';const s=gs.map(k=>LL(RES_N[k]||['?','?'])+' '+P.got[k]).join(' · ');txt(s,375,160,15,'#fff3c0','center')}}
+function pgPickDraw(){const P=PG,q=P.pick;q.t+=1/60;g.fillStyle='rgba(4,6,12,.72)';g.fillRect(0,0,W,H);hotspot(0,0,W,H,()=>{},'pg_block');txt(L('무기를 고르세요','选择武器'),375,330,34,'#ffe2a0','center');txt(L('(같은 무기를 고르면 강해져요 · 최대 3종)','（选同一种会升级 · 最多3种）'),375,374,17,'#c9d2de','center',false);
+ q.o.forEach((k,i)=>{const y=430+i*230,lv=P.w[k]||0,s=Math.min(1,q.t*4-i*.4);if(s<=0)return;g.save();g.translate(375,y+100);g.scale(s,s);rr(-310,-100,620,200,22,'#162030','#ffcf6a',3);txt(PWEP[k].ic,-230,0,70,'#fff','center',false);txt(LL(PWEP[k].n)+(lv?'  Lv'+lv+' → '+(lv+1):L('  새 무기!','  新武器！')),-150,-30,26,'#ffe7c0','left');txt(LL(PWEP[k].d),-150,20,19,'#c9d2de','left',false);g.restore();if(s>=1)hotspot(65,y,620,200,()=>pgChoose(k),'pg_pick'+i)})}
+function pgDownDraw(){const P=PG;g.fillStyle='rgba(30,4,4,.72)';g.fillRect(0,0,W,H);hotspot(0,0,W,H,()=>{},'pg_block');txt(L('쓰러졌다…','倒下了……'),375,470,40,'#ff9a8a','center');txt(L('주운 것: ','已拾取：')+(Object.keys(P.got).length?costStr(P.got,1):L('없음','无')),375,540,19,'#fff','center',false);
+ if(!P.revive)button(120,640,510,96,L('📺 다시 일어나기','📺 原地复活'),'blue',26,pgRevive,{id:'pg_rev'});button(120,760,510,86,L('후퇴 (주운 것 절반)','撤退（带回一半）'),'gray',22,()=>pgLeave(false),{id:'pg_quit'})}
+function pgWinDraw(){const P=PG;P.wt=(P.wt||0)+1/60;g.fillStyle='rgba(4,8,6,.7)';g.fillRect(0,0,W,H);hotspot(0,0,W,H,()=>{},'pg_block');const Z=PG_ZN[P.rg][P.di];rr(40,300,670,680,26,'#141a28','#ffcf6a',3);
+ txt(L('「'+Z.n[0]+'」 탈환!','夺回「'+Z.n[1]+'」！'),375,360,36,'#ffe2a0','center');for(let k=0;k<3;k++){const on=k<P.stars,ap=Math.max(0,Math.min(1,(P.wt-.1-k*.25)*4));g.save();g.translate(285+k*90,450);g.globalAlpha=on?Math.max(.15,ap):1;txt(on?'★':'☆',0,0,70,on?'#ffd24a':'#3a4252','center');g.restore()}
+ [[L('감염 심장 파괴','摧毁感染之心'),1],[L('생존자 3명 구출','救出3名幸存者'),P.team.filter(m=>m.id<0).length>=3],[L('체력 절반 이상','血量过半'),P.p.hp>=50]].forEach((c,k)=>txt((c[1]?'✓ ':'✗ ')+c[0],250,530+k*36,19,c[1]?'#bfffd0':'#8a94a4','left',false));
+ txt(L('처치 ','击倒 ')+P.kill+L('  ·  동료 ','  ·  同伴 ')+P.team.length,375,660,20,'#dfe6ee','center',false);rr(70,690,610,70,14,'#0e1320','#3a4458',2);para(L('전리품: ','战利品：')+costStr(P.rw,1),375,716,18,'#ffe7c0',580,26,'center');
+ button(70,860,300,86,L('📺 전리품 2배','📺 战利品翻倍'),'blue',22,()=>showAd('purge_double',()=>pgLeave(true,true)),{id:'pg_ad'});button(384,860,296,86,L('받기','领取'),'gold',26,()=>pgLeave(true),{id:'pg_ok'})}
+function pgBot(){const P=PG;if(P.pick){pgChoose(P.pick.o[0]);return}if(P.state==='down'){if(!P.revive){P.revive=1;P.state='go';P.p.hp=70;P.p.inv=2}else pgLeave(false);return}if(P.state==='win'){pgLeave(true);return}
+ const p=P.p,t=P.resc.find(s=>!s.done)||(P.heart&&P.heart.hp>0?{x:P.heart.x,y:P.heart.y+150}:null);let tx=t?t.x:750+Math.cos(P.t*.5)*300,ty=t?t.y:1200+Math.sin(P.t*.5)*500;const z=pgNear(p.x,p.y,120);if(z){tx=p.x-(z.x-p.x)*2;ty=p.y-(z.y-p.y)*2}
+ const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy);joy=d>10?{sx:375,sy:900,x:375+dx/d*70,y:900+dy/d*70,on:true}:null}
+
 function backToSea(ok){const Ld=Land;const rc=ok&&Ld.clear?Ld.di:-1;const rg=Ld.reg||'hb';if(rc>=0)setTimeout(()=>{if(!R)return;if(!R[rg].d[rc].s)(rg==='rv'?reclaimR:rg==='ct'?reclaimC:reclaim)(rc)},300);R.pend=null;if(ok&&Ld.lit){R.lit=true;setTimeout(()=>gotDoc(13),900)}const npc=ok&&Ld.npcGot;if(npc)setTimeout(()=>{if(R)addSurvivor(1)},400);if(ok){for(const k in Ld.carry)R.res[k]=(R.res[k]||0)+Ld.carry[k];track('land_back',{n:Ld.n,t:Math.round(R.t)});message(L('배로 돌아왔다. 짐 ','回到船上。带回 ')+Ld.n+L('개를 실었다',' 件物资'),1.8)}Land=null;if(sc==='land'){enterSea()}}
 function drawLand(){const Ld=Land,p=Ld.p,night=isNight();g.fillStyle='#24301f';g.fillRect(0,0,W,H);g.save();g.translate(0,-camY);
  g.fillStyle='#1e6a78';g.fillRect(0,LAND_H-120,W,300);g.fillStyle='#8a7a5a';g.fillRect(0,LAND_H-200,W,90);
@@ -1243,7 +1378,7 @@ function touch(x,y){AudioFx.init();Music.kick();
 function coords(px,py){if(API){const k=c.width/(info.windowWidth||375);return [(px*k-view.ox)/view.s,(py*k-view.oy)/view.s]}const r=c.getBoundingClientRect();return [(px-r.left)/r.width*W,(py-r.top)/r.height*H]}
 // 떠다니는 조이스틱: 화면 어디서든 누른 채 끌면 그 방향으로 움직이고, 짧게 탭하면 기존처럼 탭 동작
 let joy=null;
-function canJoy(){if(paused||guideTip||adShow)return false;const y=joy.sy;if(y<130)return false;if(sc==='act1')return !A.board&&y<1140;if(sc==='land')return y<1210;if(sc==='sea')return !buildPick&&!sleeping&&y>180&&y<1060;return false}
+function canJoy(){if(paused||guideTip||adShow)return false;const y=joy.sy;if(y<130)return false;if(sc==='act1')return !A.board&&y<1140;if(sc==='land')return y<1210;if(sc==='purge')return !!PG&&!PG.pick&&PG.state==='go'&&y>140;if(sc==='sea')return !buildPick&&!sleeping&&y>180&&y<1060;return false}
 function joyStart(x,y){joy={sx:x,sy:y,x,y,on:false,t:0}}
 function joyMove(x,y){if(!joy)return;joy.x=x;joy.y=y;if(!joy.on&&Math.hypot(x-joy.sx,y-joy.sy)>20&&canJoy()){joy.on=true;AudioFx.init();Music.kick();track('joystick',{sc})}}
 function joyEnd(x,y){const j=joy;joy=null;if(!j||!j.on)touch(x,y)}
@@ -1262,20 +1397,20 @@ else{c.addEventListener('pointerdown',e=>{const [x,y]=coords(e.clientX,e.clientY
 // ================================================================ 화면 갱신
 let perfAcc=0,perfFrames=0,perfBad=0;
 function perf(dt){if(qualityManual||!isPlay()||paused)return;perfAcc+=dt;perfFrames++;if(perfAcc>=2){const fps=perfFrames/perfAcc;perfAcc=0;perfFrames=0;if(fps<45){perfBad++;if(perfBad>=2&&!qualityLow){qualityLow=true;message(L('저사양 모드로 바꿨어요','已切换省电模式'),1.4)}}else perfBad=0}}
-function wantMusic(){if(sc==='loading')return;let k='menu';if(sc==='act1')k='escape';else if(sc==='sea'||sc==='build'||sc==='dayend'||sc==='hmap'||sc==='rmap'||sc==='cmap'||sc==='toll'||sc==='talk'||sc==='town'||sc==='world')k=R&&isNight()?'night':R&&inStorm()?'storm':'sea';else if(sc==='land')k='land';Music.play(k)}
+function wantMusic(){if(sc==='loading')return;let k='menu';if(sc==='act1')k='escape';else if(sc==='sea'||sc==='build'||sc==='dayend'||sc==='hmap'||sc==='rmap'||sc==='cmap'||sc==='toll'||sc==='talk'||sc==='town'||sc==='world')k=R&&isNight()?'night':R&&inStorm()?'storm':'sea';else if(sc==='land')k='land';else if(sc==='purge')k='storm';Music.play(k)}
 let dbgFreeze=false,autoBot=false;
-function tick(dt){if(paused||guideTip||adShow||dbgFreeze)return;if(evCard&&(sc==='sea'||sc==='town')){if(autoBot)evCard.opts[evCard.opts.length-1].fn();return}if(autoBot)botStep(dt);joyTick(dt);if(sc==='act1')act1Tick(dt);else if(sc==='sea'||sc==='town'){const n=R.ff&&!sleeping?3:1;for(let i=0;i<n&&(sc==='sea'||sc==='town')&&!evCard;i++)seaTick(dt)}else if(sc==='land')landTick(dt)}
+function tick(dt){if(paused||guideTip||adShow||dbgFreeze)return;if(evCard&&(sc==='sea'||sc==='town')){if(autoBot)evCard.opts[evCard.opts.length-1].fn();return}if(autoBot)botStep(dt);joyTick(dt);if(sc==='act1')act1Tick(dt);else if(sc==='sea'||sc==='town'){const n=R.ff&&!sleeping?3:1;for(let i=0;i<n&&(sc==='sea'||sc==='town')&&!evCard;i++)seaTick(dt)}else if(sc==='land')landTick(dt);else if(sc==='purge')pgTick(dt)}
 function draw(dt){if(API){g.setTransform(1,0,0,1,0,0);g.fillStyle='#03060a';g.fillRect(0,0,c.width,c.height);g.setTransform(view.s,0,0,view.s,view.ox,view.oy)}else g.setTransform(1,0,0,1,0,0);
  btnsNext=[];frame+=dt;tick(dt);if(resetArm>0)resetArm-=dt;
  let sx=0,sy=0;if(shakeT>0){shakeT-=dt;sx=(Math.random()-.5)*shakeA;sy=(Math.random()-.5)*shakeA;if(shakeT<=0)shakeA=0}
  g.save();g.translate(sx,sy);
  if(sc==='loading')loadingScreen();else if(sc==='title')title();else if(sc==='act1')drawAct1();else if(sc==='zone')zoneScreen();else if(sc==='sea')drawSea();else if(sc==='build'){drawSea();btnsNext=[];buildScreen()}
- else if(sc==='land')drawLand();else if(sc==='dayend')dayendScreen();else if(sc==='g1done')g1Screen();else if(sc==='ch1end')ch1Screen();else if(sc==='hmap'){drawSea();btnsNext=[];hmapScreen()}else if(sc==='rmap'){drawSea();btnsNext=[];rmapScreen()}else if(sc==='cmap'){drawSea();btnsNext=[];cmapScreen()}else if(sc==='town')drawTown();else if(sc==='raidguide'){if(R.hb)drawTown();btnsNext=[];raidGuideScreen()}else if(sc==='world')drawWorld();else if(sc==='talk'){drawSea();btnsNext=[];talkScreen()}else if(sc==='prologue')prologueScreen();else if(sc==='docs')docsScreen();else if(sc==='toll'){drawSea();btnsNext=[];tollScreen()}else if(sc==='fail')failScreen();else if(sc==='settings')settingsScreen();else if(sc==='privacy')privacyScreen();else if(sc==='guide')guideScreen();else if(sc==='reward')rewardScreen();
+ else if(sc==='land')drawLand();else if(sc==='purge')drawPurge();else if(sc==='dayend')dayendScreen();else if(sc==='g1done')g1Screen();else if(sc==='ch1end')ch1Screen();else if(sc==='hmap'){drawSea();btnsNext=[];hmapScreen()}else if(sc==='rmap'){drawSea();btnsNext=[];rmapScreen()}else if(sc==='cmap'){drawSea();btnsNext=[];cmapScreen()}else if(sc==='town')drawTown();else if(sc==='raidguide'){if(R.hb)drawTown();btnsNext=[];raidGuideScreen()}else if(sc==='world')drawWorld();else if(sc==='talk'){drawSea();btnsNext=[];talkScreen()}else if(sc==='prologue')prologueScreen();else if(sc==='docs')docsScreen();else if(sc==='toll'){drawSea();btnsNext=[];tollScreen()}else if(sc==='fail')failScreen();else if(sc==='settings')settingsScreen();else if(sc==='privacy')privacyScreen();else if(sc==='guide')guideScreen();else if(sc==='reward')rewardScreen();
  g.restore();
  if(paused&&isPlay()){btnsNext=[];pauseOverlay()}
  drawJoy();if(guideTip)drawGuideTip();if(adShow)drawAd();drawBanner();btns=btnsNext;wantMusic()}
 // 디버그: ?debug=1 일 때만
-function botStep(dt){botT-=dt;if(botT>0)return;botT=.25;if(sc==='raidguide'){R.rgSeen=1;sc='town';return}if(R&&R.raidRes&&!raid){R.raidRes=null;return}if(raidInfo)raidInfo=0;if(raid){const z=raid.zs[0];if(raid.mol>=1&&z){raid.aim=true;raidTap(z.x,z.y-30);return}if(z)raidTap(z.x,z.y-(z.k==='b'?50:30));return}if(sc==='town'||sc==='world'){townSel=-1;worldSel=null;sc='sea';return}
+function botStep(dt){if(sc==='purge'&&PG){pgBot();return}botT-=dt;if(botT>0)return;botT=.25;if(sc==='raidguide'){R.rgSeen=1;sc='town';return}if(R&&R.raidRes&&!raid){R.raidRes=null;return}if(raidInfo)raidInfo=0;if(raid){const z=raid.zs[0];if(raid.mol>=1&&z){raid.aim=true;raidTap(z.x,z.y-30);return}if(z)raidTap(z.x,z.y-(z.k==='b'?50:30));return}if(sc==='town'||sc==='world'){townSel=-1;worldSel=null;sc='sea';return}
  if(sc==='title'){if(save.run){R=save.run;enterSea()}else startAct1();return}
  if(sc==='act1'){const p=A.p;const near=A.zs.find(z=>Math.hypot(z.x-p.x,z.y-p.y)<150);if(near){p.tx=p.x+(p.x<375?90:-90);p.ty=p.y-120;A.target=null;return}
   if(A.bag.length<8){const it=A.items.filter(i=>!i.got&&i.y<p.y+60&&i.y>p.y-700).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];if(it&&!A.zs.some(z=>Math.hypot(z.x-it.x,z.y-it.y)<110)){A.target=it;p.tx=it.x;p.ty=it.y+8;return}}
@@ -1314,7 +1449,7 @@ function botStep(dt){botT-=dt;if(botT>0)return;botT=.25;if(sc==='raidguide'){R.r
 let botT=0,botZone=0,botBuilt=null;
 function botCell(k){if(k==='deck'){for(let r=1;r<5;r++)for(let gy=-r;gy<=r;gy++)for(let gx=-r;gx<=r;gx++)if(!tileAt(gx,gy)&&adjacentEmpty(gx,gy)&&gx>=-3&&gx<=3&&gy>=-3&&gy<=4)return {x:gx,y:gy};return null}const t=R.deck.find(d=>!d.m);return t?{x:t.x,y:t.y}:null}
 if(!API&&typeof location!=='undefined'&&location.search.indexOf('debug=1')>=0){globalThis.__bepaDebug={get sc(){return sc},set sc(v){sc=v},get R(){return R},get A(){return A},get Land(){return Land},save,persist,touch,startAct1,startSea,startLand,enterSea,nextDay,fail,revive,showAd,
- get btns(){return btns},get debrisList(){return debris},startHarborD,reclaim,harborMorning,startRiverD,reclaimR,startCityD,reclaimC,bombMake,get raid(){return raid},guideTarget,raidStart,raidEnd,raidTap,raidPlan,raidRisk,raidMolBtn,get raidRes(){return R.raidRes},set raidInfo(v){raidInfo=v},get townSel(){return townSel},set townSel(v){townSel=v},get worldSel(){return worldSel},set worldSel(v){worldSel=v},fleetN,seaEvent,tilePos,cellAt,tileAt,get seaP(){return seaP},backToSea,get evCard(){return evCard},get shark(){return shark},get school(){return school},canLand,gotDoc,talkNext,get talk(){return talk},set talk(v){talk=v},tollPay,tradeDo,drinkCoffee,useTile,chooseBuild,get Music(){return Music},toCh(n){R.ch=CH.length;R.lit=true;migrate();if(n>=4){R.q3=CH3.length;R.rv.d.forEach(d=>{d.s=2;d.left=0});R.rv.max=3;if(!R.surv.some(s2=>s2.id===3))R.surv.push({id:3,fed:true,ct:0})}if(n>=3){R.q2=CH2.length;R.hb.d.forEach(d=>{d.s=2;d.bar=1;d.left=0});R.hb.max=3;[0,1,2].forEach(i=>{if(!R.surv.some(s2=>s2.id===i))R.surv.push({id:i,fed:true,ct:0})})}},set bot(v){autoBot=v},set botZone(v){botZone=v},set freeze(v){dbgFreeze=v},spawnDebris,stormDamage,shadowBump,
+ get btns(){return btns},get debrisList(){return debris},startHarborD,reclaim,harborMorning,startRiverD,reclaimR,startCityD,reclaimC,bombMake,get raid(){return raid},guideTarget,raidStart,raidEnd,raidTap,startPurge,pgChoose,pgLeave,get PG(){return PG},raidPlan,raidRisk,raidMolBtn,get raidRes(){return R.raidRes},set raidInfo(v){raidInfo=v},get townSel(){return townSel},set townSel(v){townSel=v},get worldSel(){return worldSel},set worldSel(v){worldSel=v},fleetN,seaEvent,tilePos,cellAt,tileAt,get seaP(){return seaP},backToSea,get evCard(){return evCard},get shark(){return shark},get school(){return school},canLand,gotDoc,talkNext,get talk(){return talk},set talk(v){talk=v},tollPay,tradeDo,drinkCoffee,useTile,chooseBuild,get Music(){return Music},toCh(n){R.ch=CH.length;R.lit=true;migrate();if(n>=4){R.q3=CH3.length;R.rv.d.forEach(d=>{d.s=2;d.left=0});R.rv.max=3;if(!R.surv.some(s2=>s2.id===3))R.surv.push({id:3,fed:true,ct:0})}if(n>=3){R.q2=CH2.length;R.hb.d.forEach(d=>{d.s=2;d.bar=1;d.left=0});R.hb.max=3;[0,1,2].forEach(i=>{if(!R.surv.some(s2=>s2.id===i))R.surv.push({id:i,fed:true,ct:0})})}},set bot(v){autoBot=v},set botZone(v){botZone=v},set freeze(v){dbgFreeze=v},spawnDebris,stormDamage,shadowBump,
  setT(t){if(R)R.t=t},setRes(o){Object.assign(R.res,o)},setVit(o){Object.assign(R.vit,o)},get guideTip(){return guideTip},set guideTip(v){guideTip=v},set guidePage(v){guidePage=v},get paused(){return paused},set paused(v){paused=v},
  step(n,dt=1/60){dbgFreeze=false;for(let i=0;i<n;i++){guideTip=null;tipQ.length=0;btnsNext=[];tick(dt)}dbgFreeze=true},drawNow(){draw(0)},get drawErr(){return drawErr},get stats(){return STAT_LOG},forceStorm(){if(R){R.zone=0;R.day=Z().storm;R.t=61}},joyStart,joyMove,joyEnd,get joy(){return joy},get seaP(){return seaP}}}
 let drawErr=0;function loop(now){let dt=last?(now-last)/1000:0;last=now;perf(Math.min(dt,.25));try{draw(Math.min(dt,.1))}catch(e){drawErr++;try{g.restore();g.restore();g.restore()}catch(e2){}if(drawErr<5&&typeof console!=='undefined')console.error('draw error',e);if(drawErr===1)track('draw_error',{m:String(e&&e.message||e).slice(0,80),sc})}
