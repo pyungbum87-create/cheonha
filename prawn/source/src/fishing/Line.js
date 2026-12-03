@@ -86,9 +86,24 @@ export class FishingLine {
   calm() { this.prev.set(this.pos); }
 
   setTake(meters) {
-    const a = this.takeStart, b = this.sinkerIdx, cnt = b - a;
-    const per = Math.min(RIG.segment * 0.92, Math.max(0, meters) / cnt);
-    for (let i = a; i < b; i++) this.rest[i] = RIG.segment - per;
+    const a = this.takeStart, b = this.sinkerIdx, cnt = b - a; this.lastTake = meters;
+    const per = Math.min(RIG.segment * 0.92, Math.max(0, meters) / cnt), dp = this.depthPer || 0;
+    for (let i = a; i < b; i++) this.rest[i] = RIG.segment - per + dp;
+  }
+  // 调漂: 찌(마지막 구슬)~봉돌 사이 줄 길이를 늘이고(+, 미끼가 바닥에 눕고 찌가 더 뜸) 줄임(-, 봉돌·미끼가 바닥에서 뜸)
+  setDepthAdjust(m) {
+    this.depthAdj = Math.max(-0.3, Math.min(0.12, m));
+    const a0 = this.beadIdx[this.beadIdx.length - 1], cnt = this.sinkerIdx - a0;
+    this.depthPer = this.depthAdj / cnt;
+    for (let i = a0; i < this.takeStart; i++) this.rest[i] = RIG.segment + this.depthPer;
+    this.setTake(this.lastTake || 0);
+  }
+  // 바늘(A)과 바닥 사이 간격(m)·물 밖으로 나온 구슬 수 — 수심 표시·입질 배율에 씀
+  get leaderLen() { return RIG.leader - 0.004; }
+  depthInfo() {
+    const hy = this.pos[this.hooks[0] * 3 + 1], sy = this.pos[this.sinkerIdx * 3 + 1];
+    let exposed = 0; for (const i of this.beadIdx) if (this.pos[i * 3 + 1] > this.waterY - RIG.beadDia * 0.15) exposed++;
+    return { gap: hy - this.bottomY, sinkerGap: sy - this.bottomY, exposed, adj: this.depthAdj || 0 };
   }
   getP(i, out) { out[0] = this.pos[i * 3]; out[1] = this.pos[i * 3 + 1]; out[2] = this.pos[i * 3 + 2]; return out; }
   upOf(i) { const k = this.parentCon[i]; return k >= 0 ? this.cons[k][0] : i; }

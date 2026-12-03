@@ -130,6 +130,7 @@ ul.st li.tot{font-size:17px;font-weight:800;border-top:2px solid rgba(255,255,25
 .pz img{width:100%;height:64px;object-fit:contain}.pz>i{position:absolute;left:4px;top:4px;font-style:normal;font-size:10px;color:#fff;padding:0 5px;border-radius:6px}.pz em{position:absolute;right:6px;top:4px;font-style:normal;color:#ffd77a}.pz .ticket{width:auto;padding:8px 2px;font-size:11px;margin:12px 0}
 #ticketChip{padding:8px 10px;border-color:#f0b878}
 .scale{display:flex;align-items:baseline;gap:6px;justify-content:center;margin:8px auto 10px;padding:8px 14px;width:max-content;border-radius:8px;background:#0c1a12;border:2px solid #39443d;box-shadow:inset 0 0 12px rgba(0,0,0,.8)}.scale small{font-size:11px;color:#8aa596;margin-right:4px}.scale b{font:700 28px/1 'Courier New',monospace;color:#7dff9a;letter-spacing:2px;text-shadow:0 0 8px rgba(125,255,154,.6)}.scale i{font-style:normal;color:#7dff9a;font-size:13px}.scale em{font-style:normal;color:#b9d8c3;font-size:12px;margin-left:6px}
+#depthPanel .dread{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:4px 0 10px;font-size:13px}#depthPanel .dread b{color:#ffd66b}#depthPanel .row{display:flex;gap:6px;margin:6px 0}#depthPanel .row button{flex:1}#depthPanel .meter{height:6px;border-radius:3px;background:#333;overflow:hidden}#depthPanel .meter i{display:block;height:100%;background:linear-gradient(90deg,#e0493a,#f2c04c,#4fc46a)}#depthPanel small{display:block;color:#a9b3ad;font-size:11px;line-height:1.4;margin-top:6px}
 </style>
 </head>
 <body>
@@ -144,7 +145,7 @@ ul.st li.tot{font-size:17px;font-weight:800;border-top:2px solid rgba(255,255,25
     <div class="chip"><small data-t="weight"></small><b id="weight">0g</b></div>
   </div>
   <div class="tr"><button id="ticketChip" class="hide">🎟 <b id="ticketN">0</b><small id="ticketNext"></small><i id="ticketBar"></i></button><button id="menuBtn" aria-label="menu">☰</button></div>
-  <div class="tools"><button id="baitBtn"></button><button id="hookBtn"></button><button id="spotBtn"></button><button id="aimL" aria-label="left">◀</button><button id="aimR" aria-label="right">▶</button></div>
+  <div class="tools"><button id="baitBtn"></button><button id="hookBtn"></button><button id="depthBtn"></button><button id="spotBtn"></button><button id="aimL" aria-label="left">◀</button><button id="aimR" aria-label="right">▶</button></div>
   <button id="rebait" data-t="rebait"></button>
   <button id="netBtn"></button>
   <div id="netSum" class="hide"></div>
@@ -156,6 +157,7 @@ ul.st li.tot{font-size:17px;font-weight:800;border-top:2px solid rgba(255,255,25
   <div id="guide" data-t="guideNow"></div>
 </div>
 <div id="baitPanel" class="panel pick hide"></div>
+<div id="depthPanel" class="panel pick hide"></div>
 <div id="spotPanel" class="panel pick hide"></div>
 <div id="menu" class="panel menu hide">
   <div style="display:flex;gap:6px;margin-bottom:6px"><button id="lotBtn" style="flex:1" data-t="openLottery"></button><button id="dexBtn" style="flex:1" data-t="openDex"></button></div>

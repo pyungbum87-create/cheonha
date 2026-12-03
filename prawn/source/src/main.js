@@ -21,6 +21,7 @@ import { i18n } from './ui/i18n.js';
 import { createCreature } from './creatures/CreatureFactory.js';
 import { Stocking } from './game/Stocking.js';
 import { Staff } from './world/Staff.js';
+import { TankStock } from './game/TankStock.js';
 import { Tickets } from './game/Tickets.js';
 import { Settlement } from './game/Settlement.js';
 import { WaterMotion } from './world/WaterMotion.js';
@@ -57,7 +58,7 @@ const patrons = new Patrons(scene, room.floorY, camera, {
   spawn: (len, sp = 'prawn') => createCreature(scene, sp, { length: len, lite: true }),
   ripple: (x, z, r, s) => { ripple.drop(x, z, r, s); waterMotion.pulse(x, z, Math.min(0.006, Math.abs(s) * 0.1 + 0.002)); },
   splash: () => audio.farSplash(),
-  onCatch: (c) => hud.feed({ ...c, big: c.weight >= FEED_BIG }),
+  onCatch: (c) => { stock.take(); hud.feed({ ...c, big: c.weight >= FEED_BIG }); },
 });
 const rod = new Rod(scene);
 const line = new FishingLine();
@@ -74,7 +75,8 @@ const input = new RodInput(canvas, { onZoom: (k) => { fovBase = THREE.MathUtils.
 
 input.onAim = (d) => game.setAim((rod.aim || 0) + d);
 const staff = new Staff(scene, room.floorY);
-const game = new Game({ scene, camera, rod, line, rigView, bite, ripple, bubbles, audio, hud, room, input, bus, store, water, life });
+const stock = new TankStock();
+const game = new Game({ stock, scene, camera, rod, line, rigView, bite, ripple, bubbles, audio, hud, room, input, bus, store, water, life });
 game.tickets = new Tickets(store, hud, audio);
 // 포인트 정산: 1시간 50P, 끝나면 정산표
 const settlement = new Settlement(store); game.settlement = settlement;
@@ -95,7 +97,7 @@ let ending = false, askedOnce = false;
 // 가족 대결: ?vs=서버주소&room=방 으로 들어오면 바로 대결 창을 엶
 const vsPanel = new VersusPanel();
 const versus = new Versus({ store, hud, patrons, panel: vsPanel, settlement }); vsPanel.bind(versus);
-game.onCatch = (c) => versus.sendCatch(c);
+game.onCatch = (c) => { stock.take(); versus.sendCatch(c); };
 {
   const q = new URLSearchParams(location.search);
   if (q.has('vs') || q.has('room')) { Object.assign(versus.cfg, { server: q.get('vs') ?? versus.cfg.server, room: q.get('room') || versus.cfg.room }); store.save(); vsPanel.open(); }
@@ -115,6 +117,9 @@ hud.bind({
   onNet: (open) => game.viewNet(open),
   onDifficulty: (k) => game.setDifficulty(k),
   onBait: (id) => game.setBait(id),
+  onDepth: (d) => game.depthStep(d),
+  onDepthAuto: (on) => game.depthAuto(on),
+  onBaitSize: (sz) => game.setBaitSize(sz),
   onSpot: (id) => game.moveSpot(id),
   onDouble: (on) => game.setDouble(on),
   onAim: (d) => game.setAim((rod.aim || 0) + d),
@@ -153,8 +158,9 @@ function adaptRes(dt) {
   if (next !== pr) { pr = next; renderer.setPixelRatio(pr); resize(); }
 }
 // 放虾(방류): 이용 시간 중 15~19분마다(첫 회 4~7분). 가족 대결 중에는 모두 공정하게 끔
-const stocking = new Stocking({ bite, patrons, staff, ripple, audio, hud, t: (k) => i18n.t(k) });
+const stocking = new Stocking({ bite, patrons, staff, ripple, audio, hud, t: (k) => i18n.t(k), stock });
 const camTarget = look.clone();
+let watchK = 0;
 const camPos = new THREE.Vector3(SCENE.eye.x, SCENE.eye.y, SCENE.eye.z);
 function frame() {
   clock.update();
@@ -163,13 +169,17 @@ function frame() {
   game.update(dt);
   adaptRes(dt);
   patrons.quiet = game.state === 'hooked' || game.state === 'landing';
-  stocking.update(dt, running && settlement.active && !settlement.house.fair, camera);
+  stocking.eyeX = game.eye.x; stocking.update(dt, running && settlement.active && !settlement.house.fair, camera);
   patrons.update(dt);
   waterMotion.update(dt);
   const fv = game.focus; const follow = game.showing || game.state === 'net' ? 1 : game.state === 'hooked' || game.state === 'landing' ? 0.75 : game.state === 'rebait' ? 0.55 : 0.3;
   camTarget.lerp(game.look.lerp(fv, follow), 1 - Math.exp(-dt * (follow > 0.5 ? 3 : 1.5)));
   // 챔질 순간 시선이 살짝 따라 올라가는 반동
   const target = camTarget.clone(); target.y += Math.sin((game.recoil || 0) * Math.PI) * 0.05;
+  // 방류 구경: 찌만 보며 기다리는 중일 때만 시선을 직원 쪽으로 살짝(최대 35%) 올림. 입질·챔질·이동 중이면 안 함, 화면을 만지면 바로 복귀
+  const wt = stocking.watchTarget, calm = game.state === 'fishing' && game.bite.state === 'idle' && !game.input?.active;
+  watchK += ((wt && calm ? 0.35 : 0) - watchK) * Math.min(1, dt * (wt && calm ? 1.6 : 4));
+  if (watchK > 0.002 && wt) target.lerp(new THREE.Vector3(wt.x, wt.y, wt.z), watchK);
   // 자리 이동은 부드럽게, 무거운 몸부림은 화면이 살짝 흔들림
   camPos.lerp(game.eye, 1 - Math.exp(-dt * 2.5));
   const sh = game.shake * 0.004;
@@ -196,7 +206,7 @@ function frame() {
 requestAnimationFrame(frame);
 document.getElementById('loading')?.remove(); document.getElementById('start')?.classList.remove('hide');
 
-window.__game = { stocking, versus, patrons, foam, bubbles, water, game, line, bite, rod, camera, store, input, ripple, life }; // 테스트용
+window.__game = { stock, stocking, versus, patrons, foam, bubbles, water, game, line, bite, rod, camera, store, input, ripple, life }; // 테스트용
 // 테스트: 렌더 없이 게임 시간을 빠르게 진행
 window.__spawn = (sp, len, x, y, z) => { const c = createCreature(scene, sp, { length: len }); c.root.position.set(x, y, z); c.update(0.016, 'hang', 0.5); return c; };
 window.__sim = (sec, fn) => { const out = []; const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { game.update(1 / 60); if (fn && i % 6 === 0) out.push(fn(i / 60)); } return out; };

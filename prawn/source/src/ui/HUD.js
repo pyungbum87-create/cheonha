@@ -36,15 +36,37 @@ export class HUD {
     this.$('#spotBtn').onclick = () => this.#toggle('#spotPanel');
     this.$('#aimL').onclick = () => h.onAim(-0.09); this.$('#aimR').onclick = () => h.onAim(0.09);
     this.$('#hookBtn').onclick = () => { h.onDouble(!this.store.data.double); this.refresh(); };
+    this.$('#depthBtn').onclick = () => this.#toggle('#depthPanel');
+    // 수심·찌맞춤(调漂) 패널: +/−1cm, 자동 맞춤, 미끼 크기
+    this.$('#depthPanel').onclick = (e) => {
+      const b = e.target.closest('[data-dep],[data-size]'); if (!b) return;
+      if (b.dataset.dep === 'auto') h.onDepthAuto(!this.dInfo?.auto); else if (b.dataset.dep) h.onDepth(+b.dataset.dep);
+      if (b.dataset.size) { h.onBaitSize(b.dataset.size); this.refresh(); }
+    };
     this.$('#baitPanel').onclick = (e) => { const b = e.target.closest('[data-bait]'); if (b) { h.onBait(b.dataset.bait); this.$('#baitPanel').classList.add('hide'); this.refresh(); } };
     this.$('#spotPanel').onclick = (e) => { const b = e.target.closest('[data-spot]'); if (b) { h.onSpot(b.dataset.spot); this.$('#spotPanel').classList.add('hide'); this.refresh(); } };
     for (const el of this.root.querySelectorAll('.hud button, .panel, .intro, #netSum')) el.addEventListener('pointerdown', (e) => e.stopPropagation());
     i18n.apply(); this.#mark(); this.refresh();
   }
-  #toggle(sel) { for (const s of ['#menu', '#baitPanel', '#spotPanel']) if (s !== sel) this.$(s).classList.add('hide'); this.$(sel).classList.toggle('hide'); }
+  #toggle(sel) { for (const s of ['#menu', '#baitPanel', '#spotPanel', '#depthPanel']) if (s !== sel) this.$(s).classList.add('hide'); this.$(sel).classList.toggle('hide'); }
   #mark() {
     for (const el of this.root.querySelectorAll('[data-diff]')) el.classList.toggle('on', el.dataset.diff === this.store.data.difficulty);
     for (const el of this.root.querySelectorAll('[data-lang]')) el.classList.toggle('on', el.dataset.lang === i18n.lang);
+  }
+
+  // 수심 정보(0.25초마다): 버튼 글자 + 열려 있으면 패널 숫자 갱신
+  depthInfo(d) {
+    this.dInfo = d; const cm = (v) => (v * 100).toFixed(1);
+    this.$('#depthBtn').textContent = `${t('depth')} · ${d.auto ? t('auto') : (d.gap * 100 < 0.6 ? t('onBottom') : cm(d.gap) + 'cm')}`;
+    const P = this.$('#depthPanel'); if (P.classList.contains('hide')) return;
+    const sz = this.store.data.baitSize || 'M';
+    P.innerHTML = `<h3>${t('depthTitle')}</h3>
+      <div class="dread"><span>${t('hookGap')}</span><b>${d.gap * 100 < 0.6 ? t('onBottom') : cm(d.gap) + ' cm'}</b>
+        <span>${t('exposedBeads')}</span><b>${d.exposed}${t('beadUnit')}</b><span>${t('baitLeft')}</span><b>${Math.round(d.bait * 100)}%</b></div>
+      <div class="meter"><i style="width:${Math.round(d.bait * 100)}%"></i></div>
+      <div class="row"><button data-dep="-1">▲ 1cm</button><button data-dep="1">▼ 1cm</button><button data-dep="auto" class="${d.auto ? 'on' : ''}">${t('auto')}</button></div>
+      <h3>${t('baitSize')}</h3><div class="row">${['S', 'M', 'L'].map((k) => `<button data-size="${k}" class="${k === sz ? 'on' : ''}">${t('size' + k)}</button>`).join('')}</div>
+      <small>${t('depthHelp')}</small>`;
   }
 
   refresh() {

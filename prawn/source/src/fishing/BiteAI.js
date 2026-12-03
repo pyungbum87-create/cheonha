@@ -1,4 +1,4 @@
-import { BITE, SCENE, TEASE } from '../config/balance.js';
+import { BITE, SCENE, TEASE, DEPTH } from '../config/balance.js';
 import { rand, randR } from '../core/EventBus.js';
 
 // 새우 행동 기반 입질. 찌를 직접 움직이지 않고, 새우가 "미끼를 얼마나 끌어갔는지(take)"와
@@ -72,7 +72,7 @@ const PATTERNS = {
   },
 };
 const buildPattern = (kind) => (PATTERNS[kind] || PATTERNS.normal)();
-// 어종별 입질 성격 (게·장어는 주로 끌고 감, 랍스터는 약한 입질 대신 일반 입질)
+// 어종별 입질 성격 (게·장어는 주로 끌고 감, 호주가재는 약한 입질 대신 일반 입질)
 const SPECIES_KIND = { crab: { carry: 0.75 }, eel: { carry: 0.75 }, lobster: { swap: { weak: 'normal' } } };
 
 function sample(keys, t) {
@@ -96,7 +96,7 @@ export class BiteAI {
     this.bait = [true, false]; this.diffBrush = 1;   // 바늘별 미끼 유무 (A, B)
     this.origin = null; this.weightPick = { normal: 50, carry: 25, weak: 25 };
     this.hotspot = 1; // 자리·미끼에 따른 입질 배율
-    this.teaseRate = 1; this.eventRate = 1;
+    this.teaseRate = 1; this.eventRate = 1; this.depthRate = 1; this.baitRate = 1; this.stockRate = 1;
     this.roll = null;  // 입질마다 어종·크기를 정하는 함수 (Game이 넣어 줌)
     this.info = null; this.slot = 0;
   }
@@ -147,7 +147,9 @@ export class BiteAI {
       if (this.brushTimer <= 0) { this.brushTimer = randR(BITE.brushInterval); this.#start('brush'); return; }
       if (!this.baitOn) return;
       this.#tease(dt);
-      this.timer -= dt * this.hotspot * (this.houseRate || 1) * (this.eventRate || 1) * this.teaseRate; // houseRate: 사장 조절, eventRate: 방류, teaseRate: 逗虾
+      // 환경 배율(방류·逗虾·수심·미끼 상태·수조 밀도)은 곱하되 상한 DEPTH.envCap — 겹쳐서 과하게 잦아지지 않게
+      const env = Math.min(DEPTH.envCap, (this.eventRate || 1) * this.teaseRate * this.depthRate * this.baitRate * this.stockRate);
+      this.timer -= dt * this.hotspot * (this.houseRate || 1) * env; // houseRate: 사장 조절
       if (this.timer <= 0) {
         const w = this.weightPick; const r = Math.random() * (w.normal + w.carry + w.weak);
         this.#start(r < w.normal ? 'normal' : r < w.normal + w.carry ? 'carry' : 'weak');
@@ -160,6 +162,7 @@ export class BiteAI {
     if (!c) {
       // 패턴 종료: 미끼 털림 여부
       if (this.pattern.steals && !this.pattern.brush) { this.bait[this.slot] = false; this.bus.emit('bait:stolen', { slot: this.slot }); }
+      else if (!this.pattern.brush) this.bus.emit('bait:nibbled', { slot: this.slot });
       this.reset(); return;
     }
     this.cur = c;

@@ -66,7 +66,29 @@ export const TAG_CHANCE = 0.03; // 케이블타이 경품 새우 (정산 기준�
 // 크게 휘저으면 오히려 달아남. 속도 단위 m/s(봉돌 수평 속도)
 export const TEASE = { slow: [0.006, 0.07], scare: 0.18, gainMax: 1.4, scareMin: 0.6, rise: 0.5, fall: 0.25 };
 // 放虾(방류): 일정 시간마다 직원이 양동이로 새우를 풀어 줌 → 잠깐 입질이 잦아짐(손님들도)
-export const STOCKING = { every: [14 * 60, 19 * 60], first: [4 * 60, 7 * 60], boost: 1.7, boostTime: 240, splashes: 9 };
+// 지피티 2차 상의(2026-12-03): 방류 효과는 30~60초에 걸쳐 오르고(새우 적응) 개체 수 증가와 겹치므로 배율은 1.25, 붓기는 1.5초 불규칙
+export const STOCKING = { every: [14 * 60, 19 * 60], first: [4 * 60, 7 * 60], boost: 1.25, ramp: 45, boostTime: 240, pour: 1.6, prawnsShown: 8, add: [35, 45] };
+// 수조 개체 수(지피티 2차 상의, 추정값): 시작 180마리, 최대 250, 밀도 배율 (n/180)^0.65(최대 1.5).
+// 나+손님 6명이면 시간당 약 120마리가 빠지고, 방류 3~4회(회당 35~45마리)로 채워짐
+export const STOCK = { start: 180, base: 180, max: 250, exp: 0.65, maxRate: 1.5 };
+// 바늘~바닥 간격(m)별 입질 배율: 바닥에 눕고 줄 많이 늘어짐 0.8 / 닿음 1.0 / 1~2cm 1.15 / 3~4cm 0.9 / 5~9cm 0.55 / 10cm+ 0.2
+export const DEPTH = {
+  curve: [[0.0, 1.0], [0.012, 1.15], [0.022, 1.15], [0.035, 0.9], [0.05, 0.6], [0.09, 0.5], [0.1, 0.2]],
+  slackAdj: 0.03, slackRate: 0.8,   // 줄을 3cm 넘게 늘이면(바닥에 눕힘) 입질 전달이 늦음
+  target: 0.015, autoGain: 1.2,     // 자동 맞춤: 바늘을 바닥 위 1.5cm로
+  step: 0.01, seatVar: 0.04,        // 1cm 단위 조절, 자리마다 바닥 높이 ±4cm
+  envCap: 2.2,                      // 환경 배율(방류·꾀기·수심·미끼·밀도)을 모두 곱한 상한
+};
+// 미끼 닳음(지피티 2차, 게임용 추정): life=물속 수명(분), miss=헛챔질 때 깎임, eat=뜯어먹힘 때 깎임
+export const BAIT_WEAR = {
+  shrimpMeat: { life: 6, miss: 0.15, eat: 0.25 }, chickenHeart: { life: 4, miss: 0.25, eat: 0.35 }, bloodworm: { life: 5, miss: 0.2, eat: 0.3 },
+  krill: { life: 5, miss: 0.2, eat: 0.3 }, paste: { life: 2, miss: 0.35, eat: 0.45 }, driedShrimp: { life: 9, miss: 0.1, eat: 0.2 },
+  default: { life: 5, miss: 0.2, eat: 0.3 },
+};
+// 미끼 크기: 작게(작은 새우도 잘 묾) / 보통 / 크게(입질은 줄지만 큰 놈 쪽으로 big만큼 치우침)
+export const BAIT_SIZE = { S: { rate: 1.15, big: -0.1 }, M: { rate: 1, big: 0 }, L: { rate: 0.8, big: 0.25 } };
+// 秤虾(무게 확인): 초릿대 상승 속도(m/s) 기준
+export const WEIGH = { slow: [0.025, 0.09], hold: 0.3, rough: 0.12, strike: 0.55, roughTime: 0.25, scareChance: 0.35, bonus: 0.1, slipMul: 0.8 };
 export const BITE = {
   idleGap: [7, 22],          // 입질과 입질 사이
   approachTell: [0.6, 1.6],  // 건드림(輕頓) 지속
@@ -187,16 +209,16 @@ export const SHOWCASE = {
 export const SPECIES = {
   prawn:    { name: { ko: '징거미새우', zh: '罗氏沼虾' }, w: 80, classes: SHRIMP_CLASSES,
               fight: { kick: [1.2, 2.6], every: [0.25, 0.7], side: 0.7, slip: 0.07, air: [0.4, 0.9] } },
-  crayfish: { name: { ko: '가재(小龙虾)', zh: '小龙虾' }, w: 9,
+  crayfish: { name: { ko: '가재(小龙虾)', zh: '小龙虾' }, w: 6,
               classes: [{ id: 'C', label: { ko: '가재', zh: '小龙虾' }, len: [0.09, 0.12], weight: [25, 60], w: 1 }],
               fight: { kick: [1.0, 2.0], every: [0.3, 0.8], side: 0.5, slip: 0.05, air: [0.5, 1.0], hold: 0.8 } },
-  lobster:  { name: { ko: '담수 랍스터', zh: '澳洲淡水龙虾' }, w: 3,
-              classes: [{ id: 'B', label: { ko: '랍스터', zh: '澳龙' }, len: [0.15, 0.22], weight: [90, 260], w: 1 }],
+  lobster:  { name: { ko: '호주가재(레드클로)', zh: '澳洲淡水龙虾' }, w: 5, // 민물 Cherax quadricarinatus(红螯螯虾, 속칭 澳龙) — 바다 랍스터 아님
+              classes: [{ id: 'B', label: { ko: '호주가재', zh: '澳龙' }, len: [0.12, 0.21], weight: [45, 240], w: 1 }],
               fight: { kick: [1.6, 3.2], every: [0.35, 0.9], side: 0.6, slip: 0.06, air: [0.6, 1.2], hold: 1.2 } },
-  crab:     { name: { ko: '참게(大闸蟹)', zh: '大闸蟹' }, w: 4,
+  crab:     { name: { ko: '참게(大闸蟹)', zh: '大闸蟹' }, w: 2.5,
               classes: [{ id: 'K', label: { ko: '참게', zh: '大闸蟹' }, len: [0.06, 0.085], weight: [90, 220], w: 1 }],
               fight: { kick: [0.6, 1.3], every: [0.5, 1.2], side: 1.2, slip: 0.04, air: [0.3, 0.6], hold: 2.2 } },
-  eel:      { name: { ko: '장어', zh: '鳗鱼' }, w: 1.4,
+  eel:      { name: { ko: '장어', zh: '鳗鱼' }, w: 1,
               classes: [{ id: 'E', label: { ko: '장어', zh: '鳗鱼' }, len: [0.45, 0.7], weight: [160, 480], w: 1 }],
               fight: { kick: [2.4, 4.2], every: [0.15, 0.45], side: 1.6, slip: 0.1, air: [1.2, 2.0] } },
 };

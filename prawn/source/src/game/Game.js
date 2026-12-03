@@ -6,6 +6,10 @@ import { t, i18n } from '../ui/i18n.js';
 import { recordDex } from '../ui/Panels.js';
 import { TAG_PRIZE } from '../config/balance.js';
 import { NetLife } from '../world/NetLife.js';
+import { DepthControl } from '../fishing/DepthControl.js';
+import { BaitWear } from '../fishing/BaitWear.js';
+import { WeighProbe } from '../fishing/WeighProbe.js';
+import { BAIT_SIZE, WEIGH } from '../config/balance.js';
 
 const TAGS = [
   { color: 0xe8262b, name: 'tagRed', prize: 'przWatermelon' },
@@ -30,12 +34,16 @@ export class Game {
     this.baitDef = BAITS.find((b) => b.id === this.store.data.bait) || BAITS[0];
     this.rigView.setBait(this.baitDef);
     this.bite.roll = () => this.#rollCatch();
+    this.depth = new DepthControl(this.line, this.store); this.wear = new BaitWear(); this.probe = new WeighProbe();
     this.setDouble(!!this.store.data.double);
     this.rod.aim = this.store.data.aim || 0;
     this.#applySpot(true);
     this.line.lay([this.hand.x, 0.5, -1.2], this.hand.x - 0.05, -1.3);
     this.rigView.baitVisible = false;
     this.bus.on('bait:stolen', (e) => { this.rigView.setBaitVisible(e.slot, false); if (this.diff.guide) this.hud.toast(t('stolenGuide')); });
+    this.bus.on('bait:stolen', (e) => { this.wear.v[e.slot] = 0; });
+    this.bus.on('bait:nibbled', (e) => { if (this.wear.hit(e.slot, 'eat')) this.#baitGone(e.slot); });
+    this.bus.on('bite:start', () => this.probe.reset());
     this.bus.on('bite:start', (e) => { if (e.info) { const sk = this.line.getP(this.line.sinkerIdx, [0, 0, 0]); this.life.startActor(e.info, new THREE.Vector3(sk[0], sk[1], sk[2])); } });
     this.bus.on('bite:end', () => this.life.endActor());
     this.beginRebait(true);
@@ -109,7 +117,7 @@ export class Game {
     this.audio.setAirstone(best.d, best.dx);
   }
   #applySpot(instant) {
-    const x = this.spot.x;
+    const x = this.spot.x; this.depth?.onSpot(this.spot.id);
     this.rod.handTarget.copy(this.hand); if (instant) this.rod.hand.copy(this.hand);
     this.room.keepnet.position.x = SCENE.keepnet.x + x;
     this.ripple.setCenter(x);
@@ -124,7 +132,8 @@ export class Game {
     const list = Object.entries(SPECIES).map(([id, sp]) => ({ id, w: (H ? H.speciesW(id, sp.w) : sp.w) * (this.baitDef.like[id] ?? 1) * (this.spot.likes?.[id] ?? 1) }));
     const id = pickWeighted(list).id, sp = SPECIES[id];
     const cls = pickWeighted(H ? H.classes(sp.classes) : sp.classes);
-    const tt = clamp(Math.random() * (1 - this.spot.big) + this.spot.big * Math.random() ** 0.5, 0, 1);
+    const big = clamp(this.spot.big + (BAIT_SIZE[this.store.data.baitSize] || BAIT_SIZE.M).big, 0, 0.9); // 큰 미끼 → 큰 놈 쪽
+    const tt = clamp(Math.random() * (1 - big) + big * Math.random() ** 0.5, 0, 1);
     const len = cls.len[0] + (cls.len[1] - cls.len[0]) * tt;
     const weight = Math.round(cls.weight[0] + (cls.weight[1] - cls.weight[0]) * (tt * 0.7 + Math.random() * 0.3));
     const tag = id === 'prawn' && Math.random() < TAG_CHANCE ? TAGS[Math.floor(Math.random() * TAGS.length)] : null;
@@ -155,7 +164,7 @@ export class Game {
       const tip = this.rod.restTip;
       this.line.lay([tip.x, tip.y, tip.z], tip.x + rand(-0.05, 0.05), tip.z - rand(0.0, 0.08));
       this.audio.plop(); this.ripple.drop(tip.x, tip.z, 0.03, -0.05);
-      this.bite.reset(); this.bite.baitOn = true; this.rigView.baitVisible = true;
+      this.bite.reset(); this.bite.baitOn = true; this.rigView.baitVisible = true; this.wear.refill(this.baitDef.id, this.bite.bait);
       this.state = 'fishing'; this.hud.setPhase(''); this.strikeCool = 1.2;
     }
   }
@@ -174,13 +183,14 @@ export class Game {
     this.audio.swish(speed);
     const speedF = clamp((speed - HOOKSET.minTipSpeed) / (HOOKSET.goodTipSpeed - HOOKSET.minTipSpeed), 0, 1) * 0.35 + 0.65;
     const tooHard = speed > 4.5 ? 0.82 : 1;
-    let p = res.readiness * speedF * tooHard;
+    let p = res.readiness * speedF * tooHard + (this.probe.ok && res.info ? WEIGH.bonus : 0); // 秤虾 확인한 입질은 +10%p
+    const weighed = this.probe.ok; this.probe.reset();
     const MISS = { none: 'missNone', brush: 'missBrush' };
     if (res.brush) p = 0.03;
     if (!res.info) p = Math.min(p, 0.03);
     if (Math.random() < p && res.info) {
       const c = this.life.takeActor() || createCreature(this.scene, res.info.species, { length: res.info.len, tag: res.info.tag });
-      this.#hook(res.slot, res.info, c, res.readiness * speedF);
+      this.#hook(res.slot, res.info, c, res.readiness * speedF, weighed);
       // 쌍바늘 더블히트
       const other = 1 - res.slot;
       if (this.line.branchOn && this.bite.bait[other] && Math.random() < DOUBLE_HIT_CHANCE) {
@@ -196,12 +206,35 @@ export class Game {
     else if (res.readiness < 0.35) msg = t('missEarly');
     else msg = t('missLate');
     if (res.info && Math.random() < 0.35 + res.readiness * 0.3) { this.bite.bait[res.slot] = false; this.rigView.setBaitVisible(res.slot, false); }
+    else if (this.bite.bait[res.slot] && this.wear.hit(res.slot, 'miss')) this.#baitGone(res.slot, true); // 헛챔질에 미끼가 깎임
     this.hud.toast(msg); this.store.data.misses++;
   }
 
-  #hook(slot, info, creature, quality) {
+  // 수심·미끼 닳음·秤虾·수조 밀도를 입질 배율에 반영하고 HUD에 수심 정보를 보냄
+  #fishingAids(dt, inWater) {
+    const fishing = this.state === 'fishing' && inWater, B = this.bite;
+    this.depth.update(dt, fishing && B.state === 'idle' && !this.input.active);
+    B.depthRate = this.depth.rate; B.stockRate = this.stock ? this.stock.rate : 1;
+    if (fishing) for (const g of this.wear.tick(dt, B.bait)) this.#baitGone(g);
+    B.baitRate = this.wear.rate(B.bait, this.store.data.baitSize || 'M');
+    const v = this.rod.restTipVel, grabbed = B.state === 'bite' && !!B.info && B.readiness > 0.15;
+    const r = fishing ? this.probe.update(dt, v.y, grabbed, this.input.active) : null;
+    if (r === 'weighed') { this.hud.haptic([12, 40, 12]); this.hud.toast(t('weighed')); }
+    if (r === 'scared') { B.reset(); this.life.endActor(); this.hud.toast(t('scared')); }
+    this.aidT = (this.aidT || 0) - dt;
+    if (this.aidT <= 0) { this.aidT = 0.25; this.hud.depthInfo?.({ ...this.depth.info, auto: this.depth.auto, bait: this.wear.left(B.bait), size: this.store.data.baitSize || 'M' }); }
+  }
+  #baitGone(slot, quiet = false) {
+    this.bite.bait[slot] = false; this.rigView.setBaitVisible(slot, false);
+    if (!quiet && !this.bite.baitOn) this.hud.toast(t('baitGone'));
+  }
+  setBaitSize(s) { this.store.data.baitSize = s; this.store.save(); if (this.state === 'fishing') this.beginRebait(); }
+  depthStep(dir) { this.depth.step(dir); }
+  depthAuto(on) { this.depth.setAuto(on); }
+
+  #hook(slot, info, creature, quality, weighed = false) {
     const fight = SPECIES[info.species].fight;
-    this.catches.push({ slot, info, c: creature, q: quality, fight, kickT: 0.15, kickDur: 0, kick: [0, 0, 0], hold: fight.hold || 0, wasOut: false });
+    this.catches.push({ weighed, slot, info, c: creature, q: quality, fight, kickT: 0.15, kickDur: 0, kick: [0, 0, 0], hold: fight.hold || 0, wasOut: false });
     this.line.setCarried(slot, info.weight / 1000);
     this.line.buoyFrac[slot] = info.species === 'crab' ? 0.25 : info.species === 'eel' ? 0.75 : 0.55;
     this.bite.bait[slot] = false; this.rigView.setBaitVisible(slot, false);
@@ -236,7 +269,7 @@ export class Game {
         if (!inWater) this.audio.flap();
         this.hud.haptic([Math.round((inWater ? 20 : 10) * (1 + m * 6))]);
         this.shake = Math.max(this.shake, Math.min(1, mag * 1.5));
-        if (Math.random() < (1 - C.q) * F.slip) { this.#lose(k, inWater ? t('lostPull') : t('lostAir')); continue; }
+        if (Math.random() < (1 - C.q) * F.slip * (C.weighed ? WEIGH.slipMul : 1)) { this.#lose(k, inWater ? t('lostPull') : t('lostAir')); continue; }
       }
       const hold = C.hold > 0 && inWater ? [0, -m * 9.81 * 1.6, 0] : [0, 0, 0];
       L.hookForce[C.slot] = C.kickDur > 0 ? (C.kickDur -= dt, [C.kick[0] + hold[0], C.kick[1] + hold[1], C.kick[2] + hold[2]]) : hold;
@@ -443,6 +476,7 @@ export class Game {
     const paid = !this.settlement || this.settlement.active;
     if (this.settlement) this.bite.houseRate = this.settlement.house.rate;
     if (this.state === 'fishing') { if (rigInWater && paid) this.bite.update(dt); else if (this.bite.state !== 'idle') this.bite.reset(); }
+    this.#fishingAids(dt, rigInWater);
     if (this.state === 'rebait') this.#updateRebait(dt);
     if (this.state === 'moving') this.#updateMoving(dt);
     if (this.state === 'hooked') this.#updateHooked(dt);

@@ -1,4 +1,4 @@
-// 가재·랍스터·게·장어 사진 텍스처 설정. anchors: [모델 x ÷ 몸길이, 사진 x(px)]
+// 가재·호주가재(레드클로)·게·장어 사진 텍스처 설정. anchors: [모델 x ÷ 몸길이, 사진 x(px)]
 import crayUrl from '../tex/crayfish.webp';
 import crayData from '../tex/crayfish.json';
 import lobUrl from '../tex/lobster.webp';

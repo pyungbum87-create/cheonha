@@ -96,7 +96,14 @@ class Patron {
     this.t += dt; const t = this.t;
     // 사진이 한 장이라도 살아 있게: 숨쉬기(세로 ±0.4%, 0.25Hz), 느린 좌우 흔들림(±1.5°), 동작별 숙임·들썩임
     this.card.scale.y = 1 + Math.sin(t * 1.6) * 0.004;
-    if (Patron.cam) { const c = Patron.cam.position; this.card.rotation.y = Math.atan2(c.x - this.root.position.x, c.z - this.root.position.z) - this.root.rotation.y; }
+    // 사진 속 사람이 '자기 찌'(대가 향한 정면)를 보도록 카드를 앞(찌 쪽)으로 향하게 함.
+    // 카메라 쪽으로 완전히 돌리면 모두 나를 쳐다보는 것처럼 보임 → 정면 65% + 카메라 35%, 카메라와는 최대 52°까지만 비껴서 납작해 보이지 않게
+    if (Patron.cam) {
+      const c = Patron.cam.position; let rc = Math.atan2(c.x - this.root.position.x, c.z - this.root.position.z) - this.root.rotation.y;
+      rc = Math.atan2(Math.sin(rc), Math.cos(rc));
+      let r = rc * 0.35; if (Math.abs(rc - r) > 0.9) r = rc - Math.sign(rc) * 0.9;
+      this.card.rotation.y = r;
+    }
     let pose = { pitch: -0.3, shake: 0, dip: 0, line: 'float' };
     if (this.act) { pose = this.act.update(this, dt, fx) || pose; if (this.act.done) this.act = null; }
     // 자세 사진 바꾸기 + 대 손잡이를 그 자세의 손 위치로(챔질은 빠르게)
