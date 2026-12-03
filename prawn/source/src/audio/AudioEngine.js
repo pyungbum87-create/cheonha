@@ -161,16 +161,27 @@ export class AudioEngine {
     s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
   }
 
-  #sample(names, gain = 0.5, rate = 1, bus = 'sfx', verb = 0.2) {
+  #sample(names, gain = 0.5, rate = 1, bus = 'sfx', verb = 0.2, pan = 0) {
     const list = names.map((n) => this.buf[n]).filter(Boolean); if (!this.ctx || !list.length) return false;
     const C = this.ctx, src = C.createBufferSource(); src.buffer = list[Math.floor(Math.random() * list.length)];
     src.playbackRate.value = rate * (0.92 + Math.random() * 0.16);
-    const g = C.createGain(); g.gain.value = gain; src.connect(g).connect(this[bus]);
+    const g = C.createGain(); g.gain.value = gain;
+    if (pan && C.createStereoPanner) { const P = C.createStereoPanner(); P.pan.value = pan; src.connect(g).connect(P).connect(this[bus]); } else src.connect(g).connect(this[bus]);
     if (verb) { const v = C.createGain(); v.gain.value = verb; g.connect(v).connect(this.verb); }
     src.start(); return true;
   }
   // 다른 손님이 새우를 꺼낼 때: 멀리서 작게(-20dB), 잔향 많이
   farSplash() { this.#sample(['catch_splash'], 0.1, 1.08, 'amb', 0.6); }
+  // 방류: 직원 쪽(좌우 pan)에서 거리만큼 작게 — 양동이 물 쏟는 소리(물소리를 낮고 길게 여러 겹), 새우가 떨어지는 소리
+  pourAt(pan, dist) { const g = Math.min(0.5, 1.6 / Math.max(2, dist)); for (let i = 0; i < 4; i++) setTimeout(() => this.#sample(['catch_splash'], g * (1 - i * 0.15), 0.72 + i * 0.06, 'amb', 0.5, pan), i * 260); }
+  splashAt(pan, dist) { this.#sample(['catch_splash'], Math.min(0.25, 0.8 / Math.max(2, dist)), 1.15, 'amb', 0.5, pan); }
+  // 직원 외침(현장감): 브라우저 음성 합성(중국어)으로 작게. 지원 안 하면 조용히 넘어감
+  shout(text) {
+    try {
+      const S = window.speechSynthesis; if (!S || !this.ctx || this.vol.amb < 0.05) return;
+      const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = 1.1; u.pitch = 0.9; u.volume = Math.min(1, 0.45 * this.vol.amb); S.speak(u);
+    } catch { /* 음성 합성 없음 */ }
+  }
   splash(size = 1) {
     // 물 밖으로 끌려 나올 때: 실제 녹음 (작은 새우는 작게, 무거운 놈은 크게)
     if (size >= 1) this.#duck();

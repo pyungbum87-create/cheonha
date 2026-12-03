@@ -20,6 +20,7 @@ export class Versus {
     n.on('state', (m) => this.#onState(m));
     n.on('catch', (m) => this.#onCatch(m));
     n.on('end', (m) => this.#onEnd(m));
+    n.on('stock', (m) => this.onStock?.(m)); // 서버가 정한 방류(모두 같은 시간·자리)
     setInterval(() => { if (this.state?.match.state === 'run' || this.state?.match.state === 'count') this.hud.versusBoard(this); }, 1000);
   }
 

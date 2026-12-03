@@ -325,6 +325,9 @@ export class Game {
     this.showAt = e.clone().addScaledVector(f, d).add(new THREE.Vector3(f.z * SHOWCASE.left, -SHOWCASE.below + len * 0.5, -f.x * SHOWCASE.left));
     this.showFace = f.clone().negate();
     this.holdFor = this.catches.some((C) => C.info.tag) ? SHOWCASE.holdPrize : SHOWCASE.hold;
+    // 解钩(바늘 빼기): 보통은 한 번 톡, 왕새우·호주가재·게는 먼저 몸통을 잡고(1번) 바늘을 뺌(2번). 안 누르면 잠시 뒤 자동
+    this.unhookNeed = this.catches.some((C) => C.info.weight >= SHOWCASE.bigUnhook || C.info.species === 'lobster' || C.info.species === 'crab') ? 2 : 1;
+    this.unhookDone = 0;
     this.tapWas = true; // 이미 누르고 있던 손가락은 "넘기기"로 치지 않음
     for (const C of this.catches) this.#record(C.info, (SHOWCASE.rise + this.holdFor) * 1000);
     if (this.catches.length > 1) { this.store.data.tickets++; this.store.data.sessTickets = (this.store.data.sessTickets || 0) + 1; this.store.data.doubles = (this.store.data.doubles || 0) + 1; this.store.save(); setTimeout(() => this.hud.toast(t('doubleBonus')), 900); }
@@ -344,10 +347,18 @@ export class Game {
       if (u >= 1) { this.landPhase = 'hold'; this.timer = 0; this.audio.flap(); }
     } else if (this.landPhase === 'hold') {
       // 손에 들린 듯 살짝 흔들림
-      p = this.showAt.clone().add(new THREE.Vector3(Math.sin(this.time * 1.3) * 0.006, Math.sin(this.time * 2.1) * 0.004, 0));
+      this.twitch = Math.max(0, (this.twitch || 0) - dt * 5);
+      p = this.showAt.clone().add(new THREE.Vector3(Math.sin(this.time * 1.3) * 0.006 + Math.sin(this.time * 40) * 0.012 * this.twitch, Math.sin(this.time * 2.1) * 0.004 + 0.01 * this.twitch, 0));
       if (Math.random() < dt * 1.6) { this.audio.flap(); this.hud.haptic([8]); }
-      if (this.timer > this.holdFor || (tapped && this.timer > SHOWCASE.minHold)) {
-        this.landPhase = 'net'; this.timer = 0; this.netFrom = p.clone(); this.hud.hideCard();
+      if (this.timer > SHOWCASE.minHold && this.unhookDone === 0 && !this.unhookHint) { this.unhookHint = true; this.hud.setPhase(t(this.unhookNeed > 1 ? 'unhookHold' : 'unhookTap')); }
+      if (tapped && this.timer > SHOWCASE.minHold) {
+        this.unhookDone++; this.twitch = 1; this.audio.flap(); this.hud.haptic([14]);
+        if (this.unhookDone < this.unhookNeed) this.hud.setPhase(t('unhookTap'));
+      }
+      const byHand = this.unhookDone >= this.unhookNeed;
+      if (this.timer > this.holdFor + (this.unhookDone ? 1.5 : 0) || byHand) {
+        if (byHand) { this.audio.lineTick(0.6); this.hud.haptic([10, 30, 22]); for (let i = 0; i < 5; i++) this.drops.push({ p: p.clone(), v: new THREE.Vector3(rand(-0.3, 0.3), rand(0, 0.4), rand(-0.2, 0.2)), life: 2 }); }
+        this.landPhase = 'net'; this.timer = 0; this.netFrom = p.clone(); this.hud.hideCard(); this.hud.setPhase(''); this.unhookHint = false;
       }
     } else {
       const K = this.room.keepnet.position, net = new THREE.Vector3(K.x, 0.16, K.z);

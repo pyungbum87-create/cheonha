@@ -167,10 +167,14 @@ class Room {
     clearTimeout(this.timer); this.sync();
     setTimeout(() => { if (this.match.state === 'count') { this.match.state = 'run'; this.sync(); } }, 3000);
     this.timer = setTimeout(() => this.end(), 3000 + m * 60000);
+    // 대결 중 放虾(방류)는 서버가 시간·자리를 정해 모두에게 똑같이 보냄(공정). 첫 회 = 대결 시간의 25~40%, 이후 14~19분마다
+    clearTimeout(this.stockT);
+    const plan = (delay) => { this.stockT = setTimeout(() => { if (this.match.state !== 'run') return; this.broadcast({ t: 'stock', k: 1 + Math.floor(Math.random() * 4), add: 35 + Math.floor(Math.random() * 11) }); plan((14 + Math.random() * 5) * 60000); }, delay); };
+    plan(3000 + m * 60000 * (0.25 + Math.random() * 0.15));
   }
   end() {
     if (this.match.state !== 'run' && this.match.state !== 'count') return;
-    this.match.state = 'end'; const ranking = [...this.players.values()].sort((a, b) => b.total - a.total || b.best - a.best).map((p) => ({ id: p.id, name: p.name, total: p.total, count: p.count, best: p.best, bestSp: p.bestSp }));
+    clearTimeout(this.stockT); this.match.state = 'end'; const ranking = [...this.players.values()].sort((a, b) => b.total - a.total || b.best - a.best).map((p) => ({ id: p.id, name: p.name, total: p.total, count: p.count, best: p.best, bestSp: p.bestSp }));
     this.broadcast({ t: 'end', ranking }); this.sync();
   }
   catch(p, c) {

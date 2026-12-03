@@ -159,6 +159,7 @@ function adaptRes(dt) {
 }
 // 放虾(방류): 이용 시간 중 15~19분마다(첫 회 4~7분). 가족 대결 중에는 모두 공정하게 끔
 const stocking = new Stocking({ bite, patrons, staff, ripple, audio, hud, t: (k) => i18n.t(k), stock });
+versus.onStock = (m) => stocking.start(game.eye.x, m.k, m.add);
 const camTarget = look.clone();
 let watchK = 0;
 const camPos = new THREE.Vector3(SCENE.eye.x, SCENE.eye.y, SCENE.eye.z);

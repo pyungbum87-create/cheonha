@@ -1,4 +1,4 @@
-import { BITE, SCENE, TEASE, DEPTH } from '../config/balance.js';
+import { BITE, SCENE, TEASE, DEPTH, BITE_PROFILE } from '../config/balance.js';
 import { rand, randR } from '../core/EventBus.js';
 
 // 새우 행동 기반 입질. 찌를 직접 움직이지 않고, 새우가 "미끼를 얼마나 끌어갔는지(take)"와
@@ -75,6 +75,19 @@ const buildPattern = (kind) => (PATTERNS[kind] || PATTERNS.normal)();
 // 어종별 입질 성격 (게·장어는 주로 끌고 감, 호주가재는 약한 입질 대신 일반 입질)
 const SPECIES_KIND = { crab: { carry: 0.75 }, eel: { carry: 0.75 }, lobster: { swap: { weak: 'normal' } } };
 
+// 생물마다 찌가 다르게 움직이도록 입질 타임라인을 변형(같은 생물이라도 개체마다 ±편차) — 찌만 보고 100% 알아맞히지는 못하게
+function shapeBySpecies(pat, P) {
+  if (!P) return;
+  const v = () => 1 + rand(-P.vary, P.vary), ts = P.time * v(), tk = P.take * v(), dxs = P.dx * v();
+  let side = Math.random() < 0.5 ? -1 : 1;
+  pat.keys.forEach((k, i) => {
+    k.t *= ts; k.take *= tk; k.dx *= dxs;
+    if (P.zig && k.hold && i > 1) { if (i % 2 === 0) side = -side; k.dx = Math.abs(k.dx || 0.04) * side * 0.8; }        // 게: 옆으로 왔다갔다, 멈춤 반복
+    if (P.swerve && k.hold && i > 0) k.dx = rand(-1, 1) * (Math.abs(k.dx) + 0.08);                                        // 장어: 빠르게 방향 바꿈
+    if (P.jerk && k.hold && i > 1 && Math.random() < 0.35) k.take += P.jerk * BEAD;                                         // 호주가재: 짧은 급당김
+  });
+}
+
 function sample(keys, t) {
   if (t <= keys[0].t) return keys[0];
   for (let i = 1; i < keys.length; i++) {
@@ -122,7 +135,7 @@ export class BiteAI {
       kind = sk?.swap?.[kind] || kind;
     } else this.info = null;
     this.pattern = buildPattern(kind); this.t = 0; this.state = 'bite';
-    if (this.info) { const sc = { eel: 1.6, crab: 1.2, lobster: 1.25 }[this.info.species] || 1; this.pattern.keys.forEach((k) => { k.take *= sc; k.dx *= sc; }); }
+    if (this.info) shapeBySpecies(this.pattern, BITE_PROFILE[this.info.species]);
     const L = this.line; const s = L.sinkerIdx * 3;
     this.origin = [L.pos[s], L.bottomY + 0.004, L.pos[s + 2]];
     // 이동 방향은 찌에서 보이는 옆 방향(x)으로

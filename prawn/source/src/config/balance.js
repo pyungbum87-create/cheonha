@@ -89,6 +89,15 @@ export const BAIT_WEAR = {
 export const BAIT_SIZE = { S: { rate: 1.15, big: -0.1 }, M: { rate: 1, big: 0 }, L: { rate: 0.8, big: 0.25 } };
 // 秤虾(무게 확인): 초릿대 상승 속도(m/s) 기준
 export const WEIGH = { slow: [0.025, 0.09], hold: 0.3, rough: 0.12, strike: 0.55, roughTime: 0.25, scareChance: 0.35, bonus: 0.1, slipMul: 0.8 };
+// 생물별 찌 움직임(지피티 2차, 합성 패턴·추정): time=입질 시간 배율, take=잠김 깊이 배율, dx=옆 이동 배율,
+// zig=옆으로 왔다갔다(게), swerve=방향 자주 바뀜(장어), jerk=짧게 툭 당김(호주가재), vary=개체 편차(±)
+export const BITE_PROFILE = {
+  prawn:    { time: 1.0, take: 1.0, dx: 1.0, vary: 0.25 },
+  crayfish: { time: 1.3, take: 1.1, dx: 0.55, vary: 0.25 },
+  lobster:  { time: 0.8, take: 1.35, dx: 1.0, jerk: 0.9, vary: 0.25 },
+  crab:     { time: 0.9, take: 1.0, dx: 1.5, zig: true, vary: 0.25 },
+  eel:      { time: 0.45, take: 1.6, dx: 2.4, swerve: true, vary: 0.3 },
+};
 export const BITE = {
   idleGap: [7, 22],          // 입질과 입질 사이
   approachTell: [0.6, 1.6],  // 건드림(輕頓) 지속
@@ -201,6 +210,7 @@ export const SHOWCASE = {
   hold: 3.2,           // 보여주는 시간 (화면을 누르면 바로 넘어감)
   holdPrize: 5.0,      // 경품 새우는 더 길게
   minHold: 0.6,        // 이 시간 전에는 눌러도 안 넘어감(실수 방지)
+  bigUnhook: 150,      // 이 무게 이상은 바늘 빼기 두 번(몸통 잡기 → 바늘 빼기)
   toNet: 0.75,         // 살림망까지
   rod: [1.2, 0.4],     // 보여주는 동안 대를 세워 오른쪽으로 비켜 듦 (들기, 좌우)
 };
