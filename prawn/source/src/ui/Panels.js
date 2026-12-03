@@ -1,6 +1,6 @@
 import { i18n, t } from './i18n.js';
 import { SPECIES, PRIZES, PRIZE_TIERS, SIZE_GRADES, BAITS, POINTS } from '../config/balance.js';
-import { prizeImg, speciesImg, baitImg } from './assets.js';
+import { prizeImg, speciesImg, baitImg, lotImg } from './assets.js';
 import { Confetti } from './Confetti.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -48,14 +48,14 @@ export class LotteryPanel extends Modal {
     const reveal = st === 'reveal' && R;
     this.body.innerHTML = `
       <h2>${t('lotteryTitle')}</h2>
-      <div class="lstage ${reveal ? 't' + R.tier.id : ''}">
+      <div class="lstage ${reveal ? 't' + R.tier.id : ''}" style="background-image:linear-gradient(rgba(12,9,6,.28),rgba(12,9,6,.62)),url(${lotImg('bg')})">
         <div class="rays"></div>
         <canvas class="conf"></canvas>
-        <div class="lbox ${st === 'shake' ? 'shake' : ''}"><div class="glass"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="lid"><div class="hole"></div></div><div class="lbl">抽奖箱</div><div class="shine"></div>
-          ${st === 'slip' || st === 'unfold' ? '<div class="slip"></div>' : ''}</div>
-        ${st === 'unfold' ? '<div class="paper folding"></div>' : ''}
-        ${reveal ? `<div class="paper open"><b class="tier" style="background:${R.tier.color}">${n(R.tier.name)}</b>
-          ${prizeImg(R.prize.id) ? `<img src="${prizeImg(R.prize.id)}" alt="">` : ''}
+        <div class="lbox ${st === 'shake' ? 'shake' : ''}"><img class="lbimg" src="${lotImg('box')}" alt="">
+          ${st === 'slip' || st === 'unfold' ? `<img class="slip" src="${lotImg('slip')}" alt="">` : ''}</div>
+        ${st === 'unfold' ? `<div class="paper folding" style="background-image:url(${lotImg('paper')})"></div>` : ''}
+        ${reveal ? `<div class="paper open" style="background-image:url(${lotImg('paper')})">${R.tier.id === 'S' || R.tier.id === 'A' ? `<img class="ribbon" src="${lotImg('ribbon')}" alt="">` : ''}<b class="tier" style="background:${R.tier.color}">${n(R.tier.name)}</b>
+          ${prizeImg(R.prize.id) ? `<img class="pimg" src="${prizeImg(R.prize.id)}" alt="">` : ''}
           <div class="pname">${n(R.prize.name)}</div><div class="pp">${POINTS.prize[R.prize.id] ? '+' + POINTS.prize[R.prize.id] + 'P' : ''}</div>${R.prize.id === 'freeHour' ? `<small>${t('freeHourAdded')}</small>` : ''}</div>` : ''}
       </div>
       <button class="draw" ${d.tickets > 0 && (st === 'idle' || st === 'reveal') ? '' : 'disabled'}>${t('draw')} · ${t('tickets')} ${d.tickets}${t('ea')}</button>
@@ -95,6 +95,14 @@ export class LotteryPanel extends Modal {
 export class CollectionPanel extends Modal {
   constructor(store) { super('dex'); this.store = store; this.tab = 'sp'; }
 
+  // 왕새우(150g 이상, 희귀 등급) 기념 카드 — 한 번이라도 낚으면 사진과 마릿수 표시
+  #kingCard(e) {
+    const k = e?.kings || 0, img = speciesImg('king');
+    return `<div class="card king ${k ? '' : 'unk'}">${img ? `<img src="${img}" alt="">` : ''}
+      <div class="info"><b>${k ? t('dexKing') : '???'}</b>
+      <div class="row">${k ? `<span>${t('dexCount')} <b>${k}</b></span><span>${t('best')} <b>${e.best}g</b></span>` : `<span>${t('dexKingHint')}</span>`}</div></div></div>`;
+  }
+
   render() {
     const d = this.store.data, dex = d.dex || {};
     const got = Object.values(dex).reduce((s, e) => s + (e.grades || []).filter(Boolean).length, 0);
@@ -113,7 +121,7 @@ export class CollectionPanel extends Modal {
           ${e ? `<div class="row"><span>${t('dexCount')} <b>${e.count}</b></span><span>${t('best')} <b>${e.best}g</b></span><span>${(e.bestLen * 100).toFixed(1)}cm</span></div>
           <div class="row"><span>${t('dexFirst')} ${day(e.first)}</span>${e.tags ? `<span>🎁 ${e.tags}</span>` : ''}${bait ? `<span>${bait && baitImg(bait.id) ? `<img class="mini" src="${baitImg(bait.id)}" alt="">` : ''}${n(bait.name)}</span>` : ''}</div>` : `<div class="row muted">${t('dexUnknown')}</div>`}
           <div class="grades">${grades}</div></div></div>`;
-      }).join('');
+      }).join('') + this.#kingCard(dex.prawn);
     } else {
       html = '<div class="pgrid">' + PRIZES.map((p) => {
         const tier = PRIZE_TIERS.find((x) => x.id === p.tier), c = own[p.id] || 0, img = prizeImg(p.id);

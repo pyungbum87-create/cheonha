@@ -26,6 +26,9 @@ const loader = new THREE.TextureLoader();
 // 사진 카드(임포스터) 손님: 실사 사진을 알파로 오려 카메라 쪽으로 돌려 세움 (배경 군중에 업계가 흔히 쓰는 방식)
 // 대·줄·찌는 3D라 물에 실제로 들어가고 반사·파동과 맞물림.
 const PHOTO_URLS = Object.keys(PHOTOS).sort().map((k) => PHOTOS[k]);
+// 자리 순서: 비슷한 옷·나이가 나란히 앉지 않게 섞음(사진 0~2 남성 1차, 3~5 2차 촬영)
+const SEAT_ORDER = [0, 3, 1, 4, 2, 5];
+const photoAt = (i) => (i < SEAT_ORDER.length && SEAT_ORDER[i] < PHOTO_URLS.length ? SEAT_ORDER[i] : i);
 class Patron {
   // photo: 사진 번호, mirror: 좌우 뒤집기(같은 사진을 옆 벽에 쓸 때), skill: 실력(PATRON_FISHING.skills)
   constructor(seed, photo = seed, mirror = false, skill = null) {
@@ -216,9 +219,9 @@ export class Patrons {
     const zFar = T.minZ - L.width - 0.5, N = PHOTO_URLS.length, S = PATRON_FISHING.skills;
     // 맞은편 벽: 사진 수만큼(최대 5명) 같은 사람이 겹치지 않게 고르게 앉힘. 옆 벽 2자리는 남는 사진, 모자라면 좌우 뒤집어 씀
     const far = Math.min(5, N), seats = [];
-    for (let i = 0; i < far; i++) seats.push({ x: T.minX + 0.5 + (T.maxX - T.minX - 1) * ((i + 0.5) / far), z: zFar, ry: 0, photo: i, mirror: false });
-    seats.push({ x: T.minX - L.width - 0.42, z: -2.6, ry: Math.PI / 2, photo: far % N, mirror: N <= far });
-    seats.push({ x: T.maxX + L.width + 0.42, z: -1.4, ry: -Math.PI / 2, photo: (far + 1) % N, mirror: N <= far + 1 });
+    for (let i = 0; i < far; i++) seats.push({ x: T.minX + 0.5 + (T.maxX - T.minX - 1) * ((i + 0.5) / far), z: zFar, ry: 0, photo: photoAt(i), mirror: false });
+    seats.push({ x: T.minX - L.width - 0.42, z: -2.6, ry: Math.PI / 2, photo: photoAt(far % N), mirror: N <= far });
+    seats.push({ x: T.maxX + L.width + 0.42, z: -1.4, ry: -Math.PI / 2, photo: photoAt((far + 1) % N), mirror: N <= far + 1 });
     const skillOf = PATRON_FISHING.skillSeats;
     seats.forEach((st, i) => {
       const p = new Patron(i + 1, st.photo, st.mirror, S[skillOf[i % skillOf.length]]);

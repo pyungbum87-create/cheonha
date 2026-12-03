@@ -118,9 +118,9 @@ export const TICKET_RULES = {
 export const FEED_BIG = 100;
 
 // 주변 손님 이름 (알림판에 표시)
-export const PATRON_NAMES = [
-  { ko: '왕 사장', zh: '老王' }, { ko: '장 아저씨', zh: '张叔' }, { ko: '샤오리', zh: '小李' },
-  { ko: '천 사부', zh: '陈师傅' }, { ko: '류 언니', zh: '刘姐' }, { ko: '아창', zh: '阿强' },
+export const PATRON_NAMES = [ // 자리 순서대로(사진과 맞춤: 남·여·젊은이 구분)
+  { ko: '왕 사장', zh: '老王' }, { ko: '류 언니', zh: '刘姐' }, { ko: '샤오리', zh: '小李' },
+  { ko: '아창', zh: '阿强' }, { ko: '천 사부', zh: '陈师傅' }, { ko: '장 아저씨', zh: '张叔' }, { ko: '저우 형', zh: '老周' },
 ];
 
 // 살림망 속 생물 행동 (지피티 상의 시작값: 평소엔 거의 가만히, 가끔 크게 움직임)
