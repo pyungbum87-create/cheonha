@@ -21,6 +21,13 @@ export function contactShadow(w, d, opacity = 1) {
 }
 
 const PHOTOS = import.meta.glob('../tex/icons/patron_*.webp', { eager: true, import: 'default' });
+// 자세 사진(같은 사람·같은 카메라 4장): pose_<사진번호>_<0 대기|1 챔질|2 들어올림|3 바늘빼기>.webp, 260x520, 대기 자세 키 400px
+const POSES = import.meta.glob('../tex/icons/pose_*.webp', { eager: true, import: 'default' });
+const poseUrls = (photo) => { const u = [0, 1, 2, 3].map((k) => POSES[`../tex/icons/pose_${photo}_${k}.webp`]); return u.every(Boolean) ? u : null; };
+// 단계 → 자세 사진
+const STEP_POSE = { bite: 0, cast: 0, strike: 1, miss: 1, fight: 1, lift: 2, swing: 2, unhook: 3, stow: 3, rebait: 3 };
+// 자세별 손(대 손잡이) 위치: 카드 기준 미터(사진 1px = 0.0032m, 가로는 사진 왼쪽 = 손님 오른손 = -x)
+const POSE_HAND = [[-0.016, 0.56], [-0.048, 1.0], [-0.19, 1.3], [0.03, 0.85]];
 const loader = new THREE.TextureLoader();
 
 // 사진 카드(임포스터) 손님: 실사 사진을 알파로 오려 카메라 쪽으로 돌려 세움 (배경 군중에 업계가 흔히 쓰는 방식)
@@ -33,10 +40,11 @@ class Patron {
   // photo: 사진 번호, mirror: 좌우 뒤집기(같은 사진을 옆 벽에 쓸 때), skill: 실력(PATRON_FISHING.skills)
   constructor(seed, photo = seed, mirror = false, skill = null) {
     this.root = new THREE.Group(); this.skill = skill;
-    const url = PHOTO_URLS[photo % PHOTO_URLS.length];
-    const tex = loader.load(url); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    if (mirror) { tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = -1; }
-    const H = 1.28, W = H * 0.5;
+    const pid = photo % PHOTO_URLS.length, pu = poseUrls(pid);
+    const mk = (url) => { const t = loader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (mirror) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; } return t; };
+    this.poses = pu ? pu.map(mk) : null; this.poseK = 0; this.mirror = mirror;
+    const tex = this.poses ? this.poses[0] : mk(PHOTO_URLS[pid]);
+    const H = this.poses ? 1.664 : 1.28, W = H * 0.5;
     const g = new THREE.PlaneGeometry(W, H); g.translate(0, H / 2, 0);
     this.card = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, color: 0xb8bcb6, fog: true }));
     this.card.rotation.order = 'YXZ'; // 카메라 쪽으로 돈 다음, 그 자리에서 앞뒤로 숙이고 좌우로 기움(발밑 기준)
@@ -91,6 +99,14 @@ class Patron {
     if (Patron.cam) { const c = Patron.cam.position; this.card.rotation.y = Math.atan2(c.x - this.root.position.x, c.z - this.root.position.z) - this.root.rotation.y; }
     let pose = { pitch: -0.3, shake: 0, dip: 0, line: 'float' };
     if (this.act) { pose = this.act.update(this, dt, fx) || pose; if (this.act.done) this.act = null; }
+    // 자세 사진 바꾸기 + 대 손잡이를 그 자세의 손 위치로(챔질은 빠르게)
+    if (this.poses) {
+      const k = this.act ? STEP_POSE[this.act.step] ?? 0 : 0;
+      if (k !== this.poseK) { this.poseK = k; this.card.material.map = this.poses[k]; }
+      const [hx, hy] = POSE_HAND[k], sp = Math.min(1, dt * (k === 1 ? 18 : 6));
+      this.rod.position.x += ((this.mirror ? -hx : hx) - this.rod.position.x) * sp;
+      this.rod.position.y += (hy - this.rod.position.y) * sp;
+    }
     this.pitch += (pose.pitch - this.pitch) * Math.min(1, dt * (pose.fast ? 14 : 4));
     this.lean += ((pose.lean || 0) - this.lean) * Math.min(1, dt * 5);
     this.lift += ((pose.lift || 0) - this.lift) * Math.min(1, dt * (pose.fast ? 20 : 6));
@@ -249,7 +265,7 @@ export class Patrons {
     let active = this.list.filter((p) => p.busy).length;
     for (const p of this.list) {
       if (p.busy || p.remote) continue;
-      p.next -= dt;
+      p.next -= dt * (this.boost || 1); // 방류 직후엔 손님들도 잘 낚음
       if (p.next <= 0 && !this.quiet && active < PATRON_FISHING.maxActive) {
         p.begin(new PatronAction(this.cfg)); active++;
         p.next = rnd(...(p.skill?.every || PATRON_FISHING.every));

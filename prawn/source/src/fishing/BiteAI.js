@@ -1,4 +1,4 @@
-import { BITE, SCENE } from '../config/balance.js';
+import { BITE, SCENE, TEASE } from '../config/balance.js';
 import { rand, randR } from '../core/EventBus.js';
 
 // 새우 행동 기반 입질. 찌를 직접 움직이지 않고, 새우가 "미끼를 얼마나 끌어갔는지(take)"와
@@ -96,6 +96,7 @@ export class BiteAI {
     this.bait = [true, false]; this.diffBrush = 1;   // 바늘별 미끼 유무 (A, B)
     this.origin = null; this.weightPick = { normal: 50, carry: 25, weak: 25 };
     this.hotspot = 1; // 자리·미끼에 따른 입질 배율
+    this.teaseRate = 1; this.eventRate = 1;
     this.roll = null;  // 입질마다 어종·크기를 정하는 함수 (Game이 넣어 줌)
     this.info = null; this.slot = 0;
   }
@@ -128,6 +129,16 @@ export class BiteAI {
     this.bus.emit('bite:start', { kind, info: this.info, slot: this.slot });
   }
 
+  // 逗虾: 봉돌의 수평 속도로 판단(살살 = 관심↑, 휘젓기 = 겁먹음). 천천히 오르고 천천히 식음
+  #tease(dt) {
+    const L = this.line, s = L.sinkerIdx * 3, x = L.pos[s], z = L.pos[s + 2], T = TEASE;
+    if (this.tx === undefined || dt <= 0) { this.tx = x; this.tz = z; this.teaseRate = 1; return; }
+    const v = Math.hypot(x - this.tx, z - this.tz) / dt; this.tx = x; this.tz = z;
+    this.teaseV = (this.teaseV || 0) * 0.85 + v * 0.15;
+    const want = this.teaseV > T.scare ? T.scareMin : this.teaseV > T.slow[0] && this.teaseV < T.slow[1] ? T.gainMax : 1;
+    this.teaseRate += (want - this.teaseRate) * Math.min(1, dt * (want > this.teaseRate ? T.rise : T.fall));
+  }
+
   update(dt) {
     const L = this.line;
     // 줄 스침은 입질과 별개로 언제든 (미끼 없어도 생김)
@@ -135,7 +146,8 @@ export class BiteAI {
     if (this.state === 'idle') {
       if (this.brushTimer <= 0) { this.brushTimer = randR(BITE.brushInterval); this.#start('brush'); return; }
       if (!this.baitOn) return;
-      this.timer -= dt * this.hotspot * (this.houseRate || 1); // houseRate: 사장 조절(입질 빈도)
+      this.#tease(dt);
+      this.timer -= dt * this.hotspot * (this.houseRate || 1) * (this.eventRate || 1) * this.teaseRate; // houseRate: 사장 조절, eventRate: 방류, teaseRate: 逗虾
       if (this.timer <= 0) {
         const w = this.weightPick; const r = Math.random() * (w.normal + w.carry + w.weak);
         this.#start(r < w.normal ? 'normal' : r < w.normal + w.carry ? 'carry' : 'weak');

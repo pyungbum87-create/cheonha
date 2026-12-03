@@ -62,6 +62,11 @@ export const SHRIMP_CLASSES = [
 export const TAG_CHANCE = 0.03; // 케이블타이 경품 새우 (정산 기준에 맞춰 7%→3%)
 
 // 입질 행동 (초). 범위는 [최소, 최대]. 실측이 아닌 게임 초기값 — 플레이 피드백으로 조정.
+// 逗虾(새우 꾀기): 기다리는 동안 미끼를 바닥 가까이에서 살살 끌면 새우가 관심을 보임(입질 간격 단축),
+// 크게 휘저으면 오히려 달아남. 속도 단위 m/s(봉돌 수평 속도)
+export const TEASE = { slow: [0.006, 0.07], scare: 0.18, gainMax: 1.4, scareMin: 0.6, rise: 0.5, fall: 0.25 };
+// 放虾(방류): 일정 시간마다 직원이 양동이로 새우를 풀어 줌 → 잠깐 입질이 잦아짐(손님들도)
+export const STOCKING = { every: [14 * 60, 19 * 60], first: [4 * 60, 7 * 60], boost: 1.7, boostTime: 240, splashes: 9 };
 export const BITE = {
   idleGap: [7, 22],          // 입질과 입질 사이
   approachTell: [0.6, 1.6],  // 건드림(輕頓) 지속
@@ -128,6 +133,8 @@ export const PATRON_NAMES = [ // 자리 순서대로(사진과 맞춤: 남·여�
 const B = (id, w, dur, speed) => ({ id, w, dur, speed });
 export const NET_LIFE = {
   max: 12,
+  // 몸이 망 밖으로 나가지 않게: [입에서 꼬리까지(몸길이 배수), 입에서 집게 끝까지(앞)]
+  reach: { prawn: [1, 0.75], craw: [1, 0.45], crab: [0.55, 0.55] },
   kind: { prawn: 'prawn', crayfish: 'craw', lobster: 'craw', crab: 'crab', eel: 'eel' },
   water: {
     prawn: [B('rest', 5, [3, 10]), B('walk', 3, [2, 5], [0.02, 0.06]), B('climb', 1.2, [4, 12], [0.01, 0.04]), B('turn', 1, [0.8, 1.6]), B('flip', 0.6, [0.12, 0.3], [0.4, 1.0])],
@@ -141,17 +148,18 @@ export const NET_LIFE = {
     crab: [B('rest', 2, [1, 3]), B('side', 2, [2, 4], [0.02, 0.06])],
     eel: [B('rest', 1, [0.8, 2]), B('circle', 2, [1, 3], [0.05, 0.12])],
   },
+  // 'flop' = 망 바닥에 누워 버둥(집게는 앞으로, 더듬이도 망 안). 'hang'(낚싯줄에 매달림)은 망 안에서 쓰지 않음
   pose: {
     water: {
-      prawn: { rest: ['walk', 0.12], walk: ['walk', 0.6], climb: ['walk', 0.5], turn: ['walk', 0.4], flip: ['hang', 1.5] },
-      craw: { rest: ['walk', 0.12], walk: ['walk', 0.6], climb: ['walk', 0.5], turn: ['walk', 0.5], flip: ['hang', 1.4] },
+      prawn: { rest: ['walk', 0.12], walk: ['walk', 0.6], climb: ['walk', 0.5], turn: ['walk', 0.4], flip: ['flop', 1.5] },
+      craw: { rest: ['walk', 0.12], walk: ['walk', 0.6], climb: ['walk', 0.5], turn: ['walk', 0.5], flip: ['flop', 1.4] },
       crab: { rest: ['walk', 0.2], side: ['water', 0.9], turn: ['walk', 0.5] },
       eel: { rest: ['walk', 0.12], circle: ['water', 0.8], walk: ['water', 0.5] },
     },
     out: {
-      prawn: { rest: ['hang', 0.7], flip: ['hang', 1.7], walk: ['walk', 1.0] },
-      craw: { rest: ['hang', 0.7], walk: ['walk', 0.9], flip: ['hang', 1.5] },
-      crab: { rest: ['hang', 0.9], side: ['hang', 1.0] },
+      prawn: { rest: ['flop', 0.7], flip: ['flop', 1.7], walk: ['walk', 1.0] },
+      craw: { rest: ['flop', 0.7], walk: ['walk', 0.9], flip: ['flop', 1.5] },
+      crab: { rest: ['water', 0.9], side: ['water', 1.0] },
       eel: { rest: ['water', 1.3], circle: ['water', 1.6] },
     },
   },

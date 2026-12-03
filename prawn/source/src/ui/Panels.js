@@ -205,6 +205,7 @@ export class SettlementPanel extends Modal {
     const mood = r.net >= r.fee * 0.3 ? t('stGreat') : r.net >= 0 ? t('stEven') : t('stLoss');
     this.body.innerHTML = `<h2>${t(this.final ? 'stTitleEnd' : 'stTitleNow').replace('{m}', r.min)}</h2>
       <div class="st-top"><div><small>${t('stTime')}</small><b>${mm}:${ss}</b></div><div><small>${t('count')}</small><b>${r.count}</b></div><div><small>${t('weight')}</small><b>${r.weight}g</b></div></div>
+      ${this.final ? `<div class="scale"><small>${t('stScale')}</small><b>${(r.weight / 1000).toFixed(3)}</b><i>kg</i><em>${(r.weight / 500).toFixed(2)} 斤</em></div>` : ''}
       <ul class="st"><li class="h"><span>${t('stFee').replace('{m}', r.min)}</span><b class="neg">${r.fee ? '-' + r.fee + 'P' : t('stFree')}</b></li>
         <li class="h"><span>${t('stCatch')}</span><b>${sign(r.catchP)}</b></li>${catchList}
         <li class="h"><span>${t('stPrize')}</span><b>${sign(r.prizeP)}</b></li>${prizeList}

@@ -19,6 +19,8 @@ import { AmbientLife } from './world/AmbientLife.js';
 import { Patrons } from './world/Patrons.js';
 import { i18n } from './ui/i18n.js';
 import { createCreature } from './creatures/CreatureFactory.js';
+import { Stocking } from './game/Stocking.js';
+import { Staff } from './world/Staff.js';
 import { Tickets } from './game/Tickets.js';
 import { Settlement } from './game/Settlement.js';
 import { WaterMotion } from './world/WaterMotion.js';
@@ -71,6 +73,7 @@ let fovBase = camera.fov;
 const input = new RodInput(canvas, { onZoom: (k) => { fovBase = THREE.MathUtils.clamp(fovBase * k, SCENE.fovMin, SCENE.fovMax); } });
 
 input.onAim = (d) => game.setAim((rod.aim || 0) + d);
+const staff = new Staff(scene, room.floorY);
 const game = new Game({ scene, camera, rod, line, rigView, bite, ripple, bubbles, audio, hud, room, input, bus, store, water, life });
 game.tickets = new Tickets(store, hud, audio);
 // 포인트 정산: 1시간 50P, 끝나면 정산표
@@ -83,6 +86,7 @@ async function startSession(min) {
   store.newRound(); game.clearNet(); game.tickets.sinceT = 0; game.tickets.guaranteed = false;
   if (!(await settlement.begin(min, fair ? { target: m.target ?? -9, fair: true } : {}))) return false;
   hud.refresh(); hud.toast(i18n.t('stStarted').replace('{m}', min).replace('{fee}', settlement.fee(min)));
+  if (!store.data.teaseHinted) { store.data.teaseHinted = true; store.save(); setTimeout(() => hud.toast(i18n.t('teaseHint')), 9000); }
   if (store.data.sessComp) setTimeout(() => hud.toast(i18n.t('stComp')), 2200);
   return true;
 }
@@ -148,6 +152,8 @@ function adaptRes(dt) {
   const next = fps < 40 ? Math.max(0.75, pr - 0.25) : fps > 57 ? Math.min(prMax, pr + 0.25) : pr;
   if (next !== pr) { pr = next; renderer.setPixelRatio(pr); resize(); }
 }
+// 放虾(방류): 이용 시간 중 15~19분마다(첫 회 4~7분). 가족 대결 중에는 모두 공정하게 끔
+const stocking = new Stocking({ bite, patrons, staff, ripple, audio, hud, t: (k) => i18n.t(k) });
 const camTarget = look.clone();
 const camPos = new THREE.Vector3(SCENE.eye.x, SCENE.eye.y, SCENE.eye.z);
 function frame() {
@@ -157,6 +163,7 @@ function frame() {
   game.update(dt);
   adaptRes(dt);
   patrons.quiet = game.state === 'hooked' || game.state === 'landing';
+  stocking.update(dt, running && settlement.active && !settlement.house.fair, camera);
   patrons.update(dt);
   waterMotion.update(dt);
   const fv = game.focus; const follow = game.showing || game.state === 'net' ? 1 : game.state === 'hooked' || game.state === 'landing' ? 0.75 : game.state === 'rebait' ? 0.55 : 0.3;
@@ -189,7 +196,7 @@ function frame() {
 requestAnimationFrame(frame);
 document.getElementById('loading')?.remove(); document.getElementById('start')?.classList.remove('hide');
 
-window.__game = { versus, patrons, foam, bubbles, water, game, line, bite, rod, camera, store, input, ripple, life }; // 테스트용
+window.__game = { stocking, versus, patrons, foam, bubbles, water, game, line, bite, rod, camera, store, input, ripple, life }; // 테스트용
 // 테스트: 렌더 없이 게임 시간을 빠르게 진행
 window.__spawn = (sp, len, x, y, z) => { const c = createCreature(scene, sp, { length: len }); c.root.position.set(x, y, z); c.update(0.016, 'hang', 0.5); return c; };
 window.__sim = (sec, fn) => { const out = []; const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { game.update(1 / 60); if (fn && i % 6 === 0) out.push(fn(i / 60)); } return out; };

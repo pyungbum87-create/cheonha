@@ -67,6 +67,21 @@ export class Eel {
     this.curl = Math.abs(Math.sin(t * 3));
   }
 
+  // 살림망 안: 바닥에 둥글게 똬리를 틀고 천천히 미끄러져 돎(몸이 망 지름보다 길어서 원을 따라 감김)
+  // rc: 감는 반지름, phase: 머리 각도, rise: 한 바퀴 넘으면 위로 겹쳐 올라가는 높이. 반환: 머리 위치(로컬 원 중심 기준)
+  coil(dt, rc, phase, intensity = 1, rise = 0.035) {
+    this.t += dt; const t = this.t, L = this.length, seg = L / (N - 1), sp = this.spine;
+    const hx = rc * Math.cos(phase), hz = rc * Math.sin(phase);
+    for (let i = 0; i < N; i++) {
+      const s = i * seg, th = phase - s / rc, u = i / (N - 1);
+      const r = rc * (1 - 0.18 * u) + Math.sin(t * 2.2 - u * 8) * 0.006 * intensity;
+      sp[i].set(r * Math.cos(th) - hx, (s / (2 * Math.PI * rc)) * rise + Math.sin(t * 3 - u * 6) * 0.003 * intensity, r * Math.sin(th) - hz);
+      this.prev[i].copy(sp[i]);
+    }
+    this.#rebuild(); this.curl = 0.3;
+    return { x: hx, z: hz };
+  }
+
   #rebuild() {
     const sp = this.spine, P = this.pos, Nn = this.nor, F = this.finPos;
     const tng = new THREE.Vector3(), nrm = new THREE.Vector3(), bin = new THREE.Vector3(), v = new THREE.Vector3();

@@ -88,7 +88,8 @@ class Antenna {
     this.line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.8 }));
     this.line.frustumCulled = false; scene.add(this.line); this.init = false;
   }
-  update(root, dir, dt, gravity) {
+  // bounds: {x, z, r, y0} 가 있으면(살림망 안) 더듬이 마디가 원통 밖·바닥 아래로 나가지 않게 막음
+  update(root, dir, dt, gravity, bounds = null) {
     if (!this.init) { for (let i = 0; i <= this.n; i++) { this.pts[i].copy(root).addScaledVector(dir, i * this.seg); this.prev[i].copy(this.pts[i]); } this.init = true; }
     this.pts[0].copy(root); this.prev[0].copy(root);
     for (let i = 1; i <= this.n; i++) {
@@ -99,6 +100,11 @@ class Antenna {
     }
     for (let it = 0; it < 3; it++) for (let i = 1; i <= this.n; i++) {
       const a = this.pts[i - 1], b = this.pts[i]; TMP.subVectors(b, a); const l = TMP.length() || 1e-6; b.copy(a).addScaledVector(TMP, this.seg / l);
+    }
+    if (bounds) for (const p of this.pts) {
+      const dx = p.x - bounds.x, dz = p.z - bounds.z, r = Math.hypot(dx, dz);
+      if (r > bounds.r) { p.x = bounds.x + (dx * bounds.r) / r; p.z = bounds.z + (dz * bounds.r) / r; }
+      if (p.y < bounds.y0) p.y = bounds.y0;
     }
     for (let i = 0; i <= this.n; i++) { this.arr[i * 3] = this.pts[i].x; this.arr[i * 3 + 1] = this.pts[i].y; this.arr[i * 3 + 2] = this.pts[i].z; }
     this.line.geometry.attributes.position.needsUpdate = true;
@@ -267,7 +273,7 @@ export class Shrimp {
     this.t += dt; const t = this.t;
     this.kick -= dt;
     if (this.kick <= 0) {
-      this.kick = (mode === 'hang' ? 0.35 + Math.random() * 1.1 : 0.3 + Math.random() * 0.6) / Math.max(0.3, intensity);
+      this.kick = (mode === 'hang' || mode === 'flop' ? 0.35 + Math.random() * 1.1 : 0.3 + Math.random() * 0.6) / Math.max(0.3, intensity);
       this.curlTarget = Math.random() < 0.65 ? 0.9 + Math.random() * 0.35 : 0.15;
       this.onKick?.(this.curlTarget);
     }
@@ -295,7 +301,7 @@ export class Shrimp {
     }
     this.root.updateMatrixWorld(true);
     const m = this.body.matrixWorld; const q = new THREE.Quaternion().setFromRotationMatrix(m);
-    for (const A of this.antennae) A.a.update(A.off.clone().applyMatrix4(m), A.dir.clone().normalize().applyQuaternion(q), dt, mode === 'hang' ? 3 : 0.2);
+    for (const A of this.antennae) A.a.update(A.off.clone().applyMatrix4(m), A.dir.clone().normalize().applyQuaternion(q), dt, mode === 'hang' ? 3 : mode === 'flop' ? 1 : 0.2, this.bounds);
   }
 
   dispose() { this.scene.remove(this.root); this.antennae.forEach((A) => this.scene.remove(A.a.line)); }

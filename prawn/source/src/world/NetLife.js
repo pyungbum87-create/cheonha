@@ -22,6 +22,11 @@ export class NetLife {
     if (this.list.length >= NET_LIFE.max) this.list.shift().c.dispose();
     const kind = NET_LIFE.kind[info.species] || 'prawn';
     const a = { c, kind, info, ang: rand(0, 6.28), rad: kind === 'eel' ? 0 : rand(0, this.R * 0.6), h: 0, heading: rand(0, 6.28), act: 'rest', t: rand(0.5, 2), tilt: 0, jump: null };
+    // 망 지름보다 긴 큰 새우는 수평으로 못 누우므로 망 벽에 머리를 기대 비스듬히 세움(최소 기울기)
+    const re = NET_LIFE.reach[kind]; if (re && kind !== 'crab') {
+      const need = (c.length || 0.12) * (re[0] + re[1]), fit = 2 * this.R * 0.92;
+      a.minTilt = need > fit ? Math.acos(fit / need) / 1.25 : 0; a.tilt = a.minTilt;
+    }
     this.list.push(a); this.#place(a, 0.016);
   }
   dispose() { for (const a of this.list) a.c.dispose(); this.list = []; }
@@ -97,7 +102,7 @@ export class NetLife {
       default: a.h = Math.max(0, a.h - dt * 0.25);
     }
     if (a.kind === 'eel') { a.tilt = 1.0; a.h = 0.3 + Math.sin(this.t * 0.6 + a.ang) * 0.03; }
-    else if (a.act !== 'climb') a.tilt = Math.max(0, a.tilt - dt * 2);
+    else if (a.act !== 'climb') a.tilt = Math.max(a.minTilt || 0, a.tilt - dt * 2);
   }
 
   #hitWall(a) {
@@ -113,12 +118,47 @@ export class NetLife {
   // 화면에 놓기 + 몸 동작
   #place(a, dt) {
     const K = this.net.position, c = a.c, out = this.out;
-    c.root.position.set(K.x + Math.cos(a.ang) * a.rad, this.bottomY + a.h + (a.kind === 'crab' ? 0.008 : 0), K.z + Math.sin(a.ang) * a.rad);
+    if (a.kind === 'eel' && c.coil) { this.#placeEel(a, dt); return; }
+    this.#keepInside(a);
+    c.bounds = { x: K.x, z: K.z, r: this.R + 0.008, y0: this.bottomY - 0.004 };
+    // 머리가 들리면 꼬리가 바닥 아래로 내려가지 않게 머리 높이를 그만큼 올림
+    const pitch = Math.min(1.45, a.tilt * 1.25), tailDrop = a.kind === 'crab' ? 0 : (c.length || 0.1) * (NET_LIFE.reach[a.kind]?.[0] || 1) * Math.sin(pitch) * 0.9;
+    c.root.position.set(K.x + Math.cos(a.ang) * a.rad, this.bottomY + Math.max(a.h, tailDrop) + (a.kind === 'crab' ? 0.028 : 0.01), K.z + Math.sin(a.ang) * a.rad);
     // 오를 때는 몸을 세움(머리가 위), 뛸 때는 앞뒤로 휘청
     const roll = a.act === 'jump' || a.act === 'flip' ? Math.sin(this.t * 25) * 0.25 : 0;
     c.root.rotation.set(roll, a.heading, a.tilt * 1.25 + (a.act === 'flip' ? 0.5 : 0), 'YXZ');
     const B = NET_LIFE.pose[out ? 'out' : 'water'][a.kind], act = B[a.act] || B.rest;
     c.update(dt, act[0], act[1]);
+  }
+
+  // 원점이 입(머리 끝)이라 몸이 머리 뒤로 몸길이만큼, 집게는 앞으로 뻗음 → 머리·꼬리·집게 끝이 모두 망 안에 들도록 안쪽으로 밀어 넣음
+  #keepInside(a) {
+    const c = a.c, L = c.length || 0.12, pitch = Math.min(1.45, a.tilt * 1.25), hor = Math.cos(pitch);
+    const reach = NET_LIFE.reach[a.kind] || [1, 0.2], back = L * reach[0] * hor, front = L * reach[1] * hor;
+    const fx = Math.cos(a.heading), fz = -Math.sin(a.heading), R = this.R - 0.012;
+    for (let k = 0; k < 3; k++) {
+      const hx = Math.cos(a.ang) * a.rad, hz = Math.sin(a.ang) * a.rad;
+      let worst = 0, px = 0, pz = 0;
+      // 확인할 점: [x, z, 그 점 둘레 반지름]. 게는 카드 몸통 중심(입 뒤 0.93L) 둘레로 다리가 1.4L 퍼짐
+      const pts = a.kind === 'crab' ? [[hx - fx * L * 0.93, hz - fz * L * 0.93, L * 1.4]]
+        : [[hx - fx * back, hz - fz * back, 0], [hx + fx * front, hz + fz * front, 0], [hx, hz, 0]];
+      for (const [x, z, pad] of pts) {
+        const r = Math.hypot(x, z) || 1e-6; if (r + pad - R > worst) { worst = r + pad - R; px = x / r; pz = z / r; }
+      }
+      if (worst <= 0) break;
+      const nx = hx - px * (worst + 0.002), nz = hz - pz * (worst + 0.002);
+      a.ang = Math.atan2(nz, nx); a.rad = Math.hypot(nx, nz);
+    }
+  }
+
+  // 장어: 망 바닥에 똬리 → 천천히 돌며 미끄러짐, 물 밖에서는 더 빨리 꿈틀
+  #placeEel(a, dt) {
+    const K = this.net.position, c = a.c, out = this.out;
+    const rc = Math.min(this.R * 0.72, c.length / (2 * Math.PI) * 1.05 + 0.03);
+    a.phase = (a.phase ?? a.ang) + dt * (out ? 0.9 : a.act === 'circle' ? 0.35 : 0.08) * this.excite;
+    const h = c.coil(dt, rc, a.phase, out ? 3 : 1);
+    c.root.rotation.set(0, 0, 0);
+    c.root.position.set(K.x + h.x, this.bottomY + 0.012 + (out ? Math.abs(Math.sin(this.t * 4)) * 0.01 : 0), K.z + h.z);
   }
 }
 
