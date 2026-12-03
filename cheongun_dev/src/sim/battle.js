@@ -214,7 +214,7 @@ function step(W) {
     if (S.alive === 0) continue;
     if (S.lock > 0) S.lock -= dt; if (S.loss15cd > 0) S.loss15cd -= dt;
     if (W.tick % 40 === S.id % 40) rebuildMembers(W, S);
-    if (S.side === 1 && W.enemyAI || S.side === 0 && W.allyAI) runAI(W, S);
+    if (S.side === 1 && W.enemyAI || S.side === 0 && (W.allyAI || (S.npc && S.ai && S.ai.guard))) runAI(W, S); /* 2026-12-03: 수비 NPC(한태산)는 플레이어 판에서도 스스로 움직임 */
     // 사기: 5초 손실 15%
     S.lossSum -= S.lossRing[S.lossIdx]; S.lossRing[S.lossIdx] = S.lossNow || 0; S.lossSum += S.lossNow || 0; S.lossNow = 0; S.lossIdx = (S.lossIdx + 1) % 100;
     if (S.loss15cd <= 0 && S.lossSum >= 0.15 * (S.alive + S.lossSum) && S.lossSum >= 3) { addMorale(W, S, C.morale.loss15, "5초 손실 15%"); S.loss15cd = 5; }
@@ -256,7 +256,7 @@ function step(W) {
   if (!W.melA) { W.melA = new Uint8Array(MAXU); W.melB = new Uint8Array(MAXU); } { const t = W.melA; W.melA = W.melB; W.melB = t; W.melB.fill(0, 0, W.hi); } // melA = 지난 틱 근접전 여부
   for (let i = 0; i < W.hi; i++) {
     if (!W.alive[i]) continue;
-    if (W.die[i] > 0) { W.die[i] -= dt; if (W.die[i] <= 0) { W.alive[i] = 0; W.free.push(i); } continue; }
+    if (W.die[i] > 0) { W.die[i] -= dt; if (W.die[i] <= 0) { W.alive[i] = 0; if (i !== W.heroI) W.free.push(i); } continue; } /* 2026-12-03: 쓰러진 장수 자리를 적 증원이 이어받아 카메라·"나" 체력바가 적 병사를 따라가던 문제 */
     if (W.hit[i] > 0) W.hit[i] -= dt;
     const S = W.squads[W.sq[i]], tn = TYPES[W.type[i]], U = CFG.units[tn];
     if (S.hero) { heroStep(W, i, S, U, dt); continue; }

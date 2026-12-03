@@ -10,7 +10,7 @@ function startBattle(id, opts = {}) { try { const d0 = opts.def || {}; animLoad(
   curId = id; W = createWorld(def, +$("#seed").value || 7, so); W.startOpts = so; W.isPerf = !!opts.perf;
   if (adPre) { event(W, "reward_granted", { kind: "reserve10" }); adPre = false; $("#adPre").classList.remove("on"); }
   $("#menu").style.display = "none"; $("#panel").style.display = "none"; hidePick();
-  UI.sel = []; UI.g = null; UI.radial = null; UI.preview = null; UI.slow = false; UI.autoCam = true; UI.manualZoom = false; UI.pings = []; UI.ov = null; UI.pick = null; UI.coach = null; UI.tip = null; UI.tutSlow = false; UI.lastTip = 0;
+  UI.sel = []; UI.g = null; UI.radial = null; UI.preview = null; UI.slow = false; UI.autoCam = true; UI.manualZoom = false; UI.pings = []; UI.ov = null; UI.heroHid = false; UI.pick = null; UI.coach = null; UI.tip = null; UI.tutSlow = false; UI.lastTip = 0;
   UI.tut = def.hints && !opts.perf && !opts.script ? { st: 1, t0: 0, msg: "" } : null; P.length = 0; resetCtl();
   cam.level = -1; cam.follow = true; cam.followAt = 0; zoomForCount(true); cam.zf = cam.tz; cam.z = cam.zf * baseZ();
   { let sy = 0, n = 0, front = 1e9; for (const S of W.squads) if (S.side === 0 && S.alive) { sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); } cam.x = 375; cam.y = n ? (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf : W.FH / 2; }
@@ -59,8 +59,10 @@ function updateCamera(dt) {
     cam.x += (W.x[W.heroI] + cam.lx - cam.x) * Math.min(1, dt * 5); cam.y += (W.y[W.heroI] + cam.ly - 30 / cam.zf - cam.y) * Math.min(1, dt * 5); }
   else if (UI.autoCam && !busy() && performance.now() - cam.followAt > 6000) {
     let sx = 0, sy = 0, n = 0, front = 1e9;
-    for (const S of W.squads) if (S.side === 0 && S.alive) { sx += S.cx * S.alive; sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); }
-    if (n) { const ty = (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf; cam.y += (ty - cam.y) * Math.min(1, dt * 1.2); cam.x += (375 - cam.x) * Math.min(1, dt * 1.2); }
+    const hd = W.heroI !== undefined; /* 장수가 쓰러진 뒤: 지금 싸우는 아군 부대 쪽을 따라감 (가로도) */ let fx = 0, fy = 0, fn = 0;
+    for (const S of W.squads) if (S.side === 0 && S.alive) { sx += S.cx * S.alive; sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); if (hd && (S.engPrev || 0) > 0) { fx += S.cx * S.alive; fy += S.cy * S.alive; fn += S.alive; } }
+    if (hd && !fn) for (const S of W.squads) if (S.side === 1 && S.alive && ((S.engPrev || 0) > 0 || (W.gaugeP && Math.hypot(S.cx - W.gaugeP.x, S.cy - W.gaugeP.y) < W.gaugeP.r))) { fx += S.cx * S.alive; fy += S.cy * S.alive; fn += S.alive; } /* 아군이 안 싸우면 싸움이 벌어지는 곳(거점에 들어온 적)을 보여 줌 */
+    if (n) { const ty = fn ? fy / fn - 20 / cam.zf : (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf, tx = hd ? (fn ? fx / fn : sx / n) : 375; cam.y += (ty - cam.y) * Math.min(1, dt * 1.2); cam.x += (tx - cam.x) * Math.min(1, dt * 1.2); }
   }
   // 깃발을 끌 때 화면 가장자리에 손가락을 두면 그쪽으로 이동 (옵션)
   if (OPT.edgePan && UI.g && UI.g.type === "flagDrag" && UI.g.lx !== undefined) { const v = 420 * dt / cam.z; if (UI.g.ly < topH + 54) cam.y -= v; else if (UI.g.ly > SH - botH - 54) cam.y += v; updateDragPreview(); }
@@ -128,7 +130,7 @@ function fmtTime(t) { const r = Math.max(0, W.T - t); return `${(r / 60) | 0}:${
 // ---- 하단 바: 전군 버튼 + 군단 칸 5개(고정 위치) + 지원군 칸 ----
 let cardSig = "";
 const ORDER_NAME = { hold: "대기", move: "이동", attack: "공격", defend: "방어", charge: "돌격", flank: "포위", retreat: "후퇴" };
-function updateUI(force) {
+function updateUI(force) { if (W && W.heroI !== undefined && W.heroDown && !UI.heroHid) { UI.heroHid = true; /* 2026-12-03: 장수가 쓰러진 뒤엔 장수 조작(이동판·회피·무쌍)을 숨김 — 전엔 눌러도 아무 일 없는 버튼이 남아 있었음 */ for (const id of ["#joyZone", "#musouBtn", "#dodgeBtn"]) $(id).style.display = "none"; }
   if (!W) return;
   cleanSel();
   $("#hAlly").textContent = DN(W.counts[0]).toLocaleString(); $("#hEnemy").textContent = DN(W.counts[1]).toLocaleString();

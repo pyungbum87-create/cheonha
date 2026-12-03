@@ -39,7 +39,7 @@ const C2 = [
     reward: { food: 160, say: "협곡의 보급 지점이 불탔다." } },
   { name: "2-5 무너지지 않는 방패", ch: 2, cap: 100, FH: 1600, weather: "rain", buff: "r24", buffMorale: 65, story: "한태산과 함께 거점을 지키고 그를 동료로 맞는다.",
     intro: ["빗속의 거점 · 150초를 버텨라", "거점 원 안에 적이 더 많으면 게이지가 줄어든다"],
-    npc: [{ id: "한태산", skin: "ghan", type: "shield", n: 1, x: M, y: Math.round(1600 * 0.78), hpMul: 3, label: "한태산", ai: { start: 0, holdPos: true, hold: true } }],
+    npc: [{ id: "한태산", skin: "ghan", type: "shield", n: 1, x: M, y: Math.round(1600 * 0.78), hpMul: 3, label: "한태산", ai: { start: 0, holdPos: true, hold: true, guard: 150 } }], /* guard: 거점 원(150) 안에 들어온 적만 나가 막고, 110 넘게 멀어지면 돌아옴 */
     objectives: [{ type: "survive", sec: 150, why: "거점을 지켜 냈다" }, { type: "gauge", x: M, y: Math.round(1600 * 0.78), r: 150, lose: 3, gain: 2, why: "거점 함락" }],
     enemy: () => [JSP(60, L, top(1600), 3, { ai: { start: 3, charge: true } }), JSD(30, M, top(1600), 6), JAR(30, R, top(1600), 8)],
     events: [rein(40, [JSP(60, R, mid(1600), 0)], "오른쪽에서도 적이 온다!"), rein(80, [JSP(60, L, top(1600), 0)], "적 증원!"), rein(110, [JSP(40, M, top(1600), 0), JAR(20, M, top(1600), 0)], "마지막 공세다, 버텨라!")],

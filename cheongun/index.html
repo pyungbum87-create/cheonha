@@ -941,7 +941,7 @@ function step(W) {
     if (S.alive === 0) continue;
     if (S.lock > 0) S.lock -= dt; if (S.loss15cd > 0) S.loss15cd -= dt;
     if (W.tick % 40 === S.id % 40) rebuildMembers(W, S);
-    if (S.side === 1 && W.enemyAI || S.side === 0 && W.allyAI) runAI(W, S);
+    if (S.side === 1 && W.enemyAI || S.side === 0 && (W.allyAI || (S.npc && S.ai && S.ai.guard))) runAI(W, S); /* 2026-12-03: 수비 NPC(한태산)는 플레이어 판에서도 스스로 움직임 */
     // 사기: 5초 손실 15%
     S.lossSum -= S.lossRing[S.lossIdx]; S.lossRing[S.lossIdx] = S.lossNow || 0; S.lossSum += S.lossNow || 0; S.lossNow = 0; S.lossIdx = (S.lossIdx + 1) % 100;
     if (S.loss15cd <= 0 && S.lossSum >= 0.15 * (S.alive + S.lossSum) && S.lossSum >= 3) { addMorale(W, S, C.morale.loss15, "5초 손실 15%"); S.loss15cd = 5; }
@@ -983,7 +983,7 @@ function step(W) {
   if (!W.melA) { W.melA = new Uint8Array(MAXU); W.melB = new Uint8Array(MAXU); } { const t = W.melA; W.melA = W.melB; W.melB = t; W.melB.fill(0, 0, W.hi); } // melA = 지난 틱 근접전 여부
   for (let i = 0; i < W.hi; i++) {
     if (!W.alive[i]) continue;
-    if (W.die[i] > 0) { W.die[i] -= dt; if (W.die[i] <= 0) { W.alive[i] = 0; W.free.push(i); } continue; }
+    if (W.die[i] > 0) { W.die[i] -= dt; if (W.die[i] <= 0) { W.alive[i] = 0; if (i !== W.heroI) W.free.push(i); } continue; } /* 2026-12-03: 쓰러진 장수 자리를 적 증원이 이어받아 카메라·"나" 체력바가 적 병사를 따라가던 문제 */
     if (W.hit[i] > 0) W.hit[i] -= dt;
     const S = W.squads[W.sq[i]], tn = TYPES[W.type[i]], U = CFG.units[tn];
     if (S.hero) { heroStep(W, i, S, U, dt); continue; }
@@ -1327,6 +1327,12 @@ function runAI(W, S) {
   if (S.routed) return;
   if (ai.holdPos && W.def.raid && S.side === 1) { /* 2026-12-02 기습 경비: 장수가 다가오거나 불이 붙기 시작하면 달려와 막는다 */ const H = W.squads.find(q => q.hero && q.alive);
     if (H && (Math.hypot(H.cx - S.cx, H.cy - S.cy) < 240 || W.points.some(p => p.prog > 0 && p.capBy === 0 && Math.hypot(p.x - S.cx, p.y - S.cy) < 420))) { const p = W.points.find(q => q.prog > 0 && q.capBy === 0); issue(W, S, { kind: "charge", tx: p && Math.hypot(H.cx - p.x, H.cy - p.y) < 90 ? p.x : H.cx, ty: p && Math.hypot(H.cx - p.x, H.cy - p.y) < 90 ? p.y : H.cy }, "ai"); return; } }
+  if (ai.holdPos && ai.guard && S.side === 0) { const P = S.post || (S.post = [S.cx, S.cy]); let tg = null, td = 1e9; /* 2026-12-03 아군 수비 장수(한태산): 자리 둘레 190 안의 적은 나가 막고, 없으면 제자리로 (전엔 서 있기만 함) */
+    for (const q of foes) { const d = Math.hypot(q.cx - P[0], q.cy - P[1]); if (d < ai.guard && d < td) { td = d; tg = q; } }
+    const far = Math.hypot(S.cx - P[0], S.cy - P[1]) > ai.guard * 0.75; /* 자리에서 너무 멀어지면 쫓지 않고 돌아옴 */
+    if (tg && !far) { if (S.order.target !== tg.id) issue(W, S, { kind: "attack", target: tg.id }, "ai"); return; }
+    if (Math.hypot(S.cx - P[0], S.cy - P[1]) > 30) { if (S.order.tx !== P[0] || S.order.ty !== P[1]) issue(W, S, { kind: "move", tx: P[0], ty: P[1] }, "ai"); return; }
+    S.order = { kind: "hold" }; return; } /* 같은 명령을 다시 내리지 않도록 대상·목적지로 비교 */
   if (ai.holdPos) { if (S.order.kind !== "hold") S.order = { kind: "hold" }; return; }
   if (S.type === "archer" || ai.hold) {
     if (S.type === "archer") { if (nd > CFG.units.archer.range * 0.85) issue(W, S, { kind: "move", tx: S.cx + (near.cx - S.cx) * 0.35, ty: S.cy + (near.cy - S.cy) * 0.35 }, "ai"); else if (S.order.kind !== "hold") S.order = { kind: "hold" }; return; }
@@ -2005,11 +2011,14 @@ class Particles extends Weather { // 떨어지는 입자 (비·눈)
   draw(c, w, h, now) {
     if (this.tint) { c.fillStyle = this.tint; c.fillRect(0, 0, w, h); }
     c.strokeStyle = this.color; c.fillStyle = this.color; c.lineWidth = 1.2; const t = now / 1000;
-    for (let k = 0; k < this.n; k++) { const sx = (k * 97.13) % w, ph = (k * 0.61) % 1, y = ((t * this.speed + ph * h) % (h + 40)) - 20, x = (sx + y * 0.18) % w;
-      if (this.len) { c.beginPath(); c.moveTo(x, y); c.lineTo(x - this.len * 0.18, y - this.len); c.stroke(); } else { c.beginPath(); c.arc(x + Math.sin(t + k) * 6, y, 1.8, 0, 6.283); c.fill(); } }
+    const rnd = (k, s) => { const v = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }; /* 2026-12-03: 위치를 k에 비례해 놓아 빗줄기가 대각선 묶음으로 몰리던 것 → 낟알마다 무작위 */
+    const n = this.len ? Math.round(this.n * Math.max(0.6, w * h / (390 * 760))) : this.n; if (this.len) c.lineWidth = 1;
+    for (let k = 0; k < n; k++) { const sp = this.speed * (0.75 + 0.5 * rnd(k, 3)), sx = rnd(k, 1) * w, ph = rnd(k, 2), y = ((t * sp + ph * (h + 40)) % (h + 40)) - 20, x = ((sx + y * 0.18) % w + w) % w;
+      if (this.len) { const L = this.len * (0.6 + 0.8 * rnd(k, 4)); c.globalAlpha = 0.45 + 0.55 * rnd(k, 5); c.beginPath(); c.moveTo(x, y); c.lineTo(x - L * 0.18, y - L); c.stroke(); } else { c.beginPath(); c.arc(x + Math.sin(t + k) * 6, y, 1.8, 0, 6.283); c.fill(); } }
+    c.globalAlpha = 1;
   }
 }
-class Rain extends Particles { constructor() { super(140, "rgba(190,210,235,.45)", 900, 14, "rgba(40,55,75,.22)"); } }
+class Rain extends Particles { constructor() { super(170, "rgba(200,215,235,.42)", 900, 16, "rgba(40,55,75,.22)"); } }
 class Snow extends Particles { constructor() { super(110, "rgba(255,255,255,.85)", 70, 0, "rgba(210,225,240,.12)"); } }
 class Fog extends Weather {
   draw(c, w, h, now) { const t = now / 1000; for (let k = 0; k < 4; k++) { const y = h * (0.15 + k * 0.22) + Math.sin(t * 0.3 + k) * 20, g = c.createLinearGradient(0, y - 90, 0, y + 90);
@@ -2427,7 +2436,7 @@ function startBattle(id, opts = {}) { try { const d0 = opts.def || {}; animLoad(
   curId = id; W = createWorld(def, +$("#seed").value || 7, so); W.startOpts = so; W.isPerf = !!opts.perf;
   if (adPre) { event(W, "reward_granted", { kind: "reserve10" }); adPre = false; $("#adPre").classList.remove("on"); }
   $("#menu").style.display = "none"; $("#panel").style.display = "none"; hidePick();
-  UI.sel = []; UI.g = null; UI.radial = null; UI.preview = null; UI.slow = false; UI.autoCam = true; UI.manualZoom = false; UI.pings = []; UI.ov = null; UI.pick = null; UI.coach = null; UI.tip = null; UI.tutSlow = false; UI.lastTip = 0;
+  UI.sel = []; UI.g = null; UI.radial = null; UI.preview = null; UI.slow = false; UI.autoCam = true; UI.manualZoom = false; UI.pings = []; UI.ov = null; UI.heroHid = false; UI.pick = null; UI.coach = null; UI.tip = null; UI.tutSlow = false; UI.lastTip = 0;
   UI.tut = def.hints && !opts.perf && !opts.script ? { st: 1, t0: 0, msg: "" } : null; P.length = 0; resetCtl();
   cam.level = -1; cam.follow = true; cam.followAt = 0; zoomForCount(true); cam.zf = cam.tz; cam.z = cam.zf * baseZ();
   { let sy = 0, n = 0, front = 1e9; for (const S of W.squads) if (S.side === 0 && S.alive) { sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); } cam.x = 375; cam.y = n ? (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf : W.FH / 2; }
@@ -2476,8 +2485,10 @@ function updateCamera(dt) {
     cam.x += (W.x[W.heroI] + cam.lx - cam.x) * Math.min(1, dt * 5); cam.y += (W.y[W.heroI] + cam.ly - 30 / cam.zf - cam.y) * Math.min(1, dt * 5); }
   else if (UI.autoCam && !busy() && performance.now() - cam.followAt > 6000) {
     let sx = 0, sy = 0, n = 0, front = 1e9;
-    for (const S of W.squads) if (S.side === 0 && S.alive) { sx += S.cx * S.alive; sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); }
-    if (n) { const ty = (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf; cam.y += (ty - cam.y) * Math.min(1, dt * 1.2); cam.x += (375 - cam.x) * Math.min(1, dt * 1.2); }
+    const hd = W.heroI !== undefined; /* 장수가 쓰러진 뒤: 지금 싸우는 아군 부대 쪽을 따라감 (가로도) */ let fx = 0, fy = 0, fn = 0;
+    for (const S of W.squads) if (S.side === 0 && S.alive) { sx += S.cx * S.alive; sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); if (hd && (S.engPrev || 0) > 0) { fx += S.cx * S.alive; fy += S.cy * S.alive; fn += S.alive; } }
+    if (hd && !fn) for (const S of W.squads) if (S.side === 1 && S.alive && ((S.engPrev || 0) > 0 || (W.gaugeP && Math.hypot(S.cx - W.gaugeP.x, S.cy - W.gaugeP.y) < W.gaugeP.r))) { fx += S.cx * S.alive; fy += S.cy * S.alive; fn += S.alive; } /* 아군이 안 싸우면 싸움이 벌어지는 곳(거점에 들어온 적)을 보여 줌 */
+    if (n) { const ty = fn ? fy / fn - 20 / cam.zf : (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf, tx = hd ? (fn ? fx / fn : sx / n) : 375; cam.y += (ty - cam.y) * Math.min(1, dt * 1.2); cam.x += (tx - cam.x) * Math.min(1, dt * 1.2); }
   }
   // 깃발을 끌 때 화면 가장자리에 손가락을 두면 그쪽으로 이동 (옵션)
   if (OPT.edgePan && UI.g && UI.g.type === "flagDrag" && UI.g.lx !== undefined) { const v = 420 * dt / cam.z; if (UI.g.ly < topH + 54) cam.y -= v; else if (UI.g.ly > SH - botH - 54) cam.y += v; updateDragPreview(); }
@@ -2545,7 +2556,7 @@ function fmtTime(t) { const r = Math.max(0, W.T - t); return `${(r / 60) | 0}:${
 // ---- 하단 바: 전군 버튼 + 군단 칸 5개(고정 위치) + 지원군 칸 ----
 let cardSig = "";
 const ORDER_NAME = { hold: "대기", move: "이동", attack: "공격", defend: "방어", charge: "돌격", flank: "포위", retreat: "후퇴" };
-function updateUI(force) {
+function updateUI(force) { if (W && W.heroI !== undefined && W.heroDown && !UI.heroHid) { UI.heroHid = true; /* 2026-12-03: 장수가 쓰러진 뒤엔 장수 조작(이동판·회피·무쌍)을 숨김 — 전엔 눌러도 아무 일 없는 버튼이 남아 있었음 */ for (const id of ["#joyZone", "#musouBtn", "#dodgeBtn"]) $(id).style.display = "none"; }
   if (!W) return;
   cleanSel();
   $("#hAlly").textContent = DN(W.counts[0]).toLocaleString(); $("#hEnemy").textContent = DN(W.counts[1]).toLocaleString();
@@ -3546,7 +3557,7 @@ function jResetBtn(b) { if (!b) return; b.onclick = () => { if (!b._arm) { b._ar
 function showMenu() { BGM.want("title");
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (!DEV && !jLoad() && !Save.get("m1_pro_seen")) { Save.set("m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-02 20:56 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-03 10:01 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });
@@ -3663,7 +3674,7 @@ const C2 = [
     reward: { food: 160, say: "협곡의 보급 지점이 불탔다." } },
   { name: "2-5 무너지지 않는 방패", ch: 2, cap: 100, FH: 1600, weather: "rain", buff: "r24", buffMorale: 65, story: "한태산과 함께 거점을 지키고 그를 동료로 맞는다.",
     intro: ["빗속의 거점 · 150초를 버텨라", "거점 원 안에 적이 더 많으면 게이지가 줄어든다"],
-    npc: [{ id: "한태산", skin: "ghan", type: "shield", n: 1, x: M, y: Math.round(1600 * 0.78), hpMul: 3, label: "한태산", ai: { start: 0, holdPos: true, hold: true } }],
+    npc: [{ id: "한태산", skin: "ghan", type: "shield", n: 1, x: M, y: Math.round(1600 * 0.78), hpMul: 3, label: "한태산", ai: { start: 0, holdPos: true, hold: true, guard: 150 } }], /* guard: 거점 원(150) 안에 들어온 적만 나가 막고, 110 넘게 멀어지면 돌아옴 */
     objectives: [{ type: "survive", sec: 150, why: "거점을 지켜 냈다" }, { type: "gauge", x: M, y: Math.round(1600 * 0.78), r: 150, lose: 3, gain: 2, why: "거점 함락" }],
     enemy: () => [JSP(60, L, top(1600), 3, { ai: { start: 3, charge: true } }), JSD(30, M, top(1600), 6), JAR(30, R, top(1600), 8)],
     events: [rein(40, [JSP(60, R, mid(1600), 0)], "오른쪽에서도 적이 온다!"), rein(80, [JSP(60, L, top(1600), 0)], "적 증원!"), rein(110, [JSP(40, M, top(1600), 0), JAR(20, M, top(1600), 0)], "마지막 공세다, 버텨라!")],

@@ -19,11 +19,14 @@ class Particles extends Weather { // 떨어지는 입자 (비·눈)
   draw(c, w, h, now) {
     if (this.tint) { c.fillStyle = this.tint; c.fillRect(0, 0, w, h); }
     c.strokeStyle = this.color; c.fillStyle = this.color; c.lineWidth = 1.2; const t = now / 1000;
-    for (let k = 0; k < this.n; k++) { const sx = (k * 97.13) % w, ph = (k * 0.61) % 1, y = ((t * this.speed + ph * h) % (h + 40)) - 20, x = (sx + y * 0.18) % w;
-      if (this.len) { c.beginPath(); c.moveTo(x, y); c.lineTo(x - this.len * 0.18, y - this.len); c.stroke(); } else { c.beginPath(); c.arc(x + Math.sin(t + k) * 6, y, 1.8, 0, 6.283); c.fill(); } }
+    const rnd = (k, s) => { const v = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }; /* 2026-12-03: 위치를 k에 비례해 놓아 빗줄기가 대각선 묶음으로 몰리던 것 → 낟알마다 무작위 */
+    const n = this.len ? Math.round(this.n * Math.max(0.6, w * h / (390 * 760))) : this.n; if (this.len) c.lineWidth = 1;
+    for (let k = 0; k < n; k++) { const sp = this.speed * (0.75 + 0.5 * rnd(k, 3)), sx = rnd(k, 1) * w, ph = rnd(k, 2), y = ((t * sp + ph * (h + 40)) % (h + 40)) - 20, x = ((sx + y * 0.18) % w + w) % w;
+      if (this.len) { const L = this.len * (0.6 + 0.8 * rnd(k, 4)); c.globalAlpha = 0.45 + 0.55 * rnd(k, 5); c.beginPath(); c.moveTo(x, y); c.lineTo(x - L * 0.18, y - L); c.stroke(); } else { c.beginPath(); c.arc(x + Math.sin(t + k) * 6, y, 1.8, 0, 6.283); c.fill(); } }
+    c.globalAlpha = 1;
   }
 }
-class Rain extends Particles { constructor() { super(140, "rgba(190,210,235,.45)", 900, 14, "rgba(40,55,75,.22)"); } }
+class Rain extends Particles { constructor() { super(170, "rgba(200,215,235,.42)", 900, 16, "rgba(40,55,75,.22)"); } }
 class Snow extends Particles { constructor() { super(110, "rgba(255,255,255,.85)", 70, 0, "rgba(210,225,240,.12)"); } }
 class Fog extends Weather {
   draw(c, w, h, now) { const t = now / 1000; for (let k = 0; k < 4; k++) { const y = h * (0.15 + k * 0.22) + Math.sin(t * 0.3 + k) * 20, g = c.createLinearGradient(0, y - 90, 0, y + 90);

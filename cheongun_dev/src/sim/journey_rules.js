@@ -250,6 +250,12 @@ function runAI(W, S) {
   if (S.routed) return;
   if (ai.holdPos && W.def.raid && S.side === 1) { /* 2026-12-02 기습 경비: 장수가 다가오거나 불이 붙기 시작하면 달려와 막는다 */ const H = W.squads.find(q => q.hero && q.alive);
     if (H && (Math.hypot(H.cx - S.cx, H.cy - S.cy) < 240 || W.points.some(p => p.prog > 0 && p.capBy === 0 && Math.hypot(p.x - S.cx, p.y - S.cy) < 420))) { const p = W.points.find(q => q.prog > 0 && q.capBy === 0); issue(W, S, { kind: "charge", tx: p && Math.hypot(H.cx - p.x, H.cy - p.y) < 90 ? p.x : H.cx, ty: p && Math.hypot(H.cx - p.x, H.cy - p.y) < 90 ? p.y : H.cy }, "ai"); return; } }
+  if (ai.holdPos && ai.guard && S.side === 0) { const P = S.post || (S.post = [S.cx, S.cy]); let tg = null, td = 1e9; /* 2026-12-03 아군 수비 장수(한태산): 자리 둘레 190 안의 적은 나가 막고, 없으면 제자리로 (전엔 서 있기만 함) */
+    for (const q of foes) { const d = Math.hypot(q.cx - P[0], q.cy - P[1]); if (d < ai.guard && d < td) { td = d; tg = q; } }
+    const far = Math.hypot(S.cx - P[0], S.cy - P[1]) > ai.guard * 0.75; /* 자리에서 너무 멀어지면 쫓지 않고 돌아옴 */
+    if (tg && !far) { if (S.order.target !== tg.id) issue(W, S, { kind: "attack", target: tg.id }, "ai"); return; }
+    if (Math.hypot(S.cx - P[0], S.cy - P[1]) > 30) { if (S.order.tx !== P[0] || S.order.ty !== P[1]) issue(W, S, { kind: "move", tx: P[0], ty: P[1] }, "ai"); return; }
+    S.order = { kind: "hold" }; return; } /* 같은 명령을 다시 내리지 않도록 대상·목적지로 비교 */
   if (ai.holdPos) { if (S.order.kind !== "hold") S.order = { kind: "hold" }; return; }
   if (S.type === "archer" || ai.hold) {
     if (S.type === "archer") { if (nd > CFG.units.archer.range * 0.85) issue(W, S, { kind: "move", tx: S.cx + (near.cx - S.cx) * 0.35, ty: S.cy + (near.cy - S.cy) * 0.35 }, "ai"); else if (S.order.kind !== "hold") S.order = { kind: "hold" }; return; }
