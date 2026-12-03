@@ -1,8 +1,9 @@
 // 화면들: 공통 틀(Screen) + 타이틀·선택·인트로·집·월말 보고·엔딩
-import { el, img, artUrl, countTo } from './kit.js';
-import { won } from '../core/core.js';
-import { NAMES, FAMILY_TYPES } from '../data.js';
-import { ActionSheet, SideSheet, BizSheet, InvestSheet, EstateSheet, AssetSheet, FamilySheet, statName } from './panels.js';
+import { el, img, artUrl, countTo } from './kit.js?v=3';
+import { won } from '../core/core.js?v=3';
+import { NAMES, FAMILY_TYPES } from '../data.js?v=3';
+import { ActionSheet, SideSheet, BizSheet, InvestSheet, EstateSheet, AssetSheet, FamilySheet, statName, STAT_ICONS } from './panels.js?v=3';
+import { lineChart } from './charts.js?v=3';
 
 class Screen {
   constructor(ui) { this.ui = ui; this.node = el('div', { cls: 'screen' }); }
@@ -15,9 +16,9 @@ export class TitleScreen extends Screen {
     const hasSave = !!this.ui.platform.load('save');
     this.node.className = 'screen title on';
     this.node.replaceChildren(el('img', { src: artUrl('bg_title'), cls: 'full' }),
-      el('div', { cls: 'title-box' }, el('h1', {}, '마흔, 부자되기'), el('p', {}, '10년 안에, 나답게 부자가 되는 법'),
-        el('button', { cls: 'btn primary big', on: { click: () => (hasSave ? this.ui.confirm('새로 시작하면 지금까지 하던 게임이 지워져요.<br>정말 새로 시작할까요?', '새로 시작', () => this.ui.go('select')) : this.ui.go('select')) } }, '새로 시작'),
-        hasSave ? el('button', { cls: 'btn big', on: { click: () => this.ui.continueGame() } }, '이어하기') : null,
+      el('div', { cls: 'title-box' }, el('small', { cls: 'kicker' }, '나의 10년 인생 시뮬레이션'), el('h1', {}, '마흔, 부자되기'), el('p', {}, '10년 안에, 나답게 부자가 되는 법'),
+        hasSave ? el('button', { cls: 'btn primary big', on: { click: () => this.ui.continueGame() } }, '이어하기') : null,
+        el('button', { cls: 'btn big' + (hasSave ? '' : ' primary'), on: { click: () => (hasSave ? this.ui.confirm('새로 시작하면 지금까지 하던 게임이 지워져요.<br>정말 새로 시작할까요?', '새로 시작', () => this.ui.go('select')) : this.ui.go('select')) } }, hasSave ? '새로 시작' : '새 인생 시작'),
         el('p', { cls: 'dex' }, `엔딩 도감 ${this.ui.endingsSeen} / ${this.ui.endingsTotal}`),
         el('small', { cls: 'fine' }, '게임 속 금융 수치·상품·회사는 모두 가상입니다. 실제 투자 조언이 아닙니다.')));
   }
@@ -76,11 +77,11 @@ export class IntroScreen extends Screen {
 const STAGE = ['stage1_worker', 'stage2_saver', 'stage3_middle', 'stage4_highearner', 'stage5_asset', 'stage6_tycoon'];
 
 export class HomeScreen extends Screen {
-  #lastCash = null;
+  #last = null;
   constructor(ui) {
     super(ui);
     this.sheets = {
-      work: () => new ActionSheet(ui, 'work', '직장'), family: () => new ActionSheet(ui, 'family', '가족'),
+      work: () => new ActionSheet(ui, 'work', '직장'), family: () => new ActionSheet(ui, 'family', statName(ui.game, 'family')),
       health: () => new ActionSheet(ui, 'health', '건강'), money: () => new ActionSheet(ui, 'money', '가계'),
       side: () => new SideSheet(ui, '부업', 'side'), biz: () => new BizSheet(ui, '창업', 'biz'), invest: () => new InvestSheet(ui, '투자·연금', 'invest'),
       estate: () => new EstateSheet(ui, '집·부동산', 'estate'), assets: () => new AssetSheet(ui, '내 자산', 'assets'), members: () => new FamilySheet(ui, '우리 가족', 'members'),
@@ -100,28 +101,45 @@ export class HomeScreen extends Screen {
   render() {
     const g = this.ui.game; if (!g) return;
     this.node.className = 'screen home on';
-    const bar = (k, icon, name, invert) => { const v = Math.round(g.stats.get(k)); return el('div', { cls: 'stat' }, img(icon, 'sicon'), el('span', {}, name), el('div', { cls: 'bar' }, el('i', { style: `width:${v}%`, cls: (invert ? v > 70 : v < 30) ? 'warn' : '' })), el('em', {}, v)); };
-    const cashNode = el('b', { cls: 'cash' }, won(g.cash));
+    const prev = this.#last; const now = { cash: g.cash, net: g.netWorth, time: g.time };
+    Object.keys(STAT_ICONS).forEach((k) => { now[k] = Math.round(g.stats.get(k)); });
+    this.#last = now;
+    const bar = (k, name, invert) => {
+      const v = now[k]; const old = prev ? prev[k] : v; const d = v - old;
+      const fill = el('i', { style: `width:${old}%`, cls: (invert ? v > 70 : v < 30) ? 'warn' : '' });
+      if (old !== v) requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = v + '%'; }));
+      const fl = d ? el('i', { cls: 'float ' + ((invert ? -d : d) > 0 ? 'up' : 'down') }, `${d > 0 ? '+' : '−'}${Math.abs(d)}`) : null;
+      return el('div', { cls: 'stat' + (d ? ' changed' : '') }, img(STAT_ICONS[k], 'sicon'), el('span', { cls: 'sname' }, name), el('div', { cls: 'bar' }, fill), el('em', {}, v), fl);
+    };
+    const fc = g.forecast();
+    const cashNode = el('b', {}, won(g.cash)); const netNode = el('b', { cls: 'net-num' }, won(g.netWorth));
     const char = img(`${g.gender}_${STAGE[g.wealthStage - 1]}`, 'hero breathe');
     const tab = (key, icon, name) => el('button', { cls: 'tab tab-' + key, on: { click: () => this.sheets[key]().open() } }, img(icon, 'ticon'), el('span', {}, name));
+    const ftab = (key, icon, name) => el('button', { cls: 'ftab tab-' + key, on: { click: () => this.sheets[key]().open() } }, img(icon, 'fticon'), el('span', {}, name));
+    const dots = [0, 1, 2].map((i) => el('i', { cls: i < g.time ? 'on' : prev && i < prev.time ? 'spent' : '' }));
+    const nextM = g.monthOfYear === 12 ? 1 : g.monthOfYear + 1;
     this.node.replaceChildren(
       el('img', { src: artUrl(g.housing.home.bg), cls: 'full bg' }),
       el('div', { cls: 'hud' },
-        el('div', { cls: 'who' }, img(this.portrait(g), 'face'), el('div', { cls: 'who-text' }, el('b', {}, `${g.name} ${g.age}세 · ${g.year}년차 ${g.monthOfYear}월`), el('small', {}, `${g.career.title} · ${g.housing.home.name} · ${g.econ.phase.label} · 남은 ${120 - g.month}개월`)),
+        el('div', { cls: 'who' }, img(this.portrait(g), 'face'),
+          el('div', { cls: 'who-text' }, el('b', {}, `${g.name} · ${g.age}세`), el('small', {}, `${g.year}년차 ${g.monthOfYear}월 · ${g.career.title} · ${g.econ.phase.label}`)),
           el('button', { cls: 'icon-btn', title: '소리', on: { click: () => { this.ui.sound.toggle(); this.render(); } } }, this.ui.sound.muted ? '🔇' : '🔊'),
           el('button', { cls: 'icon-btn', title: '도움말', on: { click: () => this.ui.help() } }, img('menu_help', 'ib'))),
-        this.familyStrip(g),
-        el('button', { cls: 'money', on: { click: () => this.ui.tip('<b>현금</b>: 통장에 바로 쓸 수 있는 돈<br><b>순자산</b>: 현금·투자·집·가게·연금을 모두 더하고 빚을 뺀 값<br><b>이번 달 예상</b>: 월급 등 들어올 돈 − 생활비·교육비·주거비·대출(사건·투자 변동 제외)<br>단위는 모두 <b>만원</b>이에요.') } },
-          el('div', {}, el('small', {}, '현금 ⓘ'), cashNode), el('div', {}, el('small', {}, '순자산'), el('b', {}, won(g.netWorth))),
-          el('div', {}, el('small', {}, '이번 달 예상'), el('b', { cls: g.forecast() >= 0 ? 'pos' : 'neg' }, won(g.forecast(), { sign: true })))),
-        el('div', { cls: 'stats' }, bar('health', 'hl_stamina', '건강'), bar('stress', 'hl_stress', '스트레스', true), bar('family', 'fam_happy', statName(g, 'family')), bar('skill', 'job_skill', '기술'))),
-      el('div', { cls: 'hero-wrap' }, char, el('div', { cls: 'time' }, `이번 달 행동 ${g.time}/3 `, ...[0, 1, 2].map((i) => el('i', { cls: i < g.time ? 'on' : '' })))),
+        el('div', { cls: 'life' }, el('span', {}, '40세'), el('div', { cls: 'lifebar' }, el('i', { style: `width:${(g.month / 120) * 100}%` })), el('span', {}, '50세'), el('small', {}, `남은 ${120 - g.month}개월`)),
+        el('button', { cls: 'money', on: { click: () => this.ui.tip('<b>순자산</b>: 현금·투자·집·가게·연금을 모두 더하고 빚을 뺀 값<br><b>현금</b>: 통장에 바로 쓸 수 있는 돈<br><b>이번 달 예상</b>: 월급 등 들어올 돈 − 생활비·교육비·주거비·대출(사건·투자 변동 제외)<br>단위는 모두 <b>만원</b>이에요.') } },
+          el('div', { cls: 'net' }, el('small', {}, '내 순자산 ⓘ'), netNode),
+          el('div', { cls: 'sub' }, el('div', {}, el('small', {}, '현금'), cashNode), el('div', {}, el('small', {}, '이번 달 예상'), el('b', { cls: fc >= 0 ? 'pos' : 'neg' }, won(fc, { sign: true }))))),
+        el('div', { cls: 'stats' }, bar('health', '건강'), bar('stress', '스트레스', true), bar('family', statName(g, 'family')), bar('skill', '기술')),
+        this.familyStrip(g)),
+      el('div', { cls: 'hero-wrap' }, char),
       el('div', { cls: 'dock' },
-        el('div', { cls: 'tabs' }, tab('work', 'menu_work', '직장'), tab('side', 'menu_sidejob', '부업'), tab('invest', 'menu_invest', '투자'), tab('estate', 'menu_realestate', '부동산'),
-          tab('biz', 'menu_startup', '창업'), tab('family', 'menu_family', statName(g, 'family')), tab('health', 'menu_health', '건강'), tab('money', 'menu_assets', '가계'), tab('assets', 'fin_networth', '내 자산')),
-        el('button', { cls: 'btn next', on: { click: () => this.ui.nextMonth() } }, `다음 달 ▶  (${g.monthOfYear === 12 ? 1 : g.monthOfYear + 1}월)`)));
-    if (this.#lastCash !== null && this.#lastCash !== g.cash) countTo(cashNode, this.#lastCash, g.cash, won);
-    this.#lastCash = g.cash;
+        el('div', { cls: 'dock-head time' }, el('span', {}, '이번 달 행동'), el('span', { cls: 'tdots' }, ...dots), el('b', {}, `${g.time}/3`), el('small', {}, g.time ? '아래 메뉴에서 1번씩 써요' : '다 썼어요 · 다음 달로!')),
+        el('div', { cls: 'tabs' }, tab('work', 'menu_work', '직장'), tab('side', 'menu_sidejob', '부업'), tab('biz', 'menu_startup', '창업'),
+          tab('family', 'menu_family', statName(g, 'family')), tab('health', 'menu_health', '건강'), tab('money', 'menu_assets', '가계')),
+        el('div', { cls: 'free-row' }, el('small', {}, '행동\n안 씀'), ftab('invest', 'menu_invest', '투자·연금'), ftab('estate', 'menu_realestate', '부동산'), ftab('assets', 'fin_networth', '내 자산')),
+        el('button', { cls: 'btn next' + (g.time ? '' : ' ready'), on: { click: () => this.ui.nextMonth() } }, el('span', {}, `다음 달로 ▶ ${nextM}월`), el('small', {}, `이번 달 예상 ${won(fc, { sign: true })}`))));
+    if (prev && prev.cash !== now.cash) countTo(cashNode, prev.cash, now.cash, won);
+    if (prev && prev.net !== now.net) countTo(netNode, prev.net, now.net, won);
   }
 }
 
@@ -134,24 +152,36 @@ export class ReportPopup {
   constructor(ui, rep) { this.ui = ui; this.rep = rep; }
   open() {
     const g = this.ui.game; const r = this.rep;
-    const line = ([n, v], neg) => el('div', { cls: 'row between' }, el('span', {}, n), el('b', { cls: neg ? 'neg' : 'pos' }, (neg ? '-' : '+') + v.toLocaleString() + '만'));
+    const sum = (arr) => arr.reduce((t, x) => t + x[1], 0);
+    const line = ([n, v], neg) => el('div', { cls: 'row between' }, el('span', {}, n), el('b', { cls: neg ? 'neg' : 'pos' }, (neg ? '−' : '+') + v.toLocaleString() + '만'));
+    const change = (r.netAfter ?? g.netWorth) - (r.netBefore ?? g.netWorth);
+    const title = r.net >= 0 ? (r.net >= 300 ? '넉넉한 한 달이었어요' : '흑자로 마무리했어요') : '이번 달은 적자예요';
+    const y = r.year;
     const body = el('div', { cls: 'report' },
-      r.news ? el('div', { cls: 'news' }, img(r.news.news, 'news-art'), el('b', {}, `경제 뉴스: ${r.news.label}`), el('small', {}, r.news.hint)) : null,
-      el('h3', {}, `${g.age}세 ${g.monthOfYear === 1 ? 12 : g.monthOfYear - 1}월 정산`),
-      ...r.income.map((x) => line(x, false)), ...r.expense.map((x) => line(x, true)),
-      el('div', { cls: 'row between total' }, el('span', {}, '이번 달 남은 돈'), el('b', { cls: r.net >= 0 ? 'pos' : 'neg' }, won(r.net, { sign: true }))),
+      el('div', { cls: 'rep-head' }, el('small', {}, `${r.age ?? g.age}세 · ${r.month ?? ''}월 결산`), el('h3', {}, title)),
+      el('div', { cls: 'rep-big ' + (r.net >= 0 ? 'pos' : 'neg') }, el('small', {}, '이번 달 남은 돈'), el('b', {}, won(r.net, { sign: true }))),
+      r.netBefore != null ? el('div', { cls: 'rep-net' }, el('small', {}, '내 순자산'), el('span', {}, won(r.netBefore)), el('i', {}, '→'), el('b', {}, won(r.netAfter)), el('em', { cls: change >= 0 ? 'pos' : 'neg' }, won(change, { sign: true }))) : null,
+      el('div', { cls: 'rep-io' }, el('div', {}, el('small', {}, '들어온 돈'), el('b', { cls: 'pos' }, '+' + won(sum(r.income)))), el('div', {}, el('small', {}, '나간 돈'), el('b', { cls: 'neg' }, '−' + won(sum(r.expense))))),
+      el('details', { cls: 'rep-detail', open: g.month === 1 ? 'true' : null }, el('summary', {}, '상세 내역 보기'), ...r.income.map((x) => line(x, false)), ...r.expense.map((x) => line(x, true))),
+      y ? el('div', { cls: 'yearcard' }, el('b', {}, `🎉 ${y.n}년차 결산`),
+        el('div', { cls: 'row between' }, el('span', {}, '순자산'), el('span', {}, `${won(y.start)} → `, el('b', {}, won(y.end)))),
+        el('div', { cls: 'row between' }, el('span', {}, '1년 동안'), el('b', { cls: y.end >= y.start ? 'pos' : 'neg' }, won(y.end - y.start, { sign: true }))),
+        el('div', { cls: 'row between' }, el('span', {}, '일하지 않아도 들어오는 돈'), el('b', {}, `월 ${won(y.passive)}`)),
+        el('div', { cls: 'row between' }, el('span', {}, '직급'), el('b', {}, y.title))) : null,
+      r.news ? el('div', { cls: 'news' }, img(r.news.news, 'news-art'), el('div', {}, el('b', {}, `📰 경제 뉴스: ${r.news.label}`), el('small', {}, r.news.hint))) : null,
       ...r.notes.map((n) => el('p', { cls: 'note hl' }, n)),
       g.month === 1 ? el('p', { cls: 'note' }, '💾 매달 자동 저장돼요. 다음에 ‘이어하기’로 계속할 수 있어요.') : null);
     const wrap = el('div', { cls: 'modal on' }, el('div', { cls: 'modal-box' }, body, el('div', { cls: 'modal-foot' })));
     const foot = wrap.querySelector('.modal-foot');
     const close = () => { wrap.remove(); this.ui.afterReport(r); };
+    const okText = r.ending ? '결과 보기' : `${g.monthOfYear}월 시작하기`;
     if (r.event) {
       body.append(el('div', { cls: 'event' }, img(r.event.art.startsWith('m_') ? g.gender + r.event.art.slice(1) : r.event.art, 'event-art'), el('b', {}, r.event.title), r.event.msg ? el('p', {}, r.event.msg) : null));
       if (g.pending) {
         const opts = ReportPopup.CHOICES[g.pending.choice];
-        opts.forEach(([k, t]) => foot.append(el('button', { cls: 'btn' + (k === 'no' && ReportPopup.SAFE_NO.includes(g.pending.choice) ? ' primary' : ''), on: { click: () => { const m = g.resolveChoice(k); foot.replaceChildren(el('p', { cls: 'note hl' }, m), el('button', { cls: 'btn primary', on: { click: close } }, '확인')); } } }, t)));
-      } else foot.append(el('button', { cls: 'btn primary', on: { click: close } }, '확인'));
-    } else foot.append(el('button', { cls: 'btn primary', on: { click: close } }, '확인'));
+        opts.forEach(([k, t]) => foot.append(el('button', { cls: 'btn' + (k === 'no' && ReportPopup.SAFE_NO.includes(g.pending.choice) ? ' primary' : ''), on: { click: () => { const m = g.resolveChoice(k); foot.replaceChildren(el('p', { cls: 'note hl' }, m), el('button', { cls: 'btn primary big', on: { click: close } }, okText)); } } }, t)));
+      } else foot.append(el('button', { cls: 'btn primary big', on: { click: close } }, okText));
+    } else foot.append(el('button', { cls: 'btn primary big', on: { click: close } }, okText));
     this.ui.root.append(wrap);
   }
 }
@@ -167,7 +197,7 @@ export class EndingScreen extends Screen {
         el('div', { cls: 'row between' }, el('span', {}, '월 자동 수입'), el('b', {}, won(s.passive))),
         el('div', { cls: 'row between' }, el('span', {}, '삶의 만족'), el('b', {}, s.satisfaction)),
         el('div', { cls: 'row between' }, el('span', {}, '점수'), el('b', {}, score)),
-        new AssetSheet(this.ui, '').chart(g.history),
+        lineChart(g.netSeries, { startLabel: '40세', endLabel: `${g.age}세` }),
         el('button', { cls: 'btn primary big', on: { click: () => { this.ui.platform.remove('save'); this.ui.go('title'); } } }, '처음으로')));
   }
 }

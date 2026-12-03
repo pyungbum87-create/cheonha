@@ -1,12 +1,12 @@
 // 시작점: 화면 전환·저장·소리·안내만 담당하고, 규칙은 Game, 그리기는 각 Screen이 맡는다
-import { EventBus } from './core/core.js';
-import { Game } from './model/Game.js';
-import { WebPlatform } from './platform/WebPlatform.js';
-import { loadManifest, el, Toast } from './ui/kit.js';
-import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js';
-import { SoundSystem } from './ui/sound.js';
-import { Tutorial } from './ui/tutorial.js';
-import { ENDINGS } from './data.js';
+import { EventBus } from './core/core.js?v=3';
+import { Game } from './model/Game.js?v=3';
+import { WebPlatform } from './platform/WebPlatform.js?v=3';
+import { loadManifest, el, Toast } from './ui/kit.js?v=3';
+import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=3';
+import { SoundSystem } from './ui/sound.js?v=3';
+import { Tutorial } from './ui/tutorial.js?v=3';
+import { ENDINGS } from './data.js?v=3';
 
 const MOOD = { title: 'title', select: 'title', intro: 'title', home: 'home' };
 
@@ -32,7 +32,6 @@ class App {
   acted(res) {
     this.toast.show(res.msg, res.ok); res.ok ? this.sound.good() : this.sound.bad();
     if (res.ok) this.tutorial?.signal('action');
-    this.refresh();
   }
   sheetOpened(key) { this.sound.page(); this.tutorial?.signal('sheet:' + key); }
 
@@ -67,7 +66,7 @@ class App {
     this.root.append(m);
   }
   tip(html) {
-    const t = el('div', { cls: 'modal on' }, el('div', { cls: 'modal-box tip' }, el('p', { html }), el('button', { cls: 'btn primary', on: { click: () => t.remove() } }, '알겠어요')));
+    const t = el('div', { cls: 'modal on' }, el('div', { cls: 'modal-box tip' }, el('p', { html }), el('button', { cls: 'btn primary big', on: { click: () => t.remove() } }, '알겠어요')));
     this.root.append(t);
   }
   help() {
@@ -95,7 +94,7 @@ class App {
       { sel: '.tab-work', text: '첫 행동을 해 볼까요? <b>직장</b>을 눌러요.', waitFor: 'sheet:work' },
       { free: true, text: '마음에 드는 일 하나를 골라 <b>하기</b>를 눌러요. 카드에 비용과 변하는 수치가 적혀 있어요.', waitFor: 'action', waitText: '하기를 눌러 보세요 👆' },
       { before: () => this.root.querySelector('.sheet-wrap .x')?.click(), sel: '.stats', text: '행동하면 상태 막대가 바로 바뀌어요. 위의 알림도 확인해 보세요.' },
-      { sel: '.tabs', text: '남은 2번은 자유예요. <b>투자·부동산(이사)·연금은 행동을 쓰지 않으니</b> 남는 돈은 언제든 굴려 보세요.' },
+      { sel: '.free-row', text: '남은 2번은 자유예요. 초록 줄의 <b>투자·부동산·내 자산은 행동을 쓰지 않으니</b> 남는 돈은 언제든 굴려 보세요.' },
       { sel: '.btn.next', text: '이번 달을 마치려면 <b>다음 달</b>. 월급이 들어오고 생활비가 나가요.', waitFor: 'next' },
       { free: true, text: '<b>월말 정산</b>이에요. 수입·지출, 경제 뉴스, 가끔 생기는 사건을 확인하고 <b>확인</b>을 눌러요.', waitFor: 'report', waitText: '확인을 눌러 보세요 👆' },
       { text: '이제 당신의 10년을 만들어 보세요!<br>각 메뉴를 처음 열면 짧은 설명이 나오고, 오른쪽 위 <b>?</b>에서 언제든 다시 볼 수 있어요.' },

@@ -38,9 +38,11 @@ export class Sheet {
     this.root = root;
     this.wrap = el('div', { cls: 'sheet-wrap', on: { click: (e) => { if (e.target === this.wrap) this.close(); } } });
     this.body = el('div', { cls: 'sheet-body' });
-    this.sheet = el('div', { cls: 'sheet' }, el('div', { cls: 'sheet-head' }, el('b', {}, title), el('button', { cls: 'x', on: { click: () => this.close() } }, '✕')), this.body);
+    this.head = el('div', { cls: 'sheet-head' }, el('i', { cls: 'grab' }), el('b', {}, title), el('span', { cls: 'head-btns' }, el('button', { cls: 'x', title: '닫기', on: { click: () => this.close() } }, '✕')));
+    this.sheet = el('div', { cls: 'sheet' }, this.head, this.body);
     this.wrap.append(this.sheet);
   }
+  addHeadButton(btn) { this.head.querySelector('.head-btns').prepend(btn); }
   open() { this.render(); this.root.append(this.wrap); requestAnimationFrame(() => this.wrap.classList.add('on')); }
   close() { this.wrap.classList.remove('on'); setTimeout(() => this.wrap.remove(), 220); }
   refresh() { if (this.wrap.isConnected) this.render(); }

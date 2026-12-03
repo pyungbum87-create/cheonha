@@ -1,6 +1,6 @@
 // 사람 쪽: 상태 수치, 직장, 가족
-import { clamp } from '../core/core.js';
-import { CAREER, START, LIVING, EDU_BY_AGE, FAMILY_TYPES, NAMES } from '../data.js';
+import { clamp } from '../core/core.js?v=3';
+import { CAREER, START, LIVING, EDU_BY_AGE, FAMILY_TYPES, NAMES } from '../data.js?v=3';
 
 export class Stats {
   #v;

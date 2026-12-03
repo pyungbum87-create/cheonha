@@ -1,5 +1,5 @@
 // 세상 쪽: 경제 국면, 사건 뽑기, 엔딩 판정
-import { PHASES, PHASE_NEXT, EVENTS, ENDINGS } from '../data.js';
+import { PHASES, PHASE_NEXT, EVENTS, ENDINGS } from '../data.js?v=3';
 
 export class Economy {
   #phaseId = 'normal'; #left = 14; #rate = 0.045; #prevRate = 0.045; #infl = 1; #re = 1; #idx = 1;

@@ -1,6 +1,6 @@
 // 월급 밖의 수입원: 부업, 가게(창업), 연금
-import { SIDEJOBS, BUSINESSES, BIZ_RULES, PENSION } from '../data.js';
-import { Loan } from './property.js';
+import { SIDEJOBS, BUSINESSES, BIZ_RULES, PENSION } from '../data.js?v=3';
+import { Loan } from './property.js?v=3';
 
 export class SideJobs {
   #lv = {}; #seeded = {}; #worked = new Set();

@@ -1,11 +1,11 @@
 // 게임 진행 담당: 한 달 행동 → 월말 정산 → 사건 → 엔딩. 화면은 모름(이벤트로만 알림)
-import { Rng, clamp } from '../core/core.js';
-import { START, ACTIONS, SIDEJOBS, BUSINESSES, HOMES, RENTALS, PRODUCTS, FAMILY_TYPES, NAMES } from '../data.js';
-import { Stats, Career, Family } from './life.js';
-import { Housing, RentalSet } from './property.js';
-import { Portfolio } from './holdings.js';
-import { SideJobs, Businesses, Pension } from './income.js';
-import { Economy, EventDeck, EndingJudge } from './world.js';
+import { Rng, clamp } from '../core/core.js?v=3';
+import { START, ACTIONS, SIDEJOBS, BUSINESSES, HOMES, RENTALS, PRODUCTS, FAMILY_TYPES, NAMES } from '../data.js?v=3';
+import { Stats, Career, Family } from './life.js?v=3';
+import { Housing, RentalSet } from './property.js?v=3';
+import { Portfolio } from './holdings.js?v=3';
+import { SideJobs, Businesses, Pension } from './income.js?v=3';
+import { Economy, EventDeck, EndingJudge } from './world.js?v=3';
 
 const WEALTH_STEPS = [5000, 15000, 40000, 100000, 250000];
 
@@ -20,7 +20,10 @@ export class Game {
     this.econ = new Economy(); this.deck = new EventDeck();
     this.flags = { setback: false, broke: 0, ended: null, lastFamilyMonth: 0 };
     this.pending = null; this.history = [];
+    this.startNet = this.netWorth;
   }
+  // 그래프용: 시작점 + 매달 순자산
+  get netSeries() { return [this.startNet, ...this.history]; }
 
   // ---------- 읽기 ----------
   get age() { return START.age + Math.floor(this.month / 12); }
@@ -162,7 +165,7 @@ export class Game {
   // ---------- 월말 정산 ----------
   endMonth() {
     if (this.flags.ended) return null;
-    const rep = { income: [], expense: [], notes: [], event: null, news: null };
+    const rep = { income: [], expense: [], notes: [], event: null, news: null, netBefore: this.netWorth, month: this.monthOfYear, age: this.age };
     const add = (arr, name, v) => { if (Math.round(v)) arr.push([name, Math.round(v)]); };
     if (this.econ.step(this.rng)) rep.news = this.econ.phase;
     const infl = this.econ.inflIndex;
@@ -194,6 +197,7 @@ export class Game {
     this.career.monthTick(); this.family.monthTick();
     // 연말
     if (this.monthOfYear === 12) {
+      rep.year = { n: this.year, start: this.month >= 12 ? this.history[this.month - 12] : this.startNet };
       const promo = this.career.annualReview(this.stats, this.rng); if (promo) rep.notes.push(promo);
       const refund = this.pension.yearEnd(); if (refund) { this.cash += refund; rep.notes.push(`연금 세액공제 환급 ${refund}만원(가상)`); }
       this.family.birthday();
@@ -205,7 +209,8 @@ export class Game {
     this.month++; this.time = START.timePerMonth;
     this.flags.broke = this.netWorth < -3000 ? this.flags.broke + 1 : 0;
     if (this.flags.broke >= 3 || this.month >= START.months || this.stats.get('health') <= 0) rep.ending = this.finish();
-    this.history.push(this.netWorth);
+    this.history.push(this.netWorth); rep.netAfter = this.netWorth;
+    if (rep.year) Object.assign(rep.year, { end: this.netWorth, passive: this.passiveIncome, title: this.career.title });
     this.bus.emit('month', rep); this.bus.emit('changed');
     return rep;
   }
@@ -253,14 +258,14 @@ export class Game {
   toJSON() {
     return {
       v: 1, g: this.gender, seed: this.rng.seed, m: this.month, c: this.cash, t: this.time, st: this.stats, ca: this.career, fa: this.family,
-      ho: this.housing, re: this.rentals, po: this.portfolio, sj: this.side, bz: this.biz, pe: this.pension, ec: this.econ, dk: this.deck, f: this.flags, h: this.history,
+      ho: this.housing, re: this.rentals, po: this.portfolio, sj: this.side, bz: this.biz, pe: this.pension, ec: this.econ, dk: this.deck, f: this.flags, h: this.history, sn: this.startNet,
     };
   }
   static load(bus, o) {
     const g = new Game(bus, o.g, o.seed);
     g.month = o.m; g.cash = o.c; g.time = o.t; g.stats.load(o.st); g.career.load(o.ca); g.family.load(o.fa); g.housing.load(o.ho);
     g.rentals.load(o.re); g.portfolio.load(o.po); g.side.load(o.sj); g.biz.load(o.bz); g.pension.load(o.pe); g.econ.load(o.ec); g.deck.load(o.dk);
-    g.flags = o.f; g.history = o.h || [];
+    g.flags = o.f; g.history = o.h || []; g.startNet = o.sn ?? (g.history[0] ?? g.netWorth);
     return g;
   }
 }

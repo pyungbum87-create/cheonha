@@ -50,13 +50,13 @@ export const PHASE_NEXT = {
 
 // 투자 상품: 월 기대수익(국면 지수 수익에 곱함), 변동성, 아이콘
 export const PRODUCTS = [
-  { id: 'deposit', name: '정기예금', icon: 'fin_deposit', model: 'fixed', rateAdd: -0.012, desc: '원금 보장, 금리에 따라 이자' },
-  { id: 'index', name: '지수 펀드', icon: 'fin2_index', model: 'market', beta: 1.0, vol: 1.0, fee: 0.0003, desc: '시장 전체에 장기 적립' },
-  { id: 'dividend', name: '배당주 펀드', icon: 'fin2_dividend', model: 'market', beta: 0.7, vol: 0.8, yield: 0.0028, fee: 0.0004, desc: '덜 흔들리고 매달 배당' },
-  { id: 'bond', name: '채권 펀드', icon: 'inv_bond', model: 'bond', vol: 0.012, desc: '금리가 내리면 오름' },
-  { id: 'gold', name: '금', icon: 'inv_gold', model: 'random', mu: 0.004, vol: 0.035, desc: '위기 때 버팀목' },
-  { id: 'stock', name: '개별 성장주', icon: 'inv_stock', model: 'market', beta: 1.5, vol: 2.3, fee: 0.0002, desc: '크게 오르거나 크게 내림' },
-  { id: 'coin', name: '가상 코인', icon: 'inv_coin', model: 'random', mu: 0.003, vol: 0.20, crash: 0.02, desc: '도박에 가까운 변동성' },
+  { id: 'deposit', risk: '안정', name: '정기예금', icon: 'fin_deposit', model: 'fixed', rateAdd: -0.012, desc: '원금 보장, 금리에 따라 이자' },
+  { id: 'index', risk: '중간', name: '지수 펀드', icon: 'fin2_index', model: 'market', beta: 1.0, vol: 1.0, fee: 0.0003, desc: '시장 전체에 장기 적립' },
+  { id: 'dividend', risk: '중간', name: '배당주 펀드', icon: 'fin2_dividend', model: 'market', beta: 0.7, vol: 0.8, yield: 0.0028, fee: 0.0004, desc: '덜 흔들리고 매달 배당' },
+  { id: 'bond', risk: '안정', name: '채권 펀드', icon: 'inv_bond', model: 'bond', vol: 0.012, desc: '금리가 내리면 오름' },
+  { id: 'gold', risk: '중간', name: '금', icon: 'inv_gold', model: 'random', mu: 0.004, vol: 0.035, desc: '위기 때 버팀목' },
+  { id: 'stock', risk: '높음', name: '개별 성장주', icon: 'inv_stock', model: 'market', beta: 1.5, vol: 2.3, fee: 0.0002, desc: '크게 오르거나 크게 내림' },
+  { id: 'coin', risk: '매우 높음', name: '가상 코인', icon: 'inv_coin', model: 'random', mu: 0.003, vol: 0.20, crash: 0.02, desc: '도박에 가까운 변동성' },
 ];
 export const TRADE_FEE = 0.003; // 사고팔 때 비용(가상)
 
