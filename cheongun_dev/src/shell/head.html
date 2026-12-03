@@ -12,7 +12,7 @@
   #top{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:linear-gradient(#0d1115ee,#0d111599);font-size:13px}
   #top .ally{color:#ff9d8a;font-weight:800;font-size:20px}
   #top .enemy{color:#a9b6ff;font-weight:800;font-size:16px}
-  #top .mid{flex:1;text-align:center}
+  #top .mid{flex:1;text-align:center;min-width:0} #top .mid small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #top button{flex:none}
   #top .timer{font-weight:800;font-size:18px}
   #top small{color:var(--sub);display:block;font-size:11px;font-weight:500}
   #top button{min-width:36px;min-height:40px;padding:0 3px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
@@ -44,7 +44,7 @@
   .gest b{display:block;font-size:22px;margin-bottom:2px}
   #hint b{color:#fff}
   body.slow #top{background:linear-gradient(#0f2233ee,#0f223399)}
-  body.slow #hRank::after{content:" · 🐢0.35";color:#9fd0ff}
+  body.slow #hRank::after{content:" · 느리게";color:#9fd0ff}
   #hint{position:fixed;left:50%;transform:translateX(-50%);top:18%;z-index:6;background:#0d1115dd;border:1px solid var(--gold);color:#f3e3b8;padding:8px 14px;border-radius:10px;font-size:14px;font-weight:700;display:none;pointer-events:none;text-align:center;max-width:86vw}
   #banner{position:fixed;left:0;right:0;top:34%;z-index:6;text-align:center;pointer-events:none;font-weight:900;font-size:30px;color:#f3e3b8;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .3s}
   .screen{position:fixed;inset:0;z-index:20;background:#0b0f13;overflow:auto;display:none;padding:calc(14px + env(safe-area-inset-top)) 14px 24px;box-sizing:border-box}
@@ -135,7 +135,14 @@ details.ctrl{margin:6px 0 10px;background:#141b22;border:1px solid #3a4a58;borde
 .resbox h1{margin-bottom:18px!important}.resbox h1:has(small){margin-bottom:44px!important}
 
   /* 2026-12-02 버튼 개편: 아이콘 아래 글자, 팔각 금속 버튼, 쿨다운·충전 바 */
-  #top button{position:relative;overflow:visible} #top button[data-l]::after{content:attr(data-l);position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);font-size:10px;font-weight:700;color:#f3e3b8;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
+  #top button{position:relative;overflow:visible} /* 2026-12-03 맨 위 단추: 한눈에 알 수 있는 그림(모래시계·내 장수·지도·멈춤), 눌린 상태면 그림과 글자가 바뀜 */
+#top button.on{background:var(--ui-btn1) center/100% 100% no-repeat!important;box-shadow:0 0 0 2px #ffe08a,0 0 12px #ffcf5a} /* 눌린 상태: 금빛 테두리 */
+#top button>i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-style:normal}
+#top button>i>svg{width:22px;height:22px;fill:none;stroke:#f3e3b8;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #000)}
+#top button>i>svg .f{fill:#f3e3b8;stroke:none}
+#top button>i.on{display:none} #top button.on>i.on{display:flex} #top button.on>i.off:not(:only-child){display:none}
+#top button.on[data-lon]::after{content:attr(data-lon);color:#ffe08a}
+#top button[data-l]::after{content:attr(data-l);position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);font-size:10px;font-weight:700;color:#f3e3b8;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
   .gbtn,#musouBtn{--oct:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);clip-path:var(--oct);border:none!important;border-radius:0!important;background:linear-gradient(160deg,#f0d48a,#8a6a2a 45%,#e2bd62 75%,#6b4f1d)!important;box-shadow:none!important;isolation:isolate;text-shadow:0 1px 2px #000;letter-spacing:.5px}
   .gbtn::before,#musouBtn::before{content:"";position:absolute;inset:3px;clip-path:var(--oct);background:linear-gradient(165deg,#4a515c,#1b1f25 62%,#262b33);z-index:-1}
   .gbtn.on::before{background:linear-gradient(165deg,#3f6fa6,#173252 65%,#21436b)}
@@ -182,7 +189,7 @@ details.ctrl{margin:6px 0 10px;background:#141b22;border:1px solid #3a4a58;borde
   <div><span class="ally" id="hAlly">0</span><small id="hRes">예비 0</small></div>
   <div class="mid"><span class="timer" id="hTime">3:00</span><small id="hRank">십인장</small></div>
   <div style="text-align:right"><span class="enemy" id="hEnemy">0</span><small>적군</small></div>
-  <button id="slowBtn" data-l="전술" title="전술 모드: 느리게 보며 지휘">🐢</button><button id="camBtn" data-l="추적" title="카메라가 나를 따라감">◎</button><button id="ovBtn" data-l="전체" title="전장 전체 보기">⛶</button><button id="pauseBtn" data-l="정지">Ⅱ</button>
+  <button id="slowBtn" data-l="느리게" data-lon="원래 속도" title="느리게: 시간을 늦추고 지휘"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11M6.5 21h11"/><path d="M8 3c0 4.6 4 5.3 4 9s-4 4.4-4 9M16 3c0 4.6-4 5.3-4 9s4 4.4 4 9"/><path class="f" d="M9.6 6.6h4.8L12 9.6zM9.2 19.6c.6-1.6 1.6-2.4 2.8-2.6 1.2.2 2.2 1 2.8 2.6z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M4 6l7.5 6L4 18zM12.5 6L20 12l-7.5 6z"/></svg></i></button><button id="camBtn" data-l="내 장수" title="화면이 내 장수(내 군대)를 따라감"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/><circle cx="12" cy="9.6" r="2.4"/><path d="M7.6 17.2c.8-2.6 2.4-3.7 4.4-3.7s3.6 1.1 4.4 3.7"/></svg></i></button><button id="ovBtn" data-l="전체 지도" data-lon="돌아가기" title="전장 전체 보기 / 다시 누르면 돌아감"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.2 9 4.2l6 2 5.5-2v13.6L15 19.8l-6-2-5.5 2z"/><path d="M9 4.2v13.6M15 6.2v13.6"/><path class="f" d="M17.2 9.2a1.5 1.5 0 1 1 .01 0z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/><circle cx="12" cy="9.6" r="2.4"/><path d="M7.6 17.2c.8-2.6 2.4-3.7 4.4-3.7s3.6 1.1 4.4 3.7"/></svg></i></button><button id="pauseBtn" data-l="멈춤" data-lon="계속" title="일시정지"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M8 5l11 7-11 7z"/></svg></i></button>
 </div>
 <div id="joyZone"></div><div id="musouBtn"><b>무쌍</b><i></i></div><div id="dodgeBtn" class="gbtn">회피</div><div id="gCharge" class="gbtn">돌격!</div><div id="gFollow" class="gbtn on">따르라</div><div id="bot"><button id="allBtn">전군</button><div id="cards"></div></div><div id="strip"></div><div id="pick"></div>
 <div id="hint"></div><div id="banner"></div><div id="perf"></div>
@@ -204,7 +211,7 @@ details.ctrl{margin:6px 0 10px;background:#141b22;border:1px solid #3a4a58;borde
   <div class="row"><button class="btn" id="qualBtn">화질: 자동</button><button class="btn" id="logBtn">기록 내보내기</button><button class="btn" id="regBtn">회계 회귀 시험</button></div>
   <div class="row"><button class="btn gold" id="optBtn">조작 옵션 (비교 시험)</button></div>
   <h2>조작 (G1.1)</h2>
-  <p style="font-size:12.5px">· <b>깃발을 끌어서 놓기</b> = 이동 (적 위에 놓으면 공격). 확정 버튼 없음.<br>· 깃발이나 아래 칸을 <b>누르면 선택</b> → 빈 전장 누르면 이동, 적 누르면 공격.<br>· 깃발을 <b>길게 누르기</b> = 전술 메뉴 (돌격·방어·포위·후퇴·집결). 끌어서 놓거나 탭.<br>· 아래 칸 <b>길게 누르기</b> = 여러 군단 선택에 더하기 · <b>두 번 누르기</b> = 그 군단으로 화면 이동 · 「전군」 = 전체 선택.<br>· 빈 전장 끌기 = 화면 이동 · 두 손가락 = 확대/축소 · ◎ = 카메라 자동 · ⛶ = 전장 전체 보기(다시 누르면 복귀) · 🐢 = 전술 모드(0.35배, 군단 강조).</p>
+  <p style="font-size:12.5px">· <b>깃발을 끌어서 놓기</b> = 이동 (적 위에 놓으면 공격). 확정 버튼 없음.<br>· 깃발이나 아래 칸을 <b>누르면 선택</b> → 빈 전장 누르면 이동, 적 누르면 공격.<br>· 깃발을 <b>길게 누르기</b> = 전술 메뉴 (돌격·방어·포위·후퇴·집결). 끌어서 놓거나 탭.<br>· 아래 칸 <b>길게 누르기</b> = 여러 군단 선택에 더하기 · <b>두 번 누르기</b> = 그 군단으로 화면 이동 · 「전군」 = 전체 선택.<br>· 빈 전장 끌기 = 화면 이동 · 두 손가락 = 확대/축소 · 「내 장수」 = 화면이 나를 따라감 · 「전체 지도」 = 전장 전체 보기(다시 누르면 돌아가기) · 「느리게」 = 시간 0.35배로 천천히 지휘(군단 강조).</p>
 </div></div>
 <!-- 결과·도구 화면 -->
 <div class="screen" id="panel"></div>

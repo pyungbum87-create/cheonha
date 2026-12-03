@@ -86,7 +86,7 @@ SCN.C10 = (() => { const al = [], en = [], T = ["shield", "spear", "archer", "sp
   const ET = ["shield", "spear", "spear", "archer", "cavalry", "shield", "spear", "archer", "cavalry", "shield", "spear", "archer", "spear", "shield"], EX = [375, 180, 570, 375, 100, 260, 490, 260, 650, 375, 180, 490, 570, 375], EY = [900, 860, 860, 700, 760, 600, 600, 520, 760, 560, 640, 520, 640, 440];
   let left = 5000; ET.forEach((t, k) => { const n = k === ET.length - 1 ? left : 357; left -= n; en.push({ id: "E" + (k + 1), type: t, n, x: EX[k], y: EY[k], ai: { start: 20 + (k % 3) * 4, hunt: t === "cavalry" ? "archer" : undefined } }); });
   return { name: "1만 지휘 시험", rank: "만인장", limit: 99999, time: 300, desc: "아군 5,000 (군단 5개) vs 적 5,000. 대규모 전투 중 군단 선택·이동·전술이 편한지 확인.", FH: 2600, ally: al, reserve: 0, enemy: en, point: { x: 375, y: 1500 }, hq: { x: 375, y: 200 },
-    brief: ["군단 5개를 지휘하는 시험입니다.", "「전군」 또는 아래 칸 <b>길게 누르기</b>로 여러 군단을 골라 깃발을 끌면 함께 움직입니다.", "⛶ 버튼으로 전장 전체를 보고, 🐢 전술 모드에서 천천히 지휘해 보세요."] }; })();
+    brief: ["군단 5개를 지휘하는 시험입니다.", "「전군」 또는 아래 칸 <b>길게 누르기</b>로 여러 군단을 골라 깃발을 끌면 함께 움직입니다.", "「전체 지도」 버튼으로 전장 전체를 보고, 「느리게」로 천천히 지휘해 보세요."] }; })();
 // 전술 비교 실험 (같은 시드, 명령 유무만 다름)
 const EXP = [
   { id: "X1", name: "기병 돌격을 창병이 받기", q: "창병이 가만히 있을 때 vs 「방어」", FH: 1200,

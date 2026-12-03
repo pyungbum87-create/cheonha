@@ -12,7 +12,7 @@
   #top{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:linear-gradient(#0d1115ee,#0d111599);font-size:13px}
   #top .ally{color:#ff9d8a;font-weight:800;font-size:20px}
   #top .enemy{color:#a9b6ff;font-weight:800;font-size:16px}
-  #top .mid{flex:1;text-align:center}
+  #top .mid{flex:1;text-align:center;min-width:0} #top .mid small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #top button{flex:none}
   #top .timer{font-weight:800;font-size:18px}
   #top small{color:var(--sub);display:block;font-size:11px;font-weight:500}
   #top button{min-width:36px;min-height:40px;padding:0 3px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
@@ -44,7 +44,7 @@
   .gest b{display:block;font-size:22px;margin-bottom:2px}
   #hint b{color:#fff}
   body.slow #top{background:linear-gradient(#0f2233ee,#0f223399)}
-  body.slow #hRank::after{content:" · 🐢0.35";color:#9fd0ff}
+  body.slow #hRank::after{content:" · 느리게";color:#9fd0ff}
   #hint{position:fixed;left:50%;transform:translateX(-50%);top:18%;z-index:6;background:#0d1115dd;border:1px solid var(--gold);color:#f3e3b8;padding:8px 14px;border-radius:10px;font-size:14px;font-weight:700;display:none;pointer-events:none;text-align:center;max-width:86vw}
   #banner{position:fixed;left:0;right:0;top:34%;z-index:6;text-align:center;pointer-events:none;font-weight:900;font-size:30px;color:#f3e3b8;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .3s}
   .screen{position:fixed;inset:0;z-index:20;background:#0b0f13;overflow:auto;display:none;padding:calc(14px + env(safe-area-inset-top)) 14px 24px;box-sizing:border-box}
@@ -135,7 +135,14 @@ details.ctrl{margin:6px 0 10px;background:#141b22;border:1px solid #3a4a58;borde
 .resbox h1{margin-bottom:18px!important}.resbox h1:has(small){margin-bottom:44px!important}
 
   /* 2026-12-02 버튼 개편: 아이콘 아래 글자, 팔각 금속 버튼, 쿨다운·충전 바 */
-  #top button{position:relative;overflow:visible} #top button[data-l]::after{content:attr(data-l);position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);font-size:10px;font-weight:700;color:#f3e3b8;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
+  #top button{position:relative;overflow:visible} /* 2026-12-03 맨 위 단추: 한눈에 알 수 있는 그림(모래시계·내 장수·지도·멈춤), 눌린 상태면 그림과 글자가 바뀜 */
+#top button.on{background:var(--ui-btn1) center/100% 100% no-repeat!important;box-shadow:0 0 0 2px #ffe08a,0 0 12px #ffcf5a} /* 눌린 상태: 금빛 테두리 */
+#top button>i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-style:normal}
+#top button>i>svg{width:22px;height:22px;fill:none;stroke:#f3e3b8;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #000)}
+#top button>i>svg .f{fill:#f3e3b8;stroke:none}
+#top button>i.on{display:none} #top button.on>i.on{display:flex} #top button.on>i.off:not(:only-child){display:none}
+#top button.on[data-lon]::after{content:attr(data-lon);color:#ffe08a}
+#top button[data-l]::after{content:attr(data-l);position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);font-size:10px;font-weight:700;color:#f3e3b8;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
   .gbtn,#musouBtn{--oct:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);clip-path:var(--oct);border:none!important;border-radius:0!important;background:linear-gradient(160deg,#f0d48a,#8a6a2a 45%,#e2bd62 75%,#6b4f1d)!important;box-shadow:none!important;isolation:isolate;text-shadow:0 1px 2px #000;letter-spacing:.5px}
   .gbtn::before,#musouBtn::before{content:"";position:absolute;inset:3px;clip-path:var(--oct);background:linear-gradient(165deg,#4a515c,#1b1f25 62%,#262b33);z-index:-1}
   .gbtn.on::before{background:linear-gradient(165deg,#3f6fa6,#173252 65%,#21436b)}
@@ -182,7 +189,7 @@ details.ctrl{margin:6px 0 10px;background:#141b22;border:1px solid #3a4a58;borde
   <div><span class="ally" id="hAlly">0</span><small id="hRes">예비 0</small></div>
   <div class="mid"><span class="timer" id="hTime">3:00</span><small id="hRank">십인장</small></div>
   <div style="text-align:right"><span class="enemy" id="hEnemy">0</span><small>적군</small></div>
-  <button id="slowBtn" data-l="전술" title="전술 모드: 느리게 보며 지휘">🐢</button><button id="camBtn" data-l="추적" title="카메라가 나를 따라감">◎</button><button id="ovBtn" data-l="전체" title="전장 전체 보기">⛶</button><button id="pauseBtn" data-l="정지">Ⅱ</button>
+  <button id="slowBtn" data-l="느리게" data-lon="원래 속도" title="느리게: 시간을 늦추고 지휘"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11M6.5 21h11"/><path d="M8 3c0 4.6 4 5.3 4 9s-4 4.4-4 9M16 3c0 4.6-4 5.3-4 9s4 4.4 4 9"/><path class="f" d="M9.6 6.6h4.8L12 9.6zM9.2 19.6c.6-1.6 1.6-2.4 2.8-2.6 1.2.2 2.2 1 2.8 2.6z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M4 6l7.5 6L4 18zM12.5 6L20 12l-7.5 6z"/></svg></i></button><button id="camBtn" data-l="내 장수" title="화면이 내 장수(내 군대)를 따라감"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/><circle cx="12" cy="9.6" r="2.4"/><path d="M7.6 17.2c.8-2.6 2.4-3.7 4.4-3.7s3.6 1.1 4.4 3.7"/></svg></i></button><button id="ovBtn" data-l="전체 지도" data-lon="돌아가기" title="전장 전체 보기 / 다시 누르면 돌아감"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.2 9 4.2l6 2 5.5-2v13.6L15 19.8l-6-2-5.5 2z"/><path d="M9 4.2v13.6M15 6.2v13.6"/><path class="f" d="M17.2 9.2a1.5 1.5 0 1 1 .01 0z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/><circle cx="12" cy="9.6" r="2.4"/><path d="M7.6 17.2c.8-2.6 2.4-3.7 4.4-3.7s3.6 1.1 4.4 3.7"/></svg></i></button><button id="pauseBtn" data-l="멈춤" data-lon="계속" title="일시정지"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M8 5l11 7-11 7z"/></svg></i></button>
 </div>
 <div id="joyZone"></div><div id="musouBtn"><b>무쌍</b><i></i></div><div id="dodgeBtn" class="gbtn">회피</div><div id="gCharge" class="gbtn">돌격!</div><div id="gFollow" class="gbtn on">따르라</div><div id="bot"><button id="allBtn">전군</button><div id="cards"></div></div><div id="strip"></div><div id="pick"></div>
 <div id="hint"></div><div id="banner"></div><div id="perf"></div>
@@ -204,7 +211,7 @@ details.ctrl{margin:6px 0 10px;background:#141b22;border:1px solid #3a4a58;borde
   <div class="row"><button class="btn" id="qualBtn">화질: 자동</button><button class="btn" id="logBtn">기록 내보내기</button><button class="btn" id="regBtn">회계 회귀 시험</button></div>
   <div class="row"><button class="btn gold" id="optBtn">조작 옵션 (비교 시험)</button></div>
   <h2>조작 (G1.1)</h2>
-  <p style="font-size:12.5px">· <b>깃발을 끌어서 놓기</b> = 이동 (적 위에 놓으면 공격). 확정 버튼 없음.<br>· 깃발이나 아래 칸을 <b>누르면 선택</b> → 빈 전장 누르면 이동, 적 누르면 공격.<br>· 깃발을 <b>길게 누르기</b> = 전술 메뉴 (돌격·방어·포위·후퇴·집결). 끌어서 놓거나 탭.<br>· 아래 칸 <b>길게 누르기</b> = 여러 군단 선택에 더하기 · <b>두 번 누르기</b> = 그 군단으로 화면 이동 · 「전군」 = 전체 선택.<br>· 빈 전장 끌기 = 화면 이동 · 두 손가락 = 확대/축소 · ◎ = 카메라 자동 · ⛶ = 전장 전체 보기(다시 누르면 복귀) · 🐢 = 전술 모드(0.35배, 군단 강조).</p>
+  <p style="font-size:12.5px">· <b>깃발을 끌어서 놓기</b> = 이동 (적 위에 놓으면 공격). 확정 버튼 없음.<br>· 깃발이나 아래 칸을 <b>누르면 선택</b> → 빈 전장 누르면 이동, 적 누르면 공격.<br>· 깃발을 <b>길게 누르기</b> = 전술 메뉴 (돌격·방어·포위·후퇴·집결). 끌어서 놓거나 탭.<br>· 아래 칸 <b>길게 누르기</b> = 여러 군단 선택에 더하기 · <b>두 번 누르기</b> = 그 군단으로 화면 이동 · 「전군」 = 전체 선택.<br>· 빈 전장 끌기 = 화면 이동 · 두 손가락 = 확대/축소 · 「내 장수」 = 화면이 나를 따라감 · 「전체 지도」 = 전장 전체 보기(다시 누르면 돌아가기) · 「느리게」 = 시간 0.35배로 천천히 지휘(군단 강조).</p>
 </div></div>
 <!-- 결과·도구 화면 -->
 <div class="screen" id="panel"></div>
@@ -343,7 +350,7 @@ SCN.C10 = (() => { const al = [], en = [], T = ["shield", "spear", "archer", "sp
   const ET = ["shield", "spear", "spear", "archer", "cavalry", "shield", "spear", "archer", "cavalry", "shield", "spear", "archer", "spear", "shield"], EX = [375, 180, 570, 375, 100, 260, 490, 260, 650, 375, 180, 490, 570, 375], EY = [900, 860, 860, 700, 760, 600, 600, 520, 760, 560, 640, 520, 640, 440];
   let left = 5000; ET.forEach((t, k) => { const n = k === ET.length - 1 ? left : 357; left -= n; en.push({ id: "E" + (k + 1), type: t, n, x: EX[k], y: EY[k], ai: { start: 20 + (k % 3) * 4, hunt: t === "cavalry" ? "archer" : undefined } }); });
   return { name: "1만 지휘 시험", rank: "만인장", limit: 99999, time: 300, desc: "아군 5,000 (군단 5개) vs 적 5,000. 대규모 전투 중 군단 선택·이동·전술이 편한지 확인.", FH: 2600, ally: al, reserve: 0, enemy: en, point: { x: 375, y: 1500 }, hq: { x: 375, y: 200 },
-    brief: ["군단 5개를 지휘하는 시험입니다.", "「전군」 또는 아래 칸 <b>길게 누르기</b>로 여러 군단을 골라 깃발을 끌면 함께 움직입니다.", "⛶ 버튼으로 전장 전체를 보고, 🐢 전술 모드에서 천천히 지휘해 보세요."] }; })();
+    brief: ["군단 5개를 지휘하는 시험입니다.", "「전군」 또는 아래 칸 <b>길게 누르기</b>로 여러 군단을 골라 깃발을 끌면 함께 움직입니다.", "「전체 지도」 버튼으로 전장 전체를 보고, 「느리게」로 천천히 지휘해 보세요."] }; })();
 // 전술 비교 실험 (같은 시드, 명령 유무만 다름)
 const EXP = [
   { id: "X1", name: "기병 돌격을 창병이 받기", q: "창병이 가만히 있을 때 vs 「방어」", FH: 1200,
@@ -2436,7 +2443,7 @@ function startBattle(id, opts = {}) { try { const d0 = opts.def || {}; animLoad(
   curId = id; W = createWorld(def, +$("#seed").value || 7, so); W.startOpts = so; W.isPerf = !!opts.perf;
   if (adPre) { event(W, "reward_granted", { kind: "reserve10" }); adPre = false; $("#adPre").classList.remove("on"); }
   $("#menu").style.display = "none"; $("#panel").style.display = "none"; hidePick();
-  UI.sel = []; UI.g = null; UI.radial = null; UI.preview = null; UI.slow = false; UI.autoCam = true; UI.manualZoom = false; UI.pings = []; UI.ov = null; UI.heroHid = false; UI.pick = null; UI.coach = null; UI.tip = null; UI.tutSlow = false; UI.lastTip = 0;
+  UI.sel = []; UI.g = null; UI.radial = null; UI.preview = null; UI.slow = false; UI.autoCam = true; UI.manualZoom = false; UI.pings = []; UI.ov = null; UI.heroHid = false; UI.camAnim = null; UI.pick = null; UI.coach = null; UI.tip = null; UI.tutSlow = false; UI.lastTip = 0;
   UI.tut = def.hints && !opts.perf && !opts.script ? { st: 1, t0: 0, msg: "" } : null; P.length = 0; resetCtl();
   cam.level = -1; cam.follow = true; cam.followAt = 0; zoomForCount(true); cam.zf = cam.tz; cam.z = cam.zf * baseZ();
   { let sy = 0, n = 0, front = 1e9; for (const S of W.squads) if (S.side === 0 && S.alive) { sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); } cam.x = 375; cam.y = n ? (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf : W.FH / 2; }
@@ -2478,6 +2485,7 @@ function zoomForCount(force) {
 let bannerT = 0;
 function showBanner(t, big) { const b = $("#banner"); b.textContent = t; b.style.fontSize = big ? "36px" : "22px"; b.style.opacity = 1; clearTimeout(bannerT); bannerT = setTimeout(() => b.style.opacity = 0, big ? 1600 : 1300); }
 function updateCamera(dt) {
+  if (UI.camAnim) { const A = UI.camAnim, p = Math.min(1, (performance.now() - A.t0) / A.d), e = 1 - (1 - p) ** 3; cam.zf = A.z0 + (A.z1 - A.z0) * e; cam.z = cam.zf * baseZ(); cam.x = A.x0 + (A.x1 - A.x0) * e; cam.y = A.y0 + (A.y1 - A.y0) * e; if (p >= 1) { UI.camAnim = null; clampCam(); } return; }
   if (!UI.pinching) { cam.zf += (cam.tz - cam.zf) * Math.min(1, dt * 1.6); }
   cam.z = cam.zf * baseZ();
   // G1.1: 선택·명령 입력 중에는 자동 추적하지 않음. 손으로 옮긴 뒤 6초간도 멈춤
@@ -2693,8 +2701,8 @@ $("#strip").addEventListener("click", e => {
   if (b.dataset.t === "x") { UI.sel = []; updateUI(true); return; }
   cmdTactic(b.dataset.t, selSquads(), "strip"); updateUI(true);
 });
-$("#slowBtn").onclick = () => { UI.slow = !UI.slow; $("#slowBtn").classList.toggle("on", UI.slow); showBanner(UI.slow ? "전술 모드 0.35배" : "실시간"); };
-$("#camBtn").onclick = () => { if (UI.ov) toggleOverview(); UI.autoCam = true; UI.manualZoom = false; cam.followAt = 0; cam.level = -1; zoomForCount(true); showBanner("카메라 자동"); };
+$("#slowBtn").onclick = () => { UI.slow = !UI.slow; $("#slowBtn").classList.toggle("on", UI.slow); showBanner(UI.slow ? "느리게 · 시간 0.35배" : "원래 속도"); };
+$("#camBtn").onclick = () => { if (UI.ov) toggleOverview(); UI.autoCam = true; UI.manualZoom = false; cam.followAt = 0; cam.level = -1; zoomForCount(true); showBanner(W && W.heroI !== undefined && W.alive[W.heroI] ? "내 장수를 따라감" : "내 군대를 따라감"); };
 
 // ---- 전장 터치: 깃발 끌기 = 이동/공격 · 길게 = 전술 메뉴 · 빈 곳 끌기 = 화면 이동 · 두 손가락 = 확대/축소 ----
 const PT = new Map();
@@ -2831,22 +2839,22 @@ ovC.addEventListener("pointercancel", e => endPointer(e, true));
 $("#pick").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || !W) return; hidePick(); selectOnly(+b.dataset.pc); });
 // R03: 전장 전체 보기 (한 번 누르면 전체, 다시 누르면 원래 자리로)
 function toggleOverview() {
-  if (!W) return;
+  if (!W) return; const A0 = { x: cam.x, y: cam.y, z: cam.zf }; /* 2026-12-03: 순간이동하던 화면 전환을 0.35초 부드럽게 (버벅이는 느낌) */
   if (!UI.ov) { UI.ov = { x: cam.x, y: cam.y, tz: cam.tz, zf: cam.zf, mz: UI.manualZoom, ac: UI.autoCam }; const vh = SH - topH - botH; const D = W.def; if (D.journey) { /* 여정: 맵 바깥(검은 끝)으로 튀지 않게 — 0장은 다닐 수 있는 곳 전체, 그 뒤는 가로를 꽉 채우고 내 장수 쪽을 보여 줌 */ const bw = D.bx0 !== undefined ? D.bx1 - D.bx0 + 80 : 750, bh = D.by0 !== undefined ? D.by1 - D.by0 + 80 : W.FH, hy = W.heroI !== undefined ? W.y[W.heroI] : W.FH / 2;
       cam.tz = cam.zf = Math.max(0.3, D.bx0 !== undefined ? Math.min(vh / (bh * baseZ()), SW / (bw * baseZ())) : SW / (bw * baseZ())); cam.z = cam.zf * baseZ(); cam.x = D.bx0 !== undefined ? (D.bx0 + D.bx1) / 2 : 375; cam.y = D.by0 !== undefined ? (D.by0 + D.by1) / 2 : hy; }
     else { cam.tz = cam.zf = Math.max(0.3, Math.min(vh / ((W.FH + 120) * baseZ()), SW / (800 * baseZ()))); cam.z = cam.zf * baseZ(); cam.x = 375; cam.y = W.FH / 2; } UI.manualZoom = true; UI.autoCam = false; CTL.overview++; }
   else { const o = UI.ov; UI.ov = null; cam.x = o.x; cam.y = o.y; cam.tz = cam.zf = o.zf; cam.z = cam.zf * baseZ(); UI.manualZoom = o.mz; UI.autoCam = o.ac; }
-  $("#ovBtn").classList.toggle("on", !!UI.ov); clampCam();
+  $("#ovBtn").classList.toggle("on", !!UI.ov); clampCam(); UI.camAnim = { x0: A0.x, y0: A0.y, z0: A0.z, x1: cam.x, y1: cam.y, z1: cam.zf, t0: performance.now(), d: 350 }; cam.x = A0.x; cam.y = A0.y; cam.zf = A0.z; cam.z = cam.zf * baseZ();
 }
 $("#ovBtn").onclick = toggleOverview;
 document.addEventListener("pointerdown", () => { if (running && W && !W.over) CTL.touches++; }, true);
 
-$("#pauseBtn").onclick = () => { if (!W) return; paused = !paused; $("#pauseBtn").textContent = paused ? "▶" : "Ⅱ"; if (paused) showPause(); else $("#panel").style.display = "none"; };
+$("#pauseBtn").onclick = () => { if (!W) return; paused = !paused; $("#pauseBtn").classList.toggle("on", paused); if (paused) showPause(); else $("#panel").style.display = "none"; };
 function showPause() {
   panel(`<h1>일시정지</h1><div class="row"><button class="btn main" id="pRes">계속</button></div><div class="row"><button class="btn" id="pRestart">다시 시작</button><button class="btn" id="pMenu">전투 선택</button></div><div class="row"><button class="btn" id="pOpt">조작 옵션</button><button class="btn" id="pPerf">성능 표시 켜기/끄기</button></div><h2>지금까지의 조작 기록</h2>${ctlTable()}`);
-  $("#pRes").onclick = () => { paused = false; $("#pauseBtn").textContent = "Ⅱ"; $("#panel").style.display = "none"; };
-  $("#pRestart").onclick = () => { paused = false; $("#pauseBtn").textContent = "Ⅱ"; startBattle(curId, curOpts); };
-  $("#pMenu").onclick = () => { paused = false; running = false; $("#pauseBtn").textContent = "Ⅱ"; showMenu(); };
+  $("#pRes").onclick = () => { paused = false; $("#pauseBtn").classList.remove("on"); $("#panel").style.display = "none"; };
+  $("#pRestart").onclick = () => { paused = false; $("#pauseBtn").classList.remove("on"); startBattle(curId, curOpts); };
+  $("#pMenu").onclick = () => { paused = false; running = false; $("#pauseBtn").classList.remove("on"); showMenu(); };
   $("#pOpt").onclick = () => showOptions(showPause);
   $("#pPerf").onclick = () => { const el = $("#perf"); el.style.display = el.style.display === "none" ? "block" : "none"; };
 }
@@ -2879,7 +2887,7 @@ const OPT_UI = [
   ["longMs", "길게 누르기 시간", [[250, "0.25초"], [350, "0.35초"], [500, "0.5초"]], "짧으면 메뉴가 빨리 뜨지만 끌기 전에 잘못 열릴 수 있음."],
   ["flagR", "깃발 터치 반경", [[22, "22px (지름 44)"], [28, "28px (지름 56)"], [36, "36px (지름 72)"]], "크면 잡기 쉽지만 붙어 있는 부대끼리 헷갈림. 실제 폰으로 정해야 함."],
   ["groupLayout", "여러 군단 이동 배치", [["keep", "지금 모양 유지"], ["line", "전투 대형"]], "모양 유지: 예측 쉬움. 전투 대형: 방패 앞·창 다음·궁 뒤·기병 양날개로 자동 정렬."],
-  ["slowMode", "전술 모드 (0.35배)", [["button", "위쪽 🐢 버튼"], ["radial", "메뉴 여는 동안 자동"], ["off", "끔"]], "메뉴 자동: 생각할 때만 느려져 흐름이 덜 끊김. 버튼: 원할 때 켜고 끔."],
+  ["slowMode", "전술 모드 (0.35배)", [["button", "위쪽 「느리게」 버튼"], ["radial", "메뉴 여는 동안 자동"], ["off", "끔"]], "메뉴 자동: 생각할 때만 느려져 흐름이 덜 끊김. 버튼: 원할 때 켜고 끔."],
   ["edgePan", "깃발 끌 때 가장자리 화면 이동", [[false, "끔"], [true, "켬"]], "켜면 화면 밖 먼 곳까지 한 번에 보낼 수 있지만, 화면이 움직이는 느낌이 있음."],
   ["showHit", "터치 영역 표시", [[false, "끔"], [true, "켬"]], "깃발 터치 범위를 원으로 보여 줌 (조정용)."],
   ["radialLayout", "전술 메뉴 배치", [["five", "5방향 (현재)"], ["four", "4방향 + 가운데"]], "4방향: 위 돌격·오른쪽 포위·아래 후퇴·왼쪽 방어, 가운데 재정비/집결. 방향이 단순해 손으로 외우기 쉬움."],
@@ -3557,7 +3565,7 @@ function jResetBtn(b) { if (!b) return; b.onclick = () => { if (!b._arm) { b._ar
 function showMenu() { BGM.want("title");
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (!DEV && !jLoad() && !Save.get("m1_pro_seen")) { Save.set("m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-03 10:01 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-03 10:18 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });

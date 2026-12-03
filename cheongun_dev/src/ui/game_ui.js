@@ -10,7 +10,7 @@ function startBattle(id, opts = {}) { try { const d0 = opts.def || {}; animLoad(
   curId = id; W = createWorld(def, +$("#seed").value || 7, so); W.startOpts = so; W.isPerf = !!opts.perf;
   if (adPre) { event(W, "reward_granted", { kind: "reserve10" }); adPre = false; $("#adPre").classList.remove("on"); }
   $("#menu").style.display = "none"; $("#panel").style.display = "none"; hidePick();
-  UI.sel = []; UI.g = null; UI.radial = null; UI.preview = null; UI.slow = false; UI.autoCam = true; UI.manualZoom = false; UI.pings = []; UI.ov = null; UI.heroHid = false; UI.pick = null; UI.coach = null; UI.tip = null; UI.tutSlow = false; UI.lastTip = 0;
+  UI.sel = []; UI.g = null; UI.radial = null; UI.preview = null; UI.slow = false; UI.autoCam = true; UI.manualZoom = false; UI.pings = []; UI.ov = null; UI.heroHid = false; UI.camAnim = null; UI.pick = null; UI.coach = null; UI.tip = null; UI.tutSlow = false; UI.lastTip = 0;
   UI.tut = def.hints && !opts.perf && !opts.script ? { st: 1, t0: 0, msg: "" } : null; P.length = 0; resetCtl();
   cam.level = -1; cam.follow = true; cam.followAt = 0; zoomForCount(true); cam.zf = cam.tz; cam.z = cam.zf * baseZ();
   { let sy = 0, n = 0, front = 1e9; for (const S of W.squads) if (S.side === 0 && S.alive) { sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); } cam.x = 375; cam.y = n ? (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf : W.FH / 2; }
@@ -52,6 +52,7 @@ function zoomForCount(force) {
 let bannerT = 0;
 function showBanner(t, big) { const b = $("#banner"); b.textContent = t; b.style.fontSize = big ? "36px" : "22px"; b.style.opacity = 1; clearTimeout(bannerT); bannerT = setTimeout(() => b.style.opacity = 0, big ? 1600 : 1300); }
 function updateCamera(dt) {
+  if (UI.camAnim) { const A = UI.camAnim, p = Math.min(1, (performance.now() - A.t0) / A.d), e = 1 - (1 - p) ** 3; cam.zf = A.z0 + (A.z1 - A.z0) * e; cam.z = cam.zf * baseZ(); cam.x = A.x0 + (A.x1 - A.x0) * e; cam.y = A.y0 + (A.y1 - A.y0) * e; if (p >= 1) { UI.camAnim = null; clampCam(); } return; }
   if (!UI.pinching) { cam.zf += (cam.tz - cam.zf) * Math.min(1, dt * 1.6); }
   cam.z = cam.zf * baseZ();
   // G1.1: 선택·명령 입력 중에는 자동 추적하지 않음. 손으로 옮긴 뒤 6초간도 멈춤
@@ -267,8 +268,8 @@ $("#strip").addEventListener("click", e => {
   if (b.dataset.t === "x") { UI.sel = []; updateUI(true); return; }
   cmdTactic(b.dataset.t, selSquads(), "strip"); updateUI(true);
 });
-$("#slowBtn").onclick = () => { UI.slow = !UI.slow; $("#slowBtn").classList.toggle("on", UI.slow); showBanner(UI.slow ? "전술 모드 0.35배" : "실시간"); };
-$("#camBtn").onclick = () => { if (UI.ov) toggleOverview(); UI.autoCam = true; UI.manualZoom = false; cam.followAt = 0; cam.level = -1; zoomForCount(true); showBanner("카메라 자동"); };
+$("#slowBtn").onclick = () => { UI.slow = !UI.slow; $("#slowBtn").classList.toggle("on", UI.slow); showBanner(UI.slow ? "느리게 · 시간 0.35배" : "원래 속도"); };
+$("#camBtn").onclick = () => { if (UI.ov) toggleOverview(); UI.autoCam = true; UI.manualZoom = false; cam.followAt = 0; cam.level = -1; zoomForCount(true); showBanner(W && W.heroI !== undefined && W.alive[W.heroI] ? "내 장수를 따라감" : "내 군대를 따라감"); };
 
 // ---- 전장 터치: 깃발 끌기 = 이동/공격 · 길게 = 전술 메뉴 · 빈 곳 끌기 = 화면 이동 · 두 손가락 = 확대/축소 ----
 const PT = new Map();
@@ -405,22 +406,22 @@ ovC.addEventListener("pointercancel", e => endPointer(e, true));
 $("#pick").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || !W) return; hidePick(); selectOnly(+b.dataset.pc); });
 // R03: 전장 전체 보기 (한 번 누르면 전체, 다시 누르면 원래 자리로)
 function toggleOverview() {
-  if (!W) return;
+  if (!W) return; const A0 = { x: cam.x, y: cam.y, z: cam.zf }; /* 2026-12-03: 순간이동하던 화면 전환을 0.35초 부드럽게 (버벅이는 느낌) */
   if (!UI.ov) { UI.ov = { x: cam.x, y: cam.y, tz: cam.tz, zf: cam.zf, mz: UI.manualZoom, ac: UI.autoCam }; const vh = SH - topH - botH; const D = W.def; if (D.journey) { /* 여정: 맵 바깥(검은 끝)으로 튀지 않게 — 0장은 다닐 수 있는 곳 전체, 그 뒤는 가로를 꽉 채우고 내 장수 쪽을 보여 줌 */ const bw = D.bx0 !== undefined ? D.bx1 - D.bx0 + 80 : 750, bh = D.by0 !== undefined ? D.by1 - D.by0 + 80 : W.FH, hy = W.heroI !== undefined ? W.y[W.heroI] : W.FH / 2;
       cam.tz = cam.zf = Math.max(0.3, D.bx0 !== undefined ? Math.min(vh / (bh * baseZ()), SW / (bw * baseZ())) : SW / (bw * baseZ())); cam.z = cam.zf * baseZ(); cam.x = D.bx0 !== undefined ? (D.bx0 + D.bx1) / 2 : 375; cam.y = D.by0 !== undefined ? (D.by0 + D.by1) / 2 : hy; }
     else { cam.tz = cam.zf = Math.max(0.3, Math.min(vh / ((W.FH + 120) * baseZ()), SW / (800 * baseZ()))); cam.z = cam.zf * baseZ(); cam.x = 375; cam.y = W.FH / 2; } UI.manualZoom = true; UI.autoCam = false; CTL.overview++; }
   else { const o = UI.ov; UI.ov = null; cam.x = o.x; cam.y = o.y; cam.tz = cam.zf = o.zf; cam.z = cam.zf * baseZ(); UI.manualZoom = o.mz; UI.autoCam = o.ac; }
-  $("#ovBtn").classList.toggle("on", !!UI.ov); clampCam();
+  $("#ovBtn").classList.toggle("on", !!UI.ov); clampCam(); UI.camAnim = { x0: A0.x, y0: A0.y, z0: A0.z, x1: cam.x, y1: cam.y, z1: cam.zf, t0: performance.now(), d: 350 }; cam.x = A0.x; cam.y = A0.y; cam.zf = A0.z; cam.z = cam.zf * baseZ();
 }
 $("#ovBtn").onclick = toggleOverview;
 document.addEventListener("pointerdown", () => { if (running && W && !W.over) CTL.touches++; }, true);
 
-$("#pauseBtn").onclick = () => { if (!W) return; paused = !paused; $("#pauseBtn").textContent = paused ? "▶" : "Ⅱ"; if (paused) showPause(); else $("#panel").style.display = "none"; };
+$("#pauseBtn").onclick = () => { if (!W) return; paused = !paused; $("#pauseBtn").classList.toggle("on", paused); if (paused) showPause(); else $("#panel").style.display = "none"; };
 function showPause() {
   panel(`<h1>일시정지</h1><div class="row"><button class="btn main" id="pRes">계속</button></div><div class="row"><button class="btn" id="pRestart">다시 시작</button><button class="btn" id="pMenu">전투 선택</button></div><div class="row"><button class="btn" id="pOpt">조작 옵션</button><button class="btn" id="pPerf">성능 표시 켜기/끄기</button></div><h2>지금까지의 조작 기록</h2>${ctlTable()}`);
-  $("#pRes").onclick = () => { paused = false; $("#pauseBtn").textContent = "Ⅱ"; $("#panel").style.display = "none"; };
-  $("#pRestart").onclick = () => { paused = false; $("#pauseBtn").textContent = "Ⅱ"; startBattle(curId, curOpts); };
-  $("#pMenu").onclick = () => { paused = false; running = false; $("#pauseBtn").textContent = "Ⅱ"; showMenu(); };
+  $("#pRes").onclick = () => { paused = false; $("#pauseBtn").classList.remove("on"); $("#panel").style.display = "none"; };
+  $("#pRestart").onclick = () => { paused = false; $("#pauseBtn").classList.remove("on"); startBattle(curId, curOpts); };
+  $("#pMenu").onclick = () => { paused = false; running = false; $("#pauseBtn").classList.remove("on"); showMenu(); };
   $("#pOpt").onclick = () => showOptions(showPause);
   $("#pPerf").onclick = () => { const el = $("#perf"); el.style.display = el.style.display === "none" ? "block" : "none"; };
 }
@@ -453,7 +454,7 @@ const OPT_UI = [
   ["longMs", "길게 누르기 시간", [[250, "0.25초"], [350, "0.35초"], [500, "0.5초"]], "짧으면 메뉴가 빨리 뜨지만 끌기 전에 잘못 열릴 수 있음."],
   ["flagR", "깃발 터치 반경", [[22, "22px (지름 44)"], [28, "28px (지름 56)"], [36, "36px (지름 72)"]], "크면 잡기 쉽지만 붙어 있는 부대끼리 헷갈림. 실제 폰으로 정해야 함."],
   ["groupLayout", "여러 군단 이동 배치", [["keep", "지금 모양 유지"], ["line", "전투 대형"]], "모양 유지: 예측 쉬움. 전투 대형: 방패 앞·창 다음·궁 뒤·기병 양날개로 자동 정렬."],
-  ["slowMode", "전술 모드 (0.35배)", [["button", "위쪽 🐢 버튼"], ["radial", "메뉴 여는 동안 자동"], ["off", "끔"]], "메뉴 자동: 생각할 때만 느려져 흐름이 덜 끊김. 버튼: 원할 때 켜고 끔."],
+  ["slowMode", "전술 모드 (0.35배)", [["button", "위쪽 「느리게」 버튼"], ["radial", "메뉴 여는 동안 자동"], ["off", "끔"]], "메뉴 자동: 생각할 때만 느려져 흐름이 덜 끊김. 버튼: 원할 때 켜고 끔."],
   ["edgePan", "깃발 끌 때 가장자리 화면 이동", [[false, "끔"], [true, "켬"]], "켜면 화면 밖 먼 곳까지 한 번에 보낼 수 있지만, 화면이 움직이는 느낌이 있음."],
   ["showHit", "터치 영역 표시", [[false, "끔"], [true, "켬"]], "깃발 터치 범위를 원으로 보여 줌 (조정용)."],
   ["radialLayout", "전술 메뉴 배치", [["five", "5방향 (현재)"], ["four", "4방향 + 가운데"]], "4방향: 위 돌격·오른쪽 포위·아래 후퇴·왼쪽 방어, 가운데 재정비/집결. 방향이 단순해 손으로 외우기 쉬움."],
