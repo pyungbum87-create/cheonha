@@ -683,46 +683,85 @@ function bossSkillName(S) { return BOSS_SK[S.skin] || BOSS_SK[S.name] || BOSS_SK
 //  0·1장: 기본 / 2장~: 재사용 15% 빨라지고 장수를 우선 노림 / 3장~: 내 회피가 쿨일 때를 노려서 씀
 //  회피(무적)로 피하면 "완벽 회피" — 맞으면 장수는 heroTaken 배율로 아픔
 // ---------------------------------------------------------------------
+/* 2026-12-04 적 기술 개편 (사장님 "두목·장수 기술이 비슷하다, 강할수록 임팩트 세게"): 인물마다 모양이 다른 기술 하나씩.
+   tier 1 부장 · 2 두목/적장 · 3 대장급(철악·묵진산) · 4 최종(위천극). tier가 높을수록 예고가 화려하고 흔들림·슬로가 커짐.
+   tier 3 이상은 체력 절반 아래에서 '분노': 재사용 25% 빨라지고 기술이 한 단계 커짐(줄 수·고리 수 +1) */
 const ESK = {
-  적구: { n: "광견난도", k: "frenzy", cd: 14 }, 독아: { n: "독아습", k: "dash", cd: 12, dmg: 9, len: 130 },
-  거암: { n: "거산진탕", k: "quake", cd: 12, dmg: 10, r: 75 }, 청각: { n: "청각돌창", k: "line", cd: 11, dmg: 10, len: 150 },
-  철문: { n: "철문진", k: "wall", cd: 16 }, 비우: { n: "비우연사", k: "rain", cd: 12, dmg: 7, r: 60 },
-  질풍: { n: "질풍참", k: "dash", cd: 10, dmg: 11, len: 170 }, 혈창: { n: "혈창난무", k: "quake", cd: 13, dmg: 10, r: 65 },
-  흑곰: { n: "광폭난타", k: "frenzy", cd: 15 }, 흑랑: { n: "흑랑질주", k: "dash", cd: 11, dmg: 12, len: 160 },
-  철악: { n: "대지분쇄", k: "quake", cd: 14, dmg: 13, r: 85 }, 묵진산: { n: "흑룡관통", k: "line", cd: 11, dmg: 15, len: 190 },
-  위천극: { n: "천검연무", k: "triple", cd: 13, dmg: 14, r: 55 },
+  적구: { n: "광견난도", k: "frenzy", cd: 14, tier: 1 },
+  독아: { n: "독아습", k: "venom", cd: 12, dmg: 8, len: 130, tier: 1 }, /* 돌진 뒤 끝자리에 독 웅덩이 */
+  거암: { n: "거산진탕", k: "quake", cd: 12, dmg: 10, r: 75, tier: 1, knock: 140 }, /* 제자리 내려찍기 + 밀쳐냄 */
+  청각: { n: "청각돌창", k: "line", cd: 11, dmg: 10, len: 150, tier: 1 }, /* 긴 창 찌르기 한 줄 */
+  철문: { n: "철문진", k: "wall", cd: 16, tier: 1 }, /* 부대가 받는 피해 30%↓ */
+  비우: { n: "비우연사", k: "volley", cd: 12, dmg: 6, r: 38, tier: 1 }, /* 화살비 세 군데 연달아 */
+  질풍: { n: "질풍왕복참", k: "back", cd: 10, dmg: 10, len: 150, tier: 1 }, /* 꿰뚫고 지나갔다가 되돌아옴 */
+  혈창: { n: "혈창회선", k: "spin", cd: 13, dmg: 8, r: 42, tier: 1 }, /* 창을 돌려 안→밖 세 겹 */
+  흑곰: { n: "흑곰의 포효", k: "roar", cd: 14, dmg: 7, r: 100, tier: 2 }, /* 둘레를 날려 버리고 도적들을 광폭하게 */
+  흑랑: { n: "늑대 사냥", k: "hunt", cd: 12, dmg: 11, len: 120, tier: 2 }, /* 방향을 바꿔 가며 세 번 덮침 */
+  철악: { n: "대지 파쇄", k: "ripple", cd: 13, dmg: 12, r: 55, tier: 3 }, /* 땅이 물결처럼 밖으로 갈라짐 — 틈으로 피함 */
+  묵진산: { n: "흑룡 삼연창", k: "fan", cd: 11, dmg: 13, len: 210, tier: 3 }, /* 부채꼴 세 줄 관통 */
+  위천극: { n: "천검 강림", k: "swords", cd: 13, dmg: 12, r: 42, tier: 4 }, /* 하늘에서 검이 연달아 꽂히고 마지막에 큰 검 */
+};
+const ESK_C = { red: [1, 0.2, 0.1], venom: [0.45, 1, 0.3], gold: [1, 0.8, 0.3], dark: [0.6, 0.3, 1] };
+const ESK_TIER = { 1: { slow: 0, shake: 0 }, 2: { slow: 0, shake: 4 }, 3: { slow: 250, shake: 7 }, 4: { slow: 400, shake: 10 }, 5: { slow: 650, shake: 13 } }; /* 5 = 분노 순간 */
+/* 기술 모양 표 (k → 함수). c: 시전 정보 {x,y,tx,ty,ux,uy,m,dmg,Q,more} — Q에 '언제 어디를 칠지'만 넣고 맞히기는 eskTick 아래쪽이 처리 */
+const escCirc = (W, c, t, x, y, r, col, o) => { c.Q.push(Object.assign({ t: W.t + t, a: "circ", x, y, r, dmg: c.dmg, S: c.S }, o)); W.fxq.push({ k: "skring", x, y, r, c: col || ESK_C.red, dur: t }); };
+const escRing = (W, c, t, x, y, r0, r, col) => { c.Q.push({ t: W.t + t, a: "ring", x, y, r0, r, dmg: c.dmg, S: c.S }); W.fxq.push({ k: "skring", x, y, r, c: col || ESK_C.red, dur: t }, { k: "skring", x, y, r: r0, c: col || ESK_C.red, dur: t }); };
+const escLine = (W, c, t, x, y, ux, uy, len, o) => { c.Q.push(Object.assign({ t: W.t + t, a: "line", x, y, ux, uy, len, w: 22, dmg: c.dmg, S: c.S }, o)); W.fxq.push({ k: "skline", x, y, ux, uy, len, c: (o && o.col) || ESK_C.red }); };
+const ESK_PAT = {
+  frenzy: (W, S, K, c) => { S.frenzyT = W.t + 5; W.fxq.push({ k: "skring", x: c.x, y: c.y, r: 40, c: ESK_C.red, dur: 5 }); },
+  wall: (W, S, K, c) => { S.wallT = W.t + 4; W.fxq.push({ k: "skring", x: c.x, y: c.y, r: 70, c: [0.6, 0.6, 0.7], dur: 5 }); },
+  quake: (W, S, K, c) => escCirc(W, c, 0.9, c.x, c.y, K.r, ESK_C.red, { knock: K.knock }),
+  rain: (W, S, K, c) => escCirc(W, c, 1.0, c.tx, c.ty, K.r),
+  line: (W, S, K, c) => escLine(W, c, 0.9, c.x, c.y, c.ux, c.uy, K.len),
+  dash: (W, S, K, c) => escLine(W, c, 0.9, c.x, c.y, c.ux, c.uy, K.len, { dash: c.m }),
+  triple: (W, S, K, c) => { for (let q = 0; q < 3; q++) escCirc(W, c, 0.8 + q * 0.35, c.x + c.ux * (40 + q * 45), c.y + c.uy * (40 + q * 45), K.r); },
+  venom: (W, S, K, c) => { escLine(W, c, 0.8, c.x, c.y, c.ux, c.uy, K.len, { dash: c.m, col: ESK_C.venom }); const ex = c.x + c.ux * K.len, ey = c.y + c.uy * K.len;
+    for (let q = 0; q < 4; q++) escCirc(W, Object.assign({}, c, { dmg: c.dmg * 0.35 }), 1.1 + q * 0.6, ex, ey, 38, ESK_C.venom); },
+  volley: (W, S, K, c) => { for (let q = 0; q < 3 + c.more; q++) { const a = W.R() * 6.283, d = q ? 30 + W.R() * 25 : 0; escCirc(W, c, 0.9 + q * 0.22, c.tx + Math.cos(a) * d, c.ty + Math.sin(a) * d * 0.7, K.r); } },
+  back: (W, S, K, c) => { escLine(W, c, 0.8, c.x, c.y, c.ux, c.uy, K.len, { dash: c.m }); escLine(W, c, 1.45, c.x + c.ux * K.len, c.y + c.uy * K.len, -c.ux, -c.uy, K.len, { dash: c.m }); },
+  spin: (W, S, K, c) => { escCirc(W, c, 0.7, c.x, c.y, K.r); for (let q = 1; q < 3 + c.more; q++) escRing(W, c, 0.7 + q * 0.33, c.x, c.y, K.r + (q - 1) * 34, K.r + q * 34); },
+  roar: (W, S, K, c) => { escCirc(W, c, 0.6, c.x, c.y, K.r, ESK_C.gold, { knock: 230 }); for (const E of W.squads) if (E.side === 1 && E.alive && E !== S && Math.hypot(E.cx - c.x, E.cy - c.y) < 170) { E.frenzyT = W.t + 5; W.fxq.push({ k: "skring", x: E.cx, y: E.cy, r: 30, c: ESK_C.red, dur: 5 }); } },
+  hunt: (W, S, K, c) => { for (let q = 0; q < 3 + c.more; q++) c.Q.push({ t: W.t + q * 0.85, a: "call", S, f: () => { const m = nskUnit(W, S), h = W.heroI; if (m === undefined || h === undefined || !W.alive[h]) return; const dx = W.x[h] - W.x[m], dy = W.y[h] - W.y[m], dd = Math.hypot(dx, dy) || 1; escLine(W, c, 0.55, W.x[m], W.y[m], dx / dd, dy / dd, K.len, { dash: m, col: ESK_C.dark }); } }); },
+  ripple: (W, S, K, c) => { escCirc(W, c, 0.9, c.x, c.y, K.r, ESK_C.red, { knock: 160 }); for (let q = 1; q < 3 + c.more; q++) escRing(W, c, 0.9 + q * 0.42, c.x, c.y, K.r + (q - 1) * 48 + 14, K.r + q * 48); },
+  fan: (W, S, K, c) => { const n = 3 + 2 * c.more, a0 = Math.atan2(c.uy, c.ux); for (let q = 0; q < n; q++) { const a = a0 + (q - (n - 1) / 2) * 0.32; escLine(W, c, 0.95 + Math.abs(q - (n - 1) / 2) * 0.12, c.x, c.y, Math.cos(a), Math.sin(a), K.len, { col: ESK_C.dark }); } },
+  swords: (W, S, K, c) => { const n = 6 + 3 * c.more; for (let q = 0; q < n; q++) { const a = W.R() * 6.283, d = 20 + W.R() * 70; escCirc(W, c, 0.8 + q * 0.17, c.tx + Math.cos(a) * d, c.ty + Math.sin(a) * d * 0.7, K.r, ESK_C.gold); }
+    escCirc(W, Object.assign({}, c, { dmg: c.dmg * 1.6 }), 0.95 + n * 0.17, c.tx, c.ty, K.r * 1.7, ESK_C.gold, { knock: 200 }); }
 };
 function eskName(S) { return S.officer ? S.officer.name : S.boss ? (ESK[S.name] ? S.name : ESK[S.boss.name] ? S.boss.name : S.skin === "chief" && !S.compRef ? "흑곰" : S.skin === "nk" ? "흑랑" : null) : null; }
+function eskRage(W, S, K, nm, m) { if (S.rage || K.tier < 3 || !S.boss) return; if (S.hp0 === undefined) S.hp0 = W.hp[m]; if (W.hp[m] > S.hp0 * 0.5) return;
+  S.rage = 1; W.fxq.push({ k: "banner", text: `${nm} 분노! 기술이 거세진다` }, { k: "eskcast", tier: K.tier + 1, x: W.x[m], y: W.y[m] }); }
 function eskTick(W) {
   if (!W.def.journey || W.tick % 3 || (typeof window !== "undefined" && window.__noEsk)) return; const ch = W.def.ch || 0, H = W.squads.find(q => q.hero && q.alive), h = W.heroI;
   for (const S of W.squads) {
     if (S.side !== 1 || !S.alive) continue; const nm = eskName(S), K = nm && ESK[nm]; if (!K) continue;
     if ((S.eskT || 0) > W.t || (typeof window !== "undefined" && window.__eskOff && window.__eskOff.includes(K.k))) continue; const m = nskUnit(W, S); if (m === undefined) continue; const x = W.x[m], y = W.y[m];
+    eskRage(W, S, K, nm, m);
     let tx, ty; const hd = H && h !== undefined && W.alive[h] ? Math.hypot(W.x[h] - x, W.y[h] - y) : 1e9;
     if (hd < (ch >= 2 ? 190 : 140)) { tx = W.x[h]; ty = W.y[h]; }
     else { let best = 1e9; for (const A of W.squads) { if (A.side || !A.alive || A.hero) continue; const d = Math.hypot(A.cx - x, A.cy - y); if (d < best && d < 140) { best = d; tx = A.cx; ty = A.cy; } } }
     if (tx === undefined) continue;
     if (ch >= 3 && hd < 190 && W.dodgeCd <= 0 && W.R() < 0.6) { S.eskT = W.t + 0.5; continue; } /* 3장~: 내가 회피를 쓸 수 있을 땐 잠깐 기다림 */
-    S.eskT = W.t + K.cd * (ch >= 3 ? 0.85 : ch === 2 ? 1.1 : 1.25); const dmul = 1 + 0.12 * ch, dx = tx - x, dy = ty - y, dd = Math.hypot(dx, dy) || 1, ux = dx / dd, uy = dy / dd;
-    W.fxq.push({ k: "banner", text: `${S.officer ? "부장 " : ""}${nm} · ${K.n}!` });
-    if (K.k === "frenzy") { S.frenzyT = W.t + 5; S.dmgMul = (S.dmgMul || 1); S._fz = (S._fz || 0) + 1; W.fxq.push({ k: "skring", x, y, r: 40, c: [1, 0.25, 0.15], dur: 5 }); continue; }
-    if (K.k === "wall") { S.wallT = W.t + 4; W.fxq.push({ k: "skring", x, y, r: 70, c: [0.6, 0.6, 0.7], dur: 5 }); continue; }
-    const Q = W.eskQ || (W.eskQ = []);
-    if (K.k === "quake") { Q.push({ t: W.t + 0.9, a: "circ", x, y, r: K.r, dmg: K.dmg * dmul, S }); W.fxq.push({ k: "skring", x, y, r: K.r, c: [1, 0.2, 0.1], dur: 0.9 }); }
-    else if (K.k === "rain") { Q.push({ t: W.t + 1.0, a: "circ", x: tx, y: ty, r: K.r, dmg: K.dmg * dmul, S }); W.fxq.push({ k: "skring", x: tx, y: ty, r: K.r, c: [1, 0.2, 0.1], dur: 1.0 }); }
-    else if (K.k === "triple") { for (let q = 0; q < 3; q++) { const px = x + ux * (40 + q * 45), py = y + uy * (40 + q * 45); Q.push({ t: W.t + 0.8 + q * 0.35, a: "circ", x: px, y: py, r: K.r, dmg: K.dmg * dmul, S }); W.fxq.push({ k: "skring", x: px, y: py, r: K.r, c: [1, 0.2, 0.1], dur: 0.8 + q * 0.35 }); } }
-    else { /* line·dash: 일직선 예고 후 관통 (dash는 본인이 돌진) */ Q.push({ t: W.t + 0.9, a: "line", x, y, ux, uy, len: K.len, w: 22, dmg: K.dmg * dmul, S, dash: K.k === "dash" ? m : undefined }); W.fxq.push({ k: "skline", x, y, ux, uy, len: K.len, c: [1, 0.2, 0.1] }); }
+    S.eskT = W.t + K.cd * (ch >= 3 ? 0.85 : ch === 2 ? 1.1 : 1.25) * (S.rage ? 0.75 : 1); const dmul = 1 + 0.12 * ch, dx = tx - x, dy = ty - y, dd = Math.hypot(dx, dy) || 1;
+    W.fxq.push({ k: "banner", text: `${S.officer ? "부장 " : ""}${nm} · ${K.n}!` }, { k: "eskcast", tier: K.tier, x, y });
+    const P = ESK_PAT[K.k]; if (P) P(W, S, K, { x, y, tx, ty, ux: dx / dd, uy: dy / dd, m, dmg: (K.dmg || 0) * dmul, S, more: S.rage ? 1 : 0, Q: W.eskQ || (W.eskQ = []) });
   }
   if (!W.eskQ) return;
   for (let q = W.eskQ.length - 1; q >= 0; q--) { const A = W.eskQ[q]; if (W.t < A.t) continue; W.eskQ.splice(q, 1); if (!A.S.alive) continue;
+    if (A.f) { A.f(); continue; } /* 'call': 그때 다시 겨냥(늑대 사냥) */
     if (A.dash !== undefined && W.alive[A.dash]) { W.kx[A.dash] += A.ux * A.len * 1.6; W.ky[A.dash] += A.uy * A.len * 1.6; }
-    const inA = j => A.a === "circ" ? Math.hypot(W.x[j] - A.x, W.y[j] - A.y) < A.r : (() => { const rx = W.x[j] - A.x, ry = W.y[j] - A.y, f = rx * A.ux + ry * A.uy; return f > -5 && f < A.len && Math.abs(-rx * A.uy + ry * A.ux) < A.w; })();
-    let n = 0;
-    for (const T of W.squads) { if (T.side || !T.alive) continue; for (const j of T.members) { if (!W.alive[j] || W.die[j] > 0 || !inA(j)) continue;
+    const inA = ESK_HIT[A.a]; let n = 0;
+    for (const T of W.squads) { if (T.side || !T.alive) continue; for (const j of T.members) { if (!W.alive[j] || W.die[j] > 0 || !inA(W, A, j)) continue;
+      if (A.knock) { const ex = W.x[j] - A.x, ey = W.y[j] - A.y, ed = Math.hypot(ex, ey) || 1; W.kx[j] += ex / ed * A.knock; W.ky[j] += ey / ed * A.knock; }
       if (T.hero) { if (W.dodgeT > 0) { W.fxq.push({ k: "perfect", x: W.x[j], y: W.y[j] }); W.musou = Math.min(100, (W.musou || 0) + 12); continue; } applyDmg(W, j, A.dmg * 2.5 * (W.def.heroTaken || CFG.heroTaken), A.S, "melee"); }
       else applyDmg(W, j, A.dmg * 0.45, A.S, "melee"); n++; if (n > 8) break; } } /* 병사에겐 약하게(최대 9명), 장수에게 위협 */
-    W.fxq.push({ k: "bslam", x: A.a === "circ" ? A.x : A.x + A.ux * A.len * 0.5, y: A.a === "circ" ? A.y : A.y + A.uy * A.len * 0.5, hit: n > 0, r: A.a === "circ" ? A.r : 40 }); }
+    const T0 = ESK[eskName(A.S)] || {}; W.fxq.push({ k: "bslam", x: A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, y: A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y, hit: n > 0, r: A.a === "line" ? 40 : Math.min(A.r, 70), tier: T0.tier || 1 }); }
 }
+/* 맞았나 판정: 원 · 고리(가운데는 안전) · 직선 */
+const ESK_HIT = {
+  circ: (W, A, j) => Math.hypot(W.x[j] - A.x, W.y[j] - A.y) < A.r,
+  ring: (W, A, j) => { const d = Math.hypot(W.x[j] - A.x, W.y[j] - A.y); return d >= A.r0 && d < A.r; },
+  line: (W, A, j) => { const rx = W.x[j] - A.x, ry = W.y[j] - A.y, f = rx * A.ux + ry * A.uy; return f > -5 && f < A.len && Math.abs(-rx * A.uy + ry * A.ux) < A.w; }
+};
 /* hitUnit에서: 광폭(공격 1.6배) · 철문진(부대가 받는 피해 30% 감소) */
 function eskDmgMul(W, S, T) { let m = 1; if (S.frenzyT > W.t) m *= 1.6; if (T.wallT > W.t) m *= 0.7; return m; }
 
@@ -1194,7 +1233,7 @@ const HERO_CMDS = { musou: W => heroMusou(W), dodge: W => heroDodge(W), cry: W =
 function heroDodge(W) { // P2 회피(시험): 0.25초 빠르게 미끄러짐 + 그동안 무적, 재사용 2초
   const i = W.heroI; if (i === undefined || !W.alive[i] || W.die[i] > 0 || (W.dodgeCd || 0) > 0) return;
   let [dx, dy] = W.hin || [0, 0], m = Math.hypot(dx, dy); if (m < 0.1) { dx = -W.fx[i]; dy = -W.fy[i]; m = Math.hypot(dx, dy) || 1; }
-  W.dodgeT = 0.33; W.dodgeCd = 2; const sp = (W.def.dodgeTier || 1) >= 2 ? 182 : 150; W.dodgeV = [dx / m * sp, dy / m * sp]; /* 2단계 번개 대시(백인장~): 거리 약 50 → 60 */ W.fxq.push({ k: "dodge", x: W.x[i], y: W.y[i] }); /* 0.33초 무적, 약 50 이동 (앞 0.25초에 박차듯 이동, 뒤는 자세 복구). 전엔 이 효과 줄이 주석 뒤에 묻혀 안 나왔음 */
+  if ((W.def.dodgeTier || 1) >= 2 && Math.abs(dx / m) < 0.38) { dx = dx / m + (W.fx[i] < 0 ? -0.35 : 0.35); dy = dy / m; m = Math.hypot(dx, dy); } /* 2안 비스듬히 구르기: 위·아래 회피는 바라보던 쪽으로 살짝 비껴 구름 */ W.dodgeT = 0.33; W.dodgeCd = 2; const sp = (W.def.dodgeTier || 1) >= 2 ? 182 : 150; W.dodgeV = [dx / m * sp, dy / m * sp]; /* 2단계 번개 대시(백인장~): 거리 약 50 → 60 */ W.fxq.push({ k: "dodge", x: W.x[i], y: W.y[i] }); /* 0.33초 무적, 약 50 이동 (앞 0.25초에 박차듯 이동, 뒤는 자세 복구). 전엔 이 효과 줄이 주석 뒤에 묻혀 안 나왔음 */
   if (!(W.perfCd > 0)) for (const B of W.squads) if (B.bwT > 0 && B.bwT <= 0.3 && !B.perfUsed && Math.hypot(W.x[i] - B.bx, W.y[i] - B.by) < (B.bR || 34) + 8) { // 정확한 회피: 맞기 0.3초 안
     B.perfUsed = 1; W.perfCd = 3; W.counterT = 1.5; W.musou = Math.min(100, W.musou + 10); W.stats.perfect = (W.stats.perfect || 0) + 1; W.fxq.push({ k: "perfect", x: W.x[i], y: W.y[i] }); break; }
 }
@@ -1520,7 +1559,7 @@ function formMenuOpen(on) { UI.formOpen = on; const m = document.getElementById(
 function formPick(d) { const k = FORM_DIR[d]; if (W && k && (W.def.forms || []).includes(k) && !(W.formCd > 0)) enqueue({ k: "form", f: k }); formMenuOpen(false); }
 function setFormBtn() { const b = document.getElementById("formBtn"), k = W && W.form; if (!b) return; b.innerHTML = `<span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true">${k ? FORM_ICON[k] : FORM_BASE}</svg></span><span class="gl">${k ? FORMS[k].nm : "진형"}</span>`; }
 function setGModeBtn(b, m) { if (!b) return; const [t, ic] = GMODE_UI[m]; b.innerHTML = `<span class="gi">${ic}</span><span class="gl">${t}</span>`; b.classList.toggle("on", m === "charge"); }
-const FXH = { form: f => { const F = FORMS[f.f]; if (!F) return; SFX.play("perfect"); showBanner(F.say + " · " + F.tip); setFormBtn(); }, cry: f => { SFX.play("perfect"); shake(90, 2); for (let q = 0; q < 28; q++) { const an = q / 28 * 6.283; P.push({ x: f.x, y: f.y - 8, vx: Math.cos(an) * f.r * 1.6, vy: Math.sin(an) * f.r * 0.8, l: 0.55, l0: 0.55, s: 10, c: [1, 0.82, 0.35], add: true }); } showBanner("함성! 주변 아군 공격 강화"); } };
+const FXH = { eskcast: f => { const T = ESK_TIER[f.tier] || ESK_TIER[1]; if (T.slow) UI.capSlow = Math.max(UI.capSlow || 0, performance.now() + T.slow); if (T.shake) shake(160 + f.tier * 60, T.shake); if (f.tier >= 2) { SFX.play("slam"); buzz(20 * f.tier); HSL.push({ x: f.x, y: f.y, a: 0, big: f.tier >= 3, wave: true, t0: performance.now() }); } }, /* 2026-12-04 적 기술: 강한 적일수록 시전 때 흔들림·슬로·충격파 */ form: f => { const F = FORMS[f.f]; if (!F) return; SFX.play("perfect"); showBanner(F.say + " · " + F.tip); setFormBtn(); }, cry: f => { SFX.play("perfect"); shake(90, 2); for (let q = 0; q < 28; q++) { const an = q / 28 * 6.283; P.push({ x: f.x, y: f.y - 8, vx: Math.cos(an) * f.r * 1.6, vy: Math.sin(an) * f.r * 0.8, l: 0.55, l0: 0.55, s: 10, c: [1, 0.82, 0.35], add: true }); } showBanner("함성! 주변 아군 공격 강화"); } };
 const OFX = [], GDEC = [], DUST = [], GHO = [], DASHF = [2, 3, 4, 4, 5], SIDEF = [2, 3, 3, 3, 4]; // GDEC = 땅에 남는 자국 (금간 땅 등) // 그림 효과 목록 (화면 전용): {k, x, y, t0, dur, w0, w1, rot, a}
 function decDraw(c, k, sx, sy, w, a) { const im = FXI[k]; if (!im || a <= 0.01) return; const h = w * im.height / im.width; c.globalAlpha = Math.min(1, a); c.drawImage(im, sx - w / 2, sy - h / 2, w, h); c.globalAlpha = 1; }
 function fxDraw(c, k, sx, sy, w, rot, a, hk) { const im = FXI[k]; if (!im || a <= 0.01) return; const h = (hk || 1) * w * im.height / im.width; c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = Math.min(1, a); c.translate(sx, sy); if (rot) c.rotate(rot); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); }
@@ -1738,7 +1777,7 @@ function spawnFx(W) {
     else if (f.k === "perfect") { UI.capSlow = performance.now() + 500; showBanner("완벽한 회피! 반격하라", false); buzz(25); PERF.t = performance.now(); shake(60, 2); for (let q = 0; q < 20; q++) { const an = q / 20 * 6.283; P.push({ x: f.x, y: f.y - 10, vx: Math.cos(an) * 90, vy: Math.sin(an) * 60, l: 0.5, l0: 0.5, s: 9, c: [1, 0.85, 0.45], add: true }); } }
     else if (f.k === "counter") { UI.ctT = performance.now(); UI.hstop = performance.now() + 120; shake(200, 7); buzz(40); showBanner("반 격 !", true); }
     else if (f.k === "bwarn") { BWARN.push({ x: f.x, y: f.y, bi: f.bi, t0: performance.now(), dur: f.dur * 1000, r: f.r || 34 }); SFX.play("warn"); }
-    else if (f.k === "bslam") { GDEC.push({ k: (f.r || 34) > 30 ? "crack" : "crack_s", x: f.x, y: f.y, w: (f.r || 34) * 2.6, t0: performance.now(), life: 4000, W }); if (GDEC.length > 12) GDEC.shift(); DUST.push({ k: "dust", x: f.x, y: f.y - 8, t0: performance.now(), dur: 700, w0: 50, w1: 110 }, { k: "rocks", x: f.x, y: f.y - 20, t0: performance.now(), dur: 450, w0: 40, w1: 80 }); OFX.push({ k: "shock", x: f.x, y: f.y, t0: performance.now(), dur: 420, w0: 40, w1: (f.r || 34) * 3, rot: 0 }, { k: "impact", x: f.x, y: f.y - 10, t0: performance.now(), dur: 260, w0: 50, w1: 90, rot: 0 }); SFX.play("slam"); shake(260, f.hit ? 10 : 6); buzz(f.hit ? 60 : 25); HSL.push({ x: f.x, y: f.y, a: 0, big: true, wave: true, t0: performance.now() }); for (let q = 0; q < 24; q++) { const an = q / 24 * 6.283; P.push({ x: f.x, y: f.y, vx: Math.cos(an) * 120, vy: Math.sin(an) * 70, l: 0.45, l0: 0.45, s: 16, c: [0.55, 0.45, 0.32], add: false }); } }
+    else if (f.k === "bslam") { GDEC.push({ k: (f.r || 34) > 30 ? "crack" : "crack_s", x: f.x, y: f.y, w: (f.r || 34) * 2.6, t0: performance.now(), life: 4000, W }); if (GDEC.length > 12) GDEC.shift(); DUST.push({ k: "dust", x: f.x, y: f.y - 8, t0: performance.now(), dur: 700, w0: 50, w1: 110 }, { k: "rocks", x: f.x, y: f.y - 20, t0: performance.now(), dur: 450, w0: 40, w1: 80 }); OFX.push({ k: "shock", x: f.x, y: f.y, t0: performance.now(), dur: 420, w0: 40, w1: (f.r || 34) * 3, rot: 0 }, { k: "impact", x: f.x, y: f.y - 10, t0: performance.now(), dur: 260, w0: 50, w1: 90, rot: 0 }); SFX.play("slam"); shake(260 + ((f.tier || 1) - 1) * 80, (f.hit ? 10 : 6) + ((f.tier || 1) - 1) * 2); buzz(f.hit ? 60 : 25); HSL.push({ x: f.x, y: f.y, a: 0, big: true, wave: true, t0: performance.now() }); for (let q = 0; q < 24; q++) { const an = q / 24 * 6.283; P.push({ x: f.x, y: f.y, vx: Math.cos(an) * 120, vy: Math.sin(an) * 70, l: 0.45, l0: 0.45, s: 16, c: [0.55, 0.45, 0.32], add: false }); } }
     else if (f.k === "hhit") { OFX.push({ k: f.big ? "impact" : "spark", x: f.x, y: f.y - 14, t0: performance.now(), dur: f.big ? 260 : 180, w0: f.big ? 40 : 26, w1: f.big ? 70 : 40, rot: Math.random() * 6.28 }); SFX.play("hit", f.big); if (DNUM.length < 40) DNUM.push({ x: f.x, y: f.y - 20, v: f.v, big: f.big, t0: performance.now(), dx: (Math.random() - 0.5) * 14 }); for (let q = 0; q < (f.big ? 10 : 6); q++) { const an = Math.random() * 6.283, sp = 60 + Math.random() * 90; P.push({ x: f.x, y: f.y - 10, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 30, l: 0.22, l0: 0.22, s: f.big ? 7 : 5, c: [1, 0.88, 0.55], add: true }); } }
     else if (f.k === "hmusou") { UI.muT = performance.now(); HSL.push({ x: f.x, y: f.y, a: 0, big: true, wave: true, t0: performance.now() }); UI.hstop = performance.now() + 110; SFX.play("musou"); shake(320, 8); buzz([30, 40, 30]); UI.capSlow = performance.now() + 500; showBanner("무 쌍 !", true); for (let k = 0; k < 36; k++) { const an = k / 36 * 6.283; P.push({ x: f.x, y: f.y, vx: Math.cos(an) * 260, vy: Math.sin(an) * 260, l: 0.5, l0: 0.5, s: 14, c: [1, 0.8, 0.4], add: true }); } }
   }
@@ -1818,7 +1857,10 @@ function render(W, alpha) {
         if (S.hero && !dying && W.dodgeT > 0 && W.dodgeV) { const ac2 = skn0.slice(3), C2 = ANM[ac2] && ANM[ac2].clips, v = W.dodgeV, m = Math.hypot(v[0], v[1]) || 1, ux = v[0] / m, uy = v[1] / m, e = 0.33 - W.dodgeT, T2 = (W.def.dodgeTier || 1) >= 2;
           /* 1단계 슬쩍 비키기: 적(보던 쪽)을 바라본 채 옆걸음 그림으로 미끄러짐. 2단계 번개 대시: 가는 방향 걷기 그림 중 보폭 큰 장 + 잔상 */
           const ad = Math.abs(ux), d2 = T2 ? (ad > 0.92 ? "E" : (uy < 0 ? "N" : "S") + (ad > 0.38 ? "E" : "")) : "E", c2 = C2 && (C2["w" + d2] || C2.wE), FR = T2 ? DASHF : SIDEF;
-          if (c2) { AF = { c: ac2, nm: C2["w" + d2] ? "w" + d2 : "wE", k: Math.min(c2.n - 1, FR[Math.min(FR.length - 1, (e / 0.066) | 0)]), m: c2 }; const r = e < 0.03 ? 0 : e < 0.25 ? 1 : 1 + (e - 0.25) / 0.08, q = T2 ? 1 : 0.5, lean = T2 ? (ad > 0.38 && ad <= 0.92 ? Math.sign(ux) * 0.14 : 0) : ux * 0.17; /* 비키기는 가는 쪽으로 최대 10° 기울기 */
+          const RS = T2 && C2 && C2[ac2 + "_roll1>" + ac2 + "_roll2"] ? [ac2 + "_roll1>" + ac2 + "_roll2", ac2 + "_roll2>" + ac2 + "_roll3", ac2 + "_roll3>" + ac2] : null; /* 2026-12-04 사장님 선택 2안: 2단계 = 비스듬히 구르기 + 번개 잔상 (옆 구르기 그림 3단계, 옆모습만 보임) */
+          if (RS) { const sg = Math.min(2, (e / 0.11) | 0), rc = C2[RS[sg]], pp = Math.min(0.999, (e - sg * 0.11) / 0.11), rfl = ux < -0.05 ? true : ux > 0.05 ? false : !!ANIM.lfl;
+            AF = { c: ac2, nm: RS[sg], k: Math.min(rc.n - 1, Math.floor(pp * rc.n)), m: rc }; DSH = { fl: rfl, sx: 1, sy: 1, rot: (uy < 0 ? -1 : 1) * (rfl ? -1 : 1) * 0.38 * Math.sin(Math.PI * Math.min(1, e / 0.33)) * (1 - ad), t2: true }; }
+          else if (c2) { AF = { c: ac2, nm: C2["w" + d2] ? "w" + d2 : "wE", k: Math.min(c2.n - 1, FR[Math.min(FR.length - 1, (e / 0.066) | 0)]), m: c2 }; const r = e < 0.03 ? 0 : e < 0.25 ? 1 : 1 + (e - 0.25) / 0.08, q = T2 ? 1 : 0.5, lean = T2 ? (ad > 0.38 && ad <= 0.92 ? Math.sign(ux) * 0.14 : 0) : ux * 0.17; /* 비키기는 가는 쪽으로 최대 10° 기울기 */
             DSH = { fl: T2 ? ux < -0.05 : !!ANIM.lfl, sx: e < 0.03 ? 1 + 0.06 * q : e < 0.25 ? 1 - 0.04 * q : 1 - 0.04 * q + 0.04 * q * Math.min(1, r - 1), sy: e < 0.03 ? 1 - 0.08 * q : e < 0.25 ? 1 + 0.06 * q : 1 + 0.06 * q - 0.06 * q * Math.min(1, r - 1), rot: e >= 0.03 && e < 0.25 ? lean : 0, t2: T2 }; } }
         const AR = AF && REG["A:" + AF.c + ":" + AF.nm + ":" + AF.k];
         if (AR) { const fl2 = DSH ? DSH.fl : fxv < -0.05 || (Math.abs(fxv) <= 0.05 && ANIM.fl && ANIM.fl[i]); if (!ANIM.fl) ANIM.fl = new Uint8Array(MAXI); ANIM.fl[i] = fl2 ? 1 : 0;
@@ -3670,7 +3712,7 @@ function jResetBtn(b) { if (!b) return; b.onclick = () => { if (!b._arm) { b._ar
 function showMenu() { BGM.want("title");
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (!DEV && !jLoad() && !Save.get("m1_pro_seen")) { Save.set("m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-04 13:50 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-04 14:27 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });
