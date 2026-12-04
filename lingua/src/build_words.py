@@ -32,7 +32,7 @@ for lv in range(1,8):
     if lv<=3 and len(s)>1 and s not in OVR and pp.replace(' ','')!=ds_py(w).replace(' ','').lower(): diff.append((s,pp,ds_py(w)))
     pos=w.get('pos') or []
     out.append({'w':s,'p':py,'l':lv,'v':1 if 'v' in pos else 0,'k':KO.get(s,''),'e':'' if s in KO else en(w)})
-missing=[o['w'] for o in out if o['l']<=4 and not o['k']]
+missing=[o['w'] for o in out if o['l']<=6 and not o['k']]
 print('total',len(out),'missingKO',len(missing),missing[:20])
 
 json.dump(out,open('data/words.json','w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
