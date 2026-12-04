@@ -34,6 +34,7 @@ function selSquads() { const out = []; for (const cid of UI.sel) { const C = W.c
 function corpsSquads(cid) { return W.corps[cid].squads.map(i => W.squads[i]).filter(q => q.alive); }
 function cleanSel() { UI.sel = UI.sel.filter(c => W.corps[c] && corpsAlive(W, W.corps[c]) > 0); }
 function centroid(list) { let x = 0, y = 0, n = 0; for (const q of list) { x += q.cx * q.alive; y += q.cy * q.alive; n += q.alive; } return n ? [x / n, y / n] : [375, 700]; }
+function cdRing(b, cd) { if (!b) return; cd = cd || 0; if (cd > (b._last || 0) + 0.01) b._max = cd; b._last = cd; const p = cd > 0 && b._max > 0 ? Math.round((1 - cd / b._max) * 50) * 2 : 100; if (b._p !== p) { b._p = p; b.style.setProperty("--p", p + "%"); } } /* 2026-12-04 A안: 재사용 대기 둥근 고리 */
 function fwidth(S) { const f = formation(S); return [f.cols * f.sp, f.rows * f.sp]; }
 
 // 화면 좌표의 부대 찾기: 깃발 반경(옵션) 또는 진형 몸통 안
@@ -240,12 +241,14 @@ function drawOverlay(W) {
     for (let k = DNUM.length - 1; k >= 0; k--) { const D = DNUM[k], p = (now - D.t0) / 650; if (p >= 1) { DNUM.splice(k, 1); continue; } if (!D.v) continue; const [nx, ny] = w2s(D.x, D.y); const sz = (D.big ? 20 : 15) * (p < 0.15 ? 1 + (0.15 - p) * 4 : 1);
       c.font = `bold ${sz | 0}px sans-serif`; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = `rgba(0,0,0,${1 - p})`; c.fillStyle = D.big ? `rgba(255,190,70,${1 - p})` : `rgba(255,255,255,${1 - p})`; const yy = ny - p * 26; c.strokeText(D.v, nx + D.dx, yy); c.fillText(D.v, nx + D.dx, yy); }
     const hi = W.heroI, U = CFG.units.hero, hp = W.alive[hi] ? Math.max(0, W.hp[hi] / U.hp) : 0;
-    c.fillStyle = "#000a"; c.fillRect(12, topH + 8, 150, 10); c.fillStyle = hp < 0.3 ? "#e0442c" : "#e8c35a"; c.fillRect(13, topH + 9, 148 * hp, 8);
-    c.font = "bold 11px sans-serif"; c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText("나", 14, topH + 30);
+    { const y = topH + 4, rr = (x, yy, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, yy, w, h, r) : c.rect(x, yy, w, h); }; /* 2026-12-04 A안: 유리판 위 장수 체력 */
+      rr(10, y, 186, 24, 12); c.fillStyle = "rgba(20,23,28,.8)"; c.fill(); c.strokeStyle = "rgba(255,255,255,.14)"; c.lineWidth = 1; c.stroke();
+      c.font = "bold 12px sans-serif"; c.textAlign = "left"; c.fillStyle = "#f4f1ea"; c.fillText("나", 20, y + 16.5);
+      rr(38, y + 9, 148, 6, 3); c.fillStyle = "rgba(255,255,255,.14)"; c.fill(); if (hp > 0) { rr(38, y + 9, Math.max(6, 148 * hp), 6, 3); c.fillStyle = hp < 0.3 ? "#e0675c" : "#7fd18b"; c.fill(); } }
     if (now - HUDC.t > 1600) HUDC.combo = 0;
     if (HUDC.combo >= 3) { c.font = `900 ${Math.min(40, 22 + HUDC.combo / 2)}px sans-serif`; c.lineWidth = 5; c.strokeStyle = "#000"; c.strokeText(`${HUDC.combo}`, 14, topH + 66); c.fillStyle = HUDC.combo >= 30 ? "#ff9a3a" : "#ffe08a"; c.fillText(`${HUDC.combo}`, 14, topH + 66); c.font = "bold 12px sans-serif"; c.lineWidth = 3; c.strokeText("연타", 16, topH + 82); c.fillStyle = "#fff"; c.fillText("연타", 16, topH + 82); }
-    { const cb = $("#cryBtn"), cc = W.cryCd > 0, ccs = cc ? String(Math.ceil(W.cryCd)) : ""; if (cb && cb._c !== ccs) { cb._c = ccs; cb.classList.toggle("cool", cc); cb.dataset.cd = ccs; } }
-    { const db = $("#dodgeBtn"), cool = W.dodgeCd > 0, cs = cool ? String(Math.ceil(W.dodgeCd)) : ""; if (db && db._c !== cs) { db._c = cs; db.classList.toggle("cool", cool); db.dataset.cd = cs; } }
+    { const cb = $("#cryBtn"), cc = W.cryCd > 0, ccs = cc ? String(Math.ceil(W.cryCd)) : ""; if (cb && cb._c !== ccs) { cb._c = ccs; cb.classList.toggle("cool", cc); cb.dataset.cd = ccs; } cdRing(cb, W.cryCd); }
+    { const db = $("#dodgeBtn"), cool = W.dodgeCd > 0, cs = cool ? String(Math.ceil(W.dodgeCd)) : ""; if (db && db._c !== cs) { db._c = cs; db.classList.toggle("cool", cool); db.dataset.cd = cs; } cdRing(db, W.dodgeCd); }
     const mb = $("#musouBtn"); if (mb) { const mv = W.musou | 0; if (mb._v !== mv) { mb._v = mv; mb.classList.toggle("ready", mv >= 100); mb.style.setProperty("--mv", Math.min(100, mv) + "%"); mb.firstChild.textContent = mv >= 100 ? "무쌍!" : "무쌍"; } }
     if (JOY.on) { c.globalAlpha = 0.5; c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.arc(JOY.ox, JOY.oy, 50, 0, 6.283); c.stroke(); const dx = JOY.x - JOY.ox, dy = JOY.y - JOY.oy, d = Math.hypot(dx, dy), k = d > 50 ? 50 / d : 1; c.fillStyle = "#fff"; c.beginPath(); c.arc(JOY.ox + dx * k, JOY.oy + dy * k, 20, 0, 6.283); c.fill(); c.globalAlpha = 1; }
   }

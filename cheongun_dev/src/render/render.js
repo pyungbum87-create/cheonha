@@ -17,7 +17,7 @@ function resize() {
   DPR = quality === "high" ? dev : quality === "low" ? 1 : Math.min(qLevel, dev); BD = Math.min(2, DPR);
   glC.width = Math.round(SW * DPR); glC.height = Math.round(SH * DPR);
   for (const c of [bgC, ovC]) { c.width = Math.round(SW * BD); c.height = Math.round(SH * BD); }
-  topH = $("#top").getBoundingClientRect().height; botH = $("#bot").style.visibility === "hidden" ? 0 : $("#bot").getBoundingClientRect().height;
+  topH = $("#top").getBoundingClientRect().bottom + 12; /* 2026-12-04: 위 유리판이 떠 있고 단추 글자가 아래로 나옴 */ botH = $("#bot").style.visibility === "hidden" ? 0 : $("#bot").getBoundingClientRect().height;
 }
 const baseZ = () => Math.min(SW, SH * 0.62) / 760;
 const w2s = (x, y) => [(x - cam.x) * cam.z + SW / 2, (y - cam.y) * cam.z + topH + (SH - topH - botH) / 2];
@@ -39,7 +39,7 @@ const ARTI = { ok: false, col: null, mask: null };
 // G1.3 지형·깃발·효과 (지피티 승인 53~59, 화면 전용)
 const FXI = {}; for (const k in FXA) { const i = new Image(); i.onload = () => FXI[k] = i; i.src = FXA[k]; }
 /* 새 효과는 표로 더함 (if 사슬을 늘리지 않음) */
-const GMODE_NEXT = { follow: "charge", charge: "follow" }, GMODE_SAY = { follow: "동료: 내 곁을 지켜라", charge: "동료: 돌격하라!" }, GMODE_UI = { follow: ["호위", "🛡"], charge: ["돌격", "⚔"] };
+const GMODE_NEXT = { follow: "charge", charge: "follow" }, GMODE_SAY = { follow: "동료: 내 곁을 지켜라", charge: "동료: 돌격하라!" }, GMODE_UI = { follow: ["호위", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg>'], charge: ["돌격", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L18 6"/><path d="M14 5h5v5"/><path d="M7 14l3 3"/><path d="M4 20l2-2"/></svg>'] }; /* 2026-12-04 A안: 그림문자 → 선 그림 */
 function setGModeBtn(b, m) { if (!b) return; const [t, ic] = GMODE_UI[m]; b.innerHTML = `<span class="gi">${ic}</span><span class="gl">${t}</span>`; b.classList.toggle("on", m === "charge"); }
 const FXH = { cry: f => { SFX.play("perfect"); shake(90, 2); for (let q = 0; q < 28; q++) { const an = q / 28 * 6.283; P.push({ x: f.x, y: f.y - 8, vx: Math.cos(an) * f.r * 1.6, vy: Math.sin(an) * f.r * 0.8, l: 0.55, l0: 0.55, s: 10, c: [1, 0.82, 0.35], add: true }); } showBanner("함성! 주변 아군 공격 강화"); } };
 const OFX = [], GDEC = [], DUST = [], GHO = [], DASHF = [2, 3, 4, 4, 5], SIDEF = [2, 3, 3, 3, 4]; // GDEC = 땅에 남는 자국 (금간 땅 등) // 그림 효과 목록 (화면 전용): {k, x, y, t0, dur, w0, w1, rot, a}
@@ -537,8 +537,8 @@ function bgmScene(W) { if (W.over) return W.result && W.result.win ? "victory" :
 const RANKSKIN = { "십인장": "hero2", "백인장": "hero3", "천인장": "hero4", "만인장": "hero5", "대장군": "hero6", "장군": "hero5" }; // 계급별 주인공 차림
 // 초상화 (por/ 폴더, 지피티 생성): 작전 설명·결과·승급 화면
 function portImg(k, cls) { return `<img class="pti${cls ? " " + cls : ""}" src="por/${k}.webp" alt="" onerror="this.style.display='none'">`; }
-function portRow(def) { const h = heroSkin(def.rank).slice(3), b = (def.enemy || []).find(e => e.boss && e.skin), cs = !b && typeof JP !== "undefined" && JP && JP.comp ? [...new Set(JP.comp.map(c => GSK[c.name] || "c" + c.type))].filter(k => k === "cspear" || k === "cshield" || k[0] === "g").sort((x, y) => (y[0] === "g") - (x[0] === "g")).slice(0, 2) : [];
-  return `<div class="ptr">${portImg(h)}${b ? `<span class="ptv">VS</span>${portImg(b.skin, "pte")}` : cs.map(k => portImg(k, "pts")).join("")}</div>`; }
+function portRow(def) { const h = heroSkin(def.rank).slice(3), b = (def.enemy || []).find(e => e.boss && e.skin), cs = b ? [] : (def.ally || []).filter(a => a.comp).map(a => ({ k: GSK[a.comp.name] || "c" + a.comp.type, n: a.comp.name })).slice(0, 3); /* 2026-12-04: 진영 전체가 아니라 실제 출전하는 동료의 얼굴·이름 (전엔 병종별 대표 얼굴 2개라 고른 동료와 달라 보임) */
+  return `<div class="ptr">${portImg(h)}${b ? `<span class="ptv">VS</span>${portImg(b.skin, "pte")}` : cs.map(c => `<figure class="ptf">${portImg(c.k, "pts")}<figcaption>${c.n}</figcaption></figure>`).join("")}</div>`; }
 function heroSkin(r) { for (const k in RANKSKIN) if (r && r.includes(k) && REG["ch_" + RANKSKIN[k]]) return "ch_" + RANKSKIN[k]; return "ch_hero"; }
 function windOf(W) { if (W._wind) return W._wind; const d = W.def, id = String(d.id || d.name || "x"); let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const a = d.wind ? d.wind.a : (h % 360) * Math.PI / 180, sp = d.wind ? d.wind.s : 8 + (h >> 9) % 14; return (W._wind = { a, s: sp, x: Math.cos(a), y: Math.sin(a) * 0.6 }); }
