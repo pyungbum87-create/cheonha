@@ -45,7 +45,7 @@ function heroStep(W, i, S, U, dt) {
     else if (W.heroBot === "support") { let sx = 0, sy = 0, n = 0; for (const Q of W.squads) if (Q.side === 0 && !Q.hero && Q.alive && Q.type !== "archer") { sx += Q.cx * Q.alive; sy += Q.cy * Q.alive; n += Q.alive; } if (n) { tx = sx / n; ty = sy / n - 10; } const t = nearestEnemy(W, i, 60); if (t >= 0 && Math.hypot(W.x[t] - tx, W.y[t] - ty) < 90) { tx = W.x[t]; ty = W.y[t]; } }
     const dx = tx - W.x[i], dy = ty - W.y[i], d = Math.hypot(dx, dy); W.hin = d > 14 ? [dx / d, dy / d] : [0, 0];
     for (const B of W.squads) if (B.bwT > 0 && B.bwT < 0.28 && Math.hypot(W.x[i] - B.bx, W.y[i] - B.by) < (B.bR || 34) + 2 && W.heroBot !== "nododge") { const ex = W.x[i] - B.bx, ey = W.y[i] - B.by, ed = Math.hypot(ex, ey) || 1; W.hin = [ex / ed, ey / ed]; heroDodge(W); } if (W.musou >= 100 && nearestEnemy(W, i, 40) >= 0) heroMusou(W); } }
-  bossTick(W, dt); W.dodgeCd = Math.max(0, (W.dodgeCd || 0) - dt); W.perfCd = Math.max(0, (W.perfCd || 0) - dt); if (W.counterT > 0) { W.counterT -= dt; if (W.counterT <= 0) W.counterT = 0; }
+  bossTick(W, dt); cryTick(W, dt); W.dodgeCd = Math.max(0, (W.dodgeCd || 0) - dt); W.perfCd = Math.max(0, (W.perfCd || 0) - dt); if (W.counterT > 0) { W.counterT -= dt; if (W.counterT <= 0) W.counterT = 0; }
   if (W.dodgeT > 0) { const e0 = 0.33 - W.dodgeT, E = e => { const q = Math.min(1, Math.max(0, e / 0.25)); return 1 - (1 - q) * (1 - q); }, dd = (E(e0 + dt) - E(e0)) * 0.33; W.dodgeT -= dt; W.x[i] += W.dodgeV[0] * dd; W.y[i] += W.dodgeV[1] * dd; W.kx[i] = W.ky[i] = 0; S.cx = W.x[i]; S.cy = W.y[i]; return; } // 구르는 동안 공격·이동 입력 없음
   const [mx, my] = W.hin, m = Math.hypot(mx, my); let vx = 0, vy = 0;
   if (m > 0.05) { vx = mx * U.speed; vy = my * U.speed; }
@@ -60,6 +60,13 @@ function heroStep(W, i, S, U, dt) {
   if (W.kx[i] || W.ky[i]) { vx += W.kx[i]; vy += W.ky[i]; W.kx[i] *= 0.82; W.ky[i] *= 0.82; }
   W.x[i] += vx * dt; W.y[i] += vy * dt; S.cx = W.x[i]; S.cy = W.y[i]; S.fx = W.fx[i]; S.fy = W.fy[i];
 }
+/* 2026-12-04 함성(군령): 사장님 "따르라 자리를 다른 데" + 지피티 상의 1순위. 장수 둘레 170 안 아군 부대: 6초간 공격 1.2배 + 사기 +20, 재사용 25초 */
+const CRY = { cd: 25, dur: 6, r: 170, atk: 1.2, morale: 20 };
+function heroCry(W) { const i = W.heroI; if (i === undefined || !W.alive[i] || W.die[i] > 0 || (W.cryCd || 0) > 0) return; W.cryCd = CRY.cd;
+  for (const S of W.squads) if (S.side === 0 && S.alive && Math.hypot(S.cx - W.x[i], S.cy - W.y[i]) < CRY.r) { if (!(S.cryT > 0)) { S.cryBase = S.dmgMul; S.dmgMul = S.cryBase * CRY.atk; } S.cryT = CRY.dur; addMorale(W, S, CRY.morale, "함성"); }
+  W.fxq.push({ k: "cry", x: W.x[i], y: W.y[i], r: CRY.r }); }
+function cryTick(W, dt) { W.cryCd = Math.max(0, (W.cryCd || 0) - dt); for (const S of W.squads) if (S.cryT > 0) { S.cryT -= dt; if (S.cryT <= 0) { S.cryT = 0; S.dmgMul = S.cryBase; } } }
+const HERO_CMDS = { musou: W => heroMusou(W), dodge: W => heroDodge(W), cry: W => heroCry(W) };
 function heroDodge(W) { // P2 회피(시험): 0.25초 빠르게 미끄러짐 + 그동안 무적, 재사용 2초
   const i = W.heroI; if (i === undefined || !W.alive[i] || W.die[i] > 0 || (W.dodgeCd || 0) > 0) return;
   let [dx, dy] = W.hin || [0, 0], m = Math.hypot(dx, dy); if (m < 0.1) { dx = -W.fx[i]; dy = -W.fy[i]; m = Math.hypot(dx, dy) || 1; }

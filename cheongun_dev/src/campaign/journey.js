@@ -99,6 +99,7 @@ function jDef() {
   if (JP.freeNote) { d.brief.push(`병력이 모자라 창병 ${JP.freeNote * (T.dm || 1)}명이 무료로 합류했다`); delete JP.freeNote; }
   if ((JP.fails[JP.stage] || 0) >= 3) { for (const e of d.enemy) e.dmgMul = (e.dmgMul || 1) * 0.9; d.brief.push("거듭된 패배로 적이 방심했다 · 적 공격 약화"); } // 막힘 방지 (중첩 없음)
   if (!T.ch) jCompact(d);
+  jHarder(d, T.ch || 0);
   { const st = JSTORY[JP.stage] || (T.story ? [["", T.story]] : null); if (st && !(JP.fails[JP.stage] > 0)) d.story = st; } /* 이야기: 처음 도전할 때만 */
   return d;
 }
@@ -122,6 +123,11 @@ const JSTORY = {
   14: [["두칠", "저희는 십인장님만 믿습니다."], ["나", "믿어 준 만큼 살아서 돌아가자."]],
   15: [["흑랑", "제국의 병사들은 도망치는 데 익숙하더군."], ["나", "두 번은 없다."]]
 };
+/* 2026-12-04 난이도 1차 (사장님 "더 어렵게", 지피티 상의 '천군 개선안 논의'): 자동 봇이 2~4장을 거의 다 이김 → 적 수·체력·공격을 장별로 조금씩.
+   한꺼번에 많이 올리지 않고 봇 승률을 보며 단계적으로 (0·1장은 그대로) */
+const JDIFF = [null, null, { n: 1.15, hp: 1.08, dmg: 1.05 }, { n: 1.2, hp: 1.1, dmg: 1.08 }, { n: 1.2, hp: 1.1, dmg: 1.08 }];
+function jHarder(d, ch) { const k = JDIFF[ch]; if (!k) return; const up = q => { if (!q || (q.side === undefined ? 1 : q.side) !== 1 || !(q.n > 0)) return; /* 적 부대만 (증원은 side 없으면 적) */ q.n = Math.max(1, Math.round(q.n * k.n)); q.hpMul = (q.hpMul || 1) * k.hp; q.dmgMul = (q.dmgMul || 1) * k.dmg; };
+  d.enemy.forEach(up); for (const e of d.events || []) (e.squads || []).forEach(up); }
 /* 2026-12-02 밤: 0장 전장 줄이기 (사장님 "처음 하는 사람이 바로 액션 쾌감을") — 장수 시작점(375,1080) 쪽으로 모든 좌표를 0.55배로 모으고, 그 바깥은 못 가게(bx0~by1) 막음. 마을 그림도 같은 비율(render.js JCMP) */
 const JC_SKIP = new Set(["comp", "officer"]); /* 좌표를 옮기지 않을 안쪽 칸(동료 기록·부장 정보) */
 function jCompact(d) { const K = JCMP.k, tx = x => Math.round(jcx(x, true)), ty = y => Math.round(jcy(y, true));
@@ -213,7 +219,7 @@ function jCamp() { BGM.want("village");
 }
 window.__j = { get JP() { return JP; }, set JP(v) { JP = v; }, jDef, jStart, jNew, JST, jAdd, jJump, jResult, jCamp };
 window.__t = { Objective, StageEvent, Weather, SaveStore, MemorySaveStore, useSaveStore, getSave: () => Save, Battle, buildObjectives, EVENT_TYPES, WEATHER, OBJECTIVE_TYPES, CompanionSkill, OFFICERS, OfficerEffect, AdService, useAdService, adCan, adLeft, adOffer, AD_RULES }; // 시험용: 클래스 구조 점검
-function hideGuardBtns() { for (const id of ["#gCharge", "#gFollow"]) if ($(id)) $(id).style.display = "none"; }
+function hideGuardBtns() { for (const id of ["#gCharge", "#cryBtn"]) if ($(id)) $(id).style.display = "none"; }
 /* 2026-12-02 사장님: 처음부터 다시 시험하도록 여정 초기화 (두 번 눌러야 지워짐) */
 function jResetBtn(b) { if (!b) return; b.onclick = () => { if (!b._arm) { b._arm = 1; const t = b.textContent; b.textContent = "정말 지울까요? 한 번 더 누르세요"; setTimeout(() => { b._arm = 0; b.textContent = t; }, 3000); return; }
   for (const k of ["cg_m1j", "m1_pro_seen", "m1_prolog_seen"]) Save.remove(k); JP = null; showBanner("여정을 초기화했습니다 · 프롤로그부터 시작"); setTimeout(() => location.reload(), 600); }; }

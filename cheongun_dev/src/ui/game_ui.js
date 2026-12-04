@@ -15,7 +15,7 @@ function startBattle(id, opts = {}) { try { const d0 = opts.def || {}; animLoad(
   cam.level = -1; cam.follow = true; cam.followAt = 0; zoomForCount(true); cam.zf = cam.tz; cam.z = cam.zf * baseZ();
   { let sy = 0, n = 0, front = 1e9; for (const S of W.squads) if (S.side === 0 && S.alive) { sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); } cam.x = 375; cam.y = n ? (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf : W.FH / 2; }
   if (def.startZoom) { cam.tz = cam.zf = def.startZoom; cam.z = cam.zf * baseZ(); cam.y = def.startY || cam.y; UI.autoCam = false; } // 튜토리얼: 아군과 거점이 한 화면에
-  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard); for (const id of ["#gCharge", "#gFollow"]) $(id).style.display = g ? "flex" : "none"; $("#gFollow").classList.add("on"); $("#gCharge").classList.remove("on"); } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 4.5 : Math.max(cam.zf, 1.4); /* 0장(여정 시작) 장수 크게: 3.0 → 4.5 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
+  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard); $("#gCharge").style.display = g ? "flex" : "none"; setGModeBtn($("#gCharge"), "follow"); $("#cryBtn").style.display = h && W.squads.some(S => S.side === 0 && !S.hero) ? "flex" : "none"; } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 4.5 : Math.max(cam.zf, 1.4); /* 0장(여정 시작) 장수 크게: 3.0 → 4.5 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
   $("#hRank").textContent = def.rank || ""; running = true; paused = false; acc = 0; lastT = performance.now(); ft.length = 0;
   $("#slowBtn").style.display = OPT.slowMode === "button" ? "" : "none"; $("#slowBtn").classList.remove("on"); $("#ovBtn").classList.remove("on");
   resize(); clampCam(); updateUI(true); hint();
@@ -40,12 +40,13 @@ function showBrief(def) {
   <div class="row"><button class="btn main" id="bGo" style="min-height:54px;font-size:18px">전투 시작</button></div>`);
   $("#bGo").onclick = () => { try { Save.set("m1_ctrl_" + (army ? "a" : "h"), "1"); } catch (e) {} $("#panel").style.display = "none"; paused = false; lastT = performance.now(); acc = 0; if (!UI.tut && LEARN.drag < 1) firstCoach(); if (UI.tut) tutor(); };
 }
-const ZOOMS = [[20, 4.3], [45, 3.7], [90, 2.8], [150, 2.16], [400, 1.54], [1200, 1.1], [4000, 0.85], [1e9, 0.68]]; /* 2026-12-02 오후: 병력 적을 때 1.3~1.5배 더 크게(20명 이하 4.3) → 1200명부터 전과 같음 */
+const ZOOMS = [[20, 4.3], [45, 4.0], [90, 3.2], [150, 2.5], [400, 1.75], [1200, 1.1], [4000, 0.85], [1e9, 0.68]]; /* 2026-12-04: 47명 판이 2.8배로 너무 멀다(사장님) → 원래 표의 약 1.5배를 90명까지 유지하고 천천히 줄임 */ /* 2026-12-02 오후: 병력 적을 때 1.3~1.5배 더 크게(20명 이하 4.3) → 1200명부터 전과 같음 */
 const busy = () => UI.sel.length > 0 || !!UI.g || !!UI.radial || !!UI.pick || !!UI.ov;
 function zoomForCount(force) {
   const n = W.counts[0]; let lv = 0; while (n > ZOOMS[lv][0]) lv++;
   if (force) { cam.level = lv; cam.tz = ZOOMS[lv][1]; UI.zoomPending = undefined; return; }
   if (lv > cam.level) { cam.level = lv; if (!UI.manualZoom && !busy()) cam.tz = ZOOMS[lv][1]; else UI.zoomPending = lv; }
+  else if (lv < cam.level && n <= ZOOMS[cam.level - 1][0] * 0.8) { cam.level = lv; if (!UI.manualZoom && !busy()) cam.tz = ZOOMS[lv][1]; else UI.zoomPending = lv; } /* 병력이 줄면 다시 가까이 (80% 아래로 줄었을 때만, 들락날락 방지) */
   // 선택·입력이 끝난 뒤에만 미뤄 둔 확대 단계를 적용 (명령 중 자동 줌 금지)
   if (UI.zoomPending !== undefined && !UI.manualZoom && !busy()) { cam.tz = ZOOMS[UI.zoomPending][1]; UI.zoomPending = undefined; }
 }
@@ -131,7 +132,7 @@ function fmtTime(t) { const r = Math.max(0, W.T - t); return `${(r / 60) | 0}:${
 // ---- 하단 바: 전군 버튼 + 군단 칸 5개(고정 위치) + 지원군 칸 ----
 let cardSig = "";
 const ORDER_NAME = { hold: "대기", move: "이동", attack: "공격", defend: "방어", charge: "돌격", flank: "포위", retreat: "후퇴" };
-function updateUI(force) { if (W && W.heroI !== undefined && W.heroDown && !UI.heroHid) { UI.heroHid = true; /* 2026-12-03: 장수가 쓰러진 뒤엔 장수 조작(이동판·회피·무쌍)을 숨김 — 전엔 눌러도 아무 일 없는 버튼이 남아 있었음 */ for (const id of ["#joyZone", "#musouBtn", "#dodgeBtn"]) $(id).style.display = "none"; }
+function updateUI(force) { if (W && W.heroI !== undefined && W.heroDown && !UI.heroHid) { UI.heroHid = true; /* 2026-12-03: 장수가 쓰러진 뒤엔 장수 조작(이동판·회피·무쌍)을 숨김 — 전엔 눌러도 아무 일 없는 버튼이 남아 있었음 */ for (const id of ["#joyZone", "#musouBtn", "#dodgeBtn", "#cryBtn"]) $(id).style.display = "none"; }
   if (!W) return;
   cleanSel();
   $("#hAlly").textContent = DN(W.counts[0]).toLocaleString(); $("#hEnemy").textContent = DN(W.counts[1]).toLocaleString();

@@ -100,7 +100,11 @@
   #musouBtn{position:fixed;right:16px;bottom:calc(var(--botH,130px) + 14px);width:84px;height:84px;border-radius:50%;z-index:8;display:none;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px;background:#7a1f12;border:2px solid #0008;box-shadow:0 3px 10px #0008}
   .gbtn{position:fixed;width:58px;height:58px;border-radius:50%;z-index:8;display:none;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:13px;background:#2c4f7c;border:2px solid #0008}
   .gbtn.on{background:#4f86c6;border-color:#cfe3ff}
-  #dodgeBtn{right:112px;bottom:calc(var(--botH,130px) + 98px);background:#3a3f47} #dodgeBtn.cool{opacity:.45} #gCharge{right:112px;bottom:calc(var(--botH,130px) + 20px)} #gFollow{right:28px;bottom:calc(var(--botH,130px) + 108px)}
+  #dodgeBtn{right:112px;bottom:calc(var(--botH,130px) + 98px);background:#3a3f47} #dodgeBtn.cool{opacity:.45} #gCharge{right:112px;bottom:calc(var(--botH,130px) + 20px)} #cryBtn{right:28px;bottom:calc(var(--botH,130px) + 108px)} /* 2026-12-04: 따르라 자리 → 함성 */
+.gbtn{flex-direction:column;gap:0;line-height:1} .gbtn .gi{font-size:20px} .gbtn .gl{font-size:11.5px;margin-top:2px}
+#cryBtn::before{background:linear-gradient(165deg,#3f8a7c,#123a33 65%,#1d4d45)!important}
+#cryBtn::after{content:attr(data-cd);position:absolute;inset:3px;clip-path:var(--oct);background:rgba(20,23,28,.94);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;opacity:0}
+#cryBtn.cool::after{opacity:1}
   #musouBtn.ready{background:#d2451f;box-shadow:0 0 22px #ff9a3a}
 .ptr{display:flex;align-items:flex-end;justify-content:flex-start;gap:6px;margin:2px 0 8px}.pti{width:92px;height:92px;object-fit:contain;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))}.pti.pte{transform:scaleX(-1)}.pti.pts{width:64px;height:64px}.pti.ptj{width:auto;height:150px}.ptv{font-weight:900;font-size:22px;color:#e2423a;text-shadow:0 2px 3px #000;margin:0 4px 30px}
 
@@ -147,7 +151,7 @@ details.ctrl{margin:6px 0 10px;background:#141b22;border:1px solid #3a4a58;borde
   .gbtn::before,#musouBtn::before{content:"";position:absolute;inset:3px;clip-path:var(--oct);background:linear-gradient(165deg,#4a515c,#1b1f25 62%,#262b33);z-index:-1}
   .gbtn.on::before{background:linear-gradient(165deg,#3f6fa6,#173252 65%,#21436b)}
   #gCharge.on::before{background:linear-gradient(165deg,#a8402a,#4a140b 65%,#6b2414)}
-  #dodgeBtn::after{content:attr(data-cd);position:absolute;inset:3px;clip-path:var(--oct);background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;opacity:0}
+  #dodgeBtn::after{content:attr(data-cd);position:absolute;inset:3px;clip-path:var(--oct);background:rgba(20,23,28,.94);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;opacity:0}
   #dodgeBtn.cool::after{opacity:1} #dodgeBtn.cool{opacity:1!important}
   #musouBtn{flex-direction:column;font-size:17px} #musouBtn b{margin-top:-6px} #musouBtn i{position:absolute;left:18%;right:18%;bottom:14px;height:6px;border-radius:3px;background:#0009;overflow:hidden}
   #musouBtn i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--mv,0%);background:linear-gradient(90deg,#c9461f,#ffb347)}
@@ -191,7 +195,7 @@ details.ctrl{margin:6px 0 10px;background:#141b22;border:1px solid #3a4a58;borde
   <div style="text-align:right"><span class="enemy" id="hEnemy">0</span><small>적군</small></div>
   <button id="slowBtn" data-l="느리게" data-lon="원래 속도" title="느리게: 시간을 늦추고 지휘"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11M6.5 21h11"/><path d="M8 3c0 4.6 4 5.3 4 9s-4 4.4-4 9M16 3c0 4.6-4 5.3-4 9s4 4.4 4 9"/><path class="f" d="M9.6 6.6h4.8L12 9.6zM9.2 19.6c.6-1.6 1.6-2.4 2.8-2.6 1.2.2 2.2 1 2.8 2.6z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M4 6l7.5 6L4 18zM12.5 6L20 12l-7.5 6z"/></svg></i></button><button id="camBtn" data-l="내 장수" title="화면이 내 장수(내 군대)를 따라감"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/><circle cx="12" cy="9.6" r="2.4"/><path d="M7.6 17.2c.8-2.6 2.4-3.7 4.4-3.7s3.6 1.1 4.4 3.7"/></svg></i></button><button id="ovBtn" data-l="전체 지도" data-lon="돌아가기" title="전장 전체 보기 / 다시 누르면 돌아감"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.2 9 4.2l6 2 5.5-2v13.6L15 19.8l-6-2-5.5 2z"/><path d="M9 4.2v13.6M15 6.2v13.6"/><path class="f" d="M17.2 9.2a1.5 1.5 0 1 1 .01 0z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/><circle cx="12" cy="9.6" r="2.4"/><path d="M7.6 17.2c.8-2.6 2.4-3.7 4.4-3.7s3.6 1.1 4.4 3.7"/></svg></i></button><button id="pauseBtn" data-l="멈춤" data-lon="계속" title="일시정지"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M8 5l11 7-11 7z"/></svg></i></button>
 </div>
-<div id="joyZone"></div><div id="musouBtn"><b>무쌍</b><i></i></div><div id="dodgeBtn" class="gbtn">회피</div><div id="gCharge" class="gbtn">돌격!</div><div id="gFollow" class="gbtn on">따르라</div><div id="bot"><button id="allBtn">전군</button><div id="cards"></div></div><div id="strip"></div><div id="pick"></div>
+<div id="joyZone"></div><div id="musouBtn"><b>무쌍</b><i></i></div><div id="dodgeBtn" class="gbtn">회피</div><div id="gCharge" class="gbtn"><span class="gi">🛡</span><span class="gl">호위</span></div><div id="cryBtn" class="gbtn"><span class="gi">📯</span><span class="gl">함성</span></div><div id="bot"><button id="allBtn">전군</button><div id="cards"></div></div><div id="strip"></div><div id="pick"></div>
 <div id="hint"></div><div id="banner"></div><div id="perf"></div>
 <div id="adv"><div style="font-size:18px;font-weight:800">광고 재생 중 (모의)</div><div id="advT" style="font-size:40px;font-weight:900">2</div><button class="btn" id="advCancel" style="flex:none;min-width:160px">취소</button></div>
 

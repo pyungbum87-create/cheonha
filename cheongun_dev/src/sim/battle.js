@@ -172,8 +172,7 @@ function applyCmd(W, c) {
   else if (c.k === "reserve") deployReserve(W);
   else if (c.k === "gen") g2Activate(W, c.g);
   else if (c.k === "hmove") W.hin = [c.x, c.y];
-  else if (c.k === "musou") heroMusou(W);
-  else if (c.k === "dodge") heroDodge(W);
+  else if (HERO_CMDS[c.k]) HERO_CMDS[c.k](W, c); /* 장수 기술은 명령표로 (무쌍·회피·함성) */
   else if (c.k === "gmode") { W.gmode = c.m; for (const S of W.squads) if (S.guard) { S.pOrd = 0; if (c.m === "follow") S.order = { kind: "hold" }; } W.recallT = c.m === "follow" ? W.t + 4 : 0; } // 돌격/따르라 버튼이 이전 직접 명령보다 우선. 따르라 = 4초 동안 무조건 복귀
   else if (c.k === "flank") {
     const E = W.squads[c.e], A = c.a.map(i => W.squads[i]).filter(q => q.alive), B = c.b.map(i => W.squads[i]).filter(q => q.alive);

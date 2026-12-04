@@ -38,6 +38,10 @@ let REG = {}, ATL, MSK;
 const ARTI = { ok: false, col: null, mask: null };
 // G1.3 지형·깃발·효과 (지피티 승인 53~59, 화면 전용)
 const FXI = {}; for (const k in FXA) { const i = new Image(); i.onload = () => FXI[k] = i; i.src = FXA[k]; }
+/* 새 효과는 표로 더함 (if 사슬을 늘리지 않음) */
+const GMODE_NEXT = { follow: "charge", charge: "follow" }, GMODE_SAY = { follow: "동료: 내 곁을 지켜라", charge: "동료: 돌격하라!" }, GMODE_UI = { follow: ["호위", "🛡"], charge: ["돌격", "⚔"] };
+function setGModeBtn(b, m) { if (!b) return; const [t, ic] = GMODE_UI[m]; b.innerHTML = `<span class="gi">${ic}</span><span class="gl">${t}</span>`; b.classList.toggle("on", m === "charge"); }
+const FXH = { cry: f => { SFX.play("perfect"); shake(90, 2); for (let q = 0; q < 28; q++) { const an = q / 28 * 6.283; P.push({ x: f.x, y: f.y - 8, vx: Math.cos(an) * f.r * 1.6, vy: Math.sin(an) * f.r * 0.8, l: 0.55, l0: 0.55, s: 10, c: [1, 0.82, 0.35], add: true }); } showBanner("함성! 주변 아군 공격 강화"); } };
 const OFX = [], GDEC = [], DUST = [], GHO = [], DASHF = [2, 3, 4, 4, 5], SIDEF = [2, 3, 3, 3, 4]; // GDEC = 땅에 남는 자국 (금간 땅 등) // 그림 효과 목록 (화면 전용): {k, x, y, t0, dur, w0, w1, rot, a}
 function decDraw(c, k, sx, sy, w, a) { const im = FXI[k]; if (!im || a <= 0.01) return; const h = w * im.height / im.width; c.globalAlpha = Math.min(1, a); c.drawImage(im, sx - w / 2, sy - h / 2, w, h); c.globalAlpha = 1; }
 function fxDraw(c, k, sx, sy, w, rot, a, hk) { const im = FXI[k]; if (!im || a <= 0.01) return; const h = (hk || 1) * w * im.height / im.width; c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = Math.min(1, a); c.translate(sx, sy); if (rot) c.rotate(rot); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); }
@@ -203,7 +207,8 @@ function joySend() { if (!W || W.heroI === undefined) return; let x = 0, y = 0; 
   z.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); heroMode(); JOY.on = true; JOY.id = e.pointerId; JOY.ox = JOY.x = e.clientX; JOY.oy = JOY.y = e.clientY; z.setPointerCapture(e.pointerId); joySend(); });
   z.addEventListener("pointermove", e => { if (JOY.on && e.pointerId === JOY.id) { JOY.x = e.clientX; JOY.y = e.clientY; joySend(); } });
   const up = e => { if (e.pointerId === JOY.id) { JOY.on = false; JOY.id = -1; joySend(); } }; z.addEventListener("pointerup", up); z.addEventListener("pointercancel", up);
-  for (const [id, m] of [["gCharge", "charge"], ["gFollow", "follow"]]) document.getElementById(id).addEventListener("pointerdown", e => { e.stopPropagation(); if (!W) return; heroMode(); enqueue({ k: "gmode", m }); document.getElementById("gCharge").classList.toggle("on", m === "charge"); document.getElementById("gFollow").classList.toggle("on", m === "follow"); showBanner(m === "charge" ? "돌격하라!" : "나를 따르라!"); });
+  document.getElementById("gCharge").addEventListener("pointerdown", e => { e.stopPropagation(); if (!W) return; heroMode(); const b = e.currentTarget, m = GMODE_NEXT[W.gmode || "follow"]; enqueue({ k: "gmode", m }); setGModeBtn(b, m); showBanner(GMODE_SAY[m]); }); /* 동료: 누를 때마다 호위 ↔ 돌격 (지금 상태를 그림으로) */
+  document.getElementById("cryBtn").addEventListener("pointerdown", e => { e.stopPropagation(); if (W && !(W.cryCd > 0)) enqueue({ k: "cry" }); });
   document.getElementById("musouBtn").addEventListener("pointerdown", e => { e.stopPropagation(); if (W && W.musou >= 100) enqueue({ k: "musou" }); });
   document.getElementById("dodgeBtn").addEventListener("pointerdown", e => { e.stopPropagation(); if (W && !(W.dodgeCd > 0)) enqueue({ k: "dodge" }); });
   const KS = {}; addEventListener("keydown", e => { const k = e.key.toLowerCase(); if (k === " ") { if (W && W.musou >= 100) enqueue({ k: "musou" }); return; } if (k === "shift" || k === "k") { if (W && !(W.dodgeCd > 0)) enqueue({ k: "dodge" }); return; } if (!"wasd".includes(k) || k.length !== 1) return; KS[k] = 1; JOY.on = false; const x = (KS.d ? 1 : 0) - (KS.a ? 1 : 0), y = (KS.s ? 1 : 0) - (KS.w ? 1 : 0), m = Math.hypot(x, y) || 1; if (W && W.heroI !== undefined) { const key = (x / m) + "," + (y / m); if (key !== JOY.last) { JOY.last = key; enqueue({ k: "hmove", x: x / m, y: y / m }); } } });
@@ -231,7 +236,7 @@ addEventListener("pointerdown", () => SFX.ctx(), { once: true });
 function shake(ms, px) { const until = performance.now() + ms; shake.u = until; shake.px = px; if (shake.r) return; const f = () => { const left = shake.u - performance.now(); if (left <= 0) { bgC.style.transform = glC.style.transform = ""; shake.r = 0; return; } const k = shake.px * left / ms, tr = `translate(${(Math.random() - 0.5) * 2 * k}px,${(Math.random() - 0.5) * 2 * k}px)`; bgC.style.transform = glC.style.transform = tr; shake.r = requestAnimationFrame(f); }; shake.r = requestAnimationFrame(f); }
 function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
 function spawnFx(W) {
-  for (const f of W.fxq) {
+  for (const f of W.fxq) { if (FXH[f.k]) { FXH[f.k](f); continue; }
     if (f.k === "die") { for (let k = 0; k < 3; k++) P.push({ x: f.x, y: f.y, vx: (Math.random() - 0.5) * 30, vy: -10 - Math.random() * 20, l: 0.6, l0: 0.6, s: 7, c: [0.55, 0.5, 0.42], add: false }); }
     else if (f.k === "impact") { for (let k = 0; k < 5; k++) P.push({ x: f.x, y: f.y, vx: (Math.random() - 0.5) * 80, vy: (Math.random() - 0.5) * 80, l: 0.4, l0: 0.4, s: 10, c: [1, 0.85, 0.55], add: true }); }
     else if (f.k === "land") { if (Math.random() < 0.3) P.push({ x: f.x, y: f.y, vx: 0, vy: -6, l: 0.3, l0: 0.3, s: 5, c: [0.6, 0.55, 0.45], add: false }); }
