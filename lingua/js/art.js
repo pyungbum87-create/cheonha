@@ -57,8 +57,8 @@ class Art {
       <rect x="42" y="64" width="16" height="28" rx="3" fill="${p.roof}" stroke="#2b2b2b" stroke-width="2.5"/>
       <rect x="22" y="54" width="14" height="12" rx="2" fill="#bfe6ff" stroke="#2b2b2b" stroke-width="2.5"/>
       <rect x="64" y="54" width="14" height="12" rx="2" fill="#bfe6ff" stroke="#2b2b2b" stroke-width="2.5"/>
-      <circle cx="50" cy="34" r="11" fill="#fff" stroke="#2b2b2b" stroke-width="2.5"/>
-      <text x="50" y="39" font-size="13" text-anchor="middle">${p.icon}</text>
+      <circle cx="50" cy="33" r="15" fill="#fff" stroke="#2b2b2b" stroke-width="2.5"/>
+      <text x="50" y="40" font-size="19" text-anchor="middle">${p.icon}</text>
     </svg>`;
   }
   /** 이름 글자로 정해지는 NPC 얼굴 (같은 이름이면 늘 같은 얼굴) */

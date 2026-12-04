@@ -12,10 +12,25 @@ def seg(s):
       if t in W or L==1: out.append(t);i+=L;break
   return out
 PUN=set('，。！？、：；“”"（）…—,.!? ')
+CUSTOM={'要不要':'yào bu yào','有没有':'yǒu méi yǒu','是不是':'shì bu shì','能不能':'néng bu néng','会不会':'huì bu huì','需不需要':'xū bu xūyào','东西':'dōngxi','退还':'tuìhuán','还给':'huán gěi','一下子':'yíxiàzi'}
+DEI_PREV={'我','你','他','她','我们','你们','他们','咱们','就','还','也','都','不过','那','可','总','必须'}
 def py(s):
+  toks=[]
+  i=0
+  while i<len(s):
+    hit=None
+    for k in sorted(CUSTOM,key=len,reverse=True):
+      if s.startswith(k,i): hit=k;break
+    if hit: toks.append(hit); i+=len(hit); continue
+    piece=seg(s[i:])[0]; toks.append(piece); i+=len(piece)
   r=[]
-  for t in seg(s):
-    if t in PUN or not re.search(r'[一-鿿]',t): r.append(t);continue
+  for j,t in enumerate(toks):
+    prev=toks[j-1] if j else ''; nxt=toks[j+1] if j+1<len(toks) else ''
+    if t in PUN or not re.search(r'[\u4e00-\u9fff]',t): r.append(t);continue
+    if t in CUSTOM: r.append(CUSTOM[t]);continue
+    if t=='儿' and r and prev not in PUN: r[-1]=r[-1]+'r';continue
+    if t=='得': r.append('děi' if prev in DEI_PREV else 'de');continue
+    if t=='还' and (not nxt or nxt in PUN): r.append('huán');continue
     if t in W and len(t)>1: r.append(W[t]['p'].replace(' ',''))
     else: r.append(''.join(x[0] for x in pinyin(t,style=Style.TONE)))
   s=' '.join(r)
