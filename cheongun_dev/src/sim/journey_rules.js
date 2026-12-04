@@ -247,6 +247,7 @@ function runScript(W, s) {
 }
 // 적(및 성능 시험 아군) 판단: 공개된 규칙만 사용, 몰래 증원 없음
 function runAI(W, S) {
+  if (S.fled) return; /* 구출된 백성은 피신만 */
   const ai = S.ai || {};
   if (W.t < S.aiNext) return; S.aiNext = W.t + 1 + (S.id % 5) * 0.1;
   const foes = W.squads.filter(q => q.side !== S.side && q.alive);

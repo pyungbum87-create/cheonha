@@ -47,7 +47,7 @@ class Rescue extends Objective { // 장수 구출: 제한 시간 안에 주인�
     if (!this.done) { W.blockWin = true; for (const m of S.members) if (W.alive[m]) W.hp[m] = Math.max(W.hp[m], CFG.units[S.type].hp * 3);
       const m = S.members.find(j => W.alive[j] && W.die[j] <= 0), h = W.heroI;
       W.rescueP = m !== undefined ? { x: W.x[m], y: W.y[m], r: o.r || 100, left: Math.max(0, (o.limit || 75) - W.t), name: o.squad } : null; /* 화면에 구출 대상 표시 */
-      if (m !== undefined && h !== undefined && Math.hypot(W.x[m] - W.x[h], W.y[m] - W.y[h]) < (o.r || 100)) { this.done = true; W.rescueP = null; W.blockWin = false; S.guard = true; S.compRef = S.compRef || { name: o.squad, type: S.type, lv: o.lv || 3 }; S.spdMul = 42 / CFG.units[S.type].speed;
+      if (m !== undefined && h !== undefined && Math.hypot(W.x[m] - W.x[h], W.y[m] - W.y[h]) < (o.r || 100)) { this.done = true; W.rescueP = null; W.blockWin = false; if (o.flee) { const H = W.def.hero || { x: S.cx, y: S.cy + 300 }; S.order = { kind: "retreat", tx: H.x, ty: H.y }; S.fled = true; } /* 백성: 구하면 뒤로 피신 (동료로 따라오지 않음) */ else { S.guard = true; S.compRef = S.compRef || { name: o.squad, type: S.type, lv: o.lv || 3 }; S.spdMul = 42 / CFG.units[S.type].speed; }
         for (const Q of W.squads) if (Q.side === 0 && Q.alive) addMorale(W, Q, o.morale || 15, o.squad + " 구출"); W.fxq.push({ k: "banner", text: o.say || o.squad + "을(를) 구했다!" }); return null; }
       if (W.t > (o.limit || 75)) return { win: false, why: o.squad + "을(를) 구하지 못함" }; }
     return null; }
