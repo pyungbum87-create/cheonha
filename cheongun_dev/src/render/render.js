@@ -8,7 +8,7 @@ for (const g of [bg, ov]) { const ft = g.fillText.bind(g);
   g.fillText = function (t, x, y, mw) { const f = this.font, m = f.match(/(\d+(?:\.\d+)?)px/); if (m && +m[1] < 12) this.font = f.replace(m[0], "12px");
     if (!this.noStroke) { const lw = this.lineWidth, ss = this.strokeStyle, lj = this.lineJoin, sb = this.shadowBlur; this.shadowBlur = 0; this.lineJoin = "round"; this.lineWidth = Math.max(3, (parseFloat(this.font.match(/(\d+(?:\.\d+)?)px/)?.[1]) || 12) / 4); this.strokeStyle = "rgba(0,0,0,.85)"; mw ? this.strokeText(t, x, y, mw) : this.strokeText(t, x, y); this.lineWidth = lw; this.strokeStyle = ss; this.lineJoin = lj; this.shadowBlur = sb; }
     mw ? ft(t, x, y, mw) : ft(t, x, y); this.font = f; }; }
-let SW, SH, DPR, BD, quality = "auto", qLevel = 2;
+let SW, SH, DPR, BD, quality = "auto", qLevel = 2, liteFx = false; /* liteFx: 버벅일 때 먼저 끄는 잔효과(구름·낙엽) */
 const cam = { x: 375, y: 1300, z: 1, zf: 1, tz: 1, follow: true, followAt: 0, level: -1 };
 let topH = 64, botH = 130;
 function resize() {
@@ -493,12 +493,12 @@ function drawGround(c, W, x0, y0, x1, y1) {
     let x = 375 + (rnd() - 0.5) * 120; for (let y = 0; y < FH; y += 20) { x += (rnd() - 0.5) * 22; x = Math.max(250, Math.min(500, x)); blob(x, y, 34, W.def.bio && BIO[W.def.bio] && BIO[W.def.bio].g ? 0.3 : 0.55); }
     W._dirt = cv; }
   { /* 흙길: 전장 전체를 한 번만 합성해 두고(확대가 25% 넘게 바뀔 때만 다시) 매 프레임엔 한 장만 그림 — 폰 버벅임·흙길 떨림 해결 */
-    const k = Math.max(0.3, Math.min(z * BD, 4000 / FH, 2.5)); let G = W._gc;
-    if (!G || Math.abs(G.k - k) / k > 0.25) { const cv = (G && G.cv) || document.createElement("canvas"), PW = Math.ceil(750 * k), PH = Math.ceil(FH * k); cv.width = PW; cv.height = PH; const t = cv.getContext("2d");
+    const kH = Math.max(0.3, Math.min(4000 / FH, 2.5)), k = z * BD < kH * 0.45 ? Math.max(0.3, kH * 0.35) : kH, GC = W._gcs || (W._gcs = {}); let G = GC[k]; /* 2026-12-04: 확대 바뀔 때마다 다시 합성하던 것(전체 지도↔복귀 때 길이 덜컥거림) → 가까이용·멀리용 두 장만 만들어 두고 골라 씀 */
+    if (!G) { const cv = document.createElement("canvas"), PW = Math.ceil(750 * k), PH = Math.ceil(FH * k); cv.width = PW; cv.height = PH; const t = cv.getContext("2d");
       t.drawImage(W._dirt, 0, 0, PW, PH); t.globalCompositeOperation = "source-in";
       const pim = B && B.p ? bioImg("t_" + B.p) : null, pt = t.createPattern(pim || ENVI.dirt, "repeat"), sc = TILE_W / 256 * (pim ? 0.5 : 1) * k; pt.setTransform(new DOMMatrix([sc, 0, 0, sc, 0, 0]).translate(37, 91)); t.fillStyle = pt; t.fillRect(0, 0, PW, PH); t.globalCompositeOperation = "source-over";
-      G = W._gc = { cv, k, pim: !!pim }; }
-    if (B && B.p && !G.pim && bioImg("t_" + B.p)) W._gc = null; /* 바닥 그림이 늦게 오면 다음 프레임에 다시 합성 */
+      G = GC[k] = { cv, k, pim: !!pim }; }
+    if (B && B.p && !G.pim && bioImg("t_" + B.p)) W._gcs = null; /* 바닥 그림이 늦게 오면 다음 프레임에 다시 합성 */
     c.globalAlpha = B && B.g ? 0.6 : 1; c.drawImage(G.cv, x0, y0, x1 - x0, y1 - y0); c.globalAlpha = 1; }
   // 바닥 무늬(진흙·수레 자국·마른 풀·자갈) + 전장 잔해 — 고정 시드, 납작하게 깔림
   if (!W._decal) { let r = 4242; const rnd = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, out = [];
@@ -564,12 +564,12 @@ function portRow(def) { const h = heroSkin(def.rank).slice(3), b = (def.enemy ||
 function heroSkin(r) { for (const k in RANKSKIN) if (r && r.includes(k) && REG["ch_" + RANKSKIN[k]]) return "ch_" + RANKSKIN[k]; return "ch_hero"; }
 function windOf(W) { if (W._wind) return W._wind; const d = W.def, id = String(d.id || d.name || "x"); let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const a = d.wind ? d.wind.a : (h % 360) * Math.PI / 180, sp = d.wind ? d.wind.s : 8 + (h >> 9) % 14; return (W._wind = { a, s: sp, x: Math.cos(a), y: Math.sin(a) * 0.6 }); }
-function drawClouds(c, W) { if (W.def.raid || qLevel < 1.5) return; const wd = windOf(W), t = performance.now() / 1000, FH = W.FH, z = cam.z;
+function drawClouds(c, W) { if (W.def.raid || qLevel < 1.5 || liteFx) return; const wd = windOf(W), t = performance.now() / 1000, FH = W.FH, z = cam.z;
   for (let k = 0; k < 4; k++) { const R = 260 + k * 70, span = 750 + R * 2, spanY = FH + R * 2;
     const wx = ((k * 211 + wd.x * wd.s * t) % span + span) % span - R, wy = ((k * 397 + wd.y * wd.s * t) % spanY + spanY) % spanY - R, [sx, sy] = w2s(wx, wy), r = R * z;
     if (sx + r < 0 || sx - r > SW || sy + r < 0 || sy - r > SH) continue; const g = c.createRadialGradient(sx, sy, r * 0.15, sx, sy, r); g.addColorStop(0, "rgba(10,14,20,0.20)"); g.addColorStop(0.6, "rgba(10,14,20,0.10)"); g.addColorStop(1, "rgba(10,14,20,0)");
     c.save(); c.translate(sx, sy); c.scale(1.6, 0.8); c.translate(-sx, -sy); c.fillStyle = g; c.fillRect(sx - r, sy - r, r * 2, r * 2); c.restore(); } }
-const LEAF = []; function drawLeaves(c, W, now) { if (qLevel < 1.5) return; const wd = windOf(W), dt = Math.min(0.05, (now - (drawLeaves.t || now)) / 1000); drawLeaves.t = now;
+const LEAF = []; function drawLeaves(c, W, now) { if (qLevel < 1.5 || liteFx) return; const wd = windOf(W), dt = Math.min(0.05, (now - (drawLeaves.t || now)) / 1000); drawLeaves.t = now;
   if (LEAF.length < 18 && Math.random() < dt * 3) { const fromLeft = wd.x >= 0; LEAF.push({ x: fromLeft ? -10 : SW + 10, y: topH + Math.random() * (SH - topH - botH), r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 6, ph: Math.random() * 6.28, s: 3 + Math.random() * 3, c: Math.random() < 0.5 ? "#7d8a3a" : "#9a6b2e" }); }
   for (let k = LEAF.length - 1; k >= 0; k--) { const L = LEAF[k]; L.ph += dt * 3; L.x += (wd.x * (30 + wd.s * 4)) * dt; L.y += (wd.y * 20 + Math.sin(L.ph) * 18 + 6) * dt; L.r += L.vr * dt;
     if (L.x < -20 || L.x > SW + 20 || L.y > SH) { LEAF.splice(k, 1); continue; } c.save(); c.translate(L.x, L.y); c.rotate(L.r); c.scale(1, Math.abs(Math.cos(L.ph)) * 0.7 + 0.3); c.fillStyle = L.c; c.globalAlpha = 0.8; c.beginPath(); c.ellipse(0, 0, L.s, L.s * 0.45, 0, 0, 6.283); c.fill(); c.restore(); } }

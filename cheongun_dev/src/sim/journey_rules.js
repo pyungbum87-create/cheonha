@@ -254,7 +254,7 @@ function runAI(W, S) {
   let near = null, nd = 1e9; for (const q of foes) { const d = Math.hypot(q.cx - S.cx, q.cy - S.cy); if (d < nd) { nd = d; near = q; } }
   // G1.1 적 대응: 근처(420) 아군 부대가 싸우기 시작하면 경보 → 지원하러 감 (멀리 떨어진 적은 경보를 못 들음 = 각개격파는 여전히 유효)
   let hot = null; if (W.support !== false && S.side === 1 && !ai.holdPos) { for (const f of W.squads) if (f.side === S.side && f !== S && f.alive && (f.engPrev || 0) > 3 && Math.hypot(f.cx - S.cx, f.cy - S.cy) < 420) { hot = f; break; } }
-  if (!S.active) { if ((ai.start && W.t >= ai.start) || (ai.trigger && nd < ai.trigger) || nd < 140 || hot) { S.active = true; if (hot) event(W, "enemy_alarm", { sq: S.name, by: hot.name }); } else return; }
+  if (!S.active) { if ((ai.start && W.t >= ai.start) || (ai.trigger && nd < ai.trigger) || nd < (W.def.journey && S.side === 1 ? 190 : 140) || hot) { S.active = true; if (hot) event(W, "enemy_alarm", { sq: S.name, by: hot.name }); } else return; }
   if (S.routed) return;
   if (ai.holdPos && W.def.raid && S.side === 1) { /* 2026-12-02 기습 경비: 장수가 다가오거나 불이 붙기 시작하면 달려와 막는다 */ const H = W.squads.find(q => q.hero && q.alive);
     if (H && (Math.hypot(H.cx - S.cx, H.cy - S.cy) < 240 || W.points.some(p => p.prog > 0 && p.capBy === 0 && Math.hypot(p.x - S.cx, p.y - S.cy) < 420))) { const p = W.points.find(q => q.prog > 0 && q.capBy === 0); issue(W, S, { kind: "charge", tx: p && Math.hypot(H.cx - p.x, H.cy - p.y) < 90 ? p.x : H.cx, ty: p && Math.hypot(H.cx - p.x, H.cy - p.y) < 90 ? p.y : H.cy }, "ai"); return; } }

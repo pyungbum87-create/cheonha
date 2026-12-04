@@ -3,7 +3,7 @@
 // =====================================================================
 let W = null, running = false, paused = false, acc = 0, lastT = 0, curId = null, adPre = false, perfMode = null;
 const ft = []; let simMs = 0, drawMs = 0;
-function startBattle(id, opts = {}) { try { const d0 = opts.def || {}; animLoad([heroSkin(d0.rank).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))); } catch (e) {}
+function startBattle(id, opts = {}) { autoQ.next = 5; try { const d0 = opts.def || {}; animLoad([heroSkin(d0.rank).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))); } catch (e) {}
   if (OPT.match !== "data") applyMatch();
   const def = Object.assign({ id }, opts.def || SCN[id]);
   const so = { adReserve: adPre && !opts.perf, allyAI: !!opts.allyAI, script: opts.script, autoReserve: !!opts.autoReserve || (!opts.perf && OPT.reserveMode === "auto") };
@@ -15,7 +15,7 @@ function startBattle(id, opts = {}) { try { const d0 = opts.def || {}; animLoad(
   cam.level = -1; cam.follow = true; cam.followAt = 0; zoomForCount(true); cam.zf = cam.tz; cam.z = cam.zf * baseZ();
   { let sy = 0, n = 0, front = 1e9; for (const S of W.squads) if (S.side === 0 && S.alive) { sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); } cam.x = 375; cam.y = n ? (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf : W.FH / 2; }
   if (def.startZoom) { cam.tz = cam.zf = def.startZoom; cam.z = cam.zf * baseZ(); cam.y = def.startY || cam.y; UI.autoCam = false; } // 튜토리얼: 아군과 거점이 한 화면에
-  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard); $("#gCharge").style.display = g ? "flex" : "none"; setGModeBtn($("#gCharge"), "follow"); $("#cryBtn").style.display = h && W.squads.some(S => S.side === 0 && !S.hero) ? "flex" : "none"; $("#formBtn").style.display = h && (W.def.forms || []).length && W.squads.some(S => S.side === 0 && !S.hero) ? "flex" : "none"; setFormBtn(); formMenuOpen(false); if ($("#formBtn").style.display === "flex" && Save.get("m1_form_tip") !== "1") { Save.set("m1_form_tip", "1"); setTimeout(() => showBanner("새 기술 · 진형: 진형 단추를 누르고 위·아래·옆으로 밀어 고르세요"), 2500); } } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 4.5 : Math.max(cam.zf, 1.4); /* 0장(여정 시작) 장수 크게: 3.0 → 4.5 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
+  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard); $("#gCharge").style.display = g ? "flex" : "none"; setGModeBtn($("#gCharge"), "follow"); $("#cryBtn").style.display = h && W.squads.some(S => S.side === 0 && !S.hero && !S.npc) ? "flex" : "none"; $("#formBtn").style.display = h && (W.def.forms || []).length && W.squads.some(S => S.side === 0 && !S.hero && !S.npc) ? "flex" : "none"; setFormBtn(); formMenuOpen(false); if ($("#formBtn").style.display === "flex" && Save.get("m1_form_tip") !== "1") { Save.set("m1_form_tip", "1"); setTimeout(() => showBanner("새 기술 · 진형: 진형 단추를 누르고 위·아래·옆으로 밀어 고르세요"), 2500); } } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 4.5 : Math.max(cam.zf, 1.4); /* 0장(여정 시작) 장수 크게: 3.0 → 4.5 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
   $("#hRank").textContent = def.rank || ""; running = true; paused = false; acc = 0; lastT = performance.now(); ft.length = 0;
   $("#slowBtn").style.display = OPT.slowMode === "button" ? "" : "none"; $("#slowBtn").classList.remove("on"); $("#ovBtn").classList.remove("on");
   resize(); clampCam(); updateUI(true); hint();
@@ -115,12 +115,15 @@ function winGrade(W) { const r = W && W.result; if (!r || !r.win) return null; c
   if (W.def && W.def.prologue) return WG0[0]; /* 프롤로그: 본진이 무너지고 혼자 빠져나옴 = 언제나 "겨우 살아남았다" */
   return (W.def && W.def.journey && !W.def.ch ? WG0 : WG)[g]; }
 function fpsStats(a) { if (!a.length) return { fps: 0, p95: 0 }; const s = [...a].sort((x, y) => x - y), avg = a.reduce((x, y) => x + y, 0) / a.length; return { fps: 1000 / avg, p95: s[Math.floor(s.length * 0.95)] }; }
-let autoQ = { t0: 0, done: false };
+let autoQ = { next: 5, done: false }; /* 2026-12-04: 전엔 첫 판 5초에 한 번 재고 낮추면 끝까지 그대로(로딩 직후 잠깐 버벅여도 이후 모든 판이 흐릿) → 판마다 6초 간격으로 재고, 먼저 잔효과(구름·낙엽)를 끄고, 그래도 30fps 아래일 때만 해상도 1.5배. 다시 부드러워지면 되돌림. 1배(아주 흐림)는 안 씀 */
 const QHIST = []; // 화질 자동 조정 이력 (해상도 배율 변경)
 function autoQuality() {
-  if (quality !== "auto" || autoQ.done || !W || W.t < 5) return;
-  const s = fpsStats(ft); autoQ.done = true;
-  if (s.fps < 45 && qLevel > 1) { const from = qLevel; qLevel = s.fps < 30 ? 1 : 1.5; resize(); QHIST.push({ at: perfMode && perfMode.long ? ((performance.now() - perfMode.start) / 60000).toFixed(1) + "분" : W.t.toFixed(0) + "초", from, to: qLevel, fps: +s.fps.toFixed(0) }); (DEV && showBanner("화질 자동 조정 (부드럽게)")); }
+  if (quality !== "auto" || autoQ.done || !W || W.t < autoQ.next) return;
+  const s = fpsStats(ft); autoQ.next = W.t + 6; const from = qLevel - (liteFx ? 0.25 : 0);
+  if (s.fps < 40) { if (!liteFx) liteFx = true; else if (qLevel > 1.5 && s.fps < 30) { qLevel = 1.5; resize(); } else return; }
+  else if (s.fps > 56) { if (qLevel < 2) { qLevel = 2; resize(); } else if (liteFx) liteFx = false; else return; }
+  else return;
+  QHIST.push({ at: perfMode && perfMode.long ? ((performance.now() - perfMode.start) / 60000).toFixed(1) + "분" : W.t.toFixed(0) + "초", from, to: qLevel - (liteFx ? 0.25 : 0), fps: +s.fps.toFixed(0) }); (DEV && showBanner("화질 자동 조정"));
 }
 function perfTick() {
   const s = fpsStats(ft), el = $("#perf");

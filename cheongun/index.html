@@ -1086,7 +1086,7 @@ function step(W) {
         if (t < 0 && !moving) t = archerTarget(W, S, i);
         W.tgt[i] = t;
       } else {
-        const R = S.order.kind === "defend" ? 34 : (S.order.kind === "move" || S.order.kind === "flank" && !S.order.arrived) ? 26 : S.charging ? 40 : 55;
+        const R = S.order.kind === "defend" ? 34 : (S.order.kind === "move" || S.order.kind === "flank" && !S.order.arrived) ? 26 : S.charging ? 40 : 55 * (W.def.journey && S.side === 1 && !S.order.kind.startsWith("de") ? 1.35 : 1); /* 여정 적은 조금 더 멀리서 덤빔 */
         W.tgt[i] = nearestEnemy(W, i, R);
       }
     }
@@ -1101,9 +1101,11 @@ function step(W) {
         const leash = S.order.kind === "defend" ? 20 : 70;
         if (!isArcher && (lagD < leash || d < reach + 10)) { vx = dx / d * sp2; vy = dy / d * sp2; }
         else { vx = (sp[0] - W.x[i]) * 2; vy = (sp[1] - W.y[i]) * 2; }
-      } else if (!ranged && W.attOn[t] >= CFG.meleeSlots) {
+      } else if (!ranged && W.attOn[t] >= (W.def.journey && t === W.heroI ? 4 : CFG.meleeSlots)) {
         // 한 병사를 동시에 때릴 수 있는 인원은 제한 (전선 폭이 중요해지는 이유)
-        W.tgt[i] = -1; vx = 0; vy = 0;
+        if (W.def.journey && S.side === 1) { /* 2026-12-04 여정 적: 자리가 꽉 차도 멍하니 서 있지 않고 둘레를 돌며 빈틈을 노림(포위) — 사장님 "적이 얼탄다" */
+          const a = Math.atan2(W.y[i] - W.y[t], W.x[i] - W.x[t]) + ((i & 1) ? 1 : -1) * 0.9 * dt, rr = contact + 15, gx = W.x[t] + Math.cos(a) * rr - W.x[i], gy = W.y[t] + Math.sin(a) * rr - W.y[i], gd = Math.hypot(gx, gy) || 1, v = Math.min(sp2, gd * 4); vx = gx / gd * v; vy = gy / gd * v; }
+        else { W.tgt[i] = -1; vx = 0; vy = 0; }
       } else {
         if (!ranged) { W.attOn[t] += tn === "cavalry" ? 2 : 1; W.melB[t] = 1; W.melB[i] = 1; }
         S.engaged++; S.sx += W.x[i]; S.sy += W.y[i];
@@ -1417,7 +1419,7 @@ function runAI(W, S) {
   let near = null, nd = 1e9; for (const q of foes) { const d = Math.hypot(q.cx - S.cx, q.cy - S.cy); if (d < nd) { nd = d; near = q; } }
   // G1.1 적 대응: 근처(420) 아군 부대가 싸우기 시작하면 경보 → 지원하러 감 (멀리 떨어진 적은 경보를 못 들음 = 각개격파는 여전히 유효)
   let hot = null; if (W.support !== false && S.side === 1 && !ai.holdPos) { for (const f of W.squads) if (f.side === S.side && f !== S && f.alive && (f.engPrev || 0) > 3 && Math.hypot(f.cx - S.cx, f.cy - S.cy) < 420) { hot = f; break; } }
-  if (!S.active) { if ((ai.start && W.t >= ai.start) || (ai.trigger && nd < ai.trigger) || nd < 140 || hot) { S.active = true; if (hot) event(W, "enemy_alarm", { sq: S.name, by: hot.name }); } else return; }
+  if (!S.active) { if ((ai.start && W.t >= ai.start) || (ai.trigger && nd < ai.trigger) || nd < (W.def.journey && S.side === 1 ? 190 : 140) || hot) { S.active = true; if (hot) event(W, "enemy_alarm", { sq: S.name, by: hot.name }); } else return; }
   if (S.routed) return;
   if (ai.holdPos && W.def.raid && S.side === 1) { /* 2026-12-02 기습 경비: 장수가 다가오거나 불이 붙기 시작하면 달려와 막는다 */ const H = W.squads.find(q => q.hero && q.alive);
     if (H && (Math.hypot(H.cx - S.cx, H.cy - S.cy) < 240 || W.points.some(p => p.prog > 0 && p.capBy === 0 && Math.hypot(p.x - S.cx, p.y - S.cy) < 420))) { const p = W.points.find(q => q.prog > 0 && q.capBy === 0); issue(W, S, { kind: "charge", tx: p && Math.hypot(H.cx - p.x, H.cy - p.y) < 90 ? p.x : H.cx, ty: p && Math.hypot(H.cx - p.x, H.cy - p.y) < 90 ? p.y : H.cy }, "ai"); return; } }
@@ -1515,7 +1517,7 @@ for (const g of [bg, ov]) { const ft = g.fillText.bind(g);
   g.fillText = function (t, x, y, mw) { const f = this.font, m = f.match(/(\d+(?:\.\d+)?)px/); if (m && +m[1] < 12) this.font = f.replace(m[0], "12px");
     if (!this.noStroke) { const lw = this.lineWidth, ss = this.strokeStyle, lj = this.lineJoin, sb = this.shadowBlur; this.shadowBlur = 0; this.lineJoin = "round"; this.lineWidth = Math.max(3, (parseFloat(this.font.match(/(\d+(?:\.\d+)?)px/)?.[1]) || 12) / 4); this.strokeStyle = "rgba(0,0,0,.85)"; mw ? this.strokeText(t, x, y, mw) : this.strokeText(t, x, y); this.lineWidth = lw; this.strokeStyle = ss; this.lineJoin = lj; this.shadowBlur = sb; }
     mw ? ft(t, x, y, mw) : ft(t, x, y); this.font = f; }; }
-let SW, SH, DPR, BD, quality = "auto", qLevel = 2;
+let SW, SH, DPR, BD, quality = "auto", qLevel = 2, liteFx = false; /* liteFx: 버벅일 때 먼저 끄는 잔효과(구름·낙엽) */
 const cam = { x: 375, y: 1300, z: 1, zf: 1, tz: 1, follow: true, followAt: 0, level: -1 };
 let topH = 64, botH = 130;
 function resize() {
@@ -2000,12 +2002,12 @@ function drawGround(c, W, x0, y0, x1, y1) {
     let x = 375 + (rnd() - 0.5) * 120; for (let y = 0; y < FH; y += 20) { x += (rnd() - 0.5) * 22; x = Math.max(250, Math.min(500, x)); blob(x, y, 34, W.def.bio && BIO[W.def.bio] && BIO[W.def.bio].g ? 0.3 : 0.55); }
     W._dirt = cv; }
   { /* 흙길: 전장 전체를 한 번만 합성해 두고(확대가 25% 넘게 바뀔 때만 다시) 매 프레임엔 한 장만 그림 — 폰 버벅임·흙길 떨림 해결 */
-    const k = Math.max(0.3, Math.min(z * BD, 4000 / FH, 2.5)); let G = W._gc;
-    if (!G || Math.abs(G.k - k) / k > 0.25) { const cv = (G && G.cv) || document.createElement("canvas"), PW = Math.ceil(750 * k), PH = Math.ceil(FH * k); cv.width = PW; cv.height = PH; const t = cv.getContext("2d");
+    const kH = Math.max(0.3, Math.min(4000 / FH, 2.5)), k = z * BD < kH * 0.45 ? Math.max(0.3, kH * 0.35) : kH, GC = W._gcs || (W._gcs = {}); let G = GC[k]; /* 2026-12-04: 확대 바뀔 때마다 다시 합성하던 것(전체 지도↔복귀 때 길이 덜컥거림) → 가까이용·멀리용 두 장만 만들어 두고 골라 씀 */
+    if (!G) { const cv = document.createElement("canvas"), PW = Math.ceil(750 * k), PH = Math.ceil(FH * k); cv.width = PW; cv.height = PH; const t = cv.getContext("2d");
       t.drawImage(W._dirt, 0, 0, PW, PH); t.globalCompositeOperation = "source-in";
       const pim = B && B.p ? bioImg("t_" + B.p) : null, pt = t.createPattern(pim || ENVI.dirt, "repeat"), sc = TILE_W / 256 * (pim ? 0.5 : 1) * k; pt.setTransform(new DOMMatrix([sc, 0, 0, sc, 0, 0]).translate(37, 91)); t.fillStyle = pt; t.fillRect(0, 0, PW, PH); t.globalCompositeOperation = "source-over";
-      G = W._gc = { cv, k, pim: !!pim }; }
-    if (B && B.p && !G.pim && bioImg("t_" + B.p)) W._gc = null; /* 바닥 그림이 늦게 오면 다음 프레임에 다시 합성 */
+      G = GC[k] = { cv, k, pim: !!pim }; }
+    if (B && B.p && !G.pim && bioImg("t_" + B.p)) W._gcs = null; /* 바닥 그림이 늦게 오면 다음 프레임에 다시 합성 */
     c.globalAlpha = B && B.g ? 0.6 : 1; c.drawImage(G.cv, x0, y0, x1 - x0, y1 - y0); c.globalAlpha = 1; }
   // 바닥 무늬(진흙·수레 자국·마른 풀·자갈) + 전장 잔해 — 고정 시드, 납작하게 깔림
   if (!W._decal) { let r = 4242; const rnd = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, out = [];
@@ -2071,12 +2073,12 @@ function portRow(def) { const h = heroSkin(def.rank).slice(3), b = (def.enemy ||
 function heroSkin(r) { for (const k in RANKSKIN) if (r && r.includes(k) && REG["ch_" + RANKSKIN[k]]) return "ch_" + RANKSKIN[k]; return "ch_hero"; }
 function windOf(W) { if (W._wind) return W._wind; const d = W.def, id = String(d.id || d.name || "x"); let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const a = d.wind ? d.wind.a : (h % 360) * Math.PI / 180, sp = d.wind ? d.wind.s : 8 + (h >> 9) % 14; return (W._wind = { a, s: sp, x: Math.cos(a), y: Math.sin(a) * 0.6 }); }
-function drawClouds(c, W) { if (W.def.raid || qLevel < 1.5) return; const wd = windOf(W), t = performance.now() / 1000, FH = W.FH, z = cam.z;
+function drawClouds(c, W) { if (W.def.raid || qLevel < 1.5 || liteFx) return; const wd = windOf(W), t = performance.now() / 1000, FH = W.FH, z = cam.z;
   for (let k = 0; k < 4; k++) { const R = 260 + k * 70, span = 750 + R * 2, spanY = FH + R * 2;
     const wx = ((k * 211 + wd.x * wd.s * t) % span + span) % span - R, wy = ((k * 397 + wd.y * wd.s * t) % spanY + spanY) % spanY - R, [sx, sy] = w2s(wx, wy), r = R * z;
     if (sx + r < 0 || sx - r > SW || sy + r < 0 || sy - r > SH) continue; const g = c.createRadialGradient(sx, sy, r * 0.15, sx, sy, r); g.addColorStop(0, "rgba(10,14,20,0.20)"); g.addColorStop(0.6, "rgba(10,14,20,0.10)"); g.addColorStop(1, "rgba(10,14,20,0)");
     c.save(); c.translate(sx, sy); c.scale(1.6, 0.8); c.translate(-sx, -sy); c.fillStyle = g; c.fillRect(sx - r, sy - r, r * 2, r * 2); c.restore(); } }
-const LEAF = []; function drawLeaves(c, W, now) { if (qLevel < 1.5) return; const wd = windOf(W), dt = Math.min(0.05, (now - (drawLeaves.t || now)) / 1000); drawLeaves.t = now;
+const LEAF = []; function drawLeaves(c, W, now) { if (qLevel < 1.5 || liteFx) return; const wd = windOf(W), dt = Math.min(0.05, (now - (drawLeaves.t || now)) / 1000); drawLeaves.t = now;
   if (LEAF.length < 18 && Math.random() < dt * 3) { const fromLeft = wd.x >= 0; LEAF.push({ x: fromLeft ? -10 : SW + 10, y: topH + Math.random() * (SH - topH - botH), r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 6, ph: Math.random() * 6.28, s: 3 + Math.random() * 3, c: Math.random() < 0.5 ? "#7d8a3a" : "#9a6b2e" }); }
   for (let k = LEAF.length - 1; k >= 0; k--) { const L = LEAF[k]; L.ph += dt * 3; L.x += (wd.x * (30 + wd.s * 4)) * dt; L.y += (wd.y * 20 + Math.sin(L.ph) * 18 + 6) * dt; L.r += L.vr * dt;
     if (L.x < -20 || L.x > SW + 20 || L.y > SH) { LEAF.splice(k, 1); continue; } c.save(); c.translate(L.x, L.y); c.rotate(L.r); c.scale(1, Math.abs(Math.cos(L.ph)) * 0.7 + 0.3); c.fillStyle = L.c; c.globalAlpha = 0.8; c.beginPath(); c.ellipse(0, 0, L.s, L.s * 0.45, 0, 0, 6.283); c.fill(); c.restore(); } }
@@ -2377,9 +2379,9 @@ function drawOverlay(W) {
   const selSet = new Set(UI.sel), now = performance.now();
   drawWeather(c, W, now); // 시간·날씨 (render/weather.js)
   if (W.rescueP) { const R0 = W.rescueP, cw = SW, ch = SH; let [rx, ry] = w2s(R0.x, R0.y); const pul = 0.5 + 0.5 * Math.sin(performance.now() / 180); /* 구출 대상: 초록 고리 + 남은 시간, 화면 밖이면 가장자리 화살표 */
-    c.save(); const off = rx < 20 || rx > cw - 20 || ry < 60 || ry > ch - 150;
+    c.save(); const off = rx < 20 || rx > cw - 20 || ry < topH + 20 || ry > ch - 150; /* 2026-12-04: 위 유리판 아래로 */
     if (!off) { c.strokeStyle = `rgba(110,240,140,${0.55 + 0.4 * pul})`; c.lineWidth = 3; c.beginPath(); c.arc(rx, ry - 6, 16 + 4 * pul, 0, 6.3); c.stroke(); }
-    const ax = Math.max(26, Math.min(cw - 26, rx)), ay = Math.max(76, Math.min(ch - 170, ry - 40)); c.font = "bold 13px sans-serif"; c.textAlign = "center"; c.lineWidth = 4; c.strokeStyle = "rgba(0,0,0,.75)"; c.fillStyle = "#8ff0a4";
+    c.font = "bold 13px sans-serif"; const tw0 = c.measureText("구출! " + R0.name + " 00초").width / 2 + 6, ax = Math.max(tw0, Math.min(cw - tw0, rx)), ay = Math.max(topH + 36, Math.min(ch - 170, ry - 40)); c.textAlign = "center"; c.lineWidth = 4; c.strokeStyle = "rgba(0,0,0,.75)"; c.fillStyle = "#8ff0a4";
     const tx = "구출! " + R0.name + " " + Math.ceil(R0.left) + "초"; c.strokeText(tx, ax, ay); c.fillText(tx, ax, ay);
     if (off) { const an = Math.atan2(ry - ay, rx - ax); c.translate(ax + Math.cos(an) * 14, ay + 20 + Math.max(0, Math.sin(an)) * 14); c.rotate(an); c.fillStyle = "#8ff0a4"; c.beginPath(); c.moveTo(10, 0); c.lineTo(-6, -7); c.lineTo(-6, 7); c.closePath(); c.fill(); }
     c.restore(); }
@@ -2397,7 +2399,8 @@ function drawOverlay(W) {
     c.font = "bold 12px sans-serif"; c.textAlign = "center"; c.fillStyle = "#fff"; c.fillText(`${G.name} ${Math.round(g * 100)}%`, bx + bw / 2, by + 28); c.restore(); });
   if (W.def.journey && !W.def.raid) drawLeaves(c, W, now);
   { const RC = []; /* 동료 이름표가 겹치면 이름 있는 장수·높은 등급부터 보이고 나머지는 숨김 */ const GL = W.squads.filter(S => S.guard && S.alive).sort((a, b) => ((GSK[b.compRef.name] ? 10 : 0) + (b.compRef.lv || 1)) - ((GSK[a.compRef.name] ? 10 : 0) + (a.compRef.lv || 1)));
-  for (const S of GL) { const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 10px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; const tr = compTier(S.compRef.lv || 1), lb = `${tr === 2 ? "★" : ""}${S.compRef.name} Lv${S.compRef.lv}`, lw = c.measureText(lb).width + 4; if (RC.some(r => Math.abs(r[0] - gx) < (r[1] + lw) / 2 && Math.abs(r[2] - gy) < 12)) continue; RC.push([gx, lw, gy]); c.strokeText(lb, gx, gy + 16); c.fillStyle = ["#cfe3ff", "#f2c48a", "#ffe066"][tr]; c.fillText(lb, gx, gy + 16); } }
+  const far = cam.z < 1.6, many = GL.length > 4; /* 2026-12-04 병력 많을 때: 멀리 보면 이름 있는 장수·★동료만, 4명 넘으면 Lv 빼고 이름만 */
+  for (const S of GL) { if (far && !GSK[S.compRef.name] && compTier(S.compRef.lv || 1) < 2) continue; const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 10px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; const tr = compTier(S.compRef.lv || 1), lb = `${tr === 2 ? "★" : ""}${S.compRef.name}${many ? "" : " Lv" + S.compRef.lv}`, lw = c.measureText(lb).width + 4; if (RC.some(r => Math.abs(r[0] - gx) < (r[1] + lw) / 2 && Math.abs(r[2] - gy) < 12)) continue; RC.push([gx, lw, gy]); c.strokeText(lb, gx, gy + 16); c.fillStyle = ["#cfe3ff", "#f2c48a", "#ffe066"][tr]; c.fillText(lb, gx, gy + 16); } }
   for (const S of W.squads) if (S.label && S.alive && (S.officer || !(S.skin && W.def.journey && !W.def.ch))) { /* 새 그림 인물은 깃발 글자로 대신 */ const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 11px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; c.strokeText(S.label, gx, gy - 30); c.fillStyle = "#ffcbbb"; c.fillText(S.label, gx, gy - 30); }
   if (W.def.raid && W.heroI !== undefined) { const [hx, hy] = w2s(W.x[W.heroI], W.y[W.heroI]), g = c.createRadialGradient(hx, hy, 50 * cam.z, hx, hy, 200 * cam.z); g.addColorStop(0, "rgba(4,8,22,0)"); g.addColorStop(1, "rgba(4,8,22,0.85)"); c.fillStyle = g; c.fillRect(0, 0, SW, SH);
     for (const p of W.points) { const [px, py] = w2s(p.x, p.y); if (p.owner === 0) { const g2 = c.createRadialGradient(px, py, 0, px, py, 110 * cam.z); g2.addColorStop(0, "rgba(255,140,50,0.45)"); g2.addColorStop(1, "rgba(255,140,50,0)"); c.fillStyle = g2; c.fillRect(px - 120 * cam.z, py - 120 * cam.z, 240 * cam.z, 240 * cam.z); } else if (!TWR.ok) { c.font = "bold 12px sans-serif"; c.textAlign = "center"; c.fillStyle = "#ffd27a"; c.fillText(p.name, px, py - 30 * cam.z); } } }
@@ -2575,7 +2578,7 @@ function drawRadial(c) {
 // =====================================================================
 let W = null, running = false, paused = false, acc = 0, lastT = 0, curId = null, adPre = false, perfMode = null;
 const ft = []; let simMs = 0, drawMs = 0;
-function startBattle(id, opts = {}) { try { const d0 = opts.def || {}; animLoad([heroSkin(d0.rank).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))); } catch (e) {}
+function startBattle(id, opts = {}) { autoQ.next = 5; try { const d0 = opts.def || {}; animLoad([heroSkin(d0.rank).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))); } catch (e) {}
   if (OPT.match !== "data") applyMatch();
   const def = Object.assign({ id }, opts.def || SCN[id]);
   const so = { adReserve: adPre && !opts.perf, allyAI: !!opts.allyAI, script: opts.script, autoReserve: !!opts.autoReserve || (!opts.perf && OPT.reserveMode === "auto") };
@@ -2587,7 +2590,7 @@ function startBattle(id, opts = {}) { try { const d0 = opts.def || {}; animLoad(
   cam.level = -1; cam.follow = true; cam.followAt = 0; zoomForCount(true); cam.zf = cam.tz; cam.z = cam.zf * baseZ();
   { let sy = 0, n = 0, front = 1e9; for (const S of W.squads) if (S.side === 0 && S.alive) { sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); } cam.x = 375; cam.y = n ? (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf : W.FH / 2; }
   if (def.startZoom) { cam.tz = cam.zf = def.startZoom; cam.z = cam.zf * baseZ(); cam.y = def.startY || cam.y; UI.autoCam = false; } // 튜토리얼: 아군과 거점이 한 화면에
-  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard); $("#gCharge").style.display = g ? "flex" : "none"; setGModeBtn($("#gCharge"), "follow"); $("#cryBtn").style.display = h && W.squads.some(S => S.side === 0 && !S.hero) ? "flex" : "none"; $("#formBtn").style.display = h && (W.def.forms || []).length && W.squads.some(S => S.side === 0 && !S.hero) ? "flex" : "none"; setFormBtn(); formMenuOpen(false); if ($("#formBtn").style.display === "flex" && Save.get("m1_form_tip") !== "1") { Save.set("m1_form_tip", "1"); setTimeout(() => showBanner("새 기술 · 진형: 진형 단추를 누르고 위·아래·옆으로 밀어 고르세요"), 2500); } } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 4.5 : Math.max(cam.zf, 1.4); /* 0장(여정 시작) 장수 크게: 3.0 → 4.5 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
+  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard); $("#gCharge").style.display = g ? "flex" : "none"; setGModeBtn($("#gCharge"), "follow"); $("#cryBtn").style.display = h && W.squads.some(S => S.side === 0 && !S.hero && !S.npc) ? "flex" : "none"; $("#formBtn").style.display = h && (W.def.forms || []).length && W.squads.some(S => S.side === 0 && !S.hero && !S.npc) ? "flex" : "none"; setFormBtn(); formMenuOpen(false); if ($("#formBtn").style.display === "flex" && Save.get("m1_form_tip") !== "1") { Save.set("m1_form_tip", "1"); setTimeout(() => showBanner("새 기술 · 진형: 진형 단추를 누르고 위·아래·옆으로 밀어 고르세요"), 2500); } } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 4.5 : Math.max(cam.zf, 1.4); /* 0장(여정 시작) 장수 크게: 3.0 → 4.5 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
   $("#hRank").textContent = def.rank || ""; running = true; paused = false; acc = 0; lastT = performance.now(); ft.length = 0;
   $("#slowBtn").style.display = OPT.slowMode === "button" ? "" : "none"; $("#slowBtn").classList.remove("on"); $("#ovBtn").classList.remove("on");
   resize(); clampCam(); updateUI(true); hint();
@@ -2687,12 +2690,15 @@ function winGrade(W) { const r = W && W.result; if (!r || !r.win) return null; c
   if (W.def && W.def.prologue) return WG0[0]; /* 프롤로그: 본진이 무너지고 혼자 빠져나옴 = 언제나 "겨우 살아남았다" */
   return (W.def && W.def.journey && !W.def.ch ? WG0 : WG)[g]; }
 function fpsStats(a) { if (!a.length) return { fps: 0, p95: 0 }; const s = [...a].sort((x, y) => x - y), avg = a.reduce((x, y) => x + y, 0) / a.length; return { fps: 1000 / avg, p95: s[Math.floor(s.length * 0.95)] }; }
-let autoQ = { t0: 0, done: false };
+let autoQ = { next: 5, done: false }; /* 2026-12-04: 전엔 첫 판 5초에 한 번 재고 낮추면 끝까지 그대로(로딩 직후 잠깐 버벅여도 이후 모든 판이 흐릿) → 판마다 6초 간격으로 재고, 먼저 잔효과(구름·낙엽)를 끄고, 그래도 30fps 아래일 때만 해상도 1.5배. 다시 부드러워지면 되돌림. 1배(아주 흐림)는 안 씀 */
 const QHIST = []; // 화질 자동 조정 이력 (해상도 배율 변경)
 function autoQuality() {
-  if (quality !== "auto" || autoQ.done || !W || W.t < 5) return;
-  const s = fpsStats(ft); autoQ.done = true;
-  if (s.fps < 45 && qLevel > 1) { const from = qLevel; qLevel = s.fps < 30 ? 1 : 1.5; resize(); QHIST.push({ at: perfMode && perfMode.long ? ((performance.now() - perfMode.start) / 60000).toFixed(1) + "분" : W.t.toFixed(0) + "초", from, to: qLevel, fps: +s.fps.toFixed(0) }); (DEV && showBanner("화질 자동 조정 (부드럽게)")); }
+  if (quality !== "auto" || autoQ.done || !W || W.t < autoQ.next) return;
+  const s = fpsStats(ft); autoQ.next = W.t + 6; const from = qLevel - (liteFx ? 0.25 : 0);
+  if (s.fps < 40) { if (!liteFx) liteFx = true; else if (qLevel > 1.5 && s.fps < 30) { qLevel = 1.5; resize(); } else return; }
+  else if (s.fps > 56) { if (qLevel < 2) { qLevel = 2; resize(); } else if (liteFx) liteFx = false; else return; }
+  else return;
+  QHIST.push({ at: perfMode && perfMode.long ? ((performance.now() - perfMode.start) / 60000).toFixed(1) + "분" : W.t.toFixed(0) + "초", from, to: qLevel - (liteFx ? 0.25 : 0), fps: +s.fps.toFixed(0) }); (DEV && showBanner("화질 자동 조정"));
 }
 function perfTick() {
   const s = fpsStats(ft), el = $("#perf");
@@ -3489,8 +3495,12 @@ const JTH = (n, x, y, st, o = {}) => Object.assign({ type: "spear", n, x, y, hpM
 const JBD = (n, x, y, st, o = {}) => Object.assign({ type: "spear", n, x, y, hpMul: 0.8, dmgMul: 0.55, skin: "bandit", ai: { start: st } }, o); // 도적
 const JBR = (x, y, st, o = {}) => Object.assign({ type: "shield", n: 1, x, y, hpMul: 9, dmgMul: 2.5, big: 1, skin: "brute", ai: { start: st } }, o); // 덩치
 const JST = [
-  { name: "마을의 불량배", intro: ["마을에 불량배들이 들이닥쳤다!", "혼자서 10명을 제압하라"], enemy: [JTH(3, 375, 520, 1), JTH(3, 120, 1320, 10), JTH(4, 630, 420, 20)], reward: { join: ["spear"], food: 20, say: "구해 준 마을 청년 <b>석구</b>가 따라나섰다. \"형님, 저도 데려가 주시오!\"" } },
-  { name: "도적 떼", intro: ["도적 떼가 몰려온다!", "호위·돌격 버튼 = 동료가 내 곁을 지킴 ↔ 적에게 달려감"], enemy: [JBD(7, 375, 450, 1), JBD(7, 680, 860, 14)], reward: { join: ["shield"], food: 30, say: "도적에게 잡혀 있던 <b>두칠</b>이 합류했다." } },
+  { name: "마을의 불량배", intro: ["불량배들이 마을 청년을 둘러쌌다!", "청년에게 달려가 구하고 불량배 10명을 제압하라"], /* 2026-12-04 사장님 "구해 주는 이야기인데 아무도 없다" → 구할 사람(석구)을 실제로 둠 */
+    npc: [{ id: "석구", skin: "cspear", type: "spear", n: 1, x: 375, y: 575, hpMul: 3, dmgMul: 0.4, label: "석구", ai: { start: 0, holdPos: true, hold: true } }],
+    objectives: [{ type: "rescue", squad: "석구", r: 70, limit: 60, lv: 1, morale: 10, say: "석구: \"형님, 살았소! 저도 싸우겠소!\"" }], enemy: [JTH(3, 375, 520, 1), JTH(3, 120, 1320, 10), JTH(4, 630, 420, 20)], reward: { join: ["spear"], food: 20, say: "구해 준 마을 청년 <b>석구</b>가 따라나섰다. \"형님, 저도 데려가 주시오!\"" } },
+  { name: "도적 떼", intro: ["도적들이 마을 사람을 끌고 간다!", "멀리 붙잡힌 두칠을 90초 안에 구하라 · 호위↔돌격 = 동료가 곁을 지킴 / 적에게 달려감"],
+    npc: [{ id: "두칠", skin: "cshield", type: "shield", n: 1, x: 680, y: 920, hpMul: 3, dmgMul: 0.4, label: "두칠", ai: { start: 0, holdPos: true, hold: true } }],
+    objectives: [{ type: "rescue", squad: "두칠", r: 70, limit: 90, lv: 1, morale: 10, say: "두칠: \"은혜는 잊지 않겠습니다!\"" }], enemy: [JBD(7, 375, 450, 1), JBD(7, 680, 860, 14)], reward: { join: ["shield"], food: 30, say: "도적에게 잡혀 있던 <b>두칠</b>이 합류했다." } },
   { name: "도적 두목 흑곰", intro: ["도적 두목 출현!", "두목을 쓰러뜨리면 도적들이 무너진다"], enemy: [Object.assign(JBD(1, 375, 420, 2), { type: "cavalry", skin: "chief", spdMul: 0.6, boss: { name: "흑곰", hp: 40, dmg: 3, shock: 50 } }), JBD(5, 250, 470, 2), JBD(5, 500, 470, 2)], reward: { join: ["spear", "shield"], food: 60, title: "십인장", say: "관군 장수 <b>진무현</b>: \"혼자서 도적 떼를 막아 내다니. 오늘부터 자네는 <b>십인장</b>일세.\" 관군 <b>만복</b>·<b>길삼</b> 합류 · 이제 군량으로 병사를 모집할 수 있다." } },
   { name: "밤 기습 · 산적 망루", raid: true, intro: ["소수 정예 밤 기습", "망루 곁에 8초 서 있으면 불이 붙는다 · 경비가 몰려온다"], points: [{ id: "T1", name: "서쪽 망루", x: 210, y: 520 }, { id: "T2", name: "동쪽 망루", x: 560, y: 440 }],
     enemy: [JBD(4, 210, 590, 0, { ai: { holdPos: true } }), JBD(4, 560, 510, 0, { ai: { holdPos: true } }), JBD(3, 380, 820, 0, { ai: { holdPos: true } })], reward: { food: 20, say: "망루가 불타며 산적들이 밤새 동요했다." } },
@@ -3610,9 +3620,9 @@ const JSTORY = {
 };
 /* 2026-12-04 난이도 1차 (사장님 "더 어렵게", 지피티 상의 '천군 개선안 논의'): 자동 봇이 2~4장을 거의 다 이김 → 적 수·체력·공격을 장별로 조금씩.
    한꺼번에 많이 올리지 않고 봇 승률을 보며 단계적으로 (0·1장은 그대로) */
-const JDIFF = [null, null, { n: 1.15, hp: 1.08, dmg: 1.05 }, { n: 1.2, hp: 1.1, dmg: 1.08 }, { n: 1.2, hp: 1.1, dmg: 1.08 }];
+const JDIFF = [{ n: 1.12, hp: 1.08, dmg: 1.12, from: 3 }, { n: 1.1, hp: 1.06, dmg: 1.08 }, /* 2026-12-04 사장님 '십인장부터 너무 쉽다': 0장 셋째 판부터·1장도 살짝 */ { n: 1.15, hp: 1.08, dmg: 1.05 }, { n: 1.2, hp: 1.1, dmg: 1.08 }, { n: 1.2, hp: 1.1, dmg: 1.08 }];
 function jForms() { const f0 = JST.findIndex(t => t.ch === 1), k = JP.stage - f0; if (f0 < 0 || k < 0) return []; return FORM_ORDER.slice(0, k < 2 ? 2 : k < 4 ? 3 : 4); } /* 2026-12-04 진형: 1장 첫 판 방원·어린 → 3번째 판 학익 → 5번째 판 장사 */
-function jHarder(d, ch) { const k = JDIFF[ch]; if (!k) return; const up = q => { if (!q || (q.side === undefined ? 1 : q.side) !== 1 || !(q.n > 0)) return; /* 적 부대만 (증원은 side 없으면 적) */ q.n = Math.max(1, Math.round(q.n * k.n)); q.hpMul = (q.hpMul || 1) * k.hp; q.dmgMul = (q.dmgMul || 1) * k.dmg; };
+function jHarder(d, ch) { const k = JDIFF[ch]; if (!k || JP.stage < (k.from || 0)) return; const up = q => { if (!q || (q.side === undefined ? 1 : q.side) !== 1 || !(q.n > 0)) return; /* 적 부대만 (증원은 side 없으면 적) */ q.n = Math.max(1, Math.round(q.n * k.n)); q.hpMul = (q.hpMul || 1) * k.hp; q.dmgMul = (q.dmgMul || 1) * k.dmg; };
   d.enemy.forEach(up); for (const e of d.events || []) (e.squads || []).forEach(up); }
 /* 2026-12-02 밤: 0장 전장 줄이기 (사장님 "처음 하는 사람이 바로 액션 쾌감을") — 장수 시작점(375,1080) 쪽으로 모든 좌표를 0.55배로 모으고, 그 바깥은 못 가게(bx0~by1) 막음. 마을 그림도 같은 비율(render.js JCMP) */
 const JC_SKIP = new Set(["comp", "officer"]); /* 좌표를 옮기지 않을 안쪽 칸(동료 기록·부장 정보) */
@@ -3712,7 +3722,7 @@ function jResetBtn(b) { if (!b) return; b.onclick = () => { if (!b._arm) { b._ar
 function showMenu() { BGM.want("title");
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (!DEV && !jLoad() && !Save.get("m1_pro_seen")) { Save.set("m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-04 14:27 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-04 16:35 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });

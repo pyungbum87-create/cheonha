@@ -272,7 +272,7 @@ function step(W) {
         if (t < 0 && !moving) t = archerTarget(W, S, i);
         W.tgt[i] = t;
       } else {
-        const R = S.order.kind === "defend" ? 34 : (S.order.kind === "move" || S.order.kind === "flank" && !S.order.arrived) ? 26 : S.charging ? 40 : 55;
+        const R = S.order.kind === "defend" ? 34 : (S.order.kind === "move" || S.order.kind === "flank" && !S.order.arrived) ? 26 : S.charging ? 40 : 55 * (W.def.journey && S.side === 1 && !S.order.kind.startsWith("de") ? 1.35 : 1); /* 여정 적은 조금 더 멀리서 덤빔 */
         W.tgt[i] = nearestEnemy(W, i, R);
       }
     }
@@ -287,9 +287,11 @@ function step(W) {
         const leash = S.order.kind === "defend" ? 20 : 70;
         if (!isArcher && (lagD < leash || d < reach + 10)) { vx = dx / d * sp2; vy = dy / d * sp2; }
         else { vx = (sp[0] - W.x[i]) * 2; vy = (sp[1] - W.y[i]) * 2; }
-      } else if (!ranged && W.attOn[t] >= CFG.meleeSlots) {
+      } else if (!ranged && W.attOn[t] >= (W.def.journey && t === W.heroI ? 4 : CFG.meleeSlots)) {
         // 한 병사를 동시에 때릴 수 있는 인원은 제한 (전선 폭이 중요해지는 이유)
-        W.tgt[i] = -1; vx = 0; vy = 0;
+        if (W.def.journey && S.side === 1) { /* 2026-12-04 여정 적: 자리가 꽉 차도 멍하니 서 있지 않고 둘레를 돌며 빈틈을 노림(포위) — 사장님 "적이 얼탄다" */
+          const a = Math.atan2(W.y[i] - W.y[t], W.x[i] - W.x[t]) + ((i & 1) ? 1 : -1) * 0.9 * dt, rr = contact + 15, gx = W.x[t] + Math.cos(a) * rr - W.x[i], gy = W.y[t] + Math.sin(a) * rr - W.y[i], gd = Math.hypot(gx, gy) || 1, v = Math.min(sp2, gd * 4); vx = gx / gd * v; vy = gy / gd * v; }
+        else { W.tgt[i] = -1; vx = 0; vy = 0; }
       } else {
         if (!ranged) { W.attOn[t] += tn === "cavalry" ? 2 : 1; W.melB[t] = 1; W.melB[i] = 1; }
         S.engaged++; S.sx += W.x[i]; S.sy += W.y[i];

@@ -4,8 +4,12 @@ const JTH = (n, x, y, st, o = {}) => Object.assign({ type: "spear", n, x, y, hpM
 const JBD = (n, x, y, st, o = {}) => Object.assign({ type: "spear", n, x, y, hpMul: 0.8, dmgMul: 0.55, skin: "bandit", ai: { start: st } }, o); // 도적
 const JBR = (x, y, st, o = {}) => Object.assign({ type: "shield", n: 1, x, y, hpMul: 9, dmgMul: 2.5, big: 1, skin: "brute", ai: { start: st } }, o); // 덩치
 const JST = [
-  { name: "마을의 불량배", intro: ["마을에 불량배들이 들이닥쳤다!", "혼자서 10명을 제압하라"], enemy: [JTH(3, 375, 520, 1), JTH(3, 120, 1320, 10), JTH(4, 630, 420, 20)], reward: { join: ["spear"], food: 20, say: "구해 준 마을 청년 <b>석구</b>가 따라나섰다. \"형님, 저도 데려가 주시오!\"" } },
-  { name: "도적 떼", intro: ["도적 떼가 몰려온다!", "호위·돌격 버튼 = 동료가 내 곁을 지킴 ↔ 적에게 달려감"], enemy: [JBD(7, 375, 450, 1), JBD(7, 680, 860, 14)], reward: { join: ["shield"], food: 30, say: "도적에게 잡혀 있던 <b>두칠</b>이 합류했다." } },
+  { name: "마을의 불량배", intro: ["불량배들이 마을 청년을 둘러쌌다!", "청년에게 달려가 구하고 불량배 10명을 제압하라"], /* 2026-12-04 사장님 "구해 주는 이야기인데 아무도 없다" → 구할 사람(석구)을 실제로 둠 */
+    npc: [{ id: "석구", skin: "cspear", type: "spear", n: 1, x: 375, y: 575, hpMul: 3, dmgMul: 0.4, label: "석구", ai: { start: 0, holdPos: true, hold: true } }],
+    objectives: [{ type: "rescue", squad: "석구", r: 70, limit: 60, lv: 1, morale: 10, say: "석구: \"형님, 살았소! 저도 싸우겠소!\"" }], enemy: [JTH(3, 375, 520, 1), JTH(3, 120, 1320, 10), JTH(4, 630, 420, 20)], reward: { join: ["spear"], food: 20, say: "구해 준 마을 청년 <b>석구</b>가 따라나섰다. \"형님, 저도 데려가 주시오!\"" } },
+  { name: "도적 떼", intro: ["도적들이 마을 사람을 끌고 간다!", "멀리 붙잡힌 두칠을 90초 안에 구하라 · 호위↔돌격 = 동료가 곁을 지킴 / 적에게 달려감"],
+    npc: [{ id: "두칠", skin: "cshield", type: "shield", n: 1, x: 680, y: 920, hpMul: 3, dmgMul: 0.4, label: "두칠", ai: { start: 0, holdPos: true, hold: true } }],
+    objectives: [{ type: "rescue", squad: "두칠", r: 70, limit: 90, lv: 1, morale: 10, say: "두칠: \"은혜는 잊지 않겠습니다!\"" }], enemy: [JBD(7, 375, 450, 1), JBD(7, 680, 860, 14)], reward: { join: ["shield"], food: 30, say: "도적에게 잡혀 있던 <b>두칠</b>이 합류했다." } },
   { name: "도적 두목 흑곰", intro: ["도적 두목 출현!", "두목을 쓰러뜨리면 도적들이 무너진다"], enemy: [Object.assign(JBD(1, 375, 420, 2), { type: "cavalry", skin: "chief", spdMul: 0.6, boss: { name: "흑곰", hp: 40, dmg: 3, shock: 50 } }), JBD(5, 250, 470, 2), JBD(5, 500, 470, 2)], reward: { join: ["spear", "shield"], food: 60, title: "십인장", say: "관군 장수 <b>진무현</b>: \"혼자서 도적 떼를 막아 내다니. 오늘부터 자네는 <b>십인장</b>일세.\" 관군 <b>만복</b>·<b>길삼</b> 합류 · 이제 군량으로 병사를 모집할 수 있다." } },
   { name: "밤 기습 · 산적 망루", raid: true, intro: ["소수 정예 밤 기습", "망루 곁에 8초 서 있으면 불이 붙는다 · 경비가 몰려온다"], points: [{ id: "T1", name: "서쪽 망루", x: 210, y: 520 }, { id: "T2", name: "동쪽 망루", x: 560, y: 440 }],
     enemy: [JBD(4, 210, 590, 0, { ai: { holdPos: true } }), JBD(4, 560, 510, 0, { ai: { holdPos: true } }), JBD(3, 380, 820, 0, { ai: { holdPos: true } })], reward: { food: 20, say: "망루가 불타며 산적들이 밤새 동요했다." } },
@@ -125,9 +129,9 @@ const JSTORY = {
 };
 /* 2026-12-04 난이도 1차 (사장님 "더 어렵게", 지피티 상의 '천군 개선안 논의'): 자동 봇이 2~4장을 거의 다 이김 → 적 수·체력·공격을 장별로 조금씩.
    한꺼번에 많이 올리지 않고 봇 승률을 보며 단계적으로 (0·1장은 그대로) */
-const JDIFF = [null, null, { n: 1.15, hp: 1.08, dmg: 1.05 }, { n: 1.2, hp: 1.1, dmg: 1.08 }, { n: 1.2, hp: 1.1, dmg: 1.08 }];
+const JDIFF = [{ n: 1.12, hp: 1.08, dmg: 1.12, from: 3 }, { n: 1.1, hp: 1.06, dmg: 1.08 }, /* 2026-12-04 사장님 '십인장부터 너무 쉽다': 0장 셋째 판부터·1장도 살짝 */ { n: 1.15, hp: 1.08, dmg: 1.05 }, { n: 1.2, hp: 1.1, dmg: 1.08 }, { n: 1.2, hp: 1.1, dmg: 1.08 }];
 function jForms() { const f0 = JST.findIndex(t => t.ch === 1), k = JP.stage - f0; if (f0 < 0 || k < 0) return []; return FORM_ORDER.slice(0, k < 2 ? 2 : k < 4 ? 3 : 4); } /* 2026-12-04 진형: 1장 첫 판 방원·어린 → 3번째 판 학익 → 5번째 판 장사 */
-function jHarder(d, ch) { const k = JDIFF[ch]; if (!k) return; const up = q => { if (!q || (q.side === undefined ? 1 : q.side) !== 1 || !(q.n > 0)) return; /* 적 부대만 (증원은 side 없으면 적) */ q.n = Math.max(1, Math.round(q.n * k.n)); q.hpMul = (q.hpMul || 1) * k.hp; q.dmgMul = (q.dmgMul || 1) * k.dmg; };
+function jHarder(d, ch) { const k = JDIFF[ch]; if (!k || JP.stage < (k.from || 0)) return; const up = q => { if (!q || (q.side === undefined ? 1 : q.side) !== 1 || !(q.n > 0)) return; /* 적 부대만 (증원은 side 없으면 적) */ q.n = Math.max(1, Math.round(q.n * k.n)); q.hpMul = (q.hpMul || 1) * k.hp; q.dmgMul = (q.dmgMul || 1) * k.dmg; };
   d.enemy.forEach(up); for (const e of d.events || []) (e.squads || []).forEach(up); }
 /* 2026-12-02 밤: 0장 전장 줄이기 (사장님 "처음 하는 사람이 바로 액션 쾌감을") — 장수 시작점(375,1080) 쪽으로 모든 좌표를 0.55배로 모으고, 그 바깥은 못 가게(bx0~by1) 막음. 마을 그림도 같은 비율(render.js JCMP) */
 const JC_SKIP = new Set(["comp", "officer"]); /* 좌표를 옮기지 않을 안쪽 칸(동료 기록·부장 정보) */
