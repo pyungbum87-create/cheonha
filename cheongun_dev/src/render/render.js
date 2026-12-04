@@ -97,13 +97,15 @@ function canvasOf2(i) { const c = document.createElement("canvas"); c.width = i.
 const FXS = { spark: [], dust: [] }; // 타격 불꽃·흙먼지 (동시 64개 상한)
 function loadArt() { return Promise.all(["col", "mask"].map(k => new Promise(ok => { const im = new Image(); im.onload = () => { ARTI[k] = im; ok(); }; im.onerror = () => ok(); im.src = ART[k]; }))).then(() => { ARTI.ok = !!(ARTI.col && ARTI.mask); }); }
 function buildAtlas() { const AW = ARTI.ok ? ART.W : 512; let AH = ARTI.ok ? ART.H : 512;
-  { let x = 4, y = ARTI.ok ? (ART.used || 560) + 8 : 4, rh = 0; for (const c of Object.values(SPR)) { if (x + c.width > AW - 4) { x = 4; y += rh + 8; rh = 0; } x += c.width + 8; rh = Math.max(rh, c.height); } while (y + rh + 4 > AH) AH *= 2; } // 그림이 늘면 아틀라스 높이를 2배로
+  { let x = 4, y = ARTI.ok ? (ART.used || 560) + 8 : 4, rh = 0; for (const c of SPRS()) { if (x + c.width > AW - 4) { x = 4; y += rh + 8; rh = 0; } x += c.width + 8; rh = Math.max(rh, c.height); } while (y + rh + 4 > AH) AH *= 2; } // 그림이 늘면 아틀라스 높이를 2배로
   ATL = document.createElement("canvas"); ATL.width = AW; ATL.height = AH; const g = ATL.getContext("2d");
   MSK = document.createElement("canvas"); MSK.width = AW; MSK.height = AH; const mg = MSK.getContext("2d"); mg.fillStyle = "#000"; mg.fillRect(0, 0, AW, AH);
   let x = 4, y = 4, rh = 0;
   if (ARTI.ok) { g.drawImage(ARTI.col, 0, 0); mg.drawImage(ARTI.mask, 0, 0); y = (ART.used || 560) + 8; } // 병사 그림이 위쪽 546px 사용
-  for (const [k, c] of Object.entries(SPR)) { if (x + c.width > AW - 4) { x = 4; y += rh + 8; rh = 0; } g.drawImage(c, x, y); REG[k] = { u0: x / AW, v0: y / AH, u1: (x + c.width) / AW, v1: (y + c.height) / AH, w: c.width, h: c.height }; x += c.width + 8; rh = Math.max(rh, c.height); }
-  ATL.aw = AW; ATL.ah = AH; window.__reg = REG; }
+  for (const [k, c] of SPRE()) { if (x + c.width > AW - 4) { x = 4; y += rh + 8; rh = 0; } g.drawImage(c, x, y); REG[k] = { u0: x / AW, v0: y / AH, u1: (x + c.width) / AW, v1: (y + c.height) / AH, w: c.width, h: c.height }; x += c.width + 8; rh = Math.max(rh, c.height); }
+  ATL.aw = AW; ATL.ah = AH; ATL.used = y + rh; window.__reg = REG; }
+function SPRE() { return Object.entries(SPR).sort((a, b) => b[1].height - a[1].height); } /* 2026-12-04: 키 큰 그림부터 줄 세워 담기 → 아틀라스 빈칸 줄임(병사 그림을 크게 다시 뽑으며) */
+function SPRS() { return SPRE().map(e => e[1]); }
 const TCOL = [[1.0, 0.24, 0.18], [0.30, 0.36, 0.72]]; // 진영 색: 아군 붉은색(관군) · 적 남색(반란군) — 11/30 GPT 상의 확정
 // WebGL 묶음 그리기
 let gl, ext, prog, U = {}, A = {}, ibuf, texA, texM;
@@ -153,7 +155,7 @@ const TT1 = [1, 1, 1];
 function namedH(S) { return (S.officer ? S.officer.scale : 1) * namedH0(S); }
 function compTier(lv) { return lv >= 7 ? 2 : lv >= 4 ? 1 : 0; } /* 장수 성장 외형: 1~3 기본 · 4~6 숙련 · 7~10 명장 */
 const GSK = { "강철운": "gkang", "한태산": "ghan", "백서린": "gbaek", "윤천익": "gyun", "진무현": "gjin" }, GSP = { gcheol: "_slam", gmuk: "_sweep", gwi: "_strike" }; /* 이름 있는 장수 전용 그림 */
-window.__rg = () => ({ GSK, REG, ANM, cam, BGM, SFX, applyDmg }); /* 시험용 */
+window.__rg = () => ({ GSK, REG, ANM, cam, BGM, SFX, applyDmg, atl: typeof ATL !== "undefined" && ATL ? [ATL.width, ATL.height, ATL.used] : null }); /* 시험용 */
 function gSkin(S) { const k = S.compRef ? GSK[S.compRef.name] : S.skin && S.skin[0] === "g" ? S.skin : null; return k && REG["ch_" + k] ? k : null; }
 function namedH0(S) { const gk = gSkin(S); if (gk) return (gk === "gyun" ? 42 : gk === "gcheol" || gk === "gmuk" || gk === "gwi" ? 38 : S.compRef && gk === "gjin" ? 33 : 32) * (S.compRef ? [1, 1.04, 1.07][compTier(S.compRef.lv || 1)] : 1);
   return S.hero ? 34 : S.compRef ? 31 * [1, 1.04, 1.07][compTier(S.compRef.lv || 1)] : S.skin === "wolf" || S.skin === "nk" ? 46 : S.skin === "chief" ? 38 : S.big ? 36 : 29; }

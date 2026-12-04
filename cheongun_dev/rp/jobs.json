@@ -1017,7 +1017,8 @@
 "fa": "085_a.png",
 "fb": "085_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking toward the camera (facing down-screen). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.889
+"r": 0.889,
+"bpx": 400.9
 },
 {
 "i": 86,
@@ -1029,7 +1030,8 @@
 "fa": "086_a.png",
 "fb": "086_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking to the right (side view). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.909
+"r": 0.909,
+"bpx": 403.6
 },
 {
 "i": 87,
@@ -1041,7 +1043,8 @@
 "fa": "087_a.png",
 "fb": "087_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking away from the camera (back view). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.869
+"r": 0.869,
+"bpx": 400.6
 },
 {
 "i": 88,
@@ -1053,7 +1056,8 @@
 "fa": "088_a.png",
 "fb": "088_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking toward the camera (facing down-screen). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.929
+"r": 0.929,
+"bpx": 401.3
 },
 {
 "i": 89,
@@ -1065,7 +1069,8 @@
 "fa": "089_a.png",
 "fb": "089_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking to the right (side view). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.98
+"r": 0.98,
+"bpx": 402.8
 },
 {
 "i": 90,
@@ -1077,7 +1082,8 @@
 "fa": "090_a.png",
 "fb": "090_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking away from the camera (back view). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.927
+"r": 0.927,
+"bpx": 401.4
 },
 {
 "i": 91,
@@ -1089,7 +1095,8 @@
 "fa": "091_a.png",
 "fb": "091_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking toward the camera (facing down-screen). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.674
+"r": 0.674,
+"bpx": 404.4
 },
 {
 "i": 92,
@@ -1101,7 +1108,8 @@
 "fa": "092_a.png",
 "fb": "092_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking to the right (side view). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.689
+"r": 0.689,
+"bpx": 407.2
 },
 {
 "i": 93,
@@ -1113,7 +1121,8 @@
 "fa": "093_a.png",
 "fb": "093_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking away from the camera (back view). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.663
+"r": 0.663,
+"bpx": 403.8
 },
 {
 "i": 94,
@@ -1125,7 +1134,8 @@
 "fa": "094_a.png",
 "fb": "094_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking toward the camera (facing down-screen). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.95
+"r": 0.95,
+"bpx": 400.9
 },
 {
 "i": 95,
@@ -1137,7 +1147,8 @@
 "fa": "095_a.png",
 "fb": "095_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking to the right (side view). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 1.0
+"r": 1.0,
+"bpx": 397.0
 },
 {
 "i": 96,
@@ -1149,7 +1160,8 @@
 "fa": "096_a.png",
 "fb": "096_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking away from the camera (back view). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.937
+"r": 0.937,
+"bpx": 401.0
 },
 {
 "i": 97,
@@ -1161,7 +1173,8 @@
 "fa": "097_a.png",
 "fb": "097_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking toward the camera (facing down-screen). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.935
+"r": 0.935,
+"bpx": 402.1
 },
 {
 "i": 98,
@@ -1173,7 +1186,8 @@
 "fa": "098_a.png",
 "fb": "098_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking to the right (side view). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 1.034
+"r": 1.034,
+"bpx": 398.1
 },
 {
 "i": 99,
@@ -1185,7 +1199,8 @@
 "fa": "099_a.png",
 "fb": "099_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking away from the camera (back view). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.932
+"r": 0.932,
+"bpx": 402.6
 },
 {
 "i": 100,
@@ -1197,7 +1212,8 @@
 "fa": "100_a.png",
 "fb": "100_b.png",
 "prompt": "2D painted game sprite of a cavalry rider on a horse, detailed painted style, on a pure flat magenta background. Static camera. The horse gallops in place with a natural four-beat leg cycle, walking toward the camera (facing down-screen), rider bouncing slightly. The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.845
+"r": 0.845,
+"bpx": 399.7
 },
 {
 "i": 101,
@@ -1209,7 +1225,8 @@
 "fa": "101_a.png",
 "fb": "101_b.png",
 "prompt": "2D painted game sprite of a cavalry rider on a horse, detailed painted style, on a pure flat magenta background. Static camera. The horse gallops in place with a natural four-beat leg cycle, walking to the right (side view), rider bouncing slightly. The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 1.009
+"r": 1.009,
+"bpx": 405.6
 },
 {
 "i": 102,
@@ -1221,7 +1238,8 @@
 "fa": "102_a.png",
 "fb": "102_b.png",
 "prompt": "2D painted game sprite of a cavalry rider on a horse, detailed painted style, on a pure flat magenta background. Static camera. The horse gallops in place with a natural four-beat leg cycle, walking away from the camera (back view), rider bouncing slightly. The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.842
+"r": 0.842,
+"bpx": 398.3
 },
 {
 "i": 103,
@@ -2943,7 +2961,8 @@
 "fa": "244_a.png",
 "fb": "244_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (m_aspear 공격). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.658
+"r": 0.658,
+"bpx": 292.2
 },
 {
 "i": 245,
@@ -2955,7 +2974,8 @@
 "fa": "245_a.png",
 "fb": "245_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (m_espear 공격). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.61
+"r": 0.61,
+"bpx": 360.5
 },
 {
 "i": 246,
@@ -2967,7 +2987,8 @@
 "fa": "246_a.png",
 "fb": "246_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (m_ashield 공격). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.706
+"r": 0.706,
+"bpx": 315.0
 },
 {
 "i": 247,
@@ -2979,7 +3000,8 @@
 "fa": "247_a.png",
 "fb": "247_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (m_eshield 공격). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.78
+"r": 0.78,
+"bpx": 309.7
 },
 {
 "i": 248,
@@ -2991,7 +3013,8 @@
 "fa": "248_a.png",
 "fb": "248_b.png",
 "prompt": "2D painted game sprite of a cavalry rider on a horse, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (m_ecav 공격). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.828
+"r": 0.828,
+"bpx": 332.9
 },
 {
 "i": 249,
@@ -3027,7 +3050,8 @@
 "fa": "251_a.png",
 "fb": "251_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (m_earcher 당김). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.564
+"r": 0.564,
+"bpx": 394.9
 },
 {
 "i": 252,
@@ -3039,7 +3063,8 @@
 "fa": "252_a.png",
 "fb": "252_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (m_earcher 발사). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.476
+"r": 0.476,
+"bpx": 315.7
 },
 {
 "i": 253,
@@ -3075,7 +3100,8 @@
 "fa": "255_a.png",
 "fb": "255_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (m_aspear). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.831
+"r": 0.831,
+"bpx": 369.0
 },
 {
 "i": 256,
@@ -3087,7 +3113,8 @@
 "fa": "256_a.png",
 "fb": "256_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (m_espear). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.774
+"r": 0.774,
+"bpx": 457.4
 },
 {
 "i": 257,
@@ -3099,7 +3126,8 @@
 "fa": "257_a.png",
 "fb": "257_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (m_ashield). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.973
+"r": 0.973,
+"bpx": 430.3
 },
 {
 "i": 258,
@@ -3111,7 +3139,8 @@
 "fa": "258_a.png",
 "fb": "258_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (m_eshield). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 1.064
+"r": 1.064,
+"bpx": 463.2
 },
 {
 "i": 259,
@@ -3123,7 +3152,8 @@
 "fa": "259_a.png",
 "fb": "259_b.png",
 "prompt": "2D painted game sprite of a soldier, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (m_earcher). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 1.086
+"r": 1.086,
+"bpx": 368.8
 },
 {
 "i": 260,
@@ -3135,7 +3165,8 @@
 "fa": "260_a.png",
 "fb": "260_b.png",
 "prompt": "2D painted game sprite of a cavalry rider on a horse, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (m_ecav). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.938
+"r": 0.938,
+"bpx": 377.1
 },
 {
 "i": 261,
@@ -3399,7 +3430,8 @@
 "fa": "901_a.png",
 "fb": "901_b.png",
 "prompt": "2D painted game sprite of a soldier archer, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking toward the camera (facing down-screen). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.712
+"r": 0.712,
+"bpx": 559.6
 },
 {
 "i": 902,
@@ -3411,7 +3443,8 @@
 "fa": "902_a.png",
 "fb": "902_b.png",
 "prompt": "2D painted game sprite of a soldier archer, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking to the right (side view). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.712
+"r": 0.712,
+"bpx": 559.6
 },
 {
 "i": 903,
@@ -3423,7 +3456,8 @@
 "fa": "903_a.png",
 "fb": "903_b.png",
 "prompt": "2D painted game sprite of a soldier archer, detailed painted style, on a pure flat magenta background. Static camera. The character walks in place with natural alternating leg steps, walking away from the camera (facing up-screen). The body stays in the center of the frame, it does not move across the screen. Seamless loop: last frame equals first frame. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.712
+"r": 0.712,
+"bpx": 560.3
 },
 {
 "i": 904,
@@ -3435,7 +3469,8 @@
 "fa": "904_a.png",
 "fb": "904_b.png",
 "prompt": "2D painted game sprite of a cavalry soldier riding a horse, detailed painted style, on a pure flat magenta background. Static camera. The horse gallops in place with a natural four-beat gallop, galloping toward the camera (facing down-screen). The horse and rider stay in the center of the frame, they do not move across the screen. Seamless loop: last frame equals first frame. Same design, same colors in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.733
+"r": 0.733,
+"bpx": 517.6
 },
 {
 "i": 905,
@@ -3447,7 +3482,8 @@
 "fa": "905_a.png",
 "fb": "905_b.png",
 "prompt": "2D painted game sprite of a cavalry soldier riding a horse, detailed painted style, on a pure flat magenta background. Static camera. The horse gallops in place with a natural four-beat gallop, galloping to the right (side view). The horse and rider stay in the center of the frame, they do not move across the screen. Seamless loop: last frame equals first frame. Same design, same colors in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.725
+"r": 0.725,
+"bpx": 537.9
 },
 {
 "i": 906,
@@ -3459,7 +3495,8 @@
 "fa": "906_a.png",
 "fb": "906_b.png",
 "prompt": "2D painted game sprite of a cavalry soldier riding a horse, detailed painted style, on a pure flat magenta background. Static camera. The horse gallops in place with a natural four-beat gallop, galloping away from the camera (facing up-screen). The horse and rider stay in the center of the frame, they do not move across the screen. Seamless loop: last frame equals first frame. Same design, same colors in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.737
+"r": 0.737,
+"bpx": 519.2
 },
 {
 "i": 907,
@@ -3471,7 +3508,8 @@
 "fa": "907_a.png",
 "fb": "907_b.png",
 "prompt": "2D painted game sprite of a soldier archer, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (raising the bow and drawing the string, no arrow flying). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.712
+"r": 0.712,
+"bpx": 559.6
 },
 {
 "i": 908,
@@ -3483,7 +3521,8 @@
 "fa": "908_a.png",
 "fb": "908_b.png",
 "prompt": "2D painted game sprite of a soldier archer, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (releasing the bow string, no arrow visible). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.831
+"r": 0.831,
+"bpx": 454.1
 },
 {
 "i": 909,
@@ -3495,7 +3534,8 @@
 "fa": "909_a.png",
 "fb": "909_b.png",
 "prompt": "2D painted game sprite of a soldier archer, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (falling down to the ground). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.703
+"r": 0.703,
+"bpx": 552.6
 },
 {
 "i": 910,
@@ -3507,7 +3547,8 @@
 "fa": "910_a.png",
 "fb": "910_b.png",
 "prompt": "2D painted game sprite of a cavalry soldier riding a horse, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (rider thrusting the spear forward while the horse charges). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.563
+"r": 0.563,
+"bpx": 516.4
 },
 {
 "i": 911,
@@ -3519,7 +3560,8 @@
 "fa": "911_a.png",
 "fb": "911_b.png",
 "prompt": "2D painted game sprite of a cavalry soldier riding a horse, detailed painted style, on a pure flat magenta background. Static camera. The character moves smoothly and powerfully from the first pose into the final pose (falling down). Feet stay planted on the same ground line, natural weight shift, no teleporting. Same character design, same colors and same costume in every frame. Same lighting from upper left, no lighting change. Background stays pure flat magenta.",
-"r": 0.627
+"r": 0.627,
+"bpx": 432.1
 },
 {
 "i": 1001,

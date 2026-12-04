@@ -1,11 +1,10 @@
 import cv2,numpy as np,json,re,os,sys
-sys.path.insert(0,'/home/claude/art_test'); import strip
 from PIL import Image
 A='/home/claude/art_test/'
-F=json.loads(re.search(r'const CHAF = (\{.*?\});',open(A+'cha.js').read(),re.S).group(1))
+F={}
 J=json.load(open('/home/claude/rp/jobs.json'))
 NOGREEN={'gcheol','gkang','ghan','gbaek','gyun','gmuk','gwi','gjin','hero','hero2','hero3','hero4','hero5','hero6','cspear','thug','bandit','brute','chief','wolf'}
-TGTM=56; TGT=96; CAN=640; FEETY=0.92*CAN
+TGTM=96; TGT=96; CAN=640; FEETY=0.92*CAN
 def ch(k):  # 캐릭터 이름
     for p in ['gcheol','gkang','ghan','gbaek','gyun','gmuk','gwi','gjin','hero2','hero3','hero4','hero5','hero6','hero','cspear','cshield','thug','bandit','brute','chief','wolf','nk','m_aspear','m_espear','m_ashield','m_eshield','m_earcher','m_ecav','m_aarcher','m_acav','n_harch','n_lcav','n_hcav','row','sail_t','sail_e','pennant_a','banner_e']:
         if k==p or k.startswith(p+'_'): return p
@@ -21,7 +20,7 @@ def fac(k,seen=()):
             if fa is not None: return _bh(k)*j['r']/(0.62*640)*fa
     return None
 def _bh(k):
-    im=_I.open(f'/home/claude/art_test/spr_{k}.png').convert('RGBA'); return im.crop(im.getbbox()).height
+    im=_I.open(f'/home/claude/cheonha/cheongun_dev/keys/spr_{k}.webp').convert('RGBA'); return im.crop(im.getbbox()).height
 def _ah(k): return _bh(k)
 def key(f,tight=False):
     if tight:
