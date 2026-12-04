@@ -17,6 +17,7 @@
  "sim/battle.js",
  "sim/hero.js",
  "sim/journey_rules.js",
+ "sim/formations.js",
  "sim/headless.js",
  "sim/battle_api.js",
  "render/render.js",

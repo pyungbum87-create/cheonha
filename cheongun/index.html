@@ -213,6 +213,15 @@ body.slow #top{background:rgba(14,32,50,.86)!important;border-color:#7cc4ff77}
 #musouBtn i{display:none!important} #musouBtn b{margin:0!important}
 #musouBtn.ready{box-shadow:0 0 20px rgba(227,184,92,.75)!important}
 #musouBtn.ready::before{background:radial-gradient(circle at 50% 40%,#6a4e22,#1b1610 72%)!important}
+#formBtn{right:184px;bottom:calc(var(--botH,130px) + 58px);width:54px;height:54px;--ring:#e3b85c}
+#formBtn .gi svg .f,#formMenu svg .f{fill:currentColor;stroke:none}
+body.formopen .gbtn:not(#formBtn),body.formopen #musouBtn{opacity:.12;pointer-events:none;transition:opacity .12s}
+#formMenu{position:fixed;z-index:9;display:none;width:0;height:0}
+#formMenu .fo{position:absolute;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;padding:0;background:rgba(20,23,28,.92);border:1px solid var(--gline);color:var(--ink2);display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 11px "Noto Sans KR",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#formMenu .fo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#formMenu .fo.hi{border-color:var(--gold2);color:var(--gold2);transform:translate(-50%,-50%) scale(1.12);box-shadow:0 0 0 2px var(--gold2),0 4px 14px rgba(0,0,0,.5)}
+#formMenu .fo.cur{border-color:rgba(227,184,92,.6)} #formMenu .fo.lock{opacity:.5}
+#formTip{position:absolute;left:0;top:-128px;transform:translateX(-50%);white-space:nowrap;font:700 12px "Noto Sans KR",sans-serif;color:var(--ink2);background:rgba(20,23,28,.88);border:1px solid var(--gline);border-radius:12px;padding:4px 10px}
 </style>
 </head>
 <body>
@@ -223,7 +232,7 @@ body.slow #top{background:rgba(14,32,50,.86)!important;border-color:#7cc4ff77}
   <div style="text-align:right"><span class="enemy" id="hEnemy">0</span><small>적군</small></div>
   <button id="slowBtn" data-l="느리게" data-lon="원래 속도" title="느리게: 시간을 늦추고 지휘"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11M6.5 21h11"/><path d="M8 3c0 4.6 4 5.3 4 9s-4 4.4-4 9M16 3c0 4.6-4 5.3-4 9s4 4.4 4 9"/><path class="f" d="M9.6 6.6h4.8L12 9.6zM9.2 19.6c.6-1.6 1.6-2.4 2.8-2.6 1.2.2 2.2 1 2.8 2.6z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M4 6l7.5 6L4 18zM12.5 6L20 12l-7.5 6z"/></svg></i></button><button id="camBtn" data-l="내 장수" title="화면이 내 장수(내 군대)를 따라감"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/><circle cx="12" cy="9.6" r="2.4"/><path d="M7.6 17.2c.8-2.6 2.4-3.7 4.4-3.7s3.6 1.1 4.4 3.7"/></svg></i></button><button id="ovBtn" data-l="전체 지도" data-lon="돌아가기" title="전장 전체 보기 / 다시 누르면 돌아감"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.2 9 4.2l6 2 5.5-2v13.6L15 19.8l-6-2-5.5 2z"/><path d="M9 4.2v13.6M15 6.2v13.6"/><path class="f" d="M17.2 9.2a1.5 1.5 0 1 1 .01 0z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/><circle cx="12" cy="9.6" r="2.4"/><path d="M7.6 17.2c.8-2.6 2.4-3.7 4.4-3.7s3.6 1.1 4.4 3.7"/></svg></i></button><button id="pauseBtn" data-l="멈춤" data-lon="계속" title="일시정지"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M8 5l11 7-11 7z"/></svg></i></button>
 </div>
-<div id="joyZone"></div><div id="musouBtn"><b>무쌍</b><i></i></div><div id="dodgeBtn" class="gbtn"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h11"/><path d="M11 7l5 5-5 5"/><path d="M19 5v14"/></svg></span><span class="gl">회피</span></div><div id="gCharge" class="gbtn"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg></span><span class="gl">호위</span></div><div id="cryBtn" class="gbtn"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></svg></span><span class="gl">함성</span></div><div id="bot"><button id="allBtn">전군</button><div id="cards"></div></div><div id="strip"></div><div id="pick"></div>
+<div id="joyZone"></div><div id="musouBtn"><b>무쌍</b><i></i></div><div id="dodgeBtn" class="gbtn"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h11"/><path d="M11 7l5 5-5 5"/><path d="M19 5v14"/></svg></span><span class="gl">회피</span></div><div id="gCharge" class="gbtn"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg></span><span class="gl">호위</span></div><div id="cryBtn" class="gbtn"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></svg></span><span class="gl">함성</span></div><div id="formBtn" class="gbtn" aria-label="진형"></div><div id="formMenu"></div><div id="bot"><button id="allBtn">전군</button><div id="cards"></div></div><div id="strip"></div><div id="pick"></div>
 <div id="hint"></div><div id="banner"></div><div id="perf"></div>
 <div id="adv"><div style="font-size:18px;font-weight:800">광고 재생 중 (모의)</div><div id="advT" style="font-size:40px;font-weight:900">2</div><button class="btn" id="advCancel" style="flex:none;min-width:160px">취소</button></div>
 
@@ -857,13 +866,13 @@ function addMembers(W, S, n, enterFromEdge) {
 }
 function formation(S) {
   const n = Math.max(1, S.alive), sp = CFG.spacing * (S.order.kind === "defend" ? CFG.orders.defendSpacing : 1) * (S.type === "cavalry" ? 1.35 : 1);
-  const cols = Math.max(1, Math.round(Math.sqrt(n * aspectFor(n)))), rows = Math.ceil(n / cols);
+  const cols = Math.max(1, Math.round(Math.sqrt(n * (S.fAsp || aspectFor(n))))), rows = Math.ceil(n / cols); /* S.fAsp: 진형(sim/formations.js) */
   return { sp, cols, rows };
 }
 function aspectFor(n) { const A = CFG.formAspect; if (!A) return CFG.aspect; const k = Math.max(0, Math.min(1, (n - A.from) / (A.to - A.from))); return A.base + (A.min - A.base) * k; }
 function slotPos(W, S, k, n) {
-  const f = formation(S), cols = n !== undefined ? Math.max(1, Math.round(Math.sqrt(Math.max(1, n) * aspectFor(Math.max(1, n))))) : f.cols, rows = Math.ceil(Math.max(1, n || S.alive) / cols);
-  const c = k % cols, r = (k / cols) | 0, lx = (c - (cols - 1) / 2) * f.sp, ly = (r - (rows - 1) / 2) * f.sp;
+  const f = formation(S), cols = n !== undefined ? Math.max(1, Math.round(Math.sqrt(Math.max(1, n) * (S.fAsp || aspectFor(Math.max(1, n)))))) : f.cols, rows = Math.ceil(Math.max(1, n || S.alive) / cols);
+  const c = k % cols, r = (k / cols) | 0, lx = (c - (cols - 1) / 2) * f.sp, ly = (r - (rows - 1) / 2) * f.sp + Math.abs(lx) * (S.fBend || 0); /* fBend: 쐐기(양끝 뒤로)·학 날개(양끝 앞으로) */
   const rx = -S.fy, ry = S.fx; // 오른쪽 방향
   return [S.cx + rx * lx - S.fx * ly, S.cy + ry * lx - S.fy * ly];
 }
@@ -1043,7 +1052,7 @@ function step(W) {
       }
     }
     let t = W.tgt[i]; if (t >= 0 && (!W.alive[t] || W.die[t] > 0)) { t = -1; W.tgt[i] = -1; }
-    let vx = 0, vy = 0, sp2 = ((S.grpCap && (S.order.kind === "move" || S.order.kind === "charge")) ? Math.min(U.speed, S.grpCap) : U.speed) * (S.spdMul || 1) * (S.order.kind === "charge" ? CFG.orders.chargeSpeed : 1) * (S.morale < CFG.morale.waver ? 0.8 : 1);
+    let vx = 0, vy = 0, sp2 = ((S.grpCap && (S.order.kind === "move" || S.order.kind === "charge")) ? Math.min(U.speed, S.grpCap) : U.speed) * (S.spdMul || 1) * (S.fSpd || 1) * (S.order.kind === "charge" ? CFG.orders.chargeSpeed : 1) * (S.morale < CFG.morale.waver ? 0.8 : 1);
     if (t >= 0 && !noAttack) {
       const dx = W.x[t] - W.x[i], dy = W.y[t] - W.y[i], d = Math.hypot(dx, dy) || 1;
       // 근접 사거리는 몸이 닿은 뒤부터 잰다 (몸 반지름 합 + 무기 길이)
@@ -1160,7 +1169,7 @@ function heroStep(W, i, S, U, dt) {
     else if (W.heroBot === "support") { let sx = 0, sy = 0, n = 0; for (const Q of W.squads) if (Q.side === 0 && !Q.hero && Q.alive && Q.type !== "archer") { sx += Q.cx * Q.alive; sy += Q.cy * Q.alive; n += Q.alive; } if (n) { tx = sx / n; ty = sy / n - 10; } const t = nearestEnemy(W, i, 60); if (t >= 0 && Math.hypot(W.x[t] - tx, W.y[t] - ty) < 90) { tx = W.x[t]; ty = W.y[t]; } }
     const dx = tx - W.x[i], dy = ty - W.y[i], d = Math.hypot(dx, dy); W.hin = d > 14 ? [dx / d, dy / d] : [0, 0];
     for (const B of W.squads) if (B.bwT > 0 && B.bwT < 0.28 && Math.hypot(W.x[i] - B.bx, W.y[i] - B.by) < (B.bR || 34) + 2 && W.heroBot !== "nododge") { const ex = W.x[i] - B.bx, ey = W.y[i] - B.by, ed = Math.hypot(ex, ey) || 1; W.hin = [ex / ed, ey / ed]; heroDodge(W); } if (W.musou >= 100 && nearestEnemy(W, i, 40) >= 0) heroMusou(W); } }
-  bossTick(W, dt); cryTick(W, dt); W.dodgeCd = Math.max(0, (W.dodgeCd || 0) - dt); W.perfCd = Math.max(0, (W.perfCd || 0) - dt); if (W.counterT > 0) { W.counterT -= dt; if (W.counterT <= 0) W.counterT = 0; }
+  bossTick(W, dt); cryTick(W, dt); formTick(W, dt); W.dodgeCd = Math.max(0, (W.dodgeCd || 0) - dt); W.perfCd = Math.max(0, (W.perfCd || 0) - dt); if (W.counterT > 0) { W.counterT -= dt; if (W.counterT <= 0) W.counterT = 0; }
   if (W.dodgeT > 0) { const e0 = 0.33 - W.dodgeT, E = e => { const q = Math.min(1, Math.max(0, e / 0.25)); return 1 - (1 - q) * (1 - q); }, dd = (E(e0 + dt) - E(e0)) * 0.33; W.dodgeT -= dt; W.x[i] += W.dodgeV[0] * dd; W.y[i] += W.dodgeV[1] * dd; W.kx[i] = W.ky[i] = 0; S.cx = W.x[i]; S.cy = W.y[i]; return; } // 구르는 동안 공격·이동 입력 없음
   const [mx, my] = W.hin, m = Math.hypot(mx, my); let vx = 0, vy = 0;
   if (m > 0.05) { vx = mx * U.speed; vy = my * U.speed; }
@@ -1264,6 +1273,7 @@ function hitUnit(W, i, t, S, mul) {
 }
 function applyDmg(W, t, dmg, S, kind) {
   { const k = kind || "melee", sd = W.side[t]; W.stats.dmg[k][sd] += Math.min(dmg, Math.max(0, W.hp[t])); W.stats.hits[k][sd]++; }
+  if (W.form) dmg *= formDmgMul(W, S, W.squads[W.sq[t]]); /* 진형 공격·방어 */
   W.hp[t] -= dmg; W.hit[t] = 0.12;
   if (W.hp[t] <= 0 && W.die[t] <= 0) unitDown(W, t, S);
 }
@@ -1401,6 +1411,27 @@ function runAI(W, S) {
   else if (!S.charging && (S.engaged < S.alive * 0.3)) issue(W, S, { kind: "move", tx: target.cx, ty: target.cy }, "ai");
 }
 
+// ===== 2026-12-04 진형 (사장님 요청 + 지피티 '진형 UI 추천'): 장수 둘레 아군 부대의 대형과 전투 특성 =====
+// 버튼 하나를 누르면 둘레에 4개가 펼쳐지고(시간 0.5배) 손을 뗀 쪽으로 고름. 위 어린진 · 아래 방원진 · 왼 학익진 · 오른 장사진
+// 바꾼 뒤 3초는 다시 못 바꾸고, 0.8초 재정렬 동안은 진형 효과가 없음(바꾸는 순간이 약점)
+// asp = 가로/세로 비율(클수록 넓게), bend = 양 끝을 뒤(+)·앞(-)으로 굽힘 → 쐐기·학 날개 모양
+const FORMS = {
+  round: { nm: "방원진", say: "방원진 · 둥글게 버틴다", tip: "받는 피해 25%↓ · 느려짐", atk: 0.9, take: 0.75, spd: 0.8, asp: 1.0, bend: 0 },
+  wedge: { nm: "어린진", say: "어린진 · 쐐기로 뚫는다", tip: "공격 25%↑ · 받는 피해↑", atk: 1.25, take: 1.15, spd: 1, asp: 1.4, bend: 0.7 },
+  wing: { nm: "학익진", say: "학익진 · 날개를 펼쳐 감싼다", tip: "공격 12%↑ · 넓게 · 조금 느림", atk: 1.12, take: 1, spd: 0.9, asp: 4.5, bend: -0.45 },
+  column: { nm: "장사진", say: "장사진 · 길게 늘어서 내달린다", tip: "빨라짐 35% · 공격↓ · 받는 피해↑", atk: 0.85, take: 1.15, spd: 1.35, asp: 0.3, bend: 0 }
+};
+const FORM_NONE = { atk: 1, take: 1, spd: 1 };
+const FORM_CFG = { cd: 3, regroup: 0.8 };
+const FORM_DIR = { up: "wedge", down: "round", left: "wing", right: "column" };
+const FORM_ORDER = ["round", "wedge", "wing", "column"]; /* 해금 순서: 1장 첫 판 2개 → 3번째 판 학익진 → 5번째 판 장사진 */
+function formOf(W, S) { return S && S.side === 0 && !S.hero && W.form ? FORMS[W.form] : FORM_NONE; }
+function formDmgMul(W, S, T) { if (!W.form || W.formRe > W.t) return 1; return formOf(W, S).atk * formOf(W, T).take; }
+function heroForm(W, c) { const k = c.f; if (!FORMS[k] || !(W.def.forms || []).includes(k) || (W.formCd || 0) > 0 || W.form === k) return; W.form = k; W.formCd = FORM_CFG.cd; W.formRe = W.t + FORM_CFG.regroup; formApply(W); W.fxq.push({ k: "form", f: k }); }
+function formApply(W) { const F = FORMS[W.form]; if (!F) return; for (const S of W.squads) if (S.side === 0 && !S.hero && S.fK !== W.form) { S.fK = W.form; S.fAsp = F.asp; S.fBend = F.bend; S.fSpd = S.guard ? 1 : F.spd; } }
+function formTick(W, dt) { W.formCd = Math.max(0, (W.formCd || 0) - dt); if (W.form) formApply(W); /* 중간에 들어온 증원 부대도 같은 진형 */ }
+HERO_CMDS.form = heroForm;
+
 // =====================================================================
 // 3. 헤드리스 실행 (전술 비교 실험·품질 무관 검증)
 // =====================================================================
@@ -1477,8 +1508,19 @@ const ARTI = { ok: false, col: null, mask: null };
 const FXI = {}; for (const k in FXA) { const i = new Image(); i.onload = () => FXI[k] = i; i.src = FXA[k]; }
 /* 새 효과는 표로 더함 (if 사슬을 늘리지 않음) */
 const GMODE_NEXT = { follow: "charge", charge: "follow" }, GMODE_SAY = { follow: "동료: 내 곁을 지켜라", charge: "동료: 돌격하라!" }, GMODE_UI = { follow: ["호위", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg>'], charge: ["돌격", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L18 6"/><path d="M14 5h5v5"/><path d="M7 14l3 3"/><path d="M4 20l2-2"/></svg>'] }; /* 2026-12-04 A안: 그림문자 → 선 그림 */
+const FORM_VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, FM = { on: false, sticky: false, dir: null, timer: 0 };
+const FORM_ICON = { round: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.8" class="f"/>', wedge: '<path d="M12 3.5l8.5 15.5h-17z"/><circle cx="12" cy="13" r="1.6" class="f"/>', wing: '<path d="M2.5 6.5c3 9 16 9 19 0"/><circle cx="12" cy="10" r="1.8" class="f"/>', column: '<path d="M12 2.5v19"/><circle cx="12" cy="6.5" r="1.7" class="f"/><circle cx="12" cy="12" r="1.7" class="f"/><circle cx="12" cy="17.5" r="1.7" class="f"/>' },
+  FORM_BASE = '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>', LOCK_ICON = '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
+function formDir(dx, dy) { if (Math.hypot(dx, dy) < 26) return null; return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"); }
+function formHi(d) { for (const o of document.querySelectorAll("#formMenu [data-fd]")) o.classList.toggle("hi", o.dataset.fd === d); const t = document.getElementById("formTip"), F = d && FORMS[FORM_DIR[d]]; if (t) t.textContent = F && W && (W.def.forms || []).includes(FORM_DIR[d]) ? F.tip : "밀어서 고르기 · 가운데로 돌아오면 취소"; }
+function formMenuOpen(on) { UI.formOpen = on; const m = document.getElementById("formMenu"); document.body.classList.toggle("formopen", !!on); if (!on) { m.style.display = "none"; FM.sticky = false; return; } const r = document.getElementById("formBtn").getBoundingClientRect(), fs = (W && W.def.forms) || [];
+  m.style.left = (r.left + r.width / 2) + "px"; m.style.top = (r.top + r.height / 2) + "px";
+  m.innerHTML = `<div id="formTip"></div>` + Object.keys(FORM_DIR).map(d => { const k = FORM_DIR[d], F = FORMS[k], ok = fs.includes(k), [vx, vy] = FORM_VEC[d]; return `<button data-fd="${d}" class="fo${ok ? "" : " lock"}${W && W.form === k ? " cur" : ""}" style="left:${vx * 70}px;top:${vy * 70}px" ${ok ? "" : "disabled"} aria-label="${F.nm}"><svg viewBox="0 0 24 24" aria-hidden="true">${ok ? FORM_ICON[k] : LOCK_ICON}</svg><span>${ok ? F.nm : "잠김"}</span></button>`; }).join("");
+  m.style.display = "block"; formHi(FM.dir); }
+function formPick(d) { const k = FORM_DIR[d]; if (W && k && (W.def.forms || []).includes(k) && !(W.formCd > 0)) enqueue({ k: "form", f: k }); formMenuOpen(false); }
+function setFormBtn() { const b = document.getElementById("formBtn"), k = W && W.form; if (!b) return; b.innerHTML = `<span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true">${k ? FORM_ICON[k] : FORM_BASE}</svg></span><span class="gl">${k ? FORMS[k].nm : "진형"}</span>`; }
 function setGModeBtn(b, m) { if (!b) return; const [t, ic] = GMODE_UI[m]; b.innerHTML = `<span class="gi">${ic}</span><span class="gl">${t}</span>`; b.classList.toggle("on", m === "charge"); }
-const FXH = { cry: f => { SFX.play("perfect"); shake(90, 2); for (let q = 0; q < 28; q++) { const an = q / 28 * 6.283; P.push({ x: f.x, y: f.y - 8, vx: Math.cos(an) * f.r * 1.6, vy: Math.sin(an) * f.r * 0.8, l: 0.55, l0: 0.55, s: 10, c: [1, 0.82, 0.35], add: true }); } showBanner("함성! 주변 아군 공격 강화"); } };
+const FXH = { form: f => { const F = FORMS[f.f]; if (!F) return; SFX.play("perfect"); showBanner(F.say + " · " + F.tip); setFormBtn(); }, cry: f => { SFX.play("perfect"); shake(90, 2); for (let q = 0; q < 28; q++) { const an = q / 28 * 6.283; P.push({ x: f.x, y: f.y - 8, vx: Math.cos(an) * f.r * 1.6, vy: Math.sin(an) * f.r * 0.8, l: 0.55, l0: 0.55, s: 10, c: [1, 0.82, 0.35], add: true }); } showBanner("함성! 주변 아군 공격 강화"); } };
 const OFX = [], GDEC = [], DUST = [], GHO = [], DASHF = [2, 3, 4, 4, 5], SIDEF = [2, 3, 3, 3, 4]; // GDEC = 땅에 남는 자국 (금간 땅 등) // 그림 효과 목록 (화면 전용): {k, x, y, t0, dur, w0, w1, rot, a}
 function decDraw(c, k, sx, sy, w, a) { const im = FXI[k]; if (!im || a <= 0.01) return; const h = w * im.height / im.width; c.globalAlpha = Math.min(1, a); c.drawImage(im, sx - w / 2, sy - h / 2, w, h); c.globalAlpha = 1; }
 function fxDraw(c, k, sx, sy, w, rot, a, hk) { const im = FXI[k]; if (!im || a <= 0.01) return; const h = (hk || 1) * w * im.height / im.width; c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = Math.min(1, a); c.translate(sx, sy); if (rot) c.rotate(rot); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); }
@@ -1645,6 +1687,14 @@ function joySend() { if (!W || W.heroI === undefined) return; let x = 0, y = 0; 
   z.addEventListener("pointermove", e => { if (JOY.on && e.pointerId === JOY.id) { JOY.x = e.clientX; JOY.y = e.clientY; joySend(); } });
   const up = e => { if (e.pointerId === JOY.id) { JOY.on = false; JOY.id = -1; joySend(); } }; z.addEventListener("pointerup", up); z.addEventListener("pointercancel", up);
   document.getElementById("gCharge").addEventListener("pointerdown", e => { e.stopPropagation(); if (!W) return; heroMode(); const b = e.currentTarget, m = GMODE_NEXT[W.gmode || "follow"]; enqueue({ k: "gmode", m }); setGModeBtn(b, m); showBanner(GMODE_SAY[m]); }); /* 동료: 누를 때마다 호위 ↔ 돌격 (지금 상태를 그림으로) */
+  { /* 2026-12-04 진형 버튼: 누르면 0.15초 뒤 둘레에 4개가 펼쳐짐(시간 0.5배) → 손 뗀 쪽으로 고름. 바로 밀어 떼도 됨(숙련). 그냥 톡 누르면 펼친 채 두고 눌러 고름 */
+    const b = document.getElementById("formBtn"), m = document.getElementById("formMenu");
+    b.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); if (!W) return; if (UI.formOpen && FM.sticky) { formMenuOpen(false); return; } heroMode(); FM.id = e.pointerId; FM.x0 = e.clientX; FM.y0 = e.clientY; FM.dir = null; FM.on = true; b.setPointerCapture(e.pointerId); clearTimeout(FM.timer); FM.timer = setTimeout(() => { if (FM.on) formMenuOpen(true); }, 150); });
+    b.addEventListener("pointermove", e => { if (!FM.on || e.pointerId !== FM.id) return; FM.dir = formDir(e.clientX - FM.x0, e.clientY - FM.y0); formHi(FM.dir); });
+    const up = e => { if (!FM.on || e.pointerId !== FM.id) return; FM.on = false; clearTimeout(FM.timer); if (FM.dir) formPick(FM.dir); else { formMenuOpen(true); FM.sticky = true; } };
+    b.addEventListener("pointerup", up); b.addEventListener("pointercancel", e => { FM.on = false; clearTimeout(FM.timer); formMenuOpen(false); });
+    m.addEventListener("pointerdown", e => { e.stopPropagation(); const o = e.target.closest("[data-fd]"); if (o && !o.disabled) formPick(o.dataset.fd); else formMenuOpen(false); });
+    document.addEventListener("pointerdown", e => { if (UI.formOpen && FM.sticky && !e.target.closest("#formMenu,#formBtn")) formMenuOpen(false); }, true); }
   document.getElementById("cryBtn").addEventListener("pointerdown", e => { e.stopPropagation(); if (W && !(W.cryCd > 0)) enqueue({ k: "cry" }); });
   document.getElementById("musouBtn").addEventListener("pointerdown", e => { e.stopPropagation(); if (W && W.musou >= 100) enqueue({ k: "musou" }); });
   document.getElementById("dodgeBtn").addEventListener("pointerdown", e => { e.stopPropagation(); if (W && !(W.dodgeCd > 0)) enqueue({ k: "dodge" }); });
@@ -2333,7 +2383,7 @@ function drawOverlay(W) {
     if (now - HUDC.t > 1600) HUDC.combo = 0;
     if (HUDC.combo >= 3) { c.font = `900 ${Math.min(40, 22 + HUDC.combo / 2)}px sans-serif`; c.lineWidth = 5; c.strokeStyle = "#000"; c.strokeText(`${HUDC.combo}`, 14, topH + 66); c.fillStyle = HUDC.combo >= 30 ? "#ff9a3a" : "#ffe08a"; c.fillText(`${HUDC.combo}`, 14, topH + 66); c.font = "bold 12px sans-serif"; c.lineWidth = 3; c.strokeText("연타", 16, topH + 82); c.fillStyle = "#fff"; c.fillText("연타", 16, topH + 82); }
     { const cb = $("#cryBtn"), cc = W.cryCd > 0, ccs = cc ? String(Math.ceil(W.cryCd)) : ""; if (cb && cb._c !== ccs) { cb._c = ccs; cb.classList.toggle("cool", cc); cb.dataset.cd = ccs; } cdRing(cb, W.cryCd); }
-    { const db = $("#dodgeBtn"), cool = W.dodgeCd > 0, cs = cool ? String(Math.ceil(W.dodgeCd)) : ""; if (db && db._c !== cs) { db._c = cs; db.classList.toggle("cool", cool); db.dataset.cd = cs; } cdRing(db, W.dodgeCd); }
+    { const db = $("#dodgeBtn"), cool = W.dodgeCd > 0, cs = cool ? String(Math.ceil(W.dodgeCd)) : ""; if (db && db._c !== cs) { db._c = cs; db.classList.toggle("cool", cool); db.dataset.cd = cs; } cdRing(db, W.dodgeCd); } cdRing($("#formBtn"), W.formCd);
     const mb = $("#musouBtn"); if (mb) { const mv = W.musou | 0; if (mb._v !== mv) { mb._v = mv; mb.classList.toggle("ready", mv >= 100); mb.style.setProperty("--mv", Math.min(100, mv) + "%"); mb.firstChild.textContent = mv >= 100 ? "무쌍!" : "무쌍"; } }
     if (JOY.on) { c.globalAlpha = 0.5; c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.arc(JOY.ox, JOY.oy, 50, 0, 6.283); c.stroke(); const dx = JOY.x - JOY.ox, dy = JOY.y - JOY.oy, d = Math.hypot(dx, dy), k = d > 50 ? 50 / d : 1; c.fillStyle = "#fff"; c.beginPath(); c.arc(JOY.ox + dx * k, JOY.oy + dy * k, 20, 0, 6.283); c.fill(); c.globalAlpha = 1; }
   }
@@ -2495,7 +2545,7 @@ function startBattle(id, opts = {}) { try { const d0 = opts.def || {}; animLoad(
   cam.level = -1; cam.follow = true; cam.followAt = 0; zoomForCount(true); cam.zf = cam.tz; cam.z = cam.zf * baseZ();
   { let sy = 0, n = 0, front = 1e9; for (const S of W.squads) if (S.side === 0 && S.alive) { sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); } cam.x = 375; cam.y = n ? (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf : W.FH / 2; }
   if (def.startZoom) { cam.tz = cam.zf = def.startZoom; cam.z = cam.zf * baseZ(); cam.y = def.startY || cam.y; UI.autoCam = false; } // 튜토리얼: 아군과 거점이 한 화면에
-  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard); $("#gCharge").style.display = g ? "flex" : "none"; setGModeBtn($("#gCharge"), "follow"); $("#cryBtn").style.display = h && W.squads.some(S => S.side === 0 && !S.hero) ? "flex" : "none"; } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 4.5 : Math.max(cam.zf, 1.4); /* 0장(여정 시작) 장수 크게: 3.0 → 4.5 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
+  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard); $("#gCharge").style.display = g ? "flex" : "none"; setGModeBtn($("#gCharge"), "follow"); $("#cryBtn").style.display = h && W.squads.some(S => S.side === 0 && !S.hero) ? "flex" : "none"; $("#formBtn").style.display = h && (W.def.forms || []).length && W.squads.some(S => S.side === 0 && !S.hero) ? "flex" : "none"; setFormBtn(); formMenuOpen(false); if ($("#formBtn").style.display === "flex" && Save.get("m1_form_tip") !== "1") { Save.set("m1_form_tip", "1"); setTimeout(() => showBanner("새 기술 · 진형: 진형 단추를 누르고 위·아래·옆으로 밀어 고르세요"), 2500); } } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 4.5 : Math.max(cam.zf, 1.4); /* 0장(여정 시작) 장수 크게: 3.0 → 4.5 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
   $("#hRank").textContent = def.rank || ""; running = true; paused = false; acc = 0; lastT = performance.now(); ft.length = 0;
   $("#slowBtn").style.display = OPT.slowMode === "button" ? "" : "none"; $("#slowBtn").classList.remove("on"); $("#ovBtn").classList.remove("on");
   resize(); clampCam(); updateUI(true); hint();
@@ -2563,7 +2613,7 @@ function frame(now) {
   ft.push(dtMs); if (ft.length > 240) ft.shift();
   if (W && !paused && !W.over && running) { const R = PREC.wid === W ? PREC : resetPrec(); R.n++; R.sum += dtMs; if (dtMs > 20) R.slow++; if (dtMs > 50) R.hitch++; R.sec += dtMs; R.secN++;
     if (R.sec >= 1000) { const f = R.secN * 1000 / R.sec; if (f < R.minFps) R.minFps = f; R.sec = 0; R.secN = 0; } const c = W.counts[0] + W.counts[1]; if (c > R.peak) R.peak = c; }
-  const slow = UI.slow || UI.tutSlow || performance.now() < (UI.capSlow || 0) || (OPT.slowMode === "radial" && !!UI.radial), ts = slow ? 0.35 : 1;
+  const slow = UI.slow || UI.tutSlow || performance.now() < (UI.capSlow || 0) || (OPT.slowMode === "radial" && !!UI.radial), ts = slow ? 0.35 : UI.formOpen ? 0.5 : 1; /* 진형 고르는 동안 0.5배 */
   UI.slowNow = slow; if (slow && !paused && !W.over) { CTL.slowSec += dt; if (OPT.stratView !== "off") CTL.stratSec += dt; }
   document.body.classList.toggle("slow", slow);
   const a0 = performance.now();
@@ -2612,7 +2662,7 @@ function fmtTime(t) { const r = Math.max(0, W.T - t); return `${(r / 60) | 0}:${
 // ---- 하단 바: 전군 버튼 + 군단 칸 5개(고정 위치) + 지원군 칸 ----
 let cardSig = "";
 const ORDER_NAME = { hold: "대기", move: "이동", attack: "공격", defend: "방어", charge: "돌격", flank: "포위", retreat: "후퇴" };
-function updateUI(force) { if (W && W.heroI !== undefined && W.heroDown && !UI.heroHid) { UI.heroHid = true; /* 2026-12-03: 장수가 쓰러진 뒤엔 장수 조작(이동판·회피·무쌍)을 숨김 — 전엔 눌러도 아무 일 없는 버튼이 남아 있었음 */ for (const id of ["#joyZone", "#musouBtn", "#dodgeBtn", "#cryBtn"]) $(id).style.display = "none"; }
+function updateUI(force) { if (W && W.heroI !== undefined && W.heroDown && !UI.heroHid) { UI.heroHid = true; /* 2026-12-03: 장수가 쓰러진 뒤엔 장수 조작(이동판·회피·무쌍)을 숨김 — 전엔 눌러도 아무 일 없는 버튼이 남아 있었음 */ for (const id of ["#joyZone", "#musouBtn", "#dodgeBtn", "#cryBtn", "#formBtn"]) $(id).style.display = "none"; }
   if (!W) return;
   cleanSel();
   $("#hAlly").textContent = DN(W.counts[0]).toLocaleString(); $("#hEnemy").textContent = DN(W.counts[1]).toLocaleString();
@@ -3492,7 +3542,7 @@ function jDef() {
   if (JP.freeNote) { d.brief.push(`병력이 모자라 창병 ${JP.freeNote * (T.dm || 1)}명이 무료로 합류했다`); delete JP.freeNote; }
   if ((JP.fails[JP.stage] || 0) >= 3) { for (const e of d.enemy) e.dmgMul = (e.dmgMul || 1) * 0.9; d.brief.push("거듭된 패배로 적이 방심했다 · 적 공격 약화"); } // 막힘 방지 (중첩 없음)
   if (!T.ch) jCompact(d);
-  jHarder(d, T.ch || 0);
+  jHarder(d, T.ch || 0); d.forms = jForms(); /* 진형 해금 */
   { const st = JSTORY[JP.stage] || (T.story ? [["", T.story]] : null); if (st && !(JP.fails[JP.stage] > 0)) d.story = st; } /* 이야기: 처음 도전할 때만 */
   return d;
 }
@@ -3519,6 +3569,7 @@ const JSTORY = {
 /* 2026-12-04 난이도 1차 (사장님 "더 어렵게", 지피티 상의 '천군 개선안 논의'): 자동 봇이 2~4장을 거의 다 이김 → 적 수·체력·공격을 장별로 조금씩.
    한꺼번에 많이 올리지 않고 봇 승률을 보며 단계적으로 (0·1장은 그대로) */
 const JDIFF = [null, null, { n: 1.15, hp: 1.08, dmg: 1.05 }, { n: 1.2, hp: 1.1, dmg: 1.08 }, { n: 1.2, hp: 1.1, dmg: 1.08 }];
+function jForms() { const f0 = JST.findIndex(t => t.ch === 1), k = JP.stage - f0; if (f0 < 0 || k < 0) return []; return FORM_ORDER.slice(0, k < 2 ? 2 : k < 4 ? 3 : 4); } /* 2026-12-04 진형: 1장 첫 판 방원·어린 → 3번째 판 학익 → 5번째 판 장사 */
 function jHarder(d, ch) { const k = JDIFF[ch]; if (!k) return; const up = q => { if (!q || (q.side === undefined ? 1 : q.side) !== 1 || !(q.n > 0)) return; /* 적 부대만 (증원은 side 없으면 적) */ q.n = Math.max(1, Math.round(q.n * k.n)); q.hpMul = (q.hpMul || 1) * k.hp; q.dmgMul = (q.dmgMul || 1) * k.dmg; };
   d.enemy.forEach(up); for (const e of d.events || []) (e.squads || []).forEach(up); }
 /* 2026-12-02 밤: 0장 전장 줄이기 (사장님 "처음 하는 사람이 바로 액션 쾌감을") — 장수 시작점(375,1080) 쪽으로 모든 좌표를 0.55배로 모으고, 그 바깥은 못 가게(bx0~by1) 막음. 마을 그림도 같은 비율(render.js JCMP) */
@@ -3619,7 +3670,7 @@ function jResetBtn(b) { if (!b) return; b.onclick = () => { if (!b._arm) { b._ar
 function showMenu() { BGM.want("title");
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (!DEV && !jLoad() && !Save.get("m1_pro_seen")) { Save.set("m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-04 12:56 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-04 13:50 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });

@@ -91,13 +91,13 @@ function addMembers(W, S, n, enterFromEdge) {
 }
 function formation(S) {
   const n = Math.max(1, S.alive), sp = CFG.spacing * (S.order.kind === "defend" ? CFG.orders.defendSpacing : 1) * (S.type === "cavalry" ? 1.35 : 1);
-  const cols = Math.max(1, Math.round(Math.sqrt(n * aspectFor(n)))), rows = Math.ceil(n / cols);
+  const cols = Math.max(1, Math.round(Math.sqrt(n * (S.fAsp || aspectFor(n))))), rows = Math.ceil(n / cols); /* S.fAsp: 진형(sim/formations.js) */
   return { sp, cols, rows };
 }
 function aspectFor(n) { const A = CFG.formAspect; if (!A) return CFG.aspect; const k = Math.max(0, Math.min(1, (n - A.from) / (A.to - A.from))); return A.base + (A.min - A.base) * k; }
 function slotPos(W, S, k, n) {
-  const f = formation(S), cols = n !== undefined ? Math.max(1, Math.round(Math.sqrt(Math.max(1, n) * aspectFor(Math.max(1, n))))) : f.cols, rows = Math.ceil(Math.max(1, n || S.alive) / cols);
-  const c = k % cols, r = (k / cols) | 0, lx = (c - (cols - 1) / 2) * f.sp, ly = (r - (rows - 1) / 2) * f.sp;
+  const f = formation(S), cols = n !== undefined ? Math.max(1, Math.round(Math.sqrt(Math.max(1, n) * (S.fAsp || aspectFor(Math.max(1, n)))))) : f.cols, rows = Math.ceil(Math.max(1, n || S.alive) / cols);
+  const c = k % cols, r = (k / cols) | 0, lx = (c - (cols - 1) / 2) * f.sp, ly = (r - (rows - 1) / 2) * f.sp + Math.abs(lx) * (S.fBend || 0); /* fBend: 쐐기(양끝 뒤로)·학 날개(양끝 앞으로) */
   const rx = -S.fy, ry = S.fx; // 오른쪽 방향
   return [S.cx + rx * lx - S.fx * ly, S.cy + ry * lx - S.fy * ly];
 }
@@ -277,7 +277,7 @@ function step(W) {
       }
     }
     let t = W.tgt[i]; if (t >= 0 && (!W.alive[t] || W.die[t] > 0)) { t = -1; W.tgt[i] = -1; }
-    let vx = 0, vy = 0, sp2 = ((S.grpCap && (S.order.kind === "move" || S.order.kind === "charge")) ? Math.min(U.speed, S.grpCap) : U.speed) * (S.spdMul || 1) * (S.order.kind === "charge" ? CFG.orders.chargeSpeed : 1) * (S.morale < CFG.morale.waver ? 0.8 : 1);
+    let vx = 0, vy = 0, sp2 = ((S.grpCap && (S.order.kind === "move" || S.order.kind === "charge")) ? Math.min(U.speed, S.grpCap) : U.speed) * (S.spdMul || 1) * (S.fSpd || 1) * (S.order.kind === "charge" ? CFG.orders.chargeSpeed : 1) * (S.morale < CFG.morale.waver ? 0.8 : 1);
     if (t >= 0 && !noAttack) {
       const dx = W.x[t] - W.x[i], dy = W.y[t] - W.y[i], d = Math.hypot(dx, dy) || 1;
       // 근접 사거리는 몸이 닿은 뒤부터 잰다 (몸 반지름 합 + 무기 길이)
