@@ -7,7 +7,7 @@ const JST = [
   { name: "마을의 불량배", intro: ["불량배들이 마을 청년을 둘러쌌다!", "청년에게 달려가 구하고 불량배 10명을 제압하라"], /* 2026-12-04 사장님 "구해 주는 이야기인데 아무도 없다" → 구할 사람(석구)을 실제로 둠 */
     npc: [{ id: "석구", skin: "cspear", type: "spear", n: 1, x: 375, y: 575, hpMul: 3, dmgMul: 0.4, label: "석구", ai: { start: 0, holdPos: true, hold: true } }],
     objectives: [{ type: "rescue", squad: "석구", r: 70, limit: 60, lv: 1, morale: 10, say: "석구: \"형님, 살았소! 저도 싸우겠소!\"" }], enemy: [JTH(3, 375, 520, 1), JTH(3, 120, 1320, 10), JTH(4, 630, 420, 20)], reward: { join: ["spear"], food: 20, say: "구해 준 마을 청년 <b>석구</b>가 따라나섰다. \"형님, 저도 데려가 주시오!\"" } },
-  { name: "도적 떼", intro: ["도적들이 마을 사람을 끌고 간다!", "멀리 붙잡힌 두칠을 90초 안에 구하라 · 호위↔돌격 = 동료가 곁을 지킴 / 적에게 달려감"],
+  { name: "도적 떼", intro: ["도적들이 마을 사람을 끌고 간다!", "멀리 붙잡힌 두칠을 90초 안에 구하라 · 지휘 단추를 위로 밀면 동료가 돌격, 아래로 밀면 따라옴"],
     npc: [{ id: "두칠", skin: "cshield", type: "shield", n: 1, x: 680, y: 920, hpMul: 3, dmgMul: 0.4, label: "두칠", ai: { start: 0, holdPos: true, hold: true } }],
     objectives: [{ type: "rescue", squad: "두칠", r: 70, limit: 90, lv: 1, morale: 10, say: "두칠: \"은혜는 잊지 않겠습니다!\"" }], enemy: [JBD(7, 375, 450, 1), JBD(7, 680, 860, 14)], reward: { join: ["shield"], food: 30, say: "도적에게 잡혀 있던 <b>두칠</b>이 합류했다." } },
   { name: "도적 두목 흑곰", intro: ["도적 두목 출현!", "두목을 쓰러뜨리면 도적들이 무너진다"], enemy: [Object.assign(JBD(1, 375, 420, 2), { type: "cavalry", skin: "chief", spdMul: 0.6, boss: { name: "흑곰", hp: 40, dmg: 3, shock: 50 } }), JBD(5, 250, 470, 2), JBD(5, 500, 470, 2)],
