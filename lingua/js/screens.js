@@ -132,7 +132,8 @@ class DistrictScreen extends Screen {
       U.el('button', { class: 'btn', onclick: () => app.go(new QuizScreen(app, pick(all), `${d.sub} 전체 단어`)) }, `전체 단어 (${all.length}개 중 10개)`),
       U.el('button', { class: 'btn', onclick: () => app.go(new QuizScreen(app, pick(all), `${d.sub} 듣기 훈련`, { only: 'listen' })) }, '🎧 듣기 훈련'),
       U.el('button', { class: 'btn', onclick: () => app.go(new DexScreen(app, l)) }, '📖 이 급수 도감')));
-    if (!all.some(w => w.k)) root.append(U.el('p', { class: 'muted small' }, '※ 이 급수 뜻풀이는 아직 영어예요. 한국어 뜻은 업데이트로 채워집니다.'));
+    const noKo = all.filter(w => !w.k).length;
+    if (noKo) root.append(U.el('p', { class: 'muted small' }, `※ 이 급수 단어 중 ${noKo.toLocaleString()}개는 아직 영어 뜻이에요(동사는 모두 한국어). 한국어 뜻은 업데이트로 채워집니다.`));
     return root;
   }
 }
