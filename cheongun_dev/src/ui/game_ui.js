@@ -51,7 +51,7 @@ function zoomForCount(force) {
   if (UI.zoomPending !== undefined && !UI.manualZoom && !busy()) { cam.tz = ZOOMS[UI.zoomPending][1]; UI.zoomPending = undefined; }
 }
 let bannerT = 0;
-function showBanner(t, big) { const b = $("#banner"); b.textContent = t; b.style.fontSize = big ? "36px" : "22px"; b.style.opacity = 1; clearTimeout(bannerT); bannerT = setTimeout(() => b.style.opacity = 0, big ? 1600 : 1300); }
+function showBanner(t, big) { const b = $("#banner"); b.textContent = t; b.style.fontSize = big ? "36px" : "22px"; b.style.opacity = 1; clearTimeout(bannerT); bannerT = setTimeout(() => b.style.opacity = 0, big ? 1600 : Math.min(3400, 1300 + 55 * String(t).length)); } /* 2026-12-05 대사는 길이만큼 오래 (최대 3.4초) */
 function updateCamera(dt) {
   if (UI.camAnim) { const A = UI.camAnim, p = Math.min(1, (performance.now() - A.t0) / A.d), e = 1 - (1 - p) ** 3; cam.zf = A.z0 + (A.z1 - A.z0) * e; cam.z = cam.zf * baseZ(); cam.x = A.x0 + (A.x1 - A.x0) * e; cam.y = A.y0 + (A.y1 - A.y0) * e; if (p >= 1) { UI.camAnim = null; clampCam(); } return; }
   if (!UI.pinching) { cam.zf += (cam.tz - cam.zf) * Math.min(1, dt * 1.6); }
