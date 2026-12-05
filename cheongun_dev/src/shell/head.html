@@ -222,6 +222,9 @@ body.formopen .gbtn:not(#formBtn),body.formopen #musouBtn{opacity:.12;pointer-ev
 #formMenu .fo.hi{border-color:var(--gold2);color:var(--gold2);transform:translate(-50%,-50%) scale(1.12);box-shadow:0 0 0 2px var(--gold2),0 4px 14px rgba(0,0,0,.5)}
 #formMenu .fo.cur{border-color:rgba(227,184,92,.6)} #formMenu .fo.lock{opacity:.5}
 #formTip{position:absolute;left:0;top:-128px;transform:translateX(-50%);white-space:nowrap;font:700 12px "Noto Sans KR",sans-serif;color:var(--ink2);background:rgba(20,23,28,.88);border:1px solid var(--gline);border-radius:12px;padding:4px 10px}
+#strip button,#strip button:active,#strip button:disabled{border:1px solid var(--gline)!important;border-image:none!important;border-radius:22px!important;background:var(--glass)!important;color:var(--ink2)!important;text-shadow:none!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)} /* 2026-12-05 아래 전술 줄도 A안 유리판(파란 장식 틀이 따로 놀던 것) */
+#strip button:active{border-color:var(--gold2)!important;color:var(--gold2)!important}
+#strip button:disabled{opacity:.45!important;color:#9aa0a6!important}
 </style>
 </head>
 <body>

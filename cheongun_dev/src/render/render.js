@@ -122,7 +122,7 @@ function initGL() {
   void main(){ vec4 t=texture2D(uTex,vUv); vec3 c;
     if (vM > 0.5) { float m=texture2D(uMask,vUv).r; float l=dot(t.rgb,vec3(0.3,0.59,0.11)); c=mix(t.rgb, l*vC.rgb*1.75, m*step(0.01,t.a)); c=mix(c, c*vC.rgb*1.6, 0.22); c*=(vM>1.5?0.55:1.0); }
     else c=t.rgb*vC.rgb;
-    c=mix(c,vec3(t.a),vF); gl_FragColor=vec4(c,t.a)*vC.a; }`;
+    c=mix(c,vec3(1.0,0.92,0.76)*t.a,vF); gl_FragColor=vec4(c,t.a)*vC.a; }`;
   const sh = (ty, s) => { const o = gl.createShader(ty); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
   prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog); gl.useProgram(prog);
   for (const a of ["aQ", "i0", "i1", "i2", "i3"]) A[a] = gl.getAttribLocation(prog, a); for (const u of ["uRes", "uTex", "uMask"]) U[u] = gl.getUniformLocation(prog, u);
@@ -239,17 +239,23 @@ const HSL = [], HUDC = { combo: 0, t: 0 }, DNUM = [], BWARN = [], PERF = { t: -9
 // HIT-1 손맛: 임시 효과음(웹오디오 합성, 그림·음원 파일 없음) · 화면 흔들림 · 진동 — 화면 전용, 전투 계산과 무관
 /* 2026-12-05 효과음: plinkfx(코드로 만든 소리, 4가지 변형·소리 크기 맞춤)로 바꿈. 표에 없거나 plinkfx가 없으면 아래 직접 합성 소리로.
    [소리 이름, 볼륨, 큰 판(big)일 때 소리 이름] */
-const SFX_PFX = { hit: ["sword-hit", 0.45, "hit-heavy"], swing: ["swing", 0.5, "whoosh"], dodge: ["whoosh", 0.55], hurt: ["hurt", 0.6], warn: ["warning", 0.55], slam: ["explosion-distant", 0.8],
-  musou: ["explosion", 0.8], perfect: ["crit", 0.6], cry: ["summon", 0.7], die: ["body-fall", 0.3], rescue: ["success", 0.7], win: ["victory", 0.75], lose: ["game-over", 0.7], boss: ["boss-intro", 0.8],
-  form: ["toggle-on", 0.6], ui: ["tap", 0.35], reward: ["coin-bag", 0.6], quest: ["quest-new", 0.55], block: ["block", 0.5], levelup: ["level-up", 0.7] };
+const SFX_PFX = { dodge: ["whoosh", 0.5], slam: ["explosion-distant", 0.8], musou: ["explosion", 0.75], die: ["body-fall", 0.28], ui: ["tap", 0.3] };
+/* 2026-12-05 사장님 "때리는 소리가 깡깡, 옛날 RPG 느낌" → 지피티 상의('게임 전투 화면 상담'): 타격음은 금속이 아니라 '묵직한 몸통 충돌'이 본체.
+   plinkfx는 음악처럼 들리는 소리(승리·레벨업·딩동 등)를 빼고 바람·쓰러짐·폭발·단추만 남김. 타격은 아래 SFX.hitL 층 쌓기 합성 */
 const SFX_GAP = { hit: 45, die: 140, ui: 40 };
 const SFX = { ac: null, last: {}, on: true,
   pfx(kind, big) { const m = SFX_PFX[kind], P = window.PFX; if (!m || !P) return false; const snd = P.S[(big && m[2]) || m[0]]; if (!snd) return false; try { P.play(snd, { volume: m[1] }); } catch (e) { return false; } return true; },
   ctx() { if (!this.on) return null; try { if (!this.ac) this.ac = new (window.AudioContext || window.webkitAudioContext)(); if (this.ac.state === "suspended") this.ac.resume(); } catch (e) { this.on = false; } return this.ac; },
   noise(a, dur) { const n = (a.sampleRate * dur) | 0, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * (1 - k / n); const s = a.createBufferSource(); s.buffer = b; return s; },
-  play(kind, big) { const now = performance.now(); if (now - (this.last[kind] || 0) < (SFX_GAP[kind] || 70)) return; this.last[kind] = now; if (!this.on) return; if (this.pfx(kind, big)) return; const a = this.ctx(); if (!a) return; const t = a.currentTime, g = a.createGain(); g.connect(a.destination);
+  /* 타격음 4층(지피티 권장값): 저음 충격 160→75Hz 70~150ms / 몸통 150~650Hz 50~130ms(기준) / 천·가죽 0.5~2.5kHz -6dB / 날 2~6kHz 15~50ms -12dB. 높낮이 ±6%, 크기 ±1.5dB 무작위 */
+  hitL(a, t, out, big) { const r = 1 + (Math.random() - 0.5) * 0.12, v = Math.pow(10, (Math.random() - 0.5) * 0.15), L = (node, gain, dur, at) => { const g = a.createGain(); g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(gain * v, t + at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + at + dur); node.connect(g); g.connect(out); };
+    const o = a.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime((big ? 140 : 165) * r, t); o.frequency.exponentialRampToValueAtTime((big ? 58 : 75) * r, t + (big ? 0.08 : 0.06)); L(o, big ? 0.85 : 0.6, big ? 0.17 : 0.12, 0); o.start(t); o.stop(t + 0.2);
+    const band = (f, q, dur, gain, at, type) => { const n = this.noise(a, dur + 0.02), b = a.createBiquadFilter(); b.type = type || "bandpass"; b.frequency.value = f * r; b.Q.value = q; n.connect(b); L(b, gain, dur, at); n.start(t + at); };
+    band(big ? 300 : 380, 0.9, big ? 0.13 : 0.1, big ? 0.75 : 0.6, 0); band(1300, 1.1, 0.07, 0.3, 0.004); band(3800, 0.7, 0.03, big ? 0.06 : 0.08, 0, "highpass"); },
+  bus(a) { if (!this.comp) { const c = this.comp = a.createDynamicsCompressor(); c.threshold.value = -12; c.ratio.value = 3; c.attack.value = 0.005; c.release.value = 0.15; c.knee.value = 8; c.connect(a.destination); } return this.comp; },
+  play(kind, big) { const now = performance.now(); if (now - (this.last[kind] || 0) < (SFX_GAP[kind] || 70)) return; this.last[kind] = now; if (!this.on) return; if (this.pfx(kind, big)) return; const a = this.ctx(); if (!a) return; const t = a.currentTime, g = a.createGain(); g.connect(this.bus(a));
     if (kind === "swing") { const s = this.noise(a, 0.12), f = a.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(big ? 2600 : 3400, t + 0.1); f.Q.value = 1.2; g.gain.setValueAtTime(big ? 0.22 : 0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); s.connect(f); f.connect(g); s.start(t); }
-    else if (kind === "hit") { const o = a.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(big ? 150 : 210, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.12); g.gain.setValueAtTime(big ? 0.5 : 0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16); o.connect(g); o.start(t); o.stop(t + 0.17);
+    else if (kind === "hit") { g.gain.value = 0.55; this.hitL(a, t, g, big);
       const s = this.noise(a, 0.05), g2 = a.createGain(), f = a.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 1800; g2.gain.setValueAtTime(0.18, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.05); s.connect(f); f.connect(g2); g2.connect(a.destination); s.start(t); }
     else if (kind === "dodge") { const s = this.noise(a, 0.18), f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(400, t + 0.18); g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); s.connect(f); f.connect(g); s.start(t); }
     else if (kind === "hurt") { const o = a.createOscillator(); o.type = "square"; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.15); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16); o.connect(g); o.start(t); o.stop(t + 0.17); }
@@ -328,7 +334,7 @@ function render(W, alpha) {
     const t = W.type[i], name = TYPES[t], side = W.side[i], c = TCOL[side];
     if (W.squads[W.sq[i]].name === "군량 수레" && bioImg("x_cart")) continue; /* 수레는 그림으로 (바닥 층에서 그림) */
     const S = W.squads[W.sq[i]], waver = S.morale < CFG.morale.waver ? Math.sin(now / 60 + i) * 0.25 : 0;
-    const a = dying ? Math.max(0, W.die[i] / 0.45) : 1, fl = W.hit[i] > 0 ? 0.6 : 0;
+    const a = dying ? Math.max(0, W.die[i] / 0.45) : 1, fl = W.hit[i] > 0 ? 0.3 : 0; /* 2026-12-05 하얀 유령 실루엣 → 약하게(0.6→0.3), 상아색 */
     if (ARTI.ok) {
       if (ANIM.gen[i] !== W.gen[i]) { ANIM.gen[i] = W.gen[i]; ANIM.lx[i] = wx; ANIM.ly[i] = wy; ANIM.dist[i] = 0; ANIM.pcd[i] = W.cd[i]; ANIM.hitT[i] = -9; ANIM.vx[i] = 0; ANIM.vy[i] = 0; }
       const mdx = wx - ANIM.lx[i], mdy = wy - ANIM.ly[i], md = Math.hypot(mdx, mdy); ANIM.lx[i] = wx; ANIM.ly[i] = wy; if (md < 20) ANIM.dist[i] += md;
@@ -405,6 +411,7 @@ function render(W, alpha) {
             const cx = sx - ax + w / 2 + kx + waver * 4 * z, cy = sy - F2.m.ay * kk + hh / 2 + ky, ca = dying ? Math.max(a, 0.55) : 1;
             if (dying && CORPSE.last[i] !== W.gen[i] && CORPSE.list.length < 260 && F2.k === F2.m.n - 1) { CORPSE.last[i] = W.gen[i]; CORPSE.list.push({ wx, wy, dx: (cx - sx) / z, dy: (cy - sy) / z, w: w / z, h: hh / z, u0: fl2 ? AR.u1 : AR.u0, v0: AR.v0, u1: fl2 ? AR.u0 : AR.u1, v1: AR.v1, tilt: 0, c: [1, 1, 1], t0: now + W.die[i] * 1000, life: S.boss ? 10000 : 6000 }); }
             if (side === 0 && !dying && W.vb[i] >= 2 && drawnU < 260) P.push({ x: wx, y: wy + 2, vx: 0, vy: 0, l: 0.03, l0: 0.03, s: 9, c: W.vb[i] >= 5 ? [1, 0.78, 0.25] : [0.8, 0.86, 0.95], add: true });
+            keyA[sN] = sy - 0.5; putS(stage, sN++, sx, sy - 1 * z, HB * z * 0.75, HB * z * 0.2, REG.dot.u0, REG.dot.v0, REG.dot.u1, REG.dot.v1, 0, 0, 0.3 * ca, 0, 0.16, 0.1, 0.05); /* 2026-12-05 일반 병사도 발밑 그림자(바닥에 붙어 보이게, 짙은 갈색) */
             keyA[sN] = sy; putS(stage, sN++, cx, cy, w, hh, fl2 ? AR.u1 : AR.u0, AR.v0, fl2 ? AR.u0 : AR.u1, AR.v1, 0, fl, ca, 0, TT[0], TT[1], TT[2]); continue; } } }
       const mv = name === "cavalry" ? "run" : "walk", an2 = an === "idle" ? mv : an; // 서 있기 = 그 방향 걷기 첫 장 (위·아래를 볼 때도 방향 유지)
       const [d0, flip] = pickDir(M, an2, fxv, fyv), d = d0 || "E", L = (M.fr[an2] && M.fr[an2][d]) || M.fr[mv].E;
@@ -501,6 +508,7 @@ function drawGround(c, W, x0, y0, x1, y1) {
     for (let k = 0; k < 14; k++) blob(rnd() * 750, 80 + rnd() * (FH - 160), 30 + rnd() * 60, 0.5); // 흩어진 작은 맨땅
     // 길: 양 본진을 잇는 구불구불한 흙길
     let x = 375 + (rnd() - 0.5) * 120; for (let y = 0; y < FH; y += 20) { x += (rnd() - 0.5) * 22; x = Math.max(250, Math.min(500, x)); blob(x, y, 34, W.def.bio && BIO[W.def.bio] && BIO[W.def.bio].g ? 0.3 : 0.55); }
+    g.globalCompositeOperation = "destination-in"; for (const [ax, ay, bx, by] of [[0, 0, cv.width, 0], [0, 0, 0, cv.height]]) { const gr = g.createLinearGradient(ax, ay, bx, by); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(0.14, "rgba(0,0,0,1)"); gr.addColorStop(0.86, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height); } g.globalCompositeOperation = "source-over"; /* 2026-12-05: 맵 끝(PC 넓은 화면에서 보임)에서 흙이 직선으로 잘리던 것 → 가장자리로 갈수록 풀로 스며들게 */
     W._dirt = cv; }
   { /* 흙길: 전장 전체를 한 번만 합성해 두고(확대가 25% 넘게 바뀔 때만 다시) 매 프레임엔 한 장만 그림 — 폰 버벅임·흙길 떨림 해결 */
     const kH = Math.max(0.3, Math.min(4000 / FH, 2.5)), k = z * BD < kH * 0.45 ? Math.max(0.3, kH * 0.35) : kH, GC = W._gcs || (W._gcs = {}); let G = GC[k]; /* 2026-12-04: 확대 바뀔 때마다 다시 합성하던 것(전체 지도↔복귀 때 길이 덜컥거림) → 가까이용·멀리용 두 장만 만들어 두고 골라 씀 */
