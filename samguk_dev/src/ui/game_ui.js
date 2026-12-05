@@ -494,6 +494,7 @@ function showResult() {
   SFX.amb(false);
   SFX.play(W.result && W.result.win ? "win" : "lose"); /* 2026-12-05 승리·패배 소리 */
   if (curOpts && curOpts.g2 !== undefined) return g2Result();
+  if (W.def.ext) return ExtBattle.finish(W); /* 전략 화면이 띄운 전투: 결과를 돌려보낸다 */
   if (W.def.journey) return jResult();
   if (W.def.prologue) { addPlayTime(W.result.t); const win = W.result.win; panel(`<div class="resbox" style="text-align:center">${win ? `<p style="font-size:18px;line-height:1.9">…그날, 관군은 크게 졌다.<br>살아남은 것은 나 혼자뿐이었다.</p><p style="color:var(--sub)">며칠을 떠돌다 닿은 작은 마을.<br>그곳에도 칼을 든 자들이 있었다.</p><p style="font-size:13px;color:var(--sub)">언젠가 저 평원의 대군을 내가 이끌게 될 줄은 그때는 몰랐다.</p>` : `<h1 class="bad">쓰러졌다…</h1><p>대군 속에서 길을 잃었다. 다시 해 보자.</p>`}
     <table><tr><td>내가 벤 적</td><td class="n">${W.stats.heroKills || 0}명</td></tr><tr><td>전장에 나온 병력 (누적)</td><td class="n">${fmt(W.squads.reduce((n, S) => n + S.n0, 0))}명</td></tr><tr><td>한 번에 싸운 최대 병력</td><td class="n">${fmt(W.stats.peak || 0)}명</td></tr><tr><td>걸린 시간</td><td class="n">${Math.round(W.result.t)}초</td></tr></table></div>

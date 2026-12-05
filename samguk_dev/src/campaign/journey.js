@@ -92,7 +92,7 @@ function jOutnumber(T, d, A) {
 function jDef() {
   jFix(); const T = JST[JP.stage], A = JP.comp.length + jArmy(), bio = jBio(JP.stage, T), d = { theme: T.ch || bio ? "plain" : "village", bio, walls: T.ch ? T.walls : bio ? [] : vilWalls(), journey: true, dodgeTier: ["백인장", "천인장", "만인장"].some(r => String(JP.title || "").includes(r)) || T.ch >= 2 ? 2 : 1, /* 회피: 십인장까지 슬쩍 비키기, 백인장 승급부터 번개 대시 */ ch: T.ch || 0, id: "J" + JP.stage, name: T.name, rank: JP.title, limit: 99999, time: T.ch ? (T.ch >= 2 ? 420 : 360) : 300, FH: T.FH || 1500, weather: T.weather, objectives: T.objectives, enemyCap: T.enemyCap || (T.ch >= 2 ? 150 : undefined), dm: T.dm || 1, events: T.events ? jEvents(T) : undefined, heroTaken: T.ch === 1 ? 0.68 : T.ch ? 0.5 : 0.3, /* 2026-12-02: 십인장(0·1장) 라인이 너무 쉬움 → 장수가 더 아프게 */ heroDownOk: !!(T.ch && (!T.raid || T.armyRaid)), aloneMul: T.ch && !T.raid ? 4 : 2, heroMul: (T.ch === 1 ? 0.7 : 0.8) + (JP.lv - 1) * (T.ch ? 0.04 : 0.08),
     raid: T.raid, defend: T.defend, lair: T.lair, hero: { x: 375, y: T.FH ? T.FH - 140 : T.raid ? 1350 : 1080 }, ally: [], reserve: 0, enemy: JSON.parse(JSON.stringify(typeof T.enemy === "function" ? T.enemy(Math.max(6, A, T.ch && T.cap && !T.raid ? Math.round(T.cap * 0.85) : 0)) : T.enemy)), points: T.points ? JSON.parse(JSON.stringify(T.points)) : undefined, brief: [...T.intro] };
-  if (T.n3) Object.assign(d, { hills: T.hills, cityWall: T.cityWall, camMin: T.camMin }); /* 삼국지 천하대결: 언덕·성벽·최소 확대 */
+  if (T.n3) Object.assign(d, { hills: T.hills, cityWall: T.cityWall, camMin: T.camMin, ext: !!T.ext }); /* 삼국지 천하대결: 언덕·성벽·최소 확대 */
   const PK = jPick(T); JP.comp.forEach((c, i) => { if (PK && !PK.includes(i)) return; d.ally.push({ id: c.name, type: c.type, n: 1, x: 375 + (i % 5 - 2) * 28, y: d.hero.y + 36 + (i / 5 | 0) * 22, comp: c }); });
   if ((!T.raid || T.armyRaid) && T.ch) { // 일반 부대: 병종별로 10명 안팎씩 나눠 배치 (포위 가능), 숙련 기록은 vetQ로 병사마다
     const army = Object.assign({}, JP.army); let sd = 99 + JP.stage * 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; d.vetQ = {};
@@ -240,6 +240,7 @@ function jResetBtn(b) { if (!b) return; b.onclick = () => { if (!b._arm) { b._ar
   for (const k of ["sgtd_cg_m1j", "sgtd_m1_pro_seen", "sgtd_m1_prolog_seen"]) Save.remove(k); JP = null; showBanner("여정을 초기화했습니다 · 프롤로그부터 시작"); setTimeout(() => location.reload(), 600); }; }
 function showMenu() { BGM.want("title");
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
+  if (ExtBattle.on) { $("#menu").style.display = "none"; $("#g2").innerHTML = ""; if (!ExtBattle.lis) { ExtBattle.lis = 1; ExtBattle.listen(); } return; } /* 전략 화면이 띄운 전투 화면: 메뉴 없이 상황을 기다린다 */
   if (!DEV) { /* 삼국지 천하대결 전투 시험판: 첫 화면 = 시험 판 2개 (여정·프롤로그는 개발 메뉴에서만) */
     $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 __BUILD__ (한국 시각)</p></div>`;
     $("#menu").style.display = "block"; $("#panel").style.display = "none"; $("#scnList").innerHTML = "";

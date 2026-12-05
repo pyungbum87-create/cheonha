@@ -24,6 +24,7 @@ class CityWall {
     this.y = spec.y; this.depth = spec.depth || 130; this.top = spec.top || 62;
     const g = spec.gate || { x: 375, w: 80, hp: 100 };
     this.gate = { x: g.x, w: g.w || 80, hp: g.hp || 100, hp0: g.hp || 100, open: false };
+    this.attSide = spec.attSide === 0 ? 0 : 1; /* 성을 치는 쪽 (1 = 적이 위에서 온다, 0 = 우리가 아래에서 친다) */
   }
   get y0() { return this.y - this.depth; }
   get walkY() { return this.y - this.depth * 0.5; }
@@ -60,8 +61,8 @@ class BattleField {
     this.ready = true;
     if (!this.wall) return;
     W.walls = W.walls.filter(w => w[4] !== "city" && w[4] !== "gate").concat(this.wall.rects());
-    /* 아군 궁병 부대를 성벽 위 통로에 한 줄로 세운다 */
-    const archers = W.squads.filter(S => S.side === 0 && S.type === "archer" && S.alive && !S.guard);
+    /* 성을 지키는 쪽 궁병 부대를 성벽 위 통로에 한 줄로 세운다 */
+    const defSide = 1 - this.wall.attSide, archers = W.squads.filter(S => S.side === defSide && S.type === "archer" && S.alive && !S.guard && !S.boss);
     const spots = []; for (let x = 40; x < 730; x += 16) if (Math.abs(x - this.wall.gate.x) > this.wall.gate.w / 2 + 14) spots.push(x);
     let k = 0;
     for (const S of archers) for (const i of S.members) {
@@ -69,7 +70,7 @@ class BattleField {
       const row = (k / spots.length) | 0, x = spots[k % spots.length] + row * 8, y = this.wall.walkY + (row ? 16 : -6);
       this.pin.set(i, [x, y]); W.x[i] = W.px[i] = x; W.y[i] = W.py[i] = y; W.fx[i] = 0; W.fy[i] = -1; k++;
     }
-    for (const S of archers) { S.onWall = true; S.order = { kind: "hold", tx: S.cx, ty: this.wall.walkY }; }
+    for (const S of archers) { S.onWall = true; S.order = { kind: "hold", tx: S.cx, ty: this.wall.walkY }; if (S.ai) S.ai.hold = true; }
   }
   /* 성벽 위 병사는 자리를 지킨다 (밀려나지 않음) */
   pinned(W, i) { const p = this.pin.get(i); if (!p) return false; W.x[i] = p[0]; W.y[i] = p[1]; return true; }
@@ -77,8 +78,8 @@ class BattleField {
     if (!this.ready) this.setup(W);
     const g = this.wall && this.wall.gate; if (!g || g.open) return;
     /* 성문 앞에 붙은 적 병사 수만큼 성문 체력이 깎인다 */
-    let n = 0; const gy = this.wall.y0 - this.wall.top * 1.9;
-    for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.side[i] === 1 && W.die[i] <= 0 && Math.abs(W.x[i] - g.x) < g.w * 0.9 && W.y[i] > gy - 46 && W.y[i] < gy + 4) n++;
+    let n = 0; const L = this.wall, a = L.attSide, gy0 = a ? L.y0 - L.top * 1.9 - 46 : L.y - 4, gy1 = a ? L.y0 - L.top * 1.9 + 4 : L.y + 46;
+    for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.side[i] === a && W.die[i] <= 0 && Math.abs(W.x[i] - g.x) < g.w * 0.9 && W.y[i] > gy0 && W.y[i] < gy1) n++;
     g.hp = Math.max(0, g.hp - Math.min(n, 30) * W.dt * 0.05); /* 붙은 적이 많아도 30명분까지만 */
     if (g.hp <= 0) { g.open = true; W.walls = W.walls.filter(w => w[4] !== "gate"); if (typeof showBanner === "function") showBanner("성문이 부서졌다! 안으로 쏟아져 들어온다", false); }
   }
