@@ -507,10 +507,6 @@ function drawVillage(c, W, x0, y0, x1, y1) {
   for (const [lw, a] of [[96, 0.35], [74, 1]]) { c.globalAlpha = a; c.strokeStyle = pd; c.lineCap = "round"; c.lineJoin = "round"; c.lineWidth = lw * z;
     for (const R of road) { c.beginPath(); R.forEach(([x, y], i) => { const [sx, sy] = w2s(jcx(x, on), jcy(y, on)); i ? c.lineTo(sx, sy) : c.moveTo(sx, sy); }); c.stroke(); } }
   c.globalAlpha = 1;
-  const L = VPROPS.filter(p => !(W.def.defend && p[0] === "well")).concat(W.def.defend ? [["well", 375, 1000, 54, 0]] : []).map(([k, x, y, h, fl]) => [k, jcx(x, on), jcy(y, on), on ? h * 0.85 : h, fl]).sort((a, b) => a[2] - b[2]);
-  for (const [k, x, y, h, fl] of L) { const im = VIL[k]; if (!im.complete) continue; const [sx, sy] = w2s(x, y), hh = h * z, ww = hh * im.naturalWidth / im.naturalHeight; if (sy < -hh || sy - hh > SH) continue;
-    c.fillStyle = "rgba(0,0,0,0.22)"; c.beginPath(); c.ellipse(sx, sy - hh * 0.04, ww * 0.42, hh * 0.1, 0, 0, 6.283); c.fill();
-    if (fl) { c.save(); c.translate(sx, 0); c.scale(-1, 1); c.drawImage(im, -ww / 2, sy - hh, ww, hh); c.restore(); } else c.drawImage(im, sx - ww / 2, sy - hh, ww, hh); }
   return true;
 }
 function drawBounds(c, W) { const d = W.def; if (d.bx0 === undefined) return; /* 0장: 다닐 수 있는 곳 바깥을 어둡게 (보이지 않는 벽 대신 눈에 보이는 경계) */
@@ -550,6 +546,18 @@ function drawGround(c, W, x0, y0, x1, y1) {
   for (const p of W._decal) { const im = p.im; if (!im) continue; const [sx, sy] = w2s(p.x, p.y), h = p.h * z, w = h * im.width / im.height; if (sy < -h || sy > SH + h) continue; c.globalAlpha = p.a * (B && B.g ? 0.55 : 1);
     const yy = p.up ? sy - h * 0.8 : sy - h / 2; if (p.fl) { c.save(); c.translate(sx, 0); c.scale(-1, 1); c.drawImage(im, -w / 2, yy, w, h); c.restore(); } else c.drawImage(im, sx - w / 2, yy, w, h); }
   c.globalAlpha = 1;
+  if (B && B.water) { const P = bioPat(c, "t_water"); if (P) { P.setTransform(new DOMMatrix([s * 0.5, 0, 0, s * 0.5, x0 + performance.now() * 0.004 * z, y0])); c.fillStyle = P; const [la] = w2s(-420, 0), [lb] = w2s(18, 0), [ra] = w2s(732, 0), [rb] = w2s(1170, 0); c.fillRect(la, y0 - 400, lb - la, y1 - y0 + 800); c.fillRect(ra, y0 - 400, rb - ra, y1 - y0 + 800);
+      c.fillStyle = "rgba(220,235,230,.18)"; c.fillRect(lb - 3 * z, y0 - 400, 3 * z, y1 - y0 + 800); c.fillRect(ra, y0 - 400, 3 * z, y1 - y0 + 800); } }
+}
+/* 2026-12-05 사장님 "움막 근처에서 흑곰 기술이 소품 그림을 지운다": 집·움막·소품·숲·깃발을 바닥과 따로 그려,
+   땅 갈라짐 자국·예고 원(바닥 효과) 위에 오게 함 (drawBg에서 바닥 효과 다음에 부름) */
+function drawStanding(c, W) { const z = cam.z, FH = W.FH, B = bioOf(W);
+  if (W.def.theme === "village") { if (!VIL.grass.complete || !VIL.dirt.complete) return; const on = !!W.def.vk;
+  const L = VPROPS.filter(p => !(W.def.defend && p[0] === "well")).concat(W.def.defend ? [["well", 375, 1000, 54, 0]] : []).map(([k, x, y, h, fl]) => [k, jcx(x, on), jcy(y, on), on ? h * 0.85 : h, fl]).sort((a, b) => a[2] - b[2]);
+  for (const [k, x, y, h, fl] of L) { const im = VIL[k]; if (!im.complete) continue; const [sx, sy] = w2s(x, y), hh = h * z, ww = hh * im.naturalWidth / im.naturalHeight; if (sy < -hh || sy - hh > SH) continue;
+    c.fillStyle = "rgba(0,0,0,0.22)"; c.beginPath(); c.ellipse(sx, sy - hh * 0.04, ww * 0.42, hh * 0.1, 0, 0, 6.283); c.fill();
+    if (fl) { c.save(); c.translate(sx, 0); c.scale(-1, 1); c.drawImage(im, -ww / 2, sy - hh, ww, hh); c.restore(); } else c.drawImage(im, sx - ww / 2, sy - hh, ww, hh); }
+    return; }
   // 소품: 3~7개 무리로 묶어 가장자리 쪽에 불규칙 배치 (병사 이동·시야 방해 없음)
   if (B && !W._bprops) { let r = 9137; const rnd = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, out = [], pick = L => { let t = 0; for (const e of L) t += e[2]; let v = rnd() * t; for (const e of L) if ((v -= e[2]) <= 0) return e; return L[0]; };
     for (const side of [0, 1]) for (let y = -20; y < FH + 60; y += 48 + rnd() * 52) { const e = pick(B.edge), big = e[1] >= 75, dx = big ? -40 + rnd() * 70 : 10 + rnd() * 85; out.push({ k: e[0], x: side ? 750 - dx : dx, y: y + rnd() * 20, h: e[1] * (0.85 + rnd() * 0.3), fl: rnd() < 0.5, sh: 1 });
@@ -559,8 +567,6 @@ function drawGround(c, W, x0, y0, x1, y1) {
     for (let k = 0; k < FH / 280; k++) { const m = pick(B.mid); out.push({ k: m[0], x: 250 + rnd() * 250, y: 120 + rnd() * (FH - 300), h: m[1] * 0.75, fl: rnd() < 0.5, sh: 1 }); } // 가운데: 작은 것 몇 개
     if (B.top) { const [wk, tk] = B.top; for (let x = -300; x < 1060; x += 58) out.push({ k: wk, x, y: -24, h: 88, sh: 0 }); if (tk === "citygate") out.push({ k: tk, x: 375, y: 2, h: 96, sh: 0 }); else for (const x of [-30, 780]) out.push({ k: tk, x, y: 0, h: 104, sh: 0 }); }
     out.sort((a, b) => a.y - b.y); W._bprops = out; }
-  if (B && B.water) { const P = bioPat(c, "t_water"); if (P) { P.setTransform(new DOMMatrix([s * 0.5, 0, 0, s * 0.5, x0 + performance.now() * 0.004 * z, y0])); c.fillStyle = P; const [la] = w2s(-420, 0), [lb] = w2s(18, 0), [ra] = w2s(732, 0), [rb] = w2s(1170, 0); c.fillRect(la, y0 - 400, lb - la, y1 - y0 + 800); c.fillRect(ra, y0 - 400, rb - ra, y1 - y0 + 800);
-      c.fillStyle = "rgba(220,235,230,.18)"; c.fillRect(lb - 3 * z, y0 - 400, 3 * z, y1 - y0 + 800); c.fillRect(ra, y0 - 400, 3 * z, y1 - y0 + 800); } }
   if (B && W._bprops) { for (const p of W._bprops) { const im = bioImg("p_" + p.k); if (!im) continue; const [sx, sy] = w2s(p.x, p.y), h = p.h * z, w = h * im.width / im.height; if (sy < -10 || sy - h > SH + 10 || sx + w < -10 || sx - w > SW + 10) continue;
       if (p.sh) { c.fillStyle = "rgba(10,12,8,.28)"; c.beginPath(); c.ellipse(sx, sy - h * 0.04, w * 0.42, w * 0.12, 0, 0, 6.283); c.fill(); }
       if (p.fl) { c.save(); c.translate(sx, 0); c.scale(-1, 1); c.drawImage(im, -w / 2, sy - h, w, h); c.restore(); } else c.drawImage(im, sx - w / 2, sy - h, w, h); } }
@@ -622,7 +628,7 @@ function flagTint(img, side) { try { const cv = document.createElement("canvas")
 function drawBg(W) {
   const c = bg; c.setTransform(BD, 0, 0, BD, 0, 0); c.fillStyle = "#0b0e11"; c.fillRect(0, 0, SW, SH);
   const [x0, y0] = w2s(0, 0), [x1, y1] = w2s(750, W.FH);
-  if (ENVI.ok) { drawGround(c, W, x0, y0, x1, y1); drawBounds(c, W); } else {
+  if (ENVI.ok) { drawGround(c, W, x0, y0, x1, y1); } else {
   const gr = c.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, "#2a2c25"); gr.addColorStop(1, "#2f3529"); c.fillStyle = gr; c.fillRect(x0, y0, x1 - x0, y1 - y0);
   c.strokeStyle = "rgba(255,255,255,.035)"; c.lineWidth = 1; const step = 100 * cam.z;
   for (let y = y0; y < y1; y += step) { c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); } }
@@ -631,6 +637,7 @@ function drawBg(W) {
   { const now = performance.now(); for (const B of BWARN) { const p = Math.min(1, (now - B.t0) / B.dur), [bx, by] = w2s(B.x, B.y), R = B.r * cam.z * 1.15; // 적장 예고: 그림 원 + 안쪽부터 차오름 (바닥에)
       if (FXI.warn_ring) { fxDraw(c, "warn_ring", bx, by, R * 2.3, 0, 0.75 + 0.25 * Math.sin(now / 60), 1.4); fxDraw(c, "warn_fill", bx, by, R * 2.3 * (0.25 + 0.75 * p), 0, 0.35 + 0.65 * p, 1.4); }
       else { c.fillStyle = `rgba(220,40,20,${0.12 + 0.1 * Math.sin(now / 50)})`; c.beginPath(); c.ellipse(bx, by, R, R * 0.62, 0, 0, 6.283); c.fill(); } } }
+  if (ENVI.ok) { drawStanding(c, W); drawBounds(c, W); } /* 바닥 효과 위에 집·소품, 그 위에 0장 경계 어둡게 */
   // 안전 지대
   const [sx0, sy0] = w2s(0, W.FH - 160); c.fillStyle = "rgba(79,134,198,.07)"; c.fillRect(x0, sy0, x1 - x0, y1 - sy0);
   const WB = bioOf(W), WP = WB && WB.wall ? bioPat(c, "t_canyon") : null, WR = WP ? bioImg("p_boulders") : null;

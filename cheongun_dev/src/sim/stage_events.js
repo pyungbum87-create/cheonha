@@ -8,18 +8,20 @@
 class StageEvent {
   constructor(spec) { if (new.target === StageEvent) throw new Error("StageEvent는 추상 클래스입니다"); this.spec = spec; this.done = false; }
   ready(W) { const w = this.spec.when || {};
-    if (w.t !== undefined && W.t < w.t) return false;
+    if (w.t !== undefined && W.t < w.t && !this.early(W, w)) return false;
     if (w.enemyBelow !== undefined && W.counts[1] > W.enemy0 * w.enemyBelow) return false;
     if (w.burned && !(W.points.length && W.points.every(p => p.owner === 0))) return false;
     if (w.before !== undefined && W.t > w.before) { this.done = true; return false; } // 이 시각까지 조건이 안 되면 사건 취소
     if (w.bossHp !== undefined) { const B = W.squads.find(s => s.boss && s.alive); if (!B || bossHpRatio(W, B) > w.bossHp) return false; }
     return true; }
+  /** 2026-12-05 사장님 "1-1 증원이 너무 늦어 오류인 줄": orFew = 남은 적이 이만큼 이하이면 시각을 기다리지 않고 바로 (직전 증원 5초 뒤부터) */
+  early(W, w) { return w.orFew !== undefined && W.t >= 3 && W.counts[1] <= w.orFew && W.t - (W.reinT === undefined ? -99 : W.reinT) > 5; }
   /** 사건을 실행한다. 하위 클래스가 반드시 구현. */
   fire(W) { throw new Error(this.constructor.name + ".fire()를 구현해야 합니다"); }
   update(W) { if (!this.done && this.ready(W)) { this.done = true; this.fire(W); if (this.spec.say) W.fxq.push({ k: "banner", text: this.spec.say }); } }
 }
 class Reinforcement extends StageEvent { // 증원 물결: 정해진 곳에 부대가 나타난다. 적이 동시 상한(def.enemyCap)을 넘으면 대기열에 줄 선다
-  fire(W) { for (const sq of this.spec.squads || []) reinforceQueue(W).push(Object.assign({ id: "EV" + (W.evN = (W.evN || 0) + 1) }, sq)); flushReinforce(W); }
+  fire(W) { W.reinT = W.t; for (const sq of this.spec.squads || []) reinforceQueue(W).push(Object.assign({ id: "EV" + (W.evN = (W.evN || 0) + 1) }, sq)); flushReinforce(W); }
 }
 class OrderSquad extends StageEvent { // 이름 붙은 부대에 명령 (전령 도주·수레 정지/출발 등)
   fire(W) { const S = W.squads.find(q => q.name === this.spec.squad && q.alive); if (S) { S.active = true; issue(W, S, this.spec.order, "ai"); } }

@@ -557,18 +557,20 @@ function runObjectives(W, phase, ctx) {
 class StageEvent {
   constructor(spec) { if (new.target === StageEvent) throw new Error("StageEvent는 추상 클래스입니다"); this.spec = spec; this.done = false; }
   ready(W) { const w = this.spec.when || {};
-    if (w.t !== undefined && W.t < w.t) return false;
+    if (w.t !== undefined && W.t < w.t && !this.early(W, w)) return false;
     if (w.enemyBelow !== undefined && W.counts[1] > W.enemy0 * w.enemyBelow) return false;
     if (w.burned && !(W.points.length && W.points.every(p => p.owner === 0))) return false;
     if (w.before !== undefined && W.t > w.before) { this.done = true; return false; } // 이 시각까지 조건이 안 되면 사건 취소
     if (w.bossHp !== undefined) { const B = W.squads.find(s => s.boss && s.alive); if (!B || bossHpRatio(W, B) > w.bossHp) return false; }
     return true; }
+  /** 2026-12-05 사장님 "1-1 증원이 너무 늦어 오류인 줄": orFew = 남은 적이 이만큼 이하이면 시각을 기다리지 않고 바로 (직전 증원 5초 뒤부터) */
+  early(W, w) { return w.orFew !== undefined && W.t >= 3 && W.counts[1] <= w.orFew && W.t - (W.reinT === undefined ? -99 : W.reinT) > 5; }
   /** 사건을 실행한다. 하위 클래스가 반드시 구현. */
   fire(W) { throw new Error(this.constructor.name + ".fire()를 구현해야 합니다"); }
   update(W) { if (!this.done && this.ready(W)) { this.done = true; this.fire(W); if (this.spec.say) W.fxq.push({ k: "banner", text: this.spec.say }); } }
 }
 class Reinforcement extends StageEvent { // 증원 물결: 정해진 곳에 부대가 나타난다. 적이 동시 상한(def.enemyCap)을 넘으면 대기열에 줄 선다
-  fire(W) { for (const sq of this.spec.squads || []) reinforceQueue(W).push(Object.assign({ id: "EV" + (W.evN = (W.evN || 0) + 1) }, sq)); flushReinforce(W); }
+  fire(W) { W.reinT = W.t; for (const sq of this.spec.squads || []) reinforceQueue(W).push(Object.assign({ id: "EV" + (W.evN = (W.evN || 0) + 1) }, sq)); flushReinforce(W); }
 }
 class OrderSquad extends StageEvent { // 이름 붙은 부대에 명령 (전령 도주·수레 정지/출발 등)
   fire(W) { const S = W.squads.find(q => q.name === this.spec.squad && q.alive); if (S) { S.active = true; issue(W, S, this.spec.order, "ai"); } }
@@ -737,6 +739,10 @@ const ESK_PAT = {
   swords: (W, S, K, c) => { const n = 6 + 3 * c.more; for (let q = 0; q < n; q++) { const a = W.R() * 6.283, d = 20 + W.R() * 70; escCirc(W, c, 0.8 + q * 0.17, c.tx + Math.cos(a) * d, c.ty + Math.sin(a) * d * 0.7, K.r, ESK_C.gold); }
     escCirc(W, Object.assign({}, c, { dmg: c.dmg * 1.6 }), 0.95 + n * 0.17, c.tx, c.ty, K.r * 1.7, ESK_C.gold, { knock: 200 }); }
 };
+/* 기술이 실제로 닿는 거리 (k → 함수). 이 안에 우리 병사가 있어야 씀 */
+const ESK_REACH = { frenzy: () => 90, wall: () => 90, quake: K => K.r + 10, rain: () => 160, line: K => K.len, dash: K => K.len, triple: K => 130 + K.r, venom: K => K.len,
+  volley: () => 160, back: K => K.len, spin: K => K.r + 50, roar: K => K.r + 10, hunt: () => 170, ripple: K => K.r + 60, fan: K => K.len * 0.85, swords: () => 170 };
+const ESK_HERO_ONLY = { hunt: 1 }; /* 늑대 사냥은 장수만 노림 */
 function eskName(S) { return S.officer ? S.officer.name : S.boss ? (ESK[S.name] ? S.name : ESK[S.boss.name] ? S.boss.name : S.skin === "chief" && !S.compRef ? "흑곰" : S.skin === "nk" ? "흑랑" : null) : null; }
 function eskRage(W, S, K, nm, m) { if (S.rage || K.tier < 3 || !S.boss) return; if (S.hp0 === undefined) S.hp0 = W.hp[m]; if (W.hp[m] > S.hp0 * 0.5) return;
   S.rage = 1; W.fxq.push({ k: "banner", text: `${nm} 분노! 기술이 거세진다` }, { k: "eskcast", tier: K.tier + 1, x: W.x[m], y: W.y[m] }); }
@@ -746,10 +752,11 @@ function eskTick(W) {
     if (S.side !== 1 || !S.alive) continue; const nm = eskName(S), K = nm && ESK[nm]; if (!K) continue;
     if ((S.eskT || 0) > W.t || (typeof window !== "undefined" && window.__eskOff && window.__eskOff.includes(K.k))) continue; const m = nskUnit(W, S); if (m === undefined) continue; const x = W.x[m], y = W.y[m];
     eskRage(W, S, K, nm, m);
-    let tx, ty; const hd = H && h !== undefined && W.alive[h] ? Math.hypot(W.x[h] - x, W.y[h] - y) : 1e9;
-    if (hd < (ch >= 2 ? 190 : 140)) { tx = W.x[h]; ty = W.y[h]; }
-    else { let best = 1e9; for (const A of W.squads) { if (A.side || !A.alive || A.hero) continue; const d = Math.hypot(A.cx - x, A.cy - y); if (d < best && d < 140) { best = d; tx = A.cx; ty = A.cy; } } }
-    if (tx === undefined) continue;
+    let tx, ty; const hd = H && h !== undefined && W.alive[h] ? Math.hypot(W.x[h] - x, W.y[h] - y) : 1e9, reach = ESK_REACH[K.k] ? ESK_REACH[K.k](K) : 120;
+    /* 2026-12-05 사장님 "앞에 우리 장수·병력이 없는데도 기술을 쓴다": 부대 한가운데가 아니라 실제 병사가 기술이 닿는 거리 안에 있을 때만 씀 */
+    if (hd < Math.min(reach, ch >= 2 ? 190 : 140)) { tx = W.x[h]; ty = W.y[h]; }
+    else if (!ESK_HERO_ONLY[K.k]) { let best = reach; for (const A of W.squads) { if (A.side || !A.alive || A.hero || A.npc) continue; if (Math.hypot(A.cx - x, A.cy - y) > reach + 120) continue; for (const j of A.members) { if (!W.alive[j] || W.die[j] > 0) continue; const d = Math.hypot(W.x[j] - x, W.y[j] - y); if (d < best) { best = d; tx = W.x[j]; ty = W.y[j]; } } } }
+    if (tx === undefined) { S.eskT = W.t + 0.3; continue; }
     if (ch >= 3 && hd < 190 && W.dodgeCd <= 0 && W.R() < 0.6) { S.eskT = W.t + 0.5; continue; } /* 3장~: 내가 회피를 쓸 수 있을 땐 잠깐 기다림 */
     S.eskT = W.t + K.cd * (ch >= 3 ? 0.85 : ch === 2 ? 1.1 : 1.25) * (S.rage ? 0.75 : 1); const dmul = 1 + 0.12 * ch, dx = tx - x, dy = ty - y, dd = Math.hypot(dx, dy) || 1;
     W.fxq.push({ k: "banner", text: `${S.officer ? "부장 " : ""}${nm} · ${K.n}!` }, { k: "eskcast", tier: K.tier, x, y });
@@ -2027,10 +2034,6 @@ function drawVillage(c, W, x0, y0, x1, y1) {
   for (const [lw, a] of [[96, 0.35], [74, 1]]) { c.globalAlpha = a; c.strokeStyle = pd; c.lineCap = "round"; c.lineJoin = "round"; c.lineWidth = lw * z;
     for (const R of road) { c.beginPath(); R.forEach(([x, y], i) => { const [sx, sy] = w2s(jcx(x, on), jcy(y, on)); i ? c.lineTo(sx, sy) : c.moveTo(sx, sy); }); c.stroke(); } }
   c.globalAlpha = 1;
-  const L = VPROPS.filter(p => !(W.def.defend && p[0] === "well")).concat(W.def.defend ? [["well", 375, 1000, 54, 0]] : []).map(([k, x, y, h, fl]) => [k, jcx(x, on), jcy(y, on), on ? h * 0.85 : h, fl]).sort((a, b) => a[2] - b[2]);
-  for (const [k, x, y, h, fl] of L) { const im = VIL[k]; if (!im.complete) continue; const [sx, sy] = w2s(x, y), hh = h * z, ww = hh * im.naturalWidth / im.naturalHeight; if (sy < -hh || sy - hh > SH) continue;
-    c.fillStyle = "rgba(0,0,0,0.22)"; c.beginPath(); c.ellipse(sx, sy - hh * 0.04, ww * 0.42, hh * 0.1, 0, 0, 6.283); c.fill();
-    if (fl) { c.save(); c.translate(sx, 0); c.scale(-1, 1); c.drawImage(im, -ww / 2, sy - hh, ww, hh); c.restore(); } else c.drawImage(im, sx - ww / 2, sy - hh, ww, hh); }
   return true;
 }
 function drawBounds(c, W) { const d = W.def; if (d.bx0 === undefined) return; /* 0장: 다닐 수 있는 곳 바깥을 어둡게 (보이지 않는 벽 대신 눈에 보이는 경계) */
@@ -2070,6 +2073,18 @@ function drawGround(c, W, x0, y0, x1, y1) {
   for (const p of W._decal) { const im = p.im; if (!im) continue; const [sx, sy] = w2s(p.x, p.y), h = p.h * z, w = h * im.width / im.height; if (sy < -h || sy > SH + h) continue; c.globalAlpha = p.a * (B && B.g ? 0.55 : 1);
     const yy = p.up ? sy - h * 0.8 : sy - h / 2; if (p.fl) { c.save(); c.translate(sx, 0); c.scale(-1, 1); c.drawImage(im, -w / 2, yy, w, h); c.restore(); } else c.drawImage(im, sx - w / 2, yy, w, h); }
   c.globalAlpha = 1;
+  if (B && B.water) { const P = bioPat(c, "t_water"); if (P) { P.setTransform(new DOMMatrix([s * 0.5, 0, 0, s * 0.5, x0 + performance.now() * 0.004 * z, y0])); c.fillStyle = P; const [la] = w2s(-420, 0), [lb] = w2s(18, 0), [ra] = w2s(732, 0), [rb] = w2s(1170, 0); c.fillRect(la, y0 - 400, lb - la, y1 - y0 + 800); c.fillRect(ra, y0 - 400, rb - ra, y1 - y0 + 800);
+      c.fillStyle = "rgba(220,235,230,.18)"; c.fillRect(lb - 3 * z, y0 - 400, 3 * z, y1 - y0 + 800); c.fillRect(ra, y0 - 400, 3 * z, y1 - y0 + 800); } }
+}
+/* 2026-12-05 사장님 "움막 근처에서 흑곰 기술이 소품 그림을 지운다": 집·움막·소품·숲·깃발을 바닥과 따로 그려,
+   땅 갈라짐 자국·예고 원(바닥 효과) 위에 오게 함 (drawBg에서 바닥 효과 다음에 부름) */
+function drawStanding(c, W) { const z = cam.z, FH = W.FH, B = bioOf(W);
+  if (W.def.theme === "village") { if (!VIL.grass.complete || !VIL.dirt.complete) return; const on = !!W.def.vk;
+  const L = VPROPS.filter(p => !(W.def.defend && p[0] === "well")).concat(W.def.defend ? [["well", 375, 1000, 54, 0]] : []).map(([k, x, y, h, fl]) => [k, jcx(x, on), jcy(y, on), on ? h * 0.85 : h, fl]).sort((a, b) => a[2] - b[2]);
+  for (const [k, x, y, h, fl] of L) { const im = VIL[k]; if (!im.complete) continue; const [sx, sy] = w2s(x, y), hh = h * z, ww = hh * im.naturalWidth / im.naturalHeight; if (sy < -hh || sy - hh > SH) continue;
+    c.fillStyle = "rgba(0,0,0,0.22)"; c.beginPath(); c.ellipse(sx, sy - hh * 0.04, ww * 0.42, hh * 0.1, 0, 0, 6.283); c.fill();
+    if (fl) { c.save(); c.translate(sx, 0); c.scale(-1, 1); c.drawImage(im, -ww / 2, sy - hh, ww, hh); c.restore(); } else c.drawImage(im, sx - ww / 2, sy - hh, ww, hh); }
+    return; }
   // 소품: 3~7개 무리로 묶어 가장자리 쪽에 불규칙 배치 (병사 이동·시야 방해 없음)
   if (B && !W._bprops) { let r = 9137; const rnd = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, out = [], pick = L => { let t = 0; for (const e of L) t += e[2]; let v = rnd() * t; for (const e of L) if ((v -= e[2]) <= 0) return e; return L[0]; };
     for (const side of [0, 1]) for (let y = -20; y < FH + 60; y += 48 + rnd() * 52) { const e = pick(B.edge), big = e[1] >= 75, dx = big ? -40 + rnd() * 70 : 10 + rnd() * 85; out.push({ k: e[0], x: side ? 750 - dx : dx, y: y + rnd() * 20, h: e[1] * (0.85 + rnd() * 0.3), fl: rnd() < 0.5, sh: 1 });
@@ -2079,8 +2094,6 @@ function drawGround(c, W, x0, y0, x1, y1) {
     for (let k = 0; k < FH / 280; k++) { const m = pick(B.mid); out.push({ k: m[0], x: 250 + rnd() * 250, y: 120 + rnd() * (FH - 300), h: m[1] * 0.75, fl: rnd() < 0.5, sh: 1 }); } // 가운데: 작은 것 몇 개
     if (B.top) { const [wk, tk] = B.top; for (let x = -300; x < 1060; x += 58) out.push({ k: wk, x, y: -24, h: 88, sh: 0 }); if (tk === "citygate") out.push({ k: tk, x: 375, y: 2, h: 96, sh: 0 }); else for (const x of [-30, 780]) out.push({ k: tk, x, y: 0, h: 104, sh: 0 }); }
     out.sort((a, b) => a.y - b.y); W._bprops = out; }
-  if (B && B.water) { const P = bioPat(c, "t_water"); if (P) { P.setTransform(new DOMMatrix([s * 0.5, 0, 0, s * 0.5, x0 + performance.now() * 0.004 * z, y0])); c.fillStyle = P; const [la] = w2s(-420, 0), [lb] = w2s(18, 0), [ra] = w2s(732, 0), [rb] = w2s(1170, 0); c.fillRect(la, y0 - 400, lb - la, y1 - y0 + 800); c.fillRect(ra, y0 - 400, rb - ra, y1 - y0 + 800);
-      c.fillStyle = "rgba(220,235,230,.18)"; c.fillRect(lb - 3 * z, y0 - 400, 3 * z, y1 - y0 + 800); c.fillRect(ra, y0 - 400, 3 * z, y1 - y0 + 800); } }
   if (B && W._bprops) { for (const p of W._bprops) { const im = bioImg("p_" + p.k); if (!im) continue; const [sx, sy] = w2s(p.x, p.y), h = p.h * z, w = h * im.width / im.height; if (sy < -10 || sy - h > SH + 10 || sx + w < -10 || sx - w > SW + 10) continue;
       if (p.sh) { c.fillStyle = "rgba(10,12,8,.28)"; c.beginPath(); c.ellipse(sx, sy - h * 0.04, w * 0.42, w * 0.12, 0, 0, 6.283); c.fill(); }
       if (p.fl) { c.save(); c.translate(sx, 0); c.scale(-1, 1); c.drawImage(im, -w / 2, sy - h, w, h); c.restore(); } else c.drawImage(im, sx - w / 2, sy - h, w, h); } }
@@ -2142,7 +2155,7 @@ function flagTint(img, side) { try { const cv = document.createElement("canvas")
 function drawBg(W) {
   const c = bg; c.setTransform(BD, 0, 0, BD, 0, 0); c.fillStyle = "#0b0e11"; c.fillRect(0, 0, SW, SH);
   const [x0, y0] = w2s(0, 0), [x1, y1] = w2s(750, W.FH);
-  if (ENVI.ok) { drawGround(c, W, x0, y0, x1, y1); drawBounds(c, W); } else {
+  if (ENVI.ok) { drawGround(c, W, x0, y0, x1, y1); } else {
   const gr = c.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, "#2a2c25"); gr.addColorStop(1, "#2f3529"); c.fillStyle = gr; c.fillRect(x0, y0, x1 - x0, y1 - y0);
   c.strokeStyle = "rgba(255,255,255,.035)"; c.lineWidth = 1; const step = 100 * cam.z;
   for (let y = y0; y < y1; y += step) { c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); } }
@@ -2151,6 +2164,7 @@ function drawBg(W) {
   { const now = performance.now(); for (const B of BWARN) { const p = Math.min(1, (now - B.t0) / B.dur), [bx, by] = w2s(B.x, B.y), R = B.r * cam.z * 1.15; // 적장 예고: 그림 원 + 안쪽부터 차오름 (바닥에)
       if (FXI.warn_ring) { fxDraw(c, "warn_ring", bx, by, R * 2.3, 0, 0.75 + 0.25 * Math.sin(now / 60), 1.4); fxDraw(c, "warn_fill", bx, by, R * 2.3 * (0.25 + 0.75 * p), 0, 0.35 + 0.65 * p, 1.4); }
       else { c.fillStyle = `rgba(220,40,20,${0.12 + 0.1 * Math.sin(now / 50)})`; c.beginPath(); c.ellipse(bx, by, R, R * 0.62, 0, 0, 6.283); c.fill(); } } }
+  if (ENVI.ok) { drawStanding(c, W); drawBounds(c, W); } /* 바닥 효과 위에 집·소품, 그 위에 0장 경계 어둡게 */
   // 안전 지대
   const [sx0, sy0] = w2s(0, W.FH - 160); c.fillStyle = "rgba(79,134,198,.07)"; c.fillRect(x0, sy0, x1 - x0, y1 - sy0);
   const WB = bioOf(W), WP = WB && WB.wall ? bioPat(c, "t_canyon") : null, WR = WP ? bioImg("p_boulders") : null;
@@ -3059,10 +3073,10 @@ $("#pick").addEventListener("click", e => { const b = e.target.closest("button")
 // R03: 전장 전체 보기 (한 번 누르면 전체, 다시 누르면 원래 자리로)
 function toggleOverview() {
   if (!W) return; const A0 = { x: cam.x, y: cam.y, z: cam.zf }; /* 2026-12-03: 순간이동하던 화면 전환을 0.35초 부드럽게 (버벅이는 느낌) */
-  if (!UI.ov) { UI.ov = { x: cam.x, y: cam.y, tz: cam.tz, zf: cam.zf, mz: UI.manualZoom, ac: UI.autoCam }; const vh = SH - topH - botH; const D = W.def; if (D.journey) { /* 여정: 맵 바깥(검은 끝)으로 튀지 않게 — 0장은 다닐 수 있는 곳 전체, 그 뒤는 가로를 꽉 채우고 내 장수 쪽을 보여 줌 */ const bw = D.bx0 !== undefined ? D.bx1 - D.bx0 + 80 : 750, bh = D.by0 !== undefined ? D.by1 - D.by0 + 80 : W.FH, hy = W.heroI !== undefined ? W.y[W.heroI] : W.FH / 2;
+  if (!UI.ov) { { const A = UI.camAnim; UI.ov = { x: A ? A.x1 : cam.x, y: A ? A.y1 : cam.y, tz: A ? A.z1 : cam.tz, mz: UI.manualZoom, ac: UI.autoCam }; } /* 2026-12-05 사장님 "돌아가기 눌러도 화면이 작게": 화면이 움직이는 도중(시작 연출·확대 따라가기)의 값을 저장하던 것 → 목표값 저장 */ const vh = SH - topH - botH; const D = W.def; if (D.journey) { /* 여정: 맵 바깥(검은 끝)으로 튀지 않게 — 0장은 다닐 수 있는 곳 전체, 그 뒤는 가로를 꽉 채우고 내 장수 쪽을 보여 줌 */ const bw = D.bx0 !== undefined ? D.bx1 - D.bx0 + 80 : 750, bh = D.by0 !== undefined ? D.by1 - D.by0 + 80 : W.FH, hy = W.heroI !== undefined ? W.y[W.heroI] : W.FH / 2;
       cam.tz = cam.zf = Math.max(0.3, D.bx0 !== undefined ? Math.min(vh / (bh * baseZ()), SW / (bw * baseZ())) : SW / (bw * baseZ())); cam.z = cam.zf * baseZ(); cam.x = D.bx0 !== undefined ? (D.bx0 + D.bx1) / 2 : 375; cam.y = D.by0 !== undefined ? (D.by0 + D.by1) / 2 : hy; }
     else { cam.tz = cam.zf = Math.max(0.3, Math.min(vh / ((W.FH + 120) * baseZ()), SW / (800 * baseZ()))); cam.z = cam.zf * baseZ(); cam.x = 375; cam.y = W.FH / 2; } UI.manualZoom = true; UI.autoCam = false; CTL.overview++; }
-  else { const o = UI.ov; UI.ov = null; cam.x = o.x; cam.y = o.y; cam.tz = cam.zf = o.zf; cam.z = cam.zf * baseZ(); UI.manualZoom = o.mz; UI.autoCam = o.ac; }
+  else { const o = UI.ov; UI.ov = null; cam.x = o.x; cam.y = o.y; UI.manualZoom = o.mz; UI.autoCam = o.ac; if (o.mz) cam.tz = o.tz; else zoomForCount(true); cam.zf = cam.tz; cam.z = cam.zf * baseZ(); } /* 손으로 확대하지 않았으면 병력 수에 맞는 원래 확대로 */
   $("#ovBtn").classList.toggle("on", !!UI.ov); clampCam(); UI.camAnim = { x0: A0.x, y0: A0.y, z0: A0.z, x1: cam.x, y1: cam.y, z1: cam.zf, t0: performance.now(), d: 350 }; cam.x = A0.x; cam.y = A0.y; cam.zf = A0.z; cam.z = cam.zf * baseZ();
 }
 $("#ovBtn").onclick = toggleOverview;
@@ -3652,7 +3666,7 @@ function jOutnumber(T, d, A) {
   if (need < 4) return; const FH = d.FH, plan = [[18, "left", "spear", 60, FH * 0.45], [40, "right", "shield", 690, FH * 0.4], [65, "left", "spear", 80, FH * 0.3], [90, "right", "spear", 670, FH * 0.35]], k = need > 60 ? 4 : need > 25 ? 3 : 2;
   d.events = d.events || [];
   for (let q = 0; q < k; q++) { const [t, from, type, x, y] = plan[q], n = Math.round(need * (q + 1) / k) - Math.round(need * q / k); if (n <= 0) continue;
-    const sq = { type, n, x, y: Math.round(y), from, ai: { start: 0 } }; jScale(T, sq); d.events.push({ type: "reinforce", when: { t }, squads: [sq], say: (from === "left" ? "왼쪽" : "오른쪽") + "에서 적 증원!" }); } }
+    const sq = { type, n, x, y: Math.round(y), from, ai: { start: 0 } }; jScale(T, sq); d.events.push({ type: "reinforce", when: T.ch === 1 ? { t, orFew: Math.max(3, Math.round(ref * 0.12)) } : { t }, squads: [sq], say: (from === "left" ? "왼쪽" : "오른쪽") + "에서 적 증원!" }); } }
 function jDef() {
   jFix(); const T = JST[JP.stage], A = JP.comp.length + jArmy(), bio = jBio(JP.stage, T), d = { theme: T.ch || bio ? "plain" : "village", bio, walls: T.ch ? T.walls : bio ? [] : vilWalls(), journey: true, dodgeTier: ["백인장", "천인장", "만인장"].some(r => String(JP.title || "").includes(r)) || T.ch >= 2 ? 2 : 1, /* 회피: 십인장까지 슬쩍 비키기, 백인장 승급부터 번개 대시 */ ch: T.ch || 0, id: "J" + JP.stage, name: T.name, rank: JP.title, limit: 99999, time: T.ch ? (T.ch >= 2 ? 420 : 360) : 300, FH: T.FH || 1500, weather: T.weather, objectives: T.objectives, enemyCap: T.enemyCap || (T.ch >= 2 ? 150 : undefined), dm: T.dm || 1, events: T.events ? jEvents(T) : undefined, heroTaken: T.ch === 1 ? 0.68 : T.ch ? 0.5 : 0.3, /* 2026-12-02: 십인장(0·1장) 라인이 너무 쉬움 → 장수가 더 아프게 */ heroDownOk: !!(T.ch && (!T.raid || T.armyRaid)), aloneMul: T.ch && !T.raid ? 4 : 2, heroMul: (T.ch === 1 ? 0.7 : 0.8) + (JP.lv - 1) * (T.ch ? 0.04 : 0.08),
     raid: T.raid, defend: T.defend, lair: T.lair, hero: { x: 375, y: T.FH ? T.FH - 140 : T.raid ? 1350 : 1080 }, ally: [], reserve: 0, enemy: JSON.parse(JSON.stringify(typeof T.enemy === "function" ? T.enemy(Math.max(6, A, T.ch && T.cap && !T.raid ? Math.round(T.cap * 0.85) : 0)) : T.enemy)), points: T.points ? JSON.parse(JSON.stringify(T.points)) : undefined, brief: [...T.intro] };
@@ -3804,7 +3818,7 @@ function jResetBtn(b) { if (!b) return; b.onclick = () => { if (!b._arm) { b._ar
 function showMenu() { BGM.want("title");
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (!DEV && !jLoad() && !Save.get("m1_pro_seen")) { Save.set("m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-05 20:07 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-05 21:00 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });

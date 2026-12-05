@@ -87,6 +87,10 @@ const ESK_PAT = {
   swords: (W, S, K, c) => { const n = 6 + 3 * c.more; for (let q = 0; q < n; q++) { const a = W.R() * 6.283, d = 20 + W.R() * 70; escCirc(W, c, 0.8 + q * 0.17, c.tx + Math.cos(a) * d, c.ty + Math.sin(a) * d * 0.7, K.r, ESK_C.gold); }
     escCirc(W, Object.assign({}, c, { dmg: c.dmg * 1.6 }), 0.95 + n * 0.17, c.tx, c.ty, K.r * 1.7, ESK_C.gold, { knock: 200 }); }
 };
+/* 기술이 실제로 닿는 거리 (k → 함수). 이 안에 우리 병사가 있어야 씀 */
+const ESK_REACH = { frenzy: () => 90, wall: () => 90, quake: K => K.r + 10, rain: () => 160, line: K => K.len, dash: K => K.len, triple: K => 130 + K.r, venom: K => K.len,
+  volley: () => 160, back: K => K.len, spin: K => K.r + 50, roar: K => K.r + 10, hunt: () => 170, ripple: K => K.r + 60, fan: K => K.len * 0.85, swords: () => 170 };
+const ESK_HERO_ONLY = { hunt: 1 }; /* 늑대 사냥은 장수만 노림 */
 function eskName(S) { return S.officer ? S.officer.name : S.boss ? (ESK[S.name] ? S.name : ESK[S.boss.name] ? S.boss.name : S.skin === "chief" && !S.compRef ? "흑곰" : S.skin === "nk" ? "흑랑" : null) : null; }
 function eskRage(W, S, K, nm, m) { if (S.rage || K.tier < 3 || !S.boss) return; if (S.hp0 === undefined) S.hp0 = W.hp[m]; if (W.hp[m] > S.hp0 * 0.5) return;
   S.rage = 1; W.fxq.push({ k: "banner", text: `${nm} 분노! 기술이 거세진다` }, { k: "eskcast", tier: K.tier + 1, x: W.x[m], y: W.y[m] }); }
@@ -96,10 +100,11 @@ function eskTick(W) {
     if (S.side !== 1 || !S.alive) continue; const nm = eskName(S), K = nm && ESK[nm]; if (!K) continue;
     if ((S.eskT || 0) > W.t || (typeof window !== "undefined" && window.__eskOff && window.__eskOff.includes(K.k))) continue; const m = nskUnit(W, S); if (m === undefined) continue; const x = W.x[m], y = W.y[m];
     eskRage(W, S, K, nm, m);
-    let tx, ty; const hd = H && h !== undefined && W.alive[h] ? Math.hypot(W.x[h] - x, W.y[h] - y) : 1e9;
-    if (hd < (ch >= 2 ? 190 : 140)) { tx = W.x[h]; ty = W.y[h]; }
-    else { let best = 1e9; for (const A of W.squads) { if (A.side || !A.alive || A.hero) continue; const d = Math.hypot(A.cx - x, A.cy - y); if (d < best && d < 140) { best = d; tx = A.cx; ty = A.cy; } } }
-    if (tx === undefined) continue;
+    let tx, ty; const hd = H && h !== undefined && W.alive[h] ? Math.hypot(W.x[h] - x, W.y[h] - y) : 1e9, reach = ESK_REACH[K.k] ? ESK_REACH[K.k](K) : 120;
+    /* 2026-12-05 사장님 "앞에 우리 장수·병력이 없는데도 기술을 쓴다": 부대 한가운데가 아니라 실제 병사가 기술이 닿는 거리 안에 있을 때만 씀 */
+    if (hd < Math.min(reach, ch >= 2 ? 190 : 140)) { tx = W.x[h]; ty = W.y[h]; }
+    else if (!ESK_HERO_ONLY[K.k]) { let best = reach; for (const A of W.squads) { if (A.side || !A.alive || A.hero || A.npc) continue; if (Math.hypot(A.cx - x, A.cy - y) > reach + 120) continue; for (const j of A.members) { if (!W.alive[j] || W.die[j] > 0) continue; const d = Math.hypot(W.x[j] - x, W.y[j] - y); if (d < best) { best = d; tx = W.x[j]; ty = W.y[j]; } } } }
+    if (tx === undefined) { S.eskT = W.t + 0.3; continue; }
     if (ch >= 3 && hd < 190 && W.dodgeCd <= 0 && W.R() < 0.6) { S.eskT = W.t + 0.5; continue; } /* 3장~: 내가 회피를 쓸 수 있을 땐 잠깐 기다림 */
     S.eskT = W.t + K.cd * (ch >= 3 ? 0.85 : ch === 2 ? 1.1 : 1.25) * (S.rage ? 0.75 : 1); const dmul = 1 + 0.12 * ch, dx = tx - x, dy = ty - y, dd = Math.hypot(dx, dy) || 1;
     W.fxq.push({ k: "banner", text: `${S.officer ? "부장 " : ""}${nm} · ${K.n}!` }, { k: "eskcast", tier: K.tier, x, y });

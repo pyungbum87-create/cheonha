@@ -411,10 +411,10 @@ $("#pick").addEventListener("click", e => { const b = e.target.closest("button")
 // R03: 전장 전체 보기 (한 번 누르면 전체, 다시 누르면 원래 자리로)
 function toggleOverview() {
   if (!W) return; const A0 = { x: cam.x, y: cam.y, z: cam.zf }; /* 2026-12-03: 순간이동하던 화면 전환을 0.35초 부드럽게 (버벅이는 느낌) */
-  if (!UI.ov) { UI.ov = { x: cam.x, y: cam.y, tz: cam.tz, zf: cam.zf, mz: UI.manualZoom, ac: UI.autoCam }; const vh = SH - topH - botH; const D = W.def; if (D.journey) { /* 여정: 맵 바깥(검은 끝)으로 튀지 않게 — 0장은 다닐 수 있는 곳 전체, 그 뒤는 가로를 꽉 채우고 내 장수 쪽을 보여 줌 */ const bw = D.bx0 !== undefined ? D.bx1 - D.bx0 + 80 : 750, bh = D.by0 !== undefined ? D.by1 - D.by0 + 80 : W.FH, hy = W.heroI !== undefined ? W.y[W.heroI] : W.FH / 2;
+  if (!UI.ov) { { const A = UI.camAnim; UI.ov = { x: A ? A.x1 : cam.x, y: A ? A.y1 : cam.y, tz: A ? A.z1 : cam.tz, mz: UI.manualZoom, ac: UI.autoCam }; } /* 2026-12-05 사장님 "돌아가기 눌러도 화면이 작게": 화면이 움직이는 도중(시작 연출·확대 따라가기)의 값을 저장하던 것 → 목표값 저장 */ const vh = SH - topH - botH; const D = W.def; if (D.journey) { /* 여정: 맵 바깥(검은 끝)으로 튀지 않게 — 0장은 다닐 수 있는 곳 전체, 그 뒤는 가로를 꽉 채우고 내 장수 쪽을 보여 줌 */ const bw = D.bx0 !== undefined ? D.bx1 - D.bx0 + 80 : 750, bh = D.by0 !== undefined ? D.by1 - D.by0 + 80 : W.FH, hy = W.heroI !== undefined ? W.y[W.heroI] : W.FH / 2;
       cam.tz = cam.zf = Math.max(0.3, D.bx0 !== undefined ? Math.min(vh / (bh * baseZ()), SW / (bw * baseZ())) : SW / (bw * baseZ())); cam.z = cam.zf * baseZ(); cam.x = D.bx0 !== undefined ? (D.bx0 + D.bx1) / 2 : 375; cam.y = D.by0 !== undefined ? (D.by0 + D.by1) / 2 : hy; }
     else { cam.tz = cam.zf = Math.max(0.3, Math.min(vh / ((W.FH + 120) * baseZ()), SW / (800 * baseZ()))); cam.z = cam.zf * baseZ(); cam.x = 375; cam.y = W.FH / 2; } UI.manualZoom = true; UI.autoCam = false; CTL.overview++; }
-  else { const o = UI.ov; UI.ov = null; cam.x = o.x; cam.y = o.y; cam.tz = cam.zf = o.zf; cam.z = cam.zf * baseZ(); UI.manualZoom = o.mz; UI.autoCam = o.ac; }
+  else { const o = UI.ov; UI.ov = null; cam.x = o.x; cam.y = o.y; UI.manualZoom = o.mz; UI.autoCam = o.ac; if (o.mz) cam.tz = o.tz; else zoomForCount(true); cam.zf = cam.tz; cam.z = cam.zf * baseZ(); } /* 손으로 확대하지 않았으면 병력 수에 맞는 원래 확대로 */
   $("#ovBtn").classList.toggle("on", !!UI.ov); clampCam(); UI.camAnim = { x0: A0.x, y0: A0.y, z0: A0.z, x1: cam.x, y1: cam.y, z1: cam.zf, t0: performance.now(), d: 350 }; cam.x = A0.x; cam.y = A0.y; cam.zf = A0.z; cam.z = cam.zf * baseZ();
 }
 $("#ovBtn").onclick = toggleOverview;
