@@ -242,7 +242,25 @@ const HSL = [], HUDC = { combo: 0, t: 0 }, DNUM = [], BWARN = [], PERF = { t: -9
 const SFX_PFX = { dodge: ["whoosh", 0.5], slam: ["explosion-distant", 0.8], musou: ["explosion", 0.75], die: ["body-fall", 0.28], ui: ["tap", 0.3] };
 /* 2026-12-05 사장님 "때리는 소리가 깡깡, 옛날 RPG 느낌" → 지피티 상의('게임 전투 화면 상담'): 타격음은 금속이 아니라 '묵직한 몸통 충돌'이 본체.
    plinkfx는 음악처럼 들리는 소리(승리·레벨업·딩동 등)를 빼고 바람·쓰러짐·폭발·단추만 남김. 타격은 아래 SFX.hitL 층 쌓기 합성 */
-const SFX_GAP = { hit: 45, die: 140, ui: 40 };
+const SFX_GAP = { hit: 45, die: 180, ui: 40, hurt: 450 };
+/* 2026-12-05 녹음 효과음(Freesound CC0, sfx/*.mp3, 목록·출처: sfx/CREDITS.md): 지피티 권장대로 '몸통 충돌 녹음 + 합성 저음' 섞기.
+   SFX_SMP: 종류 → 함수(재생할 녹음들). 녹음이 아직 안 받아졌으면 false → 예전 합성/plinkfx 소리 */
+const SFX_FILES = ["hit0", "hit1", "hit2", "hit3", "hit4", "hit5", "thud", "blade0", "blade1", "swing0", "swing1", "block", "clash", "fall", "grunt", "cry", "crowd", "horn", "amb"];
+const rnd6 = () => 0.94 + Math.random() * 0.12, pick = (a) => a[(Math.random() * a.length) | 0];
+const SFX_SMP = {
+  hit: (S, big) => { S.smp(pick(["hit0", "hit1", "hit2", "hit3", "hit4", "hit5"]), big ? 0.85 : 0.7, rnd6()); if (big) S.smp("thud", 0.8, 0.85 + Math.random() * 0.1); if (Math.random() < 0.35) S.smp(pick(["blade0", "blade1"]), 0.12, rnd6(), 0.004); return true; },
+  swing: (S, big) => S.smp(pick(["swing0", "swing1"]), big ? 0.5 : 0.35, rnd6()),
+  dodge: S => S.smp("swing1", 0.42, 1.25),
+  hurt: S => S.smp("grunt", 0.55, rnd6()),
+  die: S => S.smp("fall", 0.2, 0.9 + Math.random() * 0.2),
+  perfect: S => S.smp("clash", 0.45, rnd6()),
+  block: S => S.smp("block", 0.6, rnd6()),
+  slam: S => S.smp("thud", 0.95, 0.72),
+  cry: S => S.smp("cry", 0.8, 1) && S.smp("crowd", 0.45, 1, 0.12),
+  boss: S => S.smp("horn", 0.7, 1),
+  win: S => S.smp("horn", 0.65, 1.06) && S.smp("crowd", 0.4, 1, 0.3),
+  lose: S => S.smp("horn", 0.45, 0.78)
+};
 const SFX = { ac: null, last: {}, on: true,
   pfx(kind, big) { const m = SFX_PFX[kind], P = window.PFX; if (!m || !P) return false; const snd = P.S[(big && m[2]) || m[0]]; if (!snd) return false; try { P.play(snd, { volume: m[1] }); } catch (e) { return false; } return true; },
   ctx() { if (!this.on) return null; try { if (!this.ac) this.ac = new (window.AudioContext || window.webkitAudioContext)(); if (this.ac.state === "suspended") this.ac.resume(); } catch (e) { this.on = false; } return this.ac; },
@@ -252,8 +270,13 @@ const SFX = { ac: null, last: {}, on: true,
     const o = a.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime((big ? 140 : 165) * r, t); o.frequency.exponentialRampToValueAtTime((big ? 58 : 75) * r, t + (big ? 0.08 : 0.06)); L(o, big ? 0.85 : 0.6, big ? 0.17 : 0.12, 0); o.start(t); o.stop(t + 0.2);
     const band = (f, q, dur, gain, at, type) => { const n = this.noise(a, dur + 0.02), b = a.createBiquadFilter(); b.type = type || "bandpass"; b.frequency.value = f * r; b.Q.value = q; n.connect(b); L(b, gain, dur, at); n.start(t + at); };
     band(big ? 300 : 380, 0.9, big ? 0.13 : 0.1, big ? 0.75 : 0.6, 0); band(1300, 1.1, 0.07, 0.3, 0.004); band(3800, 0.7, 0.03, big ? 0.06 : 0.08, 0, "highpass"); },
+  buf: {}, loading: false,
+  loadSmp() { const a = this.ctx(); if (!a || this.loading) return; this.loading = true; for (const k of SFX_FILES) fetch("sfx/" + k + ".mp3").then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => a.decodeAudioData(b, ok, no))).then(d => { this.buf[k] = d; }).catch(() => {}); },
+  smp(k, vol, rate, delay) { const a = this.ac, b = this.buf[k]; if (!a || !b) return false; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.playbackRate.value = rate || 1; g.gain.value = vol; s.connect(g); g.connect(this.bus(a)); s.start(a.currentTime + (delay || 0)); return true; },
+  amb(on) { const a = this.ctx(); if (!a) return; if (on && this.buf.amb && !this.ambS) { const s = this.ambS = a.createBufferSource(), g = this.ambG = a.createGain(); s.buffer = this.buf.amb; s.loop = true; g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(0.09, a.currentTime + 1.5); s.connect(g); g.connect(this.bus(a)); s.start(); }
+    else if (!on && this.ambS) { const s = this.ambS, g = this.ambG; this.ambS = null; g.gain.setTargetAtTime(0.0001, a.currentTime, 0.4); s.stop(a.currentTime + 2); } }, /* 전장 배경(대군 판만): 군중 함성 8초 고리, 아주 작게 */
   bus(a) { if (!this.comp) { const c = this.comp = a.createDynamicsCompressor(); c.threshold.value = -12; c.ratio.value = 3; c.attack.value = 0.005; c.release.value = 0.15; c.knee.value = 8; c.connect(a.destination); } return this.comp; },
-  play(kind, big) { const now = performance.now(); if (now - (this.last[kind] || 0) < (SFX_GAP[kind] || 70)) return; this.last[kind] = now; if (!this.on) return; if (this.pfx(kind, big)) return; const a = this.ctx(); if (!a) return; const t = a.currentTime, g = a.createGain(); g.connect(this.bus(a));
+  play(kind, big) { const now = performance.now(); if (now - (this.last[kind] || 0) < (SFX_GAP[kind] || 70)) return; this.last[kind] = now; if (!this.on) return; const a0 = this.ctx(); if (a0 && SFX_SMP[kind] && SFX_SMP[kind](this, big)) { if (kind !== "hit") return; const g2 = a0.createGain(); g2.gain.value = 0.3; g2.connect(this.bus(a0)); this.hitL(a0, a0.currentTime, g2, big); /* 녹음 아래 합성 저음을 살짝 깔아 묵직하게 */ return; } if (this.pfx(kind, big)) return; const a = this.ctx(); if (!a) return; const t = a.currentTime, g = a.createGain(); g.connect(this.bus(a));
     if (kind === "swing") { const s = this.noise(a, 0.12), f = a.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(big ? 2600 : 3400, t + 0.1); f.Q.value = 1.2; g.gain.setValueAtTime(big ? 0.22 : 0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); s.connect(f); f.connect(g); s.start(t); }
     else if (kind === "hit") { g.gain.value = 0.55; this.hitL(a, t, g, big);
       const s = this.noise(a, 0.05), g2 = a.createGain(), f = a.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 1800; g2.gain.setValueAtTime(0.18, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.05); s.connect(f); f.connect(g2); g2.connect(a.destination); s.start(t); }
@@ -266,7 +289,7 @@ const SFX = { ac: null, last: {}, on: true,
     else if (kind === "cheer") { for (let q = 0; q < 4; q++) { const s = this.noise(a, 1.6), f = a.createBiquadFilter(), g2 = a.createGain(), d = q * 0.08; f.type = "bandpass"; f.frequency.value = 500 + q * 350; f.Q.value = 3; g2.gain.setValueAtTime(0.001, t + d); g2.gain.linearRampToValueAtTime(0.22, t + d + 0.35); g2.gain.exponentialRampToValueAtTime(0.001, t + d + 1.6); s.connect(f); f.connect(g2); g2.connect(a.destination); s.start(t + d); }
       [392, 523, 659].forEach((fq, q) => { const o = a.createOscillator(), g3 = a.createGain(); o.type = "triangle"; o.frequency.value = fq; g3.gain.setValueAtTime(0.001, t + q * 0.12); g3.gain.linearRampToValueAtTime(0.12, t + q * 0.12 + 0.03); g3.gain.exponentialRampToValueAtTime(0.001, t + q * 0.12 + 0.5); o.connect(g3); g3.connect(a.destination); o.start(t + q * 0.12); o.stop(t + q * 0.12 + 0.52); }); }
     else if (kind === "musou") { const o = a.createOscillator(); o.type = "sawtooth"; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.5); g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55); o.connect(g); o.start(t); o.stop(t + 0.56); const s = this.noise(a, 0.4); s.connect(g); s.start(t); } } };
-addEventListener("pointerdown", () => SFX.ctx(), { once: true }); try { window.PFX && PFX.unlockAudio(); } catch (e) {} /* plinkfx: 첫 터치에 소리 켜기 */
+addEventListener("pointerdown", () => { SFX.ctx(); SFX.loadSmp(); }, { once: true }); try { window.PFX && PFX.unlockAudio(); } catch (e) {} /* plinkfx: 첫 터치에 소리 켜기 */
 addEventListener("click", e => { if (e.target.closest && e.target.closest("button, .btn")) SFX.play("ui"); }, true); /* 메뉴 단추 누름 소리 */
 function shake(ms, px) { const until = performance.now() + ms; shake.u = until; shake.px = px; if (shake.r) return; const f = () => { const left = shake.u - performance.now(); if (left <= 0) { bgC.style.transform = glC.style.transform = ""; shake.r = 0; return; } const k = shake.px * left / ms, tr = `translate(${(Math.random() - 0.5) * 2 * k}px,${(Math.random() - 0.5) * 2 * k}px)`; bgC.style.transform = glC.style.transform = tr; shake.r = requestAnimationFrame(f); }; shake.r = requestAnimationFrame(f); }
 function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
