@@ -1,12 +1,14 @@
 // ===== M1-c 여정판: 0장 6전투를 대군 엔진으로. 주인공 레벨·동료·군량 저장, 패배 시 출전 직전 상태 =====
 const JN = ["석구", "두칠", "만복", "길삼", "판돌", "칠성", "억쇠", "개똥", "막동", "삼봉", "용팔", "덕배"];
-const JTH = (n, x, y, st, o = {}) => Object.assign({ type: "spear", n, x, y, hpMul: 0.45, dmgMul: 0.35, skin: "thug", ai: { start: st } }, o); // 불량배
-const JBD = (n, x, y, st, o = {}) => Object.assign({ type: "spear", n, x, y, hpMul: 0.8, dmgMul: 0.55, skin: "bandit", ai: { start: st } }, o); // 도적
+const JTH = (n, x, y, st, o = {}) => Object.assign({ type: "spear", n, x, y, hpMul: 0.7, dmgMul: 0.5, skin: "thug", ai: { start: st } }, o); // 불량배
+const JBD = (n, x, y, st, o = {}) => Object.assign({ type: "spear", n, x, y, hpMul: 0.9, dmgMul: 0.62, skin: "bandit", ai: { start: st } }, o); // 도적
 const JBR = (x, y, st, o = {}) => Object.assign({ type: "shield", n: 1, x, y, hpMul: 9, dmgMul: 2.5, big: 1, skin: "brute", ai: { start: st } }, o); // 덩치
 const JST = [
   { name: "마을의 불량배", intro: ["불량배들이 마을 청년을 둘러쌌다!", "청년에게 달려가 구하고 불량배 10명을 제압하라"], /* 2026-12-04 사장님 "구해 주는 이야기인데 아무도 없다" → 구할 사람(석구)을 실제로 둠 */
     npc: [{ id: "석구", skin: "cspear", type: "spear", n: 1, x: 375, y: 575, hpMul: 3, dmgMul: 0.4, label: "석구", ai: { start: 0, holdPos: true, hold: true } }],
-    objectives: [{ type: "rescue", squad: "석구", r: 70, limit: 60, lv: 1, morale: 10, say: "석구: \"형님, 살았소! 저도 싸우겠소!\"" }], enemy: [JTH(3, 375, 520, 1), JTH(3, 120, 1320, 10), JTH(4, 630, 420, 20)], reward: { join: ["spear"], food: 20, say: "구해 준 마을 청년 <b>석구</b>가 따라나섰다. \"형님, 저도 데려가 주시오!\"" } },
+    objectives: [{ type: "rescue", squad: "석구", r: 70, limit: 60, lv: 1, morale: 10, say: "석구: \"형님, 살았소! 저도 싸우겠소!\"" }], enemy: [JTH(3, 375, 520, 1)], /* 2026-12-05 사장님 "밑에서 적이 안 온다": 아래·옆 무리를 처음부터 세워 두던 것(멀어서 안 움직임) → 증원으로 뒤·골목에서 쫓아옴 */
+    events: [{ type: "reinforce", when: { t: 12, orFew: 1 }, squads: [JTH(3, 375, 1500, 0, { from: "bottom", ai: { start: 0, hunt: "hero" } })], say: "뒤에서 불량배 패거리가 몰려온다!" },
+      { type: "reinforce", when: { t: 26, orFew: 1 }, squads: [JTH(4, 690, 700, 0, { from: "right", ai: { start: 0, hunt: "hero" } })], say: "골목에서 패거리가 더 튀어나온다!" }], reward: { join: ["spear"], food: 20, say: "구해 준 마을 청년 <b>석구</b>가 따라나섰다. \"형님, 저도 데려가 주시오!\"" } },
   { name: "도적 떼", intro: ["도적들이 마을 사람을 끌고 간다!", "멀리 붙잡힌 두칠을 90초 안에 구하라 · 지휘 단추를 위로 밀면 동료가 돌격, 아래로 밀면 따라옴"],
     npc: [{ id: "두칠", skin: "cshield", type: "shield", n: 1, x: 680, y: 920, hpMul: 3, dmgMul: 0.4, label: "두칠", ai: { start: 0, holdPos: true, hold: true } }],
     objectives: [{ type: "rescue", squad: "두칠", r: 70, limit: 90, lv: 1, morale: 10, say: "두칠: \"은혜는 잊지 않겠습니다!\"" }], enemy: [JBD(7, 375, 450, 1), JBD(7, 680, 860, 14)], reward: { join: ["shield"], food: 30, say: "도적에게 잡혀 있던 <b>두칠</b>이 합류했다." } },

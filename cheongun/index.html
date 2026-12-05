@@ -366,9 +366,9 @@ const SCN = {
     brief: ["적 350명이 좁은 통로를 넘어옵니다.", "통로 안(거점)에 방패·창을 넣고 「방어」하면 적은 한 번에 몇 명씩만 싸울 수 있습니다. 궁병은 뒤에서 쏩니다.", "통로 밖 평지로 나가 싸우면 둘러싸여 집니다."] },
   M1P: { name: "M1 프롤로그 · 평원의 패전", rank: "말단 병사", limit: 99999, time: 400, heroMul: 0.8, prologue: true, desc: "1,000명이 넘는 대전투 속 말단 병사. 패전과 탈출.", FH: 2200,
     hero: { x: 375, y: 1520 },
-    ally: [{ id: "A1", type: "shield", n: 130, x: 375, y: 1430 }, { id: "A2", type: "spear", n: 150, x: 170, y: 1460 }, { id: "A3", type: "spear", n: 150, x: 580, y: 1460 }, { id: "A4", type: "archer", n: 80, x: 375, y: 1590 }],
-    reserve: 0,
-    enemy: [{ id: "E1", type: "shield", n: 180, x: 375, y: 900, ai: { start: 3 } }, { id: "E2", type: "spear", n: 170, x: 160, y: 880, ai: { start: 4 } }, { id: "E3", type: "spear", n: 170, x: 590, y: 880, ai: { start: 4 } }, { id: "E4", type: "archer", n: 90, x: 375, y: 740, ai: { start: 5, hold: true } }],
+    ally: [{ id: "A1", type: "shield", n: 115, x: 375, y: 1430 }, { id: "A2", type: "spear", n: 130, x: 170, y: 1460 }, { id: "A3", type: "spear", n: 130, x: 580, y: 1460 }, { id: "A4", type: "archer", n: 70, x: 375, y: 1590 }],
+    reserve: 0, /* 2026-12-05 끊김: 폰에서 1,300명 넘게 겹치면 멈칫 → 처음 병력 약 13% 줄임 (증원·기병 포함 최대 약 1,150) */
+    enemy: [{ id: "E1", type: "shield", n: 155, x: 375, y: 900, ai: { start: 3 } }, { id: "E2", type: "spear", n: 145, x: 160, y: 880, ai: { start: 4 } }, { id: "E3", type: "spear", n: 145, x: 590, y: 880, ai: { start: 4 } }, { id: "E4", type: "archer", n: 80, x: 375, y: 740, ai: { start: 5, hold: true } }],
     brief: ["관군과 반란군이 맞붙은 평원.", "너는 이름 없는 말단 병사다.", "왼쪽 아래를 끌어 이동 · 공격은 자동"] },
   M1: { name: "M1 무쌍 시험 · 평원 대전투", rank: "말단 병사", limit: 99999, time: 300, heroMul: 1, desc: "주인공을 직접 조작해 1,000명이 뒤엉킨 전장에서 싸운다 (M1-a 시험).", FH: 2200,
     hero: { x: 375, y: 1500 },
@@ -1168,19 +1168,21 @@ function step(W) {
 // M1-b 프롤로그: 조작 교육 → 기병 측면 돌파 → 본진 붕괴 → 남쪽 탈출 (전투 계산 안에서 진행 = 결정론)
 function proStep(W) {
   const P = W.pro || (W.pro = { st: 0, t: 0, rt: 0 }), hk = W.stats.heroKills || 0, say = t => W.fxq.push({ k: "banner", text: t });
-  P.rt += W.dt; if (P.st < 4 && P.rt > 10) { P.rt = 0; spawnSquad(W, 1, { type: W.R() < 0.5 ? "spear" : "shield", n: 45, x: 150 + W.R() * 450, y: 120, ai: { start: 0 } }); } // 반란군 증원이 계속 몰려옴
+  P.rt += W.dt; if (P.st < 4 && P.rt > 10 && W.counts[0] + W.counts[1] < 1100) { P.rt = 0; spawnSquad(W, 1, { type: W.R() < 0.5 ? "spear" : "shield", n: 45, x: 150 + W.R() * 450, y: 120, ai: { start: 0 } }); } // 반란군 증원이 계속 몰려옴
   if (P.st < 6 && W.heroI !== undefined && W.alive[W.heroI] && W.hp[W.heroI] < CFG.units.hero.hp * 0.3) W.hp[W.heroI] = CFG.units.hero.hp * 0.3; // 교육 구간에는 쓰러지지 않음 (패전 전까지)
   { const c = W.counts[0] + W.counts[1]; if (!W.stats.peak || c > W.stats.peak) W.stats.peak = c; }
-  if (W.def.proSkip && P.st === 0 && W.t > 0.3) { P.st = 5; P.t5 = W.t - 8; W.hp[W.heroI] = CFG.units.hero.hp; spawnSquad(W, 1, { type: "cavalry", n: 150, x: 30, y: 1250, ai: { start: 0, charge: true } }); spawnSquad(W, 1, { type: "cavalry", n: 150, x: 720, y: 1250, ai: { start: 0, charge: true } }); }
+  if (W.def.proSkip && P.st === 0 && W.t > 0.3) { P.st = 5; P.t5 = W.t - 8; W.hp[W.heroI] = CFG.units.hero.hp; spawnSquad(W, 1, { type: "cavalry", n: 110, x: 30, y: 1250, ai: { start: 0, charge: true } }); spawnSquad(W, 1, { type: "cavalry", n: 110, x: 720, y: 1250, ai: { start: 0, charge: true } }); }
   if (P.st === 0 && W.t > 2) { P.st = 1; say("앞으로! 가까이 가면 자동으로 벤다"); }
   if (P.st === 1 && hk >= 1) { P.st = 2; say("3번째 베기는 한 바퀴 돌려 벤다"); }
   if (P.st === 2 && hk >= 15) { P.st = 3; W.musou = 100; P.t3 = W.t; say("무쌍 게이지 가득! 오른쪽 아래 무쌍"); }
   if (P.st === 3 && (W.musou < 100 || W.t - P.t3 > 12)) { P.st = 4; P.t4 = W.t; }
   if ((P.st === 4 && W.t - P.t4 > 14 && W.t > 60) || (P.st < 4 && W.t > 100)) { P.st = 5; P.t5 = W.t; say("적 기병대가 측면을 뚫었다!");
-    spawnSquad(W, 1, { type: "cavalry", n: 150, x: 30, y: 1250, ai: { start: 0, charge: true } }); spawnSquad(W, 1, { type: "cavalry", n: 150, x: 720, y: 1250, ai: { start: 0, charge: true } }); }
+    spawnSquad(W, 1, { type: "cavalry", n: 110, x: 30, y: 1250, ai: { start: 0, charge: true } }); spawnSquad(W, 1, { type: "cavalry", n: 110, x: 720, y: 1250, ai: { start: 0, charge: true } }); }
   if (P.st === 5 && W.t - P.t5 > 9) { P.st = 6; say("본진이 무너졌다! 후퇴하라! 남쪽으로!");
     for (const S of W.squads) if (S.side === 0 && !S.hero && S.alive) { S.routed = true; issue(W, S, { kind: "retreat" }, "ai"); }
     for (let k = 0; k < 3; k++) spawnSquad(W, 1, { type: "spear", n: 70, x: 150 + k * 225, y: 160, ai: { start: 0 } }); }
+  /* 2026-12-05 사장님 "남쪽으로 도망칠 때 기병 몰려오면 끊김": 패주 뒤 장수보다 1000 넘게 뒤(북쪽, 화면 밖)에 남은 병사는 계산에서 뺌 (쓰러짐 처리 없이 사라짐) */
+  if (P.st >= 6 && W.heroI !== undefined && W.tick % 15 === 0) { const lim = W.y[W.heroI] - 1000; const bot = W.FH - 70; for (let i = 0; i < W.hi; i++) if (i !== W.heroI && W.alive[i] && W.die[i] <= 0 && (W.y[i] < lim || (W.side[i] === 0 && W.y[i] > bot))) W.die[i] = 0.001; } /* 남쪽 끝에 닿은 패잔병은 빠져나간 것으로 (끝에 몰려 뭉치며 계산이 무거워지던 것) */
   if (P.st === 6 && W.heroI !== undefined && W.y[W.heroI] > W.FH - 90) { P.st = 7; endBattle(W, true, "탈출"); }
 }
 // ===== M1-c 여정: 동료(이름 있는 1인 부대) 호위·돌격, 기습·방어 목표 =====
@@ -1987,7 +1989,7 @@ function render(W, alpha) {
         continue; }
       { const mk = name === "spear" ? (side ? "m_espear" : "m_aspear") : name === "shield" ? (side ? "m_eshield" : "m_ashield") : name === "archer" ? (side ? "m_earcher" : "m_aarcher") : name === "cavalry" && !ANIM.capt[i] && !S.boss ? (side ? "m_ecav" : "m_acav") : null, MA = mk && ANM[mk] && ANM[mk].clips;
         if (MA) { // 1장 대군: 런팟 연속 동작 (아군 붉은색·적 남색 그림, 옆모습 공격·쓰러짐)
-          const HB = (mk.endsWith("spear") ? 33 : mk.endsWith("cav") ? 42 : 27) * (S.big ? 1.4 : ANIM.capt[i] ? 1.12 : 1) * (S.officer ? S.officer.scale : 1), ver = Math.abs(fyv) > Math.abs(fxv) * 1.2, d3 = ver ? (fyv < 0 ? "N" : "S") : "E", fl2 = fxv < -0.05 || (Math.abs(fxv) <= 0.05 && ANIM.fl && ANIM.fl[i]);
+          const HB = (mk.endsWith("spear") ? 33 : mk.endsWith("cav") ? 42 : 27) * (W.def.prologue ? 1.12 : 1) /* 2026-12-05 프롤로그 병사 조금 크게 */ * (S.big ? 1.4 : ANIM.capt[i] ? 1.12 : 1) * (S.officer ? S.officer.scale : 1), ver = Math.abs(fyv) > Math.abs(fxv) * 1.2, d3 = ver ? (fyv < 0 ? "N" : "S") : "E", fl2 = fxv < -0.05 || (Math.abs(fxv) <= 0.05 && ANIM.fl && ANIM.fl[i]);
           if (!ANIM.fl) ANIM.fl = new Uint8Array(MAXI); ANIM.fl[i] = fl2 ? 1 : 0;
           const f = (nm, p) => { const c0 = MA[nm]; return c0 ? { nm, m: c0, k: Math.max(0, Math.min(c0.n - 1, Math.floor(p * c0.n))) } : null; }, wE = mk + "_wE";
           let F2 = null;
@@ -2703,7 +2705,7 @@ function drawRadial(c) {
 // =====================================================================
 let W = null, running = false, paused = false, acc = 0, lastT = 0, curId = null, adPre = false, perfMode = null;
 const ft = []; let simMs = 0, drawMs = 0;
-function startBattle(id, opts = {}) { autoQ.next = 5; pxPreload(); try { const d0 = opts.def || {}; animLoad([heroSkin(d0.rank).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))); } catch (e) {}
+function startBattle(id, opts = {}) { autoQ.next = 5; autoQ.down = 0; if (quality === "auto" && qLevel < 2) { qLevel = 2; resize(); } pxPreload(); loadHold = performance.now() + 2500; try { const d0 = opts.def || {}; animLoad([heroSkin(d0.rank).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))).then(() => { loadHold = 0; }, () => { loadHold = 0; }); } catch (e) { loadHold = 0; } /* 2026-12-05 끊김: 그림을 다 불러 아틀라스에 넣을 때까지(최대 2.5초) 전투 시간을 멈춤 — 싸우는 도중에 아틀라스를 다시 만들며 멈칫하던 것 */
   if (OPT.match !== "data") applyMatch();
   const def = Object.assign({ id }, opts.def || SCN[id]);
   const so = { adReserve: adPre && !opts.perf, allyAI: !!opts.allyAI, script: opts.script, autoReserve: !!opts.autoReserve || (!opts.perf && OPT.reserveMode === "auto") };
@@ -2715,7 +2717,7 @@ function startBattle(id, opts = {}) { autoQ.next = 5; pxPreload(); try { const d
   cam.level = -1; cam.follow = true; cam.followAt = 0; zoomForCount(true); cam.zf = cam.tz; cam.z = cam.zf * baseZ();
   { let sy = 0, n = 0, front = 1e9; for (const S of W.squads) if (S.side === 0 && S.alive) { sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); } cam.x = 375; cam.y = n ? (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf : W.FH / 2; }
   if (def.startZoom) { cam.tz = cam.zf = def.startZoom; cam.z = cam.zf * baseZ(); cam.y = def.startY || cam.y; UI.autoCam = false; } // 튜토리얼: 아군과 거점이 한 화면에
-  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard) || W.squads.some(S => S.side === 0 && !S.hero && !S.npc && !S.guard); $("#gCharge").style.display = h && g ? "flex" : "none"; setGModeBtn($("#gCharge"), "follow"); W.cmdLast = null; /* 지휘: 동료 장수나 군단이 있으면 */ if (W.squads.some(S => S.side === 1 && S.boss)) setTimeout(() => SFX.play("boss"), 900); SFX.amb(false); if (W.squads.reduce((n, S) => n + S.members.length, 0) >= 60) setTimeout(() => SFX.amb(true), 600); /* 대군 판만 전장 배경 */ /* 두목 등장 소리 */ $("#cryBtn").style.display = h && W.squads.some(S => S.side === 0 && !S.hero && !S.npc) ? "flex" : "none"; $("#formBtn").style.display = h && (W.def.forms || []).length && W.squads.some(S => S.side === 0 && !S.hero && !S.npc) ? "flex" : "none"; setFormBtn(); formMenuOpen(false); if ($("#formBtn").style.display === "flex" && Save.get("m1_form_tip") !== "1") { Save.set("m1_form_tip", "1"); setTimeout(() => showBanner("새 기술 · 진형: 진형 단추를 누르고 위·아래·옆으로 밀어 고르세요"), 2500); } } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 4.5 : Math.max(cam.zf, 1.4); /* 0장(여정 시작) 장수 크게: 3.0 → 4.5 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
+  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard) || W.squads.some(S => S.side === 0 && !S.hero && !S.npc && !S.guard); $("#gCharge").style.display = h && g && !W.def.prologue ? "flex" : "none"; /* 프롤로그(말단 병사)는 지휘 없음 */ setGModeBtn($("#gCharge"), "follow"); W.cmdLast = null; /* 지휘: 동료 장수나 군단이 있으면 */ if (W.squads.some(S => S.side === 1 && S.boss)) setTimeout(() => SFX.play("boss"), 900); SFX.amb(false); if (W.squads.reduce((n, S) => n + S.members.length, 0) >= 60) setTimeout(() => SFX.amb(true), 600); /* 대군 판만 전장 배경 */ /* 두목 등장 소리 */ $("#cryBtn").style.display = h && W.squads.some(S => S.side === 0 && !S.hero && !S.npc) ? "flex" : "none"; $("#formBtn").style.display = h && (W.def.forms || []).length && W.squads.some(S => S.side === 0 && !S.hero && !S.npc) ? "flex" : "none"; setFormBtn(); formMenuOpen(false); if ($("#formBtn").style.display === "flex" && Save.get("m1_form_tip") !== "1") { Save.set("m1_form_tip", "1"); setTimeout(() => showBanner("새 기술 · 진형: 진형 단추를 누르고 위·아래·옆으로 밀어 고르세요"), 2500); } } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 4.5 : Math.max(cam.zf, W.def.prologue ? 1.75 : 1.4); /* 0장(여정 시작) 장수 크게: 3.0 → 4.5 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
   $("#hRank").textContent = def.rank || ""; running = true; paused = false; acc = 0; lastT = performance.now(); ft.length = 0;
   $("#slowBtn").style.display = OPT.slowMode === "button" ? "" : "none"; $("#slowBtn").classList.remove("on"); $("#ovBtn").classList.remove("on");
   resize(); clampCam(); updateUI(true); hint();
@@ -2742,13 +2744,14 @@ function showBrief(def) {
 }
 const ZOOMS = [[20, 4.3], [45, 4.0], [90, 3.2], [150, 2.5], [400, 1.75], [1200, 1.1], [4000, 0.85], [1e9, 0.68]]; /* 2026-12-04: 47명 판이 2.8배로 너무 멀다(사장님) → 원래 표의 약 1.5배를 90명까지 유지하고 천천히 줄임 */ /* 2026-12-02 오후: 병력 적을 때 1.3~1.5배 더 크게(20명 이하 4.3) → 1200명부터 전과 같음 */
 const busy = () => UI.sel.length > 0 || !!UI.g || !!UI.radial || !!UI.pick || !!UI.ov;
+function zoomOf(lv) { return W && W.def.prologue ? Math.max(ZOOMS[lv][1], 1.75) : ZOOMS[lv][1]; } /* 2026-12-05 프롤로그: 병사가 너무 작다(사장님) → 조금 가까이 (화면 안 병사 수가 줄어 가벼워짐) */
 function zoomForCount(force) {
   const n = W.counts[0]; let lv = 0; while (n > ZOOMS[lv][0]) lv++;
-  if (force) { cam.level = lv; cam.tz = ZOOMS[lv][1]; UI.zoomPending = undefined; return; }
-  if (lv > cam.level) { cam.level = lv; if (!UI.manualZoom && !busy()) cam.tz = ZOOMS[lv][1]; else UI.zoomPending = lv; }
-  else if (lv < cam.level && n <= ZOOMS[cam.level - 1][0] * 0.8) { cam.level = lv; if (!UI.manualZoom && !busy()) cam.tz = ZOOMS[lv][1]; else UI.zoomPending = lv; } /* 병력이 줄면 다시 가까이 (80% 아래로 줄었을 때만, 들락날락 방지) */
+  if (force) { cam.level = lv; cam.tz = zoomOf(lv); UI.zoomPending = undefined; return; }
+  if (lv > cam.level) { cam.level = lv; if (!UI.manualZoom && !busy()) cam.tz = zoomOf(lv); else UI.zoomPending = lv; }
+  else if (lv < cam.level && n <= ZOOMS[cam.level - 1][0] * 0.8) { cam.level = lv; if (!UI.manualZoom && !busy()) cam.tz = zoomOf(lv); else UI.zoomPending = lv; } /* 병력이 줄면 다시 가까이 (80% 아래로 줄었을 때만, 들락날락 방지) */
   // 선택·입력이 끝난 뒤에만 미뤄 둔 확대 단계를 적용 (명령 중 자동 줌 금지)
-  if (UI.zoomPending !== undefined && !UI.manualZoom && !busy()) { cam.tz = ZOOMS[UI.zoomPending][1]; UI.zoomPending = undefined; }
+  if (UI.zoomPending !== undefined && !UI.manualZoom && !busy()) { cam.tz = zoomOf(UI.zoomPending); UI.zoomPending = undefined; }
 }
 let bannerT = 0;
 function showBanner(t, big) { const b = $("#banner"); b.textContent = t; b.style.fontSize = big ? "36px" : "22px"; b.style.opacity = 1; clearTimeout(bannerT); bannerT = setTimeout(() => b.style.opacity = 0, big ? 1600 : Math.min(3400, 1300 + 55 * String(t).length)); } /* 2026-12-05 대사는 길이만큼 오래 (최대 3.4초) */
@@ -2789,7 +2792,7 @@ function frame(now) {
   const a0 = performance.now();
   const fin = W.finale ? (performance.now() - W.finale) / 1000 : -1, fts = fin >= 0 ? (fin < 0.9 ? 0.3 : 1) : ts;
   if (fin >= 0) finaleTick(W, fin);
-  if (performance.now() < (UI.hstop || 0)) acc = 0; else if (!paused && (!W.over || W.finale)) { acc += dt * fts; let n = 0; while (acc >= W.dt && n < 4) { step(W); acc -= W.dt; n++; } if (n === 4) acc = 0; zoomForCount(false); }
+  if (performance.now() < (UI.hstop || 0) || performance.now() < loadHold) acc = 0; else if (!paused && (!W.over || W.finale)) { acc += dt * fts; let n = 0; while (acc >= W.dt && n < 4) { step(W); acc -= W.dt; n++; } if (n === 4) acc = 0; zoomForCount(false); }
   const a1 = performance.now();
   spawnFx(W); updateCamera(dt);
   BGM.want(bgmScene(W)); drawBg(W); render(W, W.over ? 1 : Math.min(1, acc / W.dt)); drawOverlay(W);
@@ -2815,13 +2818,13 @@ function winGrade(W) { const r = W && W.result; if (!r || !r.win) return null; c
   if (W.def && W.def.prologue) return WG0[0]; /* 프롤로그: 본진이 무너지고 혼자 빠져나옴 = 언제나 "겨우 살아남았다" */
   return (W.def && W.def.journey && !W.def.ch ? WG0 : WG)[g]; }
 function fpsStats(a) { if (!a.length) return { fps: 0, p95: 0 }; const s = [...a].sort((x, y) => x - y), avg = a.reduce((x, y) => x + y, 0) / a.length; return { fps: 1000 / avg, p95: s[Math.floor(s.length * 0.95)] }; }
-let autoQ = { next: 5, done: false }; /* 2026-12-04: 전엔 첫 판 5초에 한 번 재고 낮추면 끝까지 그대로(로딩 직후 잠깐 버벅여도 이후 모든 판이 흐릿) → 판마다 6초 간격으로 재고, 먼저 잔효과(구름·낙엽)를 끄고, 그래도 30fps 아래일 때만 해상도 1.5배. 다시 부드러워지면 되돌림. 1배(아주 흐림)는 안 씀 */
+let loadHold = 0; let autoQ = { next: 5, done: false }; /* 2026-12-04: 전엔 첫 판 5초에 한 번 재고 낮추면 끝까지 그대로(로딩 직후 잠깐 버벅여도 이후 모든 판이 흐릿) → 판마다 6초 간격으로 재고, 먼저 잔효과(구름·낙엽)를 끄고, 그래도 30fps 아래일 때만 해상도 1.5배. 다시 부드러워지면 되돌림. 1배(아주 흐림)는 안 씀 */
 const QHIST = []; // 화질 자동 조정 이력 (해상도 배율 변경)
 function autoQuality() {
   if (quality !== "auto" || autoQ.done || !W || W.t < autoQ.next) return;
   const s = fpsStats(ft); autoQ.next = W.t + 6; const from = qLevel - (liteFx ? 0.25 : 0);
-  if (s.fps < 40) { if (!liteFx) liteFx = true; else if (qLevel > 1.5 && s.fps < 30) { qLevel = 1.5; resize(); } else return; }
-  else if (s.fps > 56) { if (qLevel < 2) { qLevel = 2; resize(); } else if (liteFx) liteFx = false; else return; }
+  if (s.fps < 40) { if (!liteFx) liteFx = true; else if (qLevel > 1.5 && s.fps < 30) { qLevel = 1.5; autoQ.down = (autoQ.down || 0) + 1; resize(); } else return; }
+  else if (s.fps > 56) { if (qLevel < 2 && !autoQ.down) { qLevel = 2; resize(); } else if (liteFx && s.fps > 58) liteFx = false; else return; } /* 2026-12-05 끊김: 해상도를 내렸다 올렸다 반복하면 그때마다 화면을 다시 만들어 멈칫 → 한 판에서 한 번 내리면 다시 올리지 않음 */
   else return;
   QHIST.push({ at: perfMode && perfMode.long ? ((performance.now() - perfMode.start) / 60000).toFixed(1) + "분" : W.t.toFixed(0) + "초", from, to: qLevel - (liteFx ? 0.25 : 0), fps: +s.fps.toFixed(0) }); (DEV && showBanner("화질 자동 조정"));
 }
@@ -3618,13 +3621,15 @@ function genLobbyBind() {
 
 // ===== M1-c 여정판: 0장 6전투를 대군 엔진으로. 주인공 레벨·동료·군량 저장, 패배 시 출전 직전 상태 =====
 const JN = ["석구", "두칠", "만복", "길삼", "판돌", "칠성", "억쇠", "개똥", "막동", "삼봉", "용팔", "덕배"];
-const JTH = (n, x, y, st, o = {}) => Object.assign({ type: "spear", n, x, y, hpMul: 0.45, dmgMul: 0.35, skin: "thug", ai: { start: st } }, o); // 불량배
-const JBD = (n, x, y, st, o = {}) => Object.assign({ type: "spear", n, x, y, hpMul: 0.8, dmgMul: 0.55, skin: "bandit", ai: { start: st } }, o); // 도적
+const JTH = (n, x, y, st, o = {}) => Object.assign({ type: "spear", n, x, y, hpMul: 0.7, dmgMul: 0.5, skin: "thug", ai: { start: st } }, o); // 불량배
+const JBD = (n, x, y, st, o = {}) => Object.assign({ type: "spear", n, x, y, hpMul: 0.9, dmgMul: 0.62, skin: "bandit", ai: { start: st } }, o); // 도적
 const JBR = (x, y, st, o = {}) => Object.assign({ type: "shield", n: 1, x, y, hpMul: 9, dmgMul: 2.5, big: 1, skin: "brute", ai: { start: st } }, o); // 덩치
 const JST = [
   { name: "마을의 불량배", intro: ["불량배들이 마을 청년을 둘러쌌다!", "청년에게 달려가 구하고 불량배 10명을 제압하라"], /* 2026-12-04 사장님 "구해 주는 이야기인데 아무도 없다" → 구할 사람(석구)을 실제로 둠 */
     npc: [{ id: "석구", skin: "cspear", type: "spear", n: 1, x: 375, y: 575, hpMul: 3, dmgMul: 0.4, label: "석구", ai: { start: 0, holdPos: true, hold: true } }],
-    objectives: [{ type: "rescue", squad: "석구", r: 70, limit: 60, lv: 1, morale: 10, say: "석구: \"형님, 살았소! 저도 싸우겠소!\"" }], enemy: [JTH(3, 375, 520, 1), JTH(3, 120, 1320, 10), JTH(4, 630, 420, 20)], reward: { join: ["spear"], food: 20, say: "구해 준 마을 청년 <b>석구</b>가 따라나섰다. \"형님, 저도 데려가 주시오!\"" } },
+    objectives: [{ type: "rescue", squad: "석구", r: 70, limit: 60, lv: 1, morale: 10, say: "석구: \"형님, 살았소! 저도 싸우겠소!\"" }], enemy: [JTH(3, 375, 520, 1)], /* 2026-12-05 사장님 "밑에서 적이 안 온다": 아래·옆 무리를 처음부터 세워 두던 것(멀어서 안 움직임) → 증원으로 뒤·골목에서 쫓아옴 */
+    events: [{ type: "reinforce", when: { t: 12, orFew: 1 }, squads: [JTH(3, 375, 1500, 0, { from: "bottom", ai: { start: 0, hunt: "hero" } })], say: "뒤에서 불량배 패거리가 몰려온다!" },
+      { type: "reinforce", when: { t: 26, orFew: 1 }, squads: [JTH(4, 690, 700, 0, { from: "right", ai: { start: 0, hunt: "hero" } })], say: "골목에서 패거리가 더 튀어나온다!" }], reward: { join: ["spear"], food: 20, say: "구해 준 마을 청년 <b>석구</b>가 따라나섰다. \"형님, 저도 데려가 주시오!\"" } },
   { name: "도적 떼", intro: ["도적들이 마을 사람을 끌고 간다!", "멀리 붙잡힌 두칠을 90초 안에 구하라 · 지휘 단추를 위로 밀면 동료가 돌격, 아래로 밀면 따라옴"],
     npc: [{ id: "두칠", skin: "cshield", type: "shield", n: 1, x: 680, y: 920, hpMul: 3, dmgMul: 0.4, label: "두칠", ai: { start: 0, holdPos: true, hold: true } }],
     objectives: [{ type: "rescue", squad: "두칠", r: 70, limit: 90, lv: 1, morale: 10, say: "두칠: \"은혜는 잊지 않겠습니다!\"" }], enemy: [JBD(7, 375, 450, 1), JBD(7, 680, 860, 14)], reward: { join: ["shield"], food: 30, say: "도적에게 잡혀 있던 <b>두칠</b>이 합류했다." } },
@@ -3856,7 +3861,7 @@ function jResetBtn(b) { if (!b) return; b.onclick = () => { if (!b._arm) { b._ar
 function showMenu() { BGM.want("title");
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (!DEV && !jLoad() && !Save.get("m1_pro_seen")) { Save.set("m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-05 21:31 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-05 22:10 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });

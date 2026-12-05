@@ -51,9 +51,9 @@ const SCN = {
     brief: ["적 350명이 좁은 통로를 넘어옵니다.", "통로 안(거점)에 방패·창을 넣고 「방어」하면 적은 한 번에 몇 명씩만 싸울 수 있습니다. 궁병은 뒤에서 쏩니다.", "통로 밖 평지로 나가 싸우면 둘러싸여 집니다."] },
   M1P: { name: "M1 프롤로그 · 평원의 패전", rank: "말단 병사", limit: 99999, time: 400, heroMul: 0.8, prologue: true, desc: "1,000명이 넘는 대전투 속 말단 병사. 패전과 탈출.", FH: 2200,
     hero: { x: 375, y: 1520 },
-    ally: [{ id: "A1", type: "shield", n: 130, x: 375, y: 1430 }, { id: "A2", type: "spear", n: 150, x: 170, y: 1460 }, { id: "A3", type: "spear", n: 150, x: 580, y: 1460 }, { id: "A4", type: "archer", n: 80, x: 375, y: 1590 }],
-    reserve: 0,
-    enemy: [{ id: "E1", type: "shield", n: 180, x: 375, y: 900, ai: { start: 3 } }, { id: "E2", type: "spear", n: 170, x: 160, y: 880, ai: { start: 4 } }, { id: "E3", type: "spear", n: 170, x: 590, y: 880, ai: { start: 4 } }, { id: "E4", type: "archer", n: 90, x: 375, y: 740, ai: { start: 5, hold: true } }],
+    ally: [{ id: "A1", type: "shield", n: 115, x: 375, y: 1430 }, { id: "A2", type: "spear", n: 130, x: 170, y: 1460 }, { id: "A3", type: "spear", n: 130, x: 580, y: 1460 }, { id: "A4", type: "archer", n: 70, x: 375, y: 1590 }],
+    reserve: 0, /* 2026-12-05 끊김: 폰에서 1,300명 넘게 겹치면 멈칫 → 처음 병력 약 13% 줄임 (증원·기병 포함 최대 약 1,150) */
+    enemy: [{ id: "E1", type: "shield", n: 155, x: 375, y: 900, ai: { start: 3 } }, { id: "E2", type: "spear", n: 145, x: 160, y: 880, ai: { start: 4 } }, { id: "E3", type: "spear", n: 145, x: 590, y: 880, ai: { start: 4 } }, { id: "E4", type: "archer", n: 80, x: 375, y: 740, ai: { start: 5, hold: true } }],
     brief: ["관군과 반란군이 맞붙은 평원.", "너는 이름 없는 말단 병사다.", "왼쪽 아래를 끌어 이동 · 공격은 자동"] },
   M1: { name: "M1 무쌍 시험 · 평원 대전투", rank: "말단 병사", limit: 99999, time: 300, heroMul: 1, desc: "주인공을 직접 조작해 1,000명이 뒤엉킨 전장에서 싸운다 (M1-a 시험).", FH: 2200,
     hero: { x: 375, y: 1500 },
