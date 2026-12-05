@@ -47,7 +47,11 @@ for lv in range(1,8):
   for w in json.load(open(f'{SRC}/wordlists/exclusive/new/{lv}.json')):
     s=w['simplified']
     pp=' '.join(x[0] for x in pinyin(s,style=Style.TONE))
-    py=join_word(OVR.get(s) or PREF.get(s) or ds_py(w).lower())
+    py=OVR.get(s) or PREF.get(s) or ds_py(w).lower()
+    if len(s)==3 and s[1] in '不得' and s not in OVR and s not in PREF:
+      sy=py.split(' ')
+      if len(sy)==3: sy[1]='bu' if s[1]=='不' else 'de'; py=' '.join(sy)
+    py=join_word(py)
     if lv<=3 and len(s)>1 and s not in OVR and pp.replace(' ','')!=ds_py(w).replace(' ','').lower(): diff.append((s,pp,ds_py(w)))
     pos=w.get('pos') or []
     out.append({'w':s,'p':py,'l':lv,'v':1 if 'v' in pos else 0,'k':KO.get(s,''),'e':'' if s in KO else en(w)})
