@@ -1,6 +1,7 @@
 [
  "shell/head.html",
  "core/prelude.js",
+ "vendor/plinkfx.js",
  "core/services.js",
  "core/config.js",
  "core/rng.js",
@@ -22,6 +23,7 @@
  "sim/battle_api.js",
  "render/render.js",
  "render/weather.js",
+ "render/pixel_fx.js",
  "render/command_ui.js",
  "ui/game_ui.js",
  "campaign/g2_economy.js",

@@ -199,6 +199,7 @@ function drawOverlay(W) {
   const c = ov; c.setTransform(BD, 0, 0, BD, 0, 0); c.clearRect(0, 0, SW, SH);
   const selSet = new Set(UI.sel), now = performance.now();
   drawWeather(c, W, now); // 시간·날씨 (render/weather.js)
+  drawPxFx(c, now); // 큰 타격 효과 (render/pixel_fx.js)
   if (W.rescueP) { const R0 = W.rescueP, cw = SW, ch = SH; let [rx, ry] = w2s(R0.x, R0.y); const pul = 0.5 + 0.5 * Math.sin(performance.now() / 180); /* 구출 대상: 초록 고리 + 남은 시간, 화면 밖이면 가장자리 화살표 */
     c.save(); const off = rx < 20 || rx > cw - 20 || ry < topH + 20 || ry > ch - 150; /* 2026-12-04: 위 유리판 아래로 */
     if (!off) { c.strokeStyle = `rgba(110,240,140,${0.55 + 0.4 * pul})`; c.lineWidth = 3; c.beginPath(); c.arc(rx, ry - 6, 16 + 4 * pul, 0, 6.3); c.stroke(); }
@@ -216,7 +217,7 @@ function drawOverlay(W) {
     c.font = "bold 13px sans-serif"; c.textAlign = "center"; c.lineWidth = 4; c.strokeStyle = "rgba(0,0,0,.75)"; c.fillStyle = p.f >= 1 ? "#8ff0a4" : "#ffe08a"; const tx = p.name + (p.f >= 1 ? " 봉쇄" : " " + Math.round(p.f * 100) + "%"); c.strokeText(tx, px, py - R * 0.7 - 6); c.fillText(tx, px, py - R * 0.7 - 6); c.restore(); }
   if (W.gaugeList) W.gaugeList.forEach((G, k) => { const [gx, gy] = w2s(G.x, G.y), R = G.r * cam.z, g = Math.max(0, G.v) / 100; // 거점 게이지 (2-5, 4장 전선 등)
     c.save(); c.strokeStyle = g > 0.35 ? "rgba(255,210,90,.55)" : "rgba(255,80,60,.75)"; c.lineWidth = 2; c.setLineDash([6, 6]); c.beginPath(); c.ellipse(gx, gy, R, R * 0.6, 0, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
-    const n = W.gaugeList.length, bw = n > 1 ? 104 : 160, bx = n > 1 ? SW / 2 - (n * (bw + 8)) / 2 + k * (bw + 8) + 4 : SW / 2 - bw / 2, by = 84; c.fillStyle = "rgba(0,0,0,.6)"; c.fillRect(bx - 2, by - 2, bw + 4, 14); c.fillStyle = g > 0.35 ? "#e8b84a" : "#e0503a"; c.fillRect(bx, by, bw * g, 10);
+    const n = W.gaugeList.length, bw = n > 1 ? 104 : 160, bx = n > 1 ? SW / 2 - (n * (bw + 8)) / 2 + k * (bw + 8) + 4 : SW / 2 - bw / 2, by = topH + (W.heroI !== undefined ? 34 : 6); /* 2026-12-05: 장수 체력 유리판과 겹치지 않게 그 아래로 */ c.fillStyle = "rgba(0,0,0,.6)"; c.fillRect(bx - 2, by - 2, bw + 4, 14); c.fillStyle = g > 0.35 ? "#e8b84a" : "#e0503a"; c.fillRect(bx, by, bw * g, 10);
     c.font = "bold 12px sans-serif"; c.textAlign = "center"; c.fillStyle = "#fff"; c.fillText(`${G.name} ${Math.round(g * 100)}%`, bx + bw / 2, by + 28); c.restore(); });
   if (W.def.journey && !W.def.raid) drawLeaves(c, W, now);
   { const RC = []; /* 동료 이름표가 겹치면 이름 있는 장수·높은 등급부터 보이고 나머지는 숨김 */ const GL = W.squads.filter(S => S.guard && S.alive).sort((a, b) => ((GSK[b.compRef.name] ? 10 : 0) + (b.compRef.lv || 1)) - ((GSK[a.compRef.name] ? 10 : 0) + (a.compRef.lv || 1)));
