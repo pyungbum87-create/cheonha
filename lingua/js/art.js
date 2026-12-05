@@ -33,7 +33,9 @@ const PLACES = {
   community: { name: '주민센터', icon: '🤝', roof: '#c2410c', wall: '#fff2ea' },
   post: { name: '택배', icon: '📦', roof: '#b45309', wall: '#fff7ea' },
   nature: { name: '산', icon: '⛰️', roof: '#4d7c0f', wall: '#f1f9e6' },
-  online: { name: '화상 회의', icon: '💻', roof: '#0f766e', wall: '#e8f8f6' },
+  online: { name: '온라인', icon: '💻', roof: '#0f766e', wall: '#e8f8f6' },
+  supermarket: { name: '마트', icon: '🛒', roof: '#16a34a', wall: '#ecfdf3' },
+  cinema: { name: '영화관', icon: '🎬', roof: '#be123c', wall: '#fff1f2' },
 };
 
 /** 구역(급수)별 이름과 색 */

@@ -15,8 +15,8 @@ def seg(s):
   return out
 PUN=set('，。！？、：；“”"（）…—,.!? ')
 CUSTOM={'要不要':'yào bu yào','有没有':'yǒu méi yǒu','是不是':'shì bu shì','能不能':'néng bu néng','会不会':'huì bu huì','需不需要':'xū bu xūyào','东西':'dōngxi','退还':'tuìhuán','还给':'huán gěi','一下子':'yíxiàzi'}
-NAMES={'韩语':'Hányǔ','汉语':'Hànyǔ','中文':'Zhōngwén','英文':'Yīngwén','汉字':'Hànzì','韩币':'Hánbì','北京大学':'Běijīng Dàxué','北京':'Běijīng','上海':'Shànghǎi','中国':'Zhōngguó','韩国':'Hánguó','云南':'Yúnnán','天安门东':'Tiān\'ānmén Dōng','天安门':'Tiān\'ānmén','小雨':'Xiǎoyǔ','金民':'Jīn Mín','小金':'Xiǎo Jīn','美玲':'Měilíng','阿杰':'Ājié'}
-CUSTOM.update({'问问':'wènwen','做做':'zuòzuo','老人们':'lǎorénmen','百分之一':'bǎifēnzhī yī','从前天':'cóng qiántiān','星期二':"xīngqī'èr",'星期三':'xīngqīsān','星期四':'xīngqīsì','星期五':'xīngqīwǔ','星期天':'xīngqītiān','星期日':'xīngqīrì','百分之':'bǎifēnzhī','从来不':'cónglái bù','睡不好':'shuì bu hǎo','火车站':'huǒchēzhàn','星期一':'xīngqīyī','星期六':'xīngqīliù','十分钟':'shí fēnzhōng','看看':'kànkan','试试':'shìshi','想想':'xiǎngxiang','听听':'tīngting','写写':'xiěxie','尝尝':'chángchang','雨伞':'yǔsǎn','找不到':'zhǎo bu dào','买不到':'mǎi bu dào','修不好':'xiū bu hǎo','修得好':'xiū de hǎo','开不了':'kāi bu liǎo','看不见':'kàn bu jiàn','睡不好':'shuì bu hǎo','下个月':'xià ge yuè','上个月':'shàng ge yuè','可爱':"kě'ài",'两个人':'liǎng gè rén','韩国人':'Hánguórén','中国人':'Zhōngguórén'})
+NAMES={'江南小馆':'Jiāngnán Xiǎoguǎn','春节':'Chūnjié','中秋节':'Zhōngqiūjié','端午节':'Duānwǔjié','韩语':'Hányǔ','汉语':'Hànyǔ','中文':'Zhōngwén','英文':'Yīngwén','汉字':'Hànzì','韩币':'Hánbì','北京大学':'Běijīng Dàxué','北京':'Běijīng','上海':'Shànghǎi','中国':'Zhōngguó','韩国':'Hánguó','云南':'Yúnnán','天安门东':'Tiān\'ānmén Dōng','天安门':'Tiān\'ānmén','小雨':'Xiǎoyǔ','金民':'Jīn Mín','小金':'Xiǎo Jīn','美玲':'Měilíng','阿杰':'Ājié'}
+CUSTOM.update({'分开放':'fēnkāi fàng','姓金':'xìng Jīn','周一':'zhōuyī','周二':"zhōu'èr",'周三':'zhōusān','周四':'zhōusì','周五':'zhōuwǔ','周六':'zhōuliù','周日':'zhōurì','聊聊':'liáoliao','谈谈':'tántan','问问':'wènwen','做做':'zuòzuo','老人们':'lǎorénmen','百分之一':'bǎifēnzhī yī','从前天':'cóng qiántiān','星期二':"xīngqī'èr",'星期三':'xīngqīsān','星期四':'xīngqīsì','星期五':'xīngqīwǔ','星期天':'xīngqītiān','星期日':'xīngqīrì','百分之':'bǎifēnzhī','从来不':'cónglái bù','睡不好':'shuì bu hǎo','火车站':'huǒchēzhàn','星期一':'xīngqīyī','星期六':'xīngqīliù','看看':'kànkan','试试':'shìshi','想想':'xiǎngxiang','听听':'tīngting','写写':'xiěxie','尝尝':'chángchang','雨伞':'yǔsǎn','找不到':'zhǎo bu dào','买不到':'mǎi bu dào','修不好':'xiū bu hǎo','修得好':'xiū de hǎo','开不了':'kāi bu liǎo','看不见':'kàn bu jiàn','睡不好':'shuì bu hǎo','下个月':'xià ge yuè','上个月':'shàng ge yuè','可爱':"kě'ài",'两个人':'liǎng gè rén','韩国人':'Hánguórén','中国人':'Zhōngguórén'})
 DEI_PREV={'我','你','他','她','我们','你们','他们','咱们','就','还','也','都','不过','那','可','总','必须'}
 FLAGS=[]
 import jieba, logging
@@ -32,7 +32,7 @@ def rmm(t):
       x=t[j-L:j]
       if x in W or L==1: out.insert(0,x); j-=L; break
   return out
-STOP=set('不没个了的一两得很也是在和就都还又着过把被给对零二三四五六七八九十百千万几半这那哪每本件条部种太真别再先才要会能想您你我他她它们长更')
+STOP=set('儿不没个了的一两得很也是在和就都还又着过把被给对零二三四五六七八九十百千万几半这那哪每本件条部种太真别再先才要会能想您你我他她它们长更')
 CH=re.compile(r'[\u4e00-\u9fff]+')
 def tokenize(s):
   """(조각, 종류) 목록. 종류: w=단어, p=문장부호/기타"""
@@ -72,6 +72,8 @@ def analyze(s):
       units.append([j,t,join_word(wp)]); continue
     if t=='哇': units.append([j,t,'wā']); continue
     if t=='更': units.append([j,t,'gèng']); continue
+    if t=='和': units.append([j,t,'hé']); continue
+    if t=='只': units.append([j,t,'zhī' if prev and prev[-1] in '这那一两几每三四五六七八九十' else 'zhǐ']); continue
     if t=='长': units.append([j,t,'zhǎng' if nxt in ('大','得','高','胖') else 'cháng']); continue
     units.append([j,t,cp[0] if cp else t])
   kinds=[k for _,k in toks]
@@ -84,8 +86,8 @@ def analyze(s):
     else: parts.append(y)
   out=' '.join(x for x in parts if x)
   out=re.sub(r' ([，。！？、：；,.!?…”）])',r'\1',out)
-  for a,b in (('，',', '),('。','. '),('！','! '),('？','? '),('、',', '),('：',': '),('；','; '),('“','"'),('”','"'),('……','\x00 '),('…','… '),('\x00','……')): out=out.replace(a,b)
-  out=re.sub(r'"\s*([^"]*?)\s*"',r'"\1"',out)
+  for a,b in (('，',', '),('。','. '),('！','! '),('？','? '),('、',', '),('：',': '),('；','; '),('“','"'),('”','"'),('（','('),('）',')'),('……','\x00 '),('…','… '),('\x00','……')): out=out.replace(a,b)
+  out=re.sub(r'"\s*([^"]*?)\s*"',r'"\1"',out).replace('( ','(').replace(' )',')')
   return re.sub(r'\s+',' ',out).strip(), tk
 def py(s): return analyze(s)[0]
 def tks(s): return analyze(s)[1]
