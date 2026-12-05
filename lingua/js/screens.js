@@ -8,13 +8,13 @@ class Screen {
   build() { return U.el('div'); }
   leave() { /* 필요한 화면만 정리 */ }
   /** 공용: 중국어 한 줄(병음 위, 한자 가운데, 한국어 아래) */
-  line(zh, py, ko, { tappable = true, speak = true } = {}) {
+  line(zh, py, ko, { tappable = true, speak = true, tk = null } = {}) {
     const s = this.app.progress.settings;
     const box = U.el('div', { class: 'line' });
     if (s.pinyin && py) box.append(U.el('div', { class: 'py' }, py));
     const zhEl = U.el('div', { class: 'zh' });
     if (tappable) {
-      for (const t of this.app.bank.segment(zh)) {
+      for (const t of (tk || this.app.bank.segment(zh))) {
         const e = this.app.bank.get(t);
         if (e) {
           const known = this.app.progress.isLearned(t);
@@ -149,13 +149,13 @@ class Turn {
 class NpcTurn extends Turn {
   bubble(sc) {
     return U.el('div', { class: 'msg npc' }, U.el('div', { class: 'av', html: Art.face(sc.scene.npc, 40) }),
-      U.el('div', { class: 'bub' }, U.el('div', { class: 'who' }, sc.scene.npc), sc.line(this.d.zh, this.d.py, this.d.ko)));
+      U.el('div', { class: 'bub' }, U.el('div', { class: 'who' }, sc.scene.npc), sc.line(this.d.zh, this.d.py, this.d.ko, { tk: this.d.tk })));
   }
 }
 class PlayerTurn extends Turn {
   get needsChoice() { return true; }
   bubble(sc) {
-    return U.el('div', { class: 'msg me' }, U.el('div', { class: 'bub' }, sc.line(this.d.zh, this.d.py, this.d.ko)), U.el('div', { class: 'av', html: Art.me(40) }));
+    return U.el('div', { class: 'msg me' }, U.el('div', { class: 'bub' }, sc.line(this.d.zh, this.d.py, this.d.ko, { tk: this.d.tk })), U.el('div', { class: 'av', html: Art.me(40) }));
   }
   /** 정답 판정 후 기록할 단어(동사 선택이면 그 동사) */
   get targetWord() { return null; }
