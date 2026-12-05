@@ -41,7 +41,7 @@ STRICT = {'type_branches': 10, 'monkey_patches': 0, 'outside_writes': 0, 'platfo
 
 
 def code_files(unit):
-    files = subprocess.run(['git', 'ls-files'], capture_output=True, text=True).stdout.split('\n')
+    files = subprocess.run(['git', '-c', 'core.quotepath=false', 'ls-files'], capture_output=True, text=True).stdout.split('\n')
     return [f for f in files if f and re.search(r'\.(html?|js|mjs)$', f) and unit_of(f) == unit and not SKIP.search(f)
             and os.path.exists(f) and os.path.getsize(f) < 40_000_000 and not f.endswith('sw.js')]
 
@@ -65,7 +65,7 @@ def measure(unit):
 
 
 def staged_units():
-    out = subprocess.run(['git', 'diff', '--cached', '--name-only', '--diff-filter=ACMR'], capture_output=True, text=True).stdout
+    out = subprocess.run(['git', '-c', 'core.quotepath=false', 'diff', '--cached', '--name-only', '--diff-filter=ACMR'], capture_output=True, text=True).stdout
     return sorted({unit_of(f) for f in out.split('\n') if f and re.search(r'\.(html?|js|mjs)$', f)} - {None, '공용'})
 
 

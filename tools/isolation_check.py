@@ -31,9 +31,9 @@ errors, warns = [], []
 
 def git_files(staged=False):
     if staged:
-        out = subprocess.run(['git', 'diff', '--cached', '--name-only', '--diff-filter=ACMRD'], capture_output=True, text=True).stdout
+        out = subprocess.run(['git', '-c', 'core.quotepath=false', 'diff', '--cached', '--name-only', '--diff-filter=ACMRD'], capture_output=True, text=True).stdout
     else:
-        out = subprocess.run(['git', 'ls-files'], capture_output=True, text=True).stdout
+        out = subprocess.run(['git', '-c', 'core.quotepath=false', 'ls-files'], capture_output=True, text=True).stdout
     return [f for f in out.split('\n') if f]
 
 
