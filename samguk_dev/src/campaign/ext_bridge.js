@@ -124,7 +124,7 @@ class FieldKind {
     if (siege) T.cityWall = weDefend ? { y: 1180, depth: 130, top: 62, gate: { x: M, w: 84, hp: 220 }, attSide: 1, ladders: [190, 560], ladderAt: 14 } : { y: 760, depth: 130, top: 62, gate: { x: M, w: 84, hp: 150 }, attSide: 0, ladders: [190, 560], ladderAt: 14 };
     T.objectives = [{ type: "stalemate", sec: 45, after: 60 }]; /* 공통: 45초 동안 아무도 안 쓰러지면 남은 힘으로 판정 */
     if (siege && weDefend) T.objectives = [{ type: "survive", sec: 240, why: "성을 지켜 냈다" }, { type: "stalemate", sec: 45, after: 60, edge: 0.5 }]; /* 수성은 절반만 남아도 지킨 것 */
-    if (siege && !weDefend) T.objectives.push({ type: "capture", points: [{ x: M, y: 430, r: 120, name: "관아" }], need: 10, why: "관아를 점령해 성을 함락했다" }); /* 성 안 관아를 10초 지키면 승리 (적 전멸까지 안 가도 됨) */
+    if (siege && !weDefend) T.objectives.push({ type: "capture", points: [{ x: M, y: 430, r: 120, name: "관아" }], need: 10, minRatio: 0.4, why: "관아를 점령해 성을 함락했다" }); /* 성 안 관아를 10초 지키면 승리 (적 전멸까지 안 가도 됨) */
     const sc = new ScenarioBuilder(q, T).build(), fu = foeUnits - (T._foeCut || 0);
     /* 적군: 병종 비율대로 부대 + 적장(이름 있는 대장) */
     const fm = ExtBattle.mix(q.foe.unit), fl = StatMap.troop((q.foe.general || {}).l || 50) * StatMap.train(q.foe.train), enemy = [];

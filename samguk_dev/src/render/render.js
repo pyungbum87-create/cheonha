@@ -725,7 +725,7 @@ const FIELD_ART = {
   wall: { k: "p_n3wall", alt: "p_citywall", h: 1.0, over: 0.08 },          // 성벽 그림 높이 = (깊이 + 높이) × h, 타일 겹침
   gate: { k: "p_n3gate", alt: "p_citygate", h: 1.29, w: 3.0 },             // 성문 그림 높이·폭(성문 폭 배수)
   gateBroken: { k: "p_n3gate_broken", alt: "p_fortwall_ruin", h: 1.29, w: 3.0 },
-  ladder: { k: "p_ladder", h: 0.78 },                                       // 사다리 그림 높이 = (깊이 + 높이) × h
+  ladder: { k: "p_ladder", h: 0.78, lean: 0.28, axis: 666 },   // 그림 속 사다리는 약 16도 기울어 있음(lean) → 돌려 세움, axis = 그림 속 사다리 길이(px)                                       // 사다리 그림 높이 = (깊이 + 높이) × h
   ram: { k: "p_ram", w: 1.7, hx: 0.06, hy: 0.72 }                          // 충차 폭 = 성문 폭 × w, (hx,hy) = 그림 속 충차 머리 위치(비율)
 };
 class FieldPainter {
@@ -767,8 +767,12 @@ class FieldPainter {
   }
   static ladders(c, L, H, by) {
     const im = FieldPainter.img(FIELD_ART.ladder); if (!im) return;
-    for (const l of L.openLadders) { const h = H * FIELD_ART.ladder.h, w = h * im.width / im.height, [lx] = w2s(l.x, L.y), y1 = L.attSide ? by - H * 0.55 : by + H * 0.08;
-      c.drawImage(im, lx - w / 2, y1 - h, w, h); }
+    const A = FIELD_ART.ladder, z = cam.z;
+    for (const l of L.openLadders) {
+      if (L.attSide) { const h = H * A.h, w = h * im.width / im.height, [lx] = w2s(l.x, L.y); c.drawImage(im, lx - w / 2, by - H * 0.55 - h, w, h); continue; } /* 적이 성벽 너머에서 오를 땐 끝만 보임 */
+      /* 우리가 오를 땐 병사가 실제로 오르는 길(성벽 밑 → 성벽 위 통로)에 맞춰 세로로 세워 그림 */
+      const [lx, y0] = w2s(l.x, L.y + 8), y1 = w2s(l.x, L.walkY)[1] - 14 * z, len = y0 - y1, s = len / A.axis;
+      c.save(); c.translate(lx, (y0 + y1) / 2); c.rotate(-A.lean); c.drawImage(im, -im.width * s / 2, -im.height * s / 2, im.width * s, im.height * s); c.restore(); }
   }
   static ram(c, L) {
     const R = L.ram, im = FieldPainter.img(FIELD_ART.ram); if (!R || !R.alive || !im || L.gate.open) return;

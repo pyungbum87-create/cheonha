@@ -50,7 +50,9 @@ class CityWall {
   /* 못 지나가는 구역: 성벽(성문·열린 사다리 자리 빼고), 닫힌 성문 */
   rects() {
     const g = this.gate, gx0 = g.x - g.w / 2, gx1 = g.x + g.w / 2, gaps = [[gx0, gx1], ...this.openLadders.map(l => [l.x - this.LW, l.x + this.LW])].sort((p, q) => p[0] - q[0]), r = [];
-    let x = -60; for (const [a, b] of gaps) { if (a > x) r.push([x, this.front, a - x, this.y - this.front, "city"]); x = Math.max(x, b); } r.push([x, this.front, 870 - x, this.y - this.front, "city"]);
+    /* 성벽 한 토막 = 바깥 띠 + 성벽 위 통로(공격하는 쪽은 지나감: 사다리로 올라온 뒤 성벽 위를 따라 걸으며 수비병과 싸움) + 안쪽 띠 */
+    const seg = (x0, w) => { const a = this.walkY - 14, b = this.walkY + 14; r.push([x0, this.front, w, a - this.front, "city"], [x0, a, w, b - a, "city", this.attSide], [x0, b, w, this.y - b, "city"]); };
+    let x = -60; for (const [a, b] of gaps) { if (a > x) seg(x, a - x); x = Math.max(x, b); } seg(x, 870 - x);
     for (const l of this.openLadders) r.push([l.x - this.LW, this.front, this.LW * 2, this.y - this.front, "city", this.attSide]); /* 사다리 통로: 공격하는 쪽만 지나감 (6번째 = 지나갈 수 있는 쪽) */
     if (!g.open) { const f = this.y0 - this.top * 1.9; r.push([gx0 - 40, f, g.w + 80, this.front - f, "gate"], [gx0, this.front, g.w, this.y - this.front, "gate"]); } /* 성문 누각이 높아서 그 앞은 더 바깥에서 막힌다 */
     return r;

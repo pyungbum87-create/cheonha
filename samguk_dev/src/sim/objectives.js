@@ -24,8 +24,8 @@ class GuardPoints extends Objective { // 방어: 지킬 곳을 하나라도 빼�
 class HeroDown extends Objective { // 주인공이 쓰러지면 패배 (부상 허용 판은 한 번 버팀)
   check(W) {
     if (W.heroI === undefined || (W.alive[W.heroI] && W.die[W.heroI] <= 0)) return null;
-    if (!W.def.heroDownOk) return { win: false, why: "주인공 쓰러짐" };
-    if (!W.heroDown) { W.heroDown = 1; W.fxq.push({ k: "banner", text: "주인공 부상! 부대가 싸움을 이어 간다" }); for (const S of W.squads) if (S.side === 0 && S.alive) addMorale(W, S, -15, "주인공 부상"); }
+    if (!W.def.heroDownOk) return { win: false, why: "내 장수가 쓰러졌다" };
+    if (!W.heroDown) { W.heroDown = 1; W.fxq.push({ k: "banner", text: "내 장수 부상! 부대가 싸움을 이어 간다" }); for (const S of W.squads) if (S.side === 0 && S.alive) addMorale(W, S, -15, "주인공 부상"); }
     return null;
   }
 }
@@ -87,7 +87,7 @@ class Capture extends Objective { // 점령(퇴로 봉쇄 등): 원 안에서 �
   constructor(o) { super("end"); this.o = o; this.prog = o.points.map(() => 0); }
   check(W) { const o = this.o, need = o.need || 15; W.capP = o.points.map((p, k) => { if (this.prog[k] < need) { let a = 0, e = 0; const r2 = (p.r || 110) ** 2;
       for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.die[i] <= 0 && (W.x[i] - p.x) ** 2 + (W.y[i] - p.y) ** 2 < r2) { if (W.side[i]) e++; else a++; }
-      if (a >= 3 && a > e) { this.prog[k] += W.dt; if (this.prog[k] >= need) W.fxq.push({ k: "banner", text: (p.name || "거점") + " 봉쇄!" }); } }
+      if (a >= 3 && a > e && W.counts[0] >= W.counts[1] * (o.minRatio || 0)) { this.prog[k] += W.dt; /* minRatio: 남은 아군이 적의 이 비율은 돼야 점령 (몇 명만 숨어 들어가 이기는 것 방지) */ if (this.prog[k] >= need) W.fxq.push({ k: "banner", text: (p.name || "거점") + " 봉쇄!" }); } }
       return { x: p.x, y: p.y, r: p.r || 110, f: Math.min(1, this.prog[k] / need), name: p.name || "거점" }; });
     if (this.prog.every(v => v >= need)) { if (o.flag && W.t <= (o.flagBy || 1e9)) (W.flagsOut || (W.flagsOut = {}))[o.flag] = 1; return { win: true, why: o.why || "퇴로 봉쇄" }; }
     return null; }

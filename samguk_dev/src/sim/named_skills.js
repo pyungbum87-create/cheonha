@@ -29,7 +29,7 @@ function namedSkillsTick(W) {
     else if (nm === "윤천익") { const near = nskFoes(W, x, y, 160); if (near.length >= 4) { let tx = 0, ty = 0; for (const j of near) { tx += W.x[j]; ty += W.y[j]; } tx = tx / near.length; ty = ty / near.length; const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1;
         W.kx[m] += dx / d * 260; W.ky[m] += dy / d * 260; const path = nskFoes(W, x + dx * 0.5, y + dy * 0.5, Math.max(40, d * 0.6)).slice(0, 12); nskHit(W, S, path, 7 * lvM, 110, x, y); W.fxq.push({ k: "skline", x, y, ux: dx / d, uy: dy / d, len: d, c: [0.9, 0.95, 1] }); used = true; } }
     else if (nm === "진무현") { let eng = 0; for (const A of W.squads) if (!A.side && A.alive && A.engaged) eng += A.alive; if (eng >= 8) { W.jinUntil = W.t + 6; for (const A of W.squads) if (!A.side && A.alive) addMorale(W, A, 10, "군신호령"); W.fxq.push({ k: "skring", x, y, r: 140, c: [1, 0.8, 0.3], dur: 1.2 }); used = true; } }
-    if (used) { cd[nm] = W.t + K.cd; W.fxq.push({ k: "banner", text: `${nm} · ${K.n}! ${K.say}` }); event(W, "named_skill", { who: nm, sk: K.n }); }
+    if (used) { cd[nm] = W.t + K.cd; W.fxq.push({ k: "banner", text: `${S.compRef.disp || nm} · ${K.n}! ${K.say}` }); /* 난세2 도우미는 실제 장수 이름(disp)으로 */ event(W, "named_skill", { who: nm, sk: K.n }); }
   }
   if (W.nskQ) for (let q = W.nskQ.length - 1; q >= 0; q--) { const A = W.nskQ[q]; if (W.t < A.t) continue; W.nskQ.splice(q, 1); nskHit(W, A.S, nskFoes(W, A.x, A.y, A.r).slice(0, 14), A.dmg, 30, A.x, A.y); W.fxq.push({ k: "bslam", x: A.x, y: A.y, hit: false, r: A.r }); }
 }

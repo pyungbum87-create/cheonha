@@ -9,7 +9,7 @@ class CompanionSkill {
   /** 지금 쓸 상황인지. 하위 클래스가 반드시 구현. */
   ready(W) { throw new Error(this.constructor.name + ".ready()를 구현해야 합니다"); }
   alive(W) { return W.squads.some(S => S.compRef && S.compRef.name === this.owner && S.alive); }
-  update(W) { if ((W.g2cd[this.k] || 0) > W.t || !this.alive(W) || !this.ready(W)) return; g2Activate(W, this.k); W.fxq.push({ k: "banner", text: `${this.owner} · ${GEN2.INFO[this.k].act}` }); }
+  update(W) { if ((W.g2cd[this.k] || 0) > W.t || !this.alive(W) || !this.ready(W)) return; g2Activate(W, this.k); const C = W.squads.find(S => S.compRef && S.compRef.name === this.owner); W.fxq.push({ k: "banner", text: `${(C && C.compRef.disp) || this.owner} · ${GEN2.INFO[this.k].act}` }); }
 }
 class VanguardCharge extends CompanionSkill { // 강철운: 20명 이상이 돌격해 적과 맞붙기 직전
   ready(W) { for (const S of W.squads) { if (S.side || !S.charging || S.alive < 20) continue;
