@@ -32,9 +32,9 @@ function storyBox(def) { const P = { "나": "por/" + heroSkin(def.rank || "말�
 function showBrief(def) {
   paused = true; const army = !(def.journey && !def.ch) && !def.duel, seen = (() => { try { return Save.get("sgtd_m1_ctrl_" + (army ? "a" : "h")) === "1"; } catch (e) { return false; } })();
   const ctrl = army ? `<div class="gest"><div><b>끌어 놓기</b><span>깃발을 끌어<br>이동 · 적 위면 공격</span></div><div><b>깃발 누르기</b><span>그 군단만<br>돌격·측면·방어</span></div><div><b>두 손가락</b><span>확대·축소</span></div></div>
-    <p><b>지휘</b> 단추를 누른 채 밀기 = 전군에 명령 · 진형은 명령에 따라 저절로 바뀐다(돌격 어린진·방어 방원진·측면 학익진)</p>`
+    <p><b>지휘</b> 단추를 누르면 돌격·측면·방어·후퇴 중 고른다(군단을 골라 두면 그 군단만) · 진형은 명령에 따라 저절로 바뀐다</p>`
     : `<div class="gest"><div><b>왼쪽 끌기</b><span>주인공 이동<br>공격은 자동</span></div><div><b>회피</b><span>적 공격을<br>피한다</span></div><div><b>무쌍</b><span>게이지가 차면<br>큰 기술</span></div></div>
-    ${def.duel ? "<p>결투장 밖으로는 나갈 수 없다 · 둘러선 병사들은 구경만 한다</p>" : "<p><b>지휘</b> = 누른 채 밀기: 위 돌격 · 아래 따르라 · 왼쪽 방어 · 오른쪽 후퇴 (군대·동료 모두) · <b>함성</b> = 주변 아군 잠시 강해짐</p>"}`;
+    ${def.duel ? "<p>결투장 밖으로는 나갈 수 없다 · 둘러선 병사들은 구경만 한다</p>" : "<p><b>지휘</b> = 눌러서 돌격·측면·방어·후퇴 · <b>함성</b> = 주변 아군 잠시 강해짐</p>"}`;
   panel(`<div class="resbox brief"><h1>${def.name}</h1>${def.story ? storyBox(def) : ""}${def.journey ? portRow(def) : ""}${def.brief.map(t => `<p class="bline">${t}</p>`).join("")}</div>
   <details class="ctrl"${seen ? "" : " open"}><summary>조작 방법</summary>${ctrl}</details>
   <div class="row"><button class="btn main" id="bGo" style="min-height:54px;font-size:18px">전투 시작</button></div>`);

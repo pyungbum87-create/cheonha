@@ -20,7 +20,7 @@ function createWorld(def, seed, opts = {}) {
     corps: [], cmdQ: [], cmdLog: [], replay: opts.replay || null, replayIdx: 0,
   };
   if (def.point) W.points.push({ kind: "point", id: "P", name: def.point.name || "거점", x: def.point.x, y: def.point.y, owner: 1, prog: 0, capBy: -1 });
-  for (const q of def.points || []) W.points.push({ kind: "point", id: q.id, name: q.name, x: q.x, y: q.y, owner: q.owner === 0 ? 0 : 1, prog: 0, capBy: -1 });
+  for (const q of def.points || []) W.points.push({ kind: "point", id: q.id, name: q.name, x: q.x, y: q.y, owner: q.owner === 0 ? 0 : 1, prog: 0, capBy: -1, img: q.img, imgB: q.imgB, hold: q.hold, say: q.say }); /* img·hold·say: 난전 목표(식량고·성문·충차) 그림과 차지 시간 */
   if (def.hq) W.points.push({ kind: "hq", x: def.hq.x, y: def.hq.y, owner: 1, prog: 0, capBy: -1 });
   for (const s of def.ally || []) spawnSquad(W, 0, s);
   for (const s of def.enemy || []) spawnSquad(W, 1, s);

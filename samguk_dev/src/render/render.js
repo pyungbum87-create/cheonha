@@ -388,7 +388,7 @@ const ON_EVENT = {
   morale_rise: () => showBanner("사기 충천!"),
   morale_break: () => showBanner("아군 부대가 무너진다!"),
   enemy_retreat: d => { showBanner("적 부대 후퇴!"); burst(d.x, d.y, [1, 0.6, 0.4]); },
-  point_capture: d => { if (W && W.def.raid) SFX.play("fire"); else SFX.play("cheer"); showBanner(W && W.def.raid ? `${d.name} 불탔다!` : `${d.name || "거점"} 확보! 지원군 해금`); burst(d.x, d.y, [0.6, 0.85, 1], 20); },
+  point_capture: d => { if (W && W.def.raid) SFX.play("fire"); else SFX.play("cheer"); showBanner(d.say || (W && W.def.raid ? `${d.name} 불탔다!` : W && W.def.ext ? `${d.name || "거점"} 차지!` : `${d.name || "거점"} 확보! 지원군 해금`)); burst(d.x, d.y, [0.6, 0.85, 1], 20); },
   point_lost: d => showBanner(`${d.name || "거점"}을 빼앗겼다`),
   hq_fall: d => { showBanner("적 본진 함락!", true); burst(d.x, d.y, [1, 0.85, 0.5], 30); },
   flank_complete: d => { showBanner("포위 완성!"); burst(d.x, d.y, [1, 0.85, 0.5]); },
@@ -722,13 +722,14 @@ function drawBg(W) {
   propsDraw(c, W);
   for (const p of W.points) {
     const [sx, sy] = w2s(p.x, p.y), r = CFG.capture.radius * cam.z;
-    if (p.name === "지휘 천막" && bioImg("x_tent")) { const bt = p.owner === 0, im = bt && bioImg("x_tent_burnt") ? bioImg("x_tent_burnt") : bioImg("x_tent"), h = (bt ? 70 : 96) * cam.z, w = h * im.width / im.height; /* 지휘 천막 그림 (불타면 탄 천막) */
+    const pk = p.img || (p.name === "지휘 천막" ? "x_tent" : ""), pkB = p.img ? p.imgB : "x_tent_burnt";
+    if (pk && bioImg(pk)) { const bt = p.owner === 0, im = bt && pkB && bioImg(pkB) ? bioImg(pkB) : bioImg(pk), h = (bt && pkB ? 70 : 96) * cam.z, w = h * im.width / im.height; /* 지휘 천막 그림 (불타면 탄 천막) · 난전 목표(성문·충차)도 같은 방식 */
       c.strokeStyle = bt ? "#6fa0dc" : "#d98a5f"; c.setLineDash([6, 6]); c.lineWidth = 2; c.beginPath(); c.arc(sx, sy, r, 0, 6.3); c.stroke(); c.setLineDash([]);
-      if (p.prog > 0 && !bt) { c.strokeStyle = "#ffb38a"; c.lineWidth = 5; c.beginPath(); c.arc(sx, sy, r + 4, -Math.PI / 2, -Math.PI / 2 + p.prog / (W.def.capHold || CFG.capture.hold) * 6.283); c.stroke(); }
+      if (p.prog > 0 && !bt) { c.strokeStyle = "#ffb38a"; c.lineWidth = 5; c.beginPath(); c.arc(sx, sy, r + 4, -Math.PI / 2, -Math.PI / 2 + p.prog / (p.hold || W.def.capHold || CFG.capture.hold) * 6.283); c.stroke(); }
       c.drawImage(im, sx - w / 2, sy - h * 0.85, w, h); const now = performance.now(), fi = bioImg("f_fire" + (1 + (((now / 90) | 0) % 4))); if (fi && (bt || p.prog > 0)) { const fs = h * (bt ? 0.6 : 0.3); c.globalAlpha = 0.9; c.drawImage(fi, sx - fs / 2, sy - h * 0.45 - fs / 2, fs, fs); c.globalAlpha = 1; }
-      c.fillStyle = bt ? "#ffb070" : "#f3e3b8"; c.font = "bold 12px sans-serif"; c.textAlign = "center"; c.fillText(bt ? p.name + " · 불탔다" : p.prog > 0 && p.capBy === 0 ? "불 붙는 중…" : p.name, sx, sy + r + 14); continue; }
+      c.fillStyle = bt ? "#ffb070" : "#f3e3b8"; c.font = "bold 12px sans-serif"; c.textAlign = "center"; c.fillText(bt ? (p.say || p.name + " · 불탔다") : p.prog > 0 && p.capBy === 0 ? (p.img ? "부수는 중…" : "불 붙는 중…") : p.name, sx, sy + r + 14); continue; }
     c.strokeStyle = p.owner === 0 ? "#6fa0dc" : "#d98a5f"; c.setLineDash([6, 6]); c.lineWidth = 2; c.beginPath(); c.arc(sx, sy, r, 0, 6.3); c.stroke(); c.setLineDash([]);
-    if (p.prog > 0) { c.strokeStyle = p.capBy === 0 ? "#9fd0ff" : "#ffb38a"; c.lineWidth = 5; c.beginPath(); c.arc(sx, sy, r + 4, -Math.PI / 2, -Math.PI / 2 + p.prog / (W.def.capHold || CFG.capture.hold) * 6.283); c.stroke(); }
+    if (p.prog > 0) { c.strokeStyle = p.capBy === 0 ? "#9fd0ff" : "#ffb38a"; c.lineWidth = 5; c.beginPath(); c.arc(sx, sy, r + 4, -Math.PI / 2, -Math.PI / 2 + p.prog / (p.hold || W.def.capHold || CFG.capture.hold) * 6.283); c.stroke(); }
     if (W.def.raid && TWR.ok) { const bt = p.owner === 0, kk = p.id === "G" && TWR.gr ? "gr" : p.id === "D" && TWR.gt ? "gt" : "", im = kk ? (bt && TWR[kk + "b"] ? TWR[kk + "b"] : TWR[kk]) : bt && TWR.burnt ? TWR.burnt : TWR.ok, h = (kk === "gr" ? 105 : kk === "gt" ? 112 : 120) * cam.z * (kk ? (bt ? (kk === "gr" ? 0.97 : 0.93) : 1) : im === TWR.burnt ? 0.76 : 1), w = h * im.width / im.height; c.drawImage(im, sx - w / 2, sy - h * 0.9, w, h); // 망루 그림 (불탄 뒤 = 탄 망루)
       { const now = performance.now(); if (bt && !p._bt) p._bt = now; if (!bt) p._bt = 0; const ign = !bt && p.prog > 0 ? p.prog / (W.def.capHold || CFG.capture.hold) : 0, el = bt ? (now - p._bt) / 1000 : 0, fa = bt ? Math.max(0.35, 1 - el / 25) : ign; // 불길(지피티 그림 4장) + 연기
         if (fa > 0.02) { const fi = bioImg("f_fire" + (1 + (((now / 90) | 0) % 4))), fs = h * (bt ? 0.55 : 0.25 + 0.3 * ign); if (fi) { c.globalAlpha = Math.min(1, fa + 0.2); c.drawImage(fi, sx - fs * 0.5, sy - h * 0.55 - fs * 0.5, fs, fs); c.globalAlpha = 1; }

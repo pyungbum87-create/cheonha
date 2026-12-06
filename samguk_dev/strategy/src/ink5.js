@@ -111,16 +111,7 @@ function runMelee(){
   function kill(e){ e.dead = .001; if (e.side===1){ M.kills++; M.gauge = Math.min(30, M.gauge + 1); } }
   function finish(){
     if (M.done) return; M.done = true; M.off();
-    const res = { kills: M.kills, depot: M.depot.dead, hills: M.hills.filter(h => h.own).length, boss: M.boss.dead, dead: M.hero.hp <= 0 }, lines = [], chips = [];
-    const kl = Math.min(.2, res.kills*.0007*TR.rew); foe.troops = Math.max(100, Math.round(foe.troops*(1 - kl))); lines.push(`${J(hp_.n,'이')} 난전에서 ${res.kills}명을 베었다 (적 병력 -${Math.round(kl*100)}%).`);
-    const mo = v => Math.round(v*Math.min(1.6, TR.rew));
-    if (res.depot){ foe.morale = clamp(foe.morale - mo(15), 0, 130); if (SC.k==='att'){ B.wallK = Math.min(B.wallK ?? 1, .5); lines.push(`성문을 부쉈다! 성벽이 절반만 힘을 쓴다. 적 사기 -${mo(15)}.`); } else if (SC.k==='def') lines.push(`적의 충차를 부쉈다! 적 사기 -${mo(15)}.`); else lines.push(`적의 식량고가 불탔다! 적 사기 -${mo(15)}.`); chips.push([`${SC.depot} 파괴`, true]); }
-    else if (SC.k==='def'){ mine.morale = clamp(mine.morale - 8, 0, 130); lines.push('충차가 성문에 닿았다. 아군 사기 -8.'); }
-    if (res.hills){ mine.morale = clamp(mine.morale + 6*res.hills, 0, 130); lines.push(`고지 ${res.hills}곳을 차지했다. 아군 사기 +${6*res.hills}.`); chips.push([`고지 ${res.hills}`, true]); }
-    if (TR.k >= 2 && !res.dead){ mine.morale = clamp(mine.morale + 8, 0, 130); lines.push(`${TR.n}의 싸움에서 살아 돌아왔다. 아군 사기 +8.`); }
-    if (res.boss){ foe.morale = clamp(foe.morale - mo(15), 0, 130); foe.st.l = Math.round(foe.st.l*.85); lines.push(`${foe.name}을(를) 말에서 떨어뜨렸다! 적의 지휘가 흔들린다.`); chips.push(['적장 격파', true]); if (fp) rivalNote(fp.id, 'win'); }
-    if (res.dead){ mine.morale = clamp(mine.morale - 12, 0, 130); lines.push(`${J(hp_.n,'이')} 다쳐 물러났다. 아군 사기 -12.`); if (hp_.id===G.pid) G.hp = clamp(G.hp - 10); chips.push(['부상', false]); }
-    B.melee = { done:true, res, lines, chips }; B.log = (B.log||[]).concat(lines);
+    const res = { kills: M.kills, depot: M.depot.dead, hills: M.hills.filter(h => h.own).length, boss: M.boss.dead, dead: M.hero.hp <= 0 }; meleeApply(B, res, hp_); /* 정산은 실시간 난전과 같은 함수 */
     Snd.sfx(res.dead ? 'lose' : 'win'); setTimeout(() => { MEL = null; save(); render(); }, 900);
   }
   let hudT = 0;

@@ -35,6 +35,7 @@
  "campaign/chapter4.js",
  "campaign/nanse_trial.js",
  "campaign/duel_stage.js",
+ "campaign/melee_stage.js",
  "campaign/ext_bridge.js",
  "campaign/officers_plan.js",
  "core/epilogue.js",

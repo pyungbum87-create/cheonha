@@ -3733,8 +3733,21 @@ function meleeCands(B){ const mine = B[B.ps], ids = new Set(); if (mine.gid) ids
 function meleeTier(B){ const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att, r = (mine.troops*(mine.morale/100))/(foe.troops*(foe.morale/100) || 1);
   return r >= 1.5 ? { k:0, n:'유리', cls:'up', cap:58, dmg:2, hp:120, rein:[40], T:80, rew:1, d:'아군이 많다. 적이 드문드문하다.' } : r >= .8 ? { k:1, n:'호각', cls:'', cap:84, dmg:2.5, hp:100, rein:[28], T:80, rew:1.2, d:'양쪽이 팽팽하다.' } : r >= .5 ? { k:2, n:'불리', cls:'down', cap:100, dmg:2.9, hp:105, rein:[22, 50], T:80, rew:1.6, d:'적이 많다. 원군이 두 번 온다. 대신 전과의 효과가 크다.' } : { k:3, n:'사지', cls:'down', cap:116, dmg:3.3, hp:105, rein:[18, 40, 60], T:72, rew:2.2, d:'적이 구름 같다. 살아 돌아오는 것만으로도 이름이 남는다. 전과의 효과가 두 배가 넘는다.' }; }
 function meleeScene(B){ const sea = frSeason().k, t = TERRAIN[B.to] || 'plain';
-  const base = B.kind==='siege' ? (B.ps==='att' ? { k:'att', n:'공성 난전', depot:'성문', hill:'망루', dd:'성문을 부수면 성벽이 절반만 힘을 쓴다. 망루를 차지하면 화살비가 멎는다.' } : { k:'def', n:'수성 난전', depot:'충차', hill:'사다리 거점', dd:'다가오는 충차를 부숴야 한다. 남겨 두면 성문이 흔들린다.' }) : { k:'field', n:'야전 난전', depot:'식량고', hill:'고지', dd:'식량고를 태우고 고지를 차지한다.' };
+  const base = B.kind==='siege' && !B.field ? (B.ps==='att' ? { k:'att', n:'공성 난전', depot:'성문', hill:'망루', dd:'성문을 부수면 성벽이 절반만 힘을 쓴다. 망루를 차지하면 화살비가 멎는다.' } : { k:'def', n:'수성 난전', depot:'충차', hill:'사다리 거점', dd:'다가오는 충차를 부숴야 한다. 남겨 두면 성문이 흔들린다.' }) : { k:'field', n:'야전 난전', depot:'식량고', hill:'고지', dd:'식량고를 태우고 고지를 차지한다.' };
   base.wx = sea==='winter' ? 'snow' : sea==='summer' ? 'rain' : t==='mountain' ? 'rock' : ''; base.wd = base.wx==='snow' ? '눈밭이라 말이 느리다.' : base.wx==='rain' ? '비가 와서 화살비가 없다. 대신 불이 잘 안 붙는다.' : base.wx==='rock' ? '산비탈에서 바위가 굴러 온다.' : ''; return base; }
+/* 난전 정산 (실시간 난전·예전 난전 공통): 벤 수 → 적 병력, 목표 → 사기·성벽·적장 통솔 */
+function meleeApply(B, res, hp_){
+  const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att, fp = foe.gid && person(foe.gid), TR = meleeTier(B), SC = meleeScene(B), lines = [], chips = [];
+  const kl = Math.min(.2, res.kills*.0007*TR.rew); foe.troops = Math.max(100, Math.round(foe.troops*(1 - kl))); lines.push(`${J(hp_.n,'이')} 난전에서 ${res.kills}명을 베었다 (적 병력 -${Math.round(kl*100)}%).`);
+  const mo = v => Math.round(v*Math.min(1.6, TR.rew));
+  if (res.depot){ foe.morale = clamp(foe.morale - mo(15), 0, 130); if (SC.k==='att'){ B.wallK = Math.min(B.wallK ?? 1, .5); lines.push(`성문을 부쉈다! 성벽이 절반만 힘을 쓴다. 적 사기 -${mo(15)}.`); } else if (SC.k==='def') lines.push(`적의 충차를 부쉈다! 적 사기 -${mo(15)}.`); else lines.push(`적의 식량고가 불탔다! 적 사기 -${mo(15)}.`); chips.push([`${SC.depot} 파괴`, true]); }
+  else if (SC.k==='def'){ mine.morale = clamp(mine.morale - 8, 0, 130); lines.push('충차가 성문에 닿았다. 아군 사기 -8.'); }
+  if (res.hills){ mine.morale = clamp(mine.morale + 6*res.hills, 0, 130); lines.push(`${SC.hill} ${res.hills}곳을 차지했다. 아군 사기 +${6*res.hills}.`); chips.push([`${SC.hill} ${res.hills}`, true]); }
+  if (TR.k >= 2 && !res.dead){ mine.morale = clamp(mine.morale + 8, 0, 130); lines.push(`${TR.n}의 싸움에서 살아 돌아왔다. 아군 사기 +8.`); }
+  if (res.boss){ foe.morale = clamp(foe.morale - mo(15), 0, 130); foe.st.l = Math.round(foe.st.l*.85); lines.push(`${foe.name}을(를) 말에서 떨어뜨렸다! 적의 지휘가 흔들린다.`); chips.push(['적장 격파', true]); if (fp) rivalNote(fp.id, 'win'); }
+  if (res.dead){ mine.morale = clamp(mine.morale - 12, 0, 130); lines.push(`${J(hp_.n,'이')} 다쳐 물러났다. 아군 사기 -12.`); if (hp_.id===G.pid) G.hp = clamp(G.hp - 10); chips.push(['부상', false]); }
+  B.melee = { done:true, res, lines, chips }; B.log = (B.log||[]).concat(lines);
+}
 function openMeleePick(){
   const B = G.battle; if (!B || (B.melee && B.melee.done)) return;
   const L = meleeCands(B), T = meleeTier(B), Sc = meleeScene(B), cm = battleCorps(B, B[B.ps].fid), cf = battleCorps(B, (B.ps==='att' ? B.def : B.att).fid);
@@ -3742,7 +3755,7 @@ function openMeleePick(){
   const bg = sheet(`<div class="cu-head"><h3>${Sc.n} <span class="chip ${T.cls}">${T.n}</span></h3><button class="icon" data-close aria-label="닫기">✕</button></div>
     <p class="small muted">${T.d} ${Sc.dd} ${Sc.wd}</p><div class="intel"><span>아군 병종 <b>${cm ? CORPS[cm].n : '일반 병사'}</b>${cm ? `<img class="cvimg" src="art/u_${cm}.webp" alt="">` : ''}</span><span>적 병종 <b>${cf ? CORPS[cf].n : '일반 병사'}</b>${cf ? `<img class="cvimg" src="art/u_${cf}.webp" alt="">` : ''}</span><span>시간 <b>${T.T}초</b></span></div>
     <span class="lbl">누가 나설 것인가</span><div class="mlist">${rows}</div>`);
-  bg.querySelectorAll('[data-mh]').forEach(b => b.onclick = () => { bg.remove(); B.melee = { on:true, hero:b.dataset.mh }; Snd.sfx('horn'); render(); });
+  bg.querySelectorAll('[data-mh]').forEach(b => b.onclick = () => { bg.remove(); Snd.sfx('horn'); if (!SIM && RT.MELEE){ RT.melee(b.dataset.mh); return; } B.melee = { on:true, hero:b.dataset.mh }; render(); }); /* 2026-12-06 난전은 실시간 전투 엔진에서 (RT.melee) */
 }
 function strategistFor(B){
   const pool = G.inArmy && armyById(G.inArmy) ? armyById(G.inArmy).gens.map(person) : peopleIn(B.ps==='def' ? B.to : G.city, G.pfac);
@@ -3954,6 +3967,17 @@ const RT = {
     duelFinish(B, out);
     if (!B.done && !B.tb){ B.stage = 'unit'; B.planDone = true; } /* 실시간 일기토 뒤엔 「실시간 전투」 단추가 있는 화면으로 (빠른 결판으로 넘어가지 않게) */
     save(); render();
+  },
+  /* 난전: 실시간 전투 엔진의 「난전 모드」(80초, 장수+정예, 목표 셋). 결과는 meleeApply로 예전과 같은 보너스 */
+  MELEE: true,
+  melee(hid){
+    const B = G.battle; if (!B || B.done || (B.melee && B.melee.done)) return; const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att, t = city(B.to), hp_ = person(hid) || me();
+    const TR = meleeTier(B), SC = meleeScene(B), gen = s => s ? ({ gid: s.id || null, name: s.n, m: s.m, i: s.i, l: s.l, img: RT.img(s.id) }) : null, fp = foe.gid && person(foe.gid);
+    const req = { v: 2, kind: 'melee', ps: B.ps, title: `${t.n} ${SC.n}`, battleId: `${G.year}-${G.month}-${B.to}-${B.round}-melee`, terrain: TERRAIN[B.to] || 'plain',
+      season: ['겨울','겨울','봄','봄','봄','여름','여름','여름','가을','가을','가을','겨울'][(G.month||1)-1],
+      melee: { scene: SC.k, wx: SC.wx, wd: SC.wd, tierName: TR.n, tier: { k: TR.k, cap: TR.cap, dmg: TR.dmg, hp: TR.hp, rein: TR.rein, T: TR.T } },
+      my: { troops: Math.round(mine.troops), name: mine.name, unit: mine.u, general: gen(hp_), morale: mine.morale, train: mine.train }, foe: { troops: Math.round(foe.troops), name: foe.name, unit: foe.u, general: fp ? gen(fp) : { gid: null, name: foe.name, m: foe.st.m, i: foe.st.i, l: foe.st.l }, morale: foe.morale } };
+    RT.frame(req, res => { const G2 = G.battle; if (!G2 || G2!==B) return; meleeApply(B, { kills: res.kills|0, depot: !!res.depot, hills: Math.min(2, res.hills|0), boss: !!res.boss, dead: !!res.dead }, hp_); save(); render(); });
   },
   apply(res){
     const B = G.battle; if (!B || B.done) return; const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att;

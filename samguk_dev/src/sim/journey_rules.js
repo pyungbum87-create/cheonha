@@ -210,14 +210,14 @@ function stepPoints(W) {
     for (const S of W.squads) { if (!S.alive) continue; if ((S.cx - p.x) ** 2 + (S.cy - p.y) ** 2 > (C.radius + 120) ** 2) continue;
       for (const i of S.members) { if (!W.alive[i] || W.die[i] > 0) continue; if ((W.x[i] - p.x) ** 2 + (W.y[i] - p.y) ** 2 < r2) { if (W.side[i]) e++; else a++; } } }
     const who = a > 0 && e === 0 ? 0 : e > 0 && a === 0 ? 1 : -1;
-    if (who >= 0 && who !== p.owner) { if (p.capBy !== who) { p.capBy = who; p.prog = 0; } p.prog += W.dt; if (p.prog >= (W.def.capHold || C.hold)) { p.owner = who; p.prog = 0; onCapture(W, p, who); } }
+    if (who >= 0 && who !== p.owner) { if (p.capBy !== who) { p.capBy = who; p.prog = 0; } p.prog += W.dt; if (p.prog >= (p.hold || W.def.capHold || C.hold)) { p.owner = who; p.prog = 0; onCapture(W, p, who); } }
     else if (who === -1 || who === p.owner) { p.prog = Math.max(0, p.prog - W.dt * 0.5); }
   }
 }
 function onCapture(W, p, who) {
   for (const S of W.squads) if (S.side === who && S.alive) addMorale(W, S, CFG.morale.capture, p.kind === "hq" ? "본진 점령" : "거점 점령");
   event(W, "capture", { kind: p.kind, side: who, id: p.id });
-  if (p.kind === "point") present(W, who === 0 ? "point_capture" : "point_lost", { id: p.id, name: p.name, x: p.x, y: p.y });
+  if (p.kind === "point") present(W, who === 0 ? "point_capture" : "point_lost", { id: p.id, name: p.name, x: p.x, y: p.y, say: p.say });
   if (p.kind === "point" && who === 0) { const tr = W.reserve.tranches.find(t => t.by === "point" && !t.unlocked && (t.pid === undefined || t.pid === p.id)); if (tr) unlockTranche(W, tr); }
   if (p.kind === "hq" && who === 0) { present(W, "hq_fall", { x: p.x, y: p.y }); endBattle(W, true, "본진 점령"); }
 }
