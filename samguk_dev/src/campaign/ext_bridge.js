@@ -104,7 +104,8 @@ class ExtBattle {
     const b = document.getElementById("extBack"); if (b) b.onclick = () => { b.disabled = true; try { parent.postMessage({ type: "sgtd-result", res }, location.origin); } catch (e) {} };
   }
   static listen() {
-    if (!ExtBattle.on) return; document.body.classList.add("ext"); /* 전략 화면에서 온 전투: 계급 표시 등 천군 전용 글자 숨김 */
+    if (!ExtBattle.on) return; document.body.classList.add("ext");
+    { const fb = document.getElementById("fleeBtn"); if (fb) fb.onclick = () => { if (W && W.def.duel && !W.over) { W.fled = true; endBattle(W, false, "물러났다"); } }; } /* 일기토: 물러나기 */ /* 전략 화면에서 온 전투: 계급 표시 등 천군 전용 글자 숨김 */
     window.addEventListener("message", e => { if (e.origin !== location.origin || !e.data || e.data.type !== "sgtd-battle" || ExtBattle.req) return; ExtBattle.start(e.data.req); });
     try { parent.postMessage({ type: "sgtd-ready" }, location.origin); } catch (e) {}
     /* 미리 불러 두기: 전략 화면이 몰래 띄워 둔 동안 병사·장수 동작 그림을 받아 아틀라스까지 만들어 둔다 */

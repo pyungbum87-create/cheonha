@@ -106,8 +106,9 @@ function eskTick(W) {
     else if (!ESK_HERO_ONLY[K.k]) { let best = reach; for (const A of W.squads) { if (A.side || !A.alive || A.hero || A.npc) continue; if (Math.hypot(A.cx - x, A.cy - y) > reach + 120) continue; for (const j of A.members) { if (!W.alive[j] || W.die[j] > 0) continue; const d = Math.hypot(W.x[j] - x, W.y[j] - y); if (d < best) { best = d; tx = W.x[j]; ty = W.y[j]; } } } }
     if (tx === undefined) { S.eskT = W.t + 0.3; continue; }
     if (ch >= 3 && hd < 190 && W.dodgeCd <= 0 && W.R() < 0.6) { S.eskT = W.t + 0.5; continue; } /* 3장~: 내가 회피를 쓸 수 있을 땐 잠깐 기다림 */
-    S.eskT = W.t + K.cd * (ch >= 3 ? 0.85 : ch === 2 ? 1.1 : 1.25) * (S.rage ? 0.75 : 1); const dmul = 1 + 0.12 * ch, dx = tx - x, dy = ty - y, dd = Math.hypot(dx, dy) || 1;
+    S.eskT = W.t + K.cd * (ch >= 3 ? 0.85 : ch === 2 ? 1.1 : 1.25) * (S.rage ? 0.75 : 1) * (S.eskCdMul || 1); /* eskCdMul: 지략이 높은 적장은 기술을 더 자주 */ const dmul = 1 + 0.12 * ch, dx = tx - x, dy = ty - y, dd = Math.hypot(dx, dy) || 1;
     W.fxq.push({ k: "banner", text: `${S.officer ? "부장 " : ""}${S.eskKey ? S.label || nm : nm} · ${K.n}!` }, { k: "eskcast", tier: K.tier, x, y });
+    if (S.eskKeys) S.eskKey = S.eskKeys[(S.eskI = (S.eskI || 0) + 1) % S.eskKeys.length]; /* 기술이 여럿이면 돌아가며 */
     const P = ESK_PAT[K.k]; if (P) P(W, S, K, { x, y, tx, ty, ux: dx / dd, uy: dy / dd, m, dmg: (K.dmg || 0) * dmul, S, more: S.rage ? 1 : 0, Q: W.eskQ || (W.eskQ = []) });
   }
   if (!W.eskQ) return;

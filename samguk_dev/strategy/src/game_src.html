@@ -3806,6 +3806,24 @@ function autoBattle(){
   B.auto = true; B.moment = null;
   while (!B.done){ const mine = B[B.ps]; const t = aiTac(mine); playerTactic(t); }
 }
+/* ---- 일기토 신청: 적장이 받을지 정한다 (2026-12-06 사장님 "무조건 일기토가 되면 안 된다")
+   받을 확률 = 기본 0.55 + 무력 차이(적이 강할수록 잘 받음) + 성향 + 특성 − 병력이 크게 앞서면 굳이 안 받음 − 군주는 몸을 사림. 한 전투에 한 번만 청할 수 있다 */
+const DuelAsk = {
+  PERS: { yongjang:.3, uiri:.15, yasim:.1, gyohwal:-.1, sinjung:-.2, onhwa:-.25 },
+  NO: { yongjang:'오늘은 네놈 목을 칠 때가 아니다. 군을 물려라!', uiri:'장수의 목숨은 병사들의 것이다. 함부로 걸 수 없다.', yasim:'내 목숨은 천하를 위해 아껴 두겠다.', gyohwal:'하하, 그런 수에 넘어갈 줄 알았느냐?', sinjung:'필부의 용기에 응할 까닭이 없다.', onhwa:'무의미한 피는 흘리지 않겠소.' },
+  chance(B){ const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att, fp = foe.gid && G.people[foe.gid]; if (!fp) return 0;
+    const my = me().m + (me().tr==='맹장' ? 10 : 0), fm = foe.st.m + (fp.tr==='맹장' ? 5 : 0), r = (foe.troops||1)/Math.max(1, mine.troops||1);
+    return clamp(.55 + (fm - my)/80 + (DuelAsk.PERS[persOf(fp)]||0) + (fp.tr==='맹장' ? .25 : 0) - (r > 1.5 ? .15 : 0) - (aliveFacs().some(f => f.ruler===fp.id) ? .15 : 0), .08, .97); },
+  label(B){ const c = DuelAsk.chance(B); return c >= .7 ? '응할 듯하다' : c >= .4 ? '응할지 모른다' : '거절할 듯하다'; },
+  hard(B){ const foe = B.ps==='att' ? B.def : B.att, d = foe.st.m - me().m; return d <= -10 ? '쉬움' : d <= 10 ? '대등' : d <= 20 ? '어려움' : d <= 30 ? '매우 어려움' : '무모함'; },
+  /* 청한다 → 받으면 true. 거절하면 기록·사기 변화·대사 */
+  ask(B){ const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att, fp = foe.gid && G.people[foe.gid]; if (!fp) return false;
+    if (Math.random() < DuelAsk.chance(B)) return true;
+    mine.duel = true; const coward = foe.st.m < me().m;
+    mine.morale = Math.min(130, (mine.morale||80) + (coward ? 8 : 3)); if (coward) foe.morale = Math.max(0, (foe.morale||80) - 6);
+    B.log.push(`${J(foe.name,'이')} 일기토를 거절했다.${coward ? ' 적진에서 웅성거림이 인다. (적 사기 −6)' : ''}`);
+    talkQ({ title:'일기토 거절', bg:fieldBg(), lines:[[fp.id, DuelAsk.NO[persOf(fp)] || DuelAsk.NO.sinjung]] }); toast(`${J(foe.name,'이')} 일기토를 거절했다`); return false; }
+};
 /* ---- 삼국지 천하대결: 결전을 실시간 전투 화면(battle/)에서 치른다. 상황을 보내고 결과(손실 비율·승패)를 받아 그대로 반영 ---- */
 const RT = {
   open(){
@@ -3854,13 +3872,14 @@ const RT = {
     const B = G.battle; if (!B || B.done || !B.ds) return; const ds = B.ds, foe = B.ps==='att' ? B.def : B.att, t = city(B.to), m = me();
     const req = { v: 2, kind: 'duel', ps: B.ps, title: `${t.n} 일기토`, battleId: `${G.year}-${G.month}-${B.to}-${B.round}-duel`, terrain: TERRAIN[B.to] || 'plain',
       my: { troops: Math.round(B[B.ps].troops), name: B[B.ps].name, unit: B[B.ps].u, general: { gid: G.pid || null, name: m.n, m: ds.my, i: ds.mi, l: m.l, img: RT.img(G.pid) }, hp: ds.mh },
-      foe: { troops: Math.round(foe.troops), name: foe.name, unit: foe.u, general: { gid: foe.gid || null, name: foe.name, m: ds.fm, i: ds.fi, l: foe.st.l, img: RT.img(foe.gid) }, hp: ds.fh } };
+      foe: { troops: Math.round(foe.troops), name: foe.name, unit: foe.u, general: { gid: foe.gid || null, name: foe.name, m: ds.fm, i: ds.fi, l: foe.st.l, img: RT.img(foe.gid), wpn: ds.fw, tr: (foe.gid && G.people[foe.gid] || {}).tr || null }, hp: ds.fh } };
     RT.frame(req, res => RT.duelApply(res));
   },
   /* 결전 전에 바로 일기토 신청 → 실시간 결투 화면 */
   duelNow(){
     const B = G.battle; if (!B || B.done || B.ds) return; const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att; if (mine.duel || !foe.gid) return;
-    const n = (G.talks||[]).length; duelStart(B); /* 병종 고르기 단계는 그대로 둔다 → 일기토 뒤에도 「실시간 전투」 단추가 남음 */ if (G.talks) G.talks.length = n; /* 카드 일기토 소개 대화는 건너뜀 (전투 화면이 소개를 보여 줌) */
+    if (!DuelAsk.ask(B)){ save(); render(); return; } /* 적장이 거절할 수도 있다 */
+    const n = (G.talks||[]).length; B.rtDuel = true; duelStart(B); /* 병종 고르기 단계는 그대로 둔다 → 일기토 뒤에도 「실시간 전투」 단추가 남음 */ if (G.talks) G.talks.length = n; /* 카드 일기토 소개 대화는 건너뜀 (전투 화면이 소개를 보여 줌) */
     save(); render(); RT.duel();
   },
   duelApply(res){
@@ -3868,7 +3887,9 @@ const RT = {
     ds.mh = clamp(Math.round(100*(res.myHpR ?? 1)), 0, 100); ds.fh = clamp(Math.round(100*(res.foeHpR ?? 1)), 0, 100);
     const out = res.out==='win' || res.out==='lose' || res.out==='draw' ? res.out : 'draw';
     ds.rounds.push({ k: out==='win' ? 'w' : out==='lose' ? 'l' : 'd', mh: ds.mh, fh: ds.fh, sp: null, tac: null, h0 });
-    duelFinish(B, out); save(); render();
+    duelFinish(B, out);
+    if (!B.done && !B.tb){ B.stage = 'unit'; B.planDone = true; } /* 실시간 일기토 뒤엔 「실시간 전투」 단추가 있는 화면으로 (빠른 결판으로 넘어가지 않게) */
+    save(); render();
   },
   apply(res){
     const B = G.battle; if (!B || B.done) return; const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att;
@@ -3899,7 +3920,7 @@ function duelStart(B){
   if (pre.length) B.ds.last = pre.join(' · ');
   B.ds.h0 = [B.ds.mh, B.ds.fh];
   duelIntro(B, fp);
-  if (!SIM) setTimeout(() => tipOnce('duel'), 300);
+  if (!SIM && !B.rtDuel) setTimeout(() => tipOnce('duel'), 300); /* 실시간 일기토는 카드 일기토 도움말을 띄우지 않음 */
   duelNext(B.ds);
 }
 /* 책략: 한 일기토에 하나씩 한 번. 실력(무력) 차이가 작을수록 잘 통하고, 크게 밀리면 거의 안 통한다 */
@@ -4046,6 +4067,7 @@ function duel(){
   const B = G.battle; if (!B || B.done || B.stage==='unit' || B.ds) return;
   const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att;
   if (mine.duel || !foe.gid) return;
+  if (!SIM && !DuelAsk.ask(B)) return;
   duelStart(B);
   if (SIM) duelAuto(B);
 }
@@ -7625,7 +7647,7 @@ function viewBattle(){
       const rel = !foe.u ? '' : UBEATS[u]===foe.u ? '<b style="color:var(--good)">상성 우위</b> · ' : UBEATS[foe.u]===u ? '<b style="color:var(--red)">상성 열세</b> · ' : '';
       return `<button class="tac" data-unit="${u}"><b>${UNITS[u][0]} <span class="small">적성 ${apt}</span></b><small>${rel}지형 ×${UTERR[tr][u].toFixed(2)}</small><small>종합 <b style="color:${k>=1.1?'var(--good)':k<.9?'var(--red)':'var(--ink)'}">${Math.round(k*100)}%</b></small></button>`;
     };
-    ctrl = `<button class="btn tbgo" id="rtB"><b>실시간 전투</b><small>장수를 직접 움직이며 군단을 지휘한다</small></button>${foe.gid && !mine.duel ? `<button class="btn tbgo" id="duelNow"><b>일기토 · ${esc(foe.name)}</b><small>무력 ${SV(me().m)} 대 ${SV(foe.st.m)} · 두 장수가 실시간으로 맞붙는다 · 이기면 적 사기가 크게 꺾인다</small></button>` : ''}
+    ctrl = `<button class="btn tbgo" id="rtB"><b>실시간 전투</b><small>장수를 직접 움직이며 군단을 지휘한다</small></button>${foe.gid && !mine.duel ? `<button class="btn tbgo" id="duelNow"><b>일기토 신청 · ${esc(foe.name)}</b><small>무력 ${SV(me().m)} 대 ${SV(foe.st.m)} · ${DuelAsk.hard(B)} · 적장이 ${DuelAsk.label(B)} · 이기면 적 사기가 크게 꺾인다</small></button>` : ''}
       <details class="quick"><summary>빠른 결판 · 병종을 골라 3합 승부</summary><p class="small">${foe.u ? `적은 <b>${J(UNITS[foe.u][0],'을')}</b> 앞세웠다.` : '적의 병종은 아직 알 수 없다.'} 어떤 병종으로 싸울까?</p>
       <div class="tacs">${Object.keys(UNITS).map(card).join('')}</div></details>
       <div class="row wrap"><button class="btn2 grow" id="autoB">장수들에게 맡긴다</button>${B.kind==='siege' && B.ps==='att' ? '<button class="btn2 grow" id="blockade">포위만 유지</button>' : ''}<button class="btn2" id="retreat">${B.ps==='def'?'성을 버린다':'퇴각'}</button></div>

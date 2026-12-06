@@ -50,7 +50,7 @@ function spawnSquad(W, side, s, enterFromEdge) {
   if (s.morale !== undefined) S.morale = s.morale;
   if (s.hpMul) for (const m of S.members) W.hp[m] *= s.hpMul; S.dmgMul = s.dmgMul || 1; S.big = s.big || 0; S.label = s.label || null; if (s.spdMul) S.spdMul = s.spdMul;
   if (s.comp) { S.guard = true; S.compRef = s.comp; S.spdMul = 42 / U.speed; /* 동료: 주인공(42)과 같은 속도로 함께 다님 */ const lv = s.comp.lv || 1; for (const m of S.members) W.hp[m] *= 3 * (1 + 0.1 * (Math.min(lv, 10) - 1)); } // 동료(이름 있는 장수): 체력 3배 + 레벨: 체력 +10%/레벨, 최대 Lv10
-  if (s.npc) S.npc = true; if (s.officer) S.officer = s.officer; if (s.eskKey) S.eskKey = s.eskKey; if (s.watch) S.watch = true; /* 구경꾼(일기토): 기술에 맞지 않음 */ /* 빌려 쓰는 적 기술(일기토 적장) */ if (side === 0 && !s.hero && !s.comp && !s.npc) assignCorps(W, S, s.corps); // npc = 구출 대상·수레 등 명령할 수 없는 아군
+  if (s.npc) S.npc = true; if (s.officer) S.officer = s.officer; if (s.eskKey) S.eskKey = s.eskKey; if (s.eskKeys) S.eskKeys = s.eskKeys; if (s.eskCdMul) S.eskCdMul = s.eskCdMul; if (s.watch) S.watch = true; /* 구경꾼(일기토): 기술에 맞지 않음 */ /* 빌려 쓰는 적 기술(일기토 적장) */ if (side === 0 && !s.hero && !s.comp && !s.npc) assignCorps(W, S, s.corps); // npc = 구출 대상·수레 등 명령할 수 없는 아군
   return S;
 }
 // 군단: 사람이 직접 다루는 단위 (최대 CFG.maxCorps개). 부대(최대 400명)는 군단 아래 하위 단위
@@ -202,6 +202,7 @@ function step(W) {
   for (const S of W.squads) if (S.boss && S.alive) S.morale = 100; // 적장은 도망치지 않음
   if (W.field) W.field.tick(W);
   if (W.def.ext && !W.extInit) ExtBattle.init(W); /* 전략 화면 장수 능력치·사기 반영 */
+  if (W.def.duel) DuelStage.keep(W); /* 일기토: 밀쳐내기에 결투장 밖으로 튕겨 나가지 않게 */
   const dt = W.dt, C = CFG; W.t += dt; W.tick++;
   // 스크립트 명령 (비교 실험)
   if (W.script) while (W.scriptIdx < W.script.length && W.script[W.scriptIdx].t <= W.t) { runScript(W, W.script[W.scriptIdx]); W.scriptIdx++; }
