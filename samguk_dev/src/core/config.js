@@ -2,6 +2,8 @@ const DEV = /[?&]dev=1/.test(location.search); if (DEV) document.body.classList.
 // =====================================================================
 // 0. 밸런스 데이터 (데이터 편집 화면에서 수정 가능, 실험값)
 // =====================================================================
+/* 조사 붙이기: jo("유비", "을/를") → "유비를" (받침 있으면 앞, 없으면 뒤. 으로/로는 ㄹ받침이면 로) */
+function jo(w, pair) { w = String(w || ""); const [a, b] = pair.split("/"), c = w.charCodeAt(w.length - 1) - 0xac00; if (c < 0 || c > 11171) return w + a + "(" + b + ")"; const jong = c % 28; return w + (jong && !(b === "로" && jong === 8) ? a : b); }
 const DEFAULT_CFG = {
   tickHz: 20, battleTime: 180,
   units: {

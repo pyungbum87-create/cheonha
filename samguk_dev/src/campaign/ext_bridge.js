@@ -76,11 +76,13 @@ class ExtBattle {
   static unitType(unit) { return { cav: "cavalry", bow: "archer", spear: "spear" }[unit] || "spear"; }
   static stage(q) { return ExtBattle.kind(q).build(q); }
   static kind(q) { return ExtBattle.KINDS[q.kind] || FieldKind; }
+  /* 소개 화면 초상화: 내 장수·적장·도우미 (전략 화면 초상화 파일 이름) */
+  static ports(q) { const g = x => x ? { name: x.name, img: x.img || null } : null; return { me: g(q.my.general || { name: q.my.name }), foe: g(q.foe.general || { name: q.foe.name }), helpers: (q.my.helpers || []).map(g) }; }
   static clean(t) { return String(t || "").replace(/[<>&]/g, ""); }
   static start(q) {
     ExtBattle.req = q;
     const T = ExtBattle.stage(q); JST.push(T); const st = JST.length - 1;
-    jJump(st);
+    jJump(st); JP.title = "만인장"; /* 주인공 차림 고정(그림 하나만 싣는다) */
     /* 동료 장수 = 난세2 도우미 장수 (기술·그림은 천군 동료 것을 빌리고 이름만 바꿔 보여 준다). 일기토엔 나오지 않음 */
     const POOL = ["강철운", "한태산", "백서린", "윤천익", "진무현"], H = T.duel ? [] : q.my.helpers || [];
     JP.comp = H.map((h, i) => ({ name: POOL[i], disp: h.name, type: ExtBattle.unitType(q.my.unit), lv: Math.max(1, Math.min(10, Math.round((h.m || 60) / 10))), xp: 0, gid: h.gid })); JP.sel = JP.comp.map((c, i) => i); JP.selManual = true;
@@ -96,15 +98,17 @@ class ExtBattle {
   /* 끝: 결과 화면을 보여 주고, 단추를 누르면 전략 화면으로 결과를 보낸다 */
   static finish(W) {
     const q = ExtBattle.req || {}, K = ExtBattle.kind(q), res = K.result(W, q), clean = ExtBattle.clean;
-    panel(`<div class="resbox" style="text-align:center"><p style="color:var(--sub);margin:0">${clean(q.title)}</p><h2 style="font-size:28px;margin:6px 0">${K.title(res)}</h2><p>${clean(res.why)}</p>
+    panel(`<div class="resbox" style="text-align:center"><h1>${clean(q.title)}</h1><h2 style="font-size:28px;margin:6px 0">${K.title(res)}</h2><p>${clean(res.why)}</p>
       <table>${K.table(W, q, res)}</table>
       <div class="row" style="margin-top:12px"><button class="btn main" id="extBack">전략 화면으로</button></div></div>`);
     const b = document.getElementById("extBack"); if (b) b.onclick = () => { b.disabled = true; try { parent.postMessage({ type: "sgtd-result", res }, location.origin); } catch (e) {} };
   }
   static listen() {
-    if (!ExtBattle.on) return;
-    window.addEventListener("message", e => { if (e.origin !== location.origin || !e.data || e.data.type !== "sgtd-battle") return; ExtBattle.start(e.data.req); });
+    if (!ExtBattle.on) return; document.body.classList.add("ext"); /* 전략 화면에서 온 전투: 계급 표시 등 천군 전용 글자 숨김 */
+    window.addEventListener("message", e => { if (e.origin !== location.origin || !e.data || e.data.type !== "sgtd-battle" || ExtBattle.req) return; ExtBattle.start(e.data.req); });
     try { parent.postMessage({ type: "sgtd-ready" }, location.origin); } catch (e) {}
+    /* 미리 불러 두기: 전략 화면이 몰래 띄워 둔 동안 병사·장수 동작 그림을 받아 아틀라스까지 만들어 둔다 */
+    try { animLoad(ExtBattle.WARM); } catch (e) {}
   }
 }
 
@@ -129,10 +133,10 @@ class FieldKind {
     if (fg && fg.gid) enemy.push({ id: fg.name, skin: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
       ai: { start: 6 }, boss: { name: fg.name, hp: Math.round(40 + fg.m * 0.8), dmg: +(0.7 + fg.m / 70).toFixed(2), shock: 25, escape: true } });
     T.enemy = () => JSON.parse(JSON.stringify(enemy));
-    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); };
+    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = { ports: ExtBattle.ports(q) };
     /* 시작 소개(컷인): 장수·병력·상황·목표 */
     const g = q.my.general || { name: q.my.name, m: 70, l: 70 }, f2 = fg || { name: q.foe.name, m: 40, l: 45 };
-    T.intro = [T.name, `${g.name}(무${g.m}·통${g.l}) ${(q.my.troops || 0).toLocaleString()} 대 ${f2.name}(무${f2.m}·통${f2.l}) ${(q.foe.troops || 0).toLocaleString()}`, ...sc.lines,
+    T.intro = [`병력 ${(q.my.troops || 0).toLocaleString()} 대 ${(q.foe.troops || 0).toLocaleString()}`, `${g.name} 무력 ${g.m}·통솔 ${g.l}  ·  ${f2.name} 무력 ${f2.m}·통솔 ${f2.l}`, ...sc.lines,
       `${q.season || ""} · ${siege ? (weDefend ? "성문을 지켜라" : "성문을 부숴라") : "적군을 무너뜨려라"}${fg && fg.gid ? ` · 적장 ${fg.name}` : ""}`];
     return T;
   }
@@ -155,4 +159,5 @@ class FieldKind {
   }
   static title(res) { return res.win ? "승 리" : "패 배"; }
 }
-ExtBattle.KINDS = { duel: DuelStage }; /* 야전·공성·수성 = FieldKind(기본) */
+ExtBattle.KINDS = { duel: DuelStage };
+ExtBattle.WARM = ["hero5", "cspear", "cshield", "gkang", "ghan", "gwi", "gcheol", "gmuk", "m_aspear", "m_ashield", "m_aarcher", "m_acav", "m_espear", "m_eshield", "m_earcher", "m_ecav"]; /* 야전·공성·수성 = FieldKind(기본) */

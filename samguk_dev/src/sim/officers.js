@@ -42,5 +42,5 @@ function officerTick(W) {
     if (!S.offFx) S.offFx = new OFFICER_EFFECTS[o.eff[0]](o.eff[1]);
     if (S.alive && !S.offOn) { S.offOn = true; S.offFx.apply(H); }
     else if (!S.alive && !S.offDone) { S.offDone = true; if (S.offOn) S.offFx.remove(H); S.offOn = false; addMorale(W, H, -30, "부장 전사");
-      (W.officersDown || (W.officersDown = [])).push(o.name); W.fxq.push({ k: "banner", text: `부장 ${o.name}을(를) 베었다! 적 부대가 흔들린다` }); } }
+      (W.officersDown || (W.officersDown = [])).push(o.name); W.fxq.push({ k: "banner", text: `부장 ${jo(o.name, "을/를")} 베었다! 적 부대가 흔들린다` }); } }
 }

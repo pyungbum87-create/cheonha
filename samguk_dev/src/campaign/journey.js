@@ -114,7 +114,7 @@ function jDef() {
   if ((JP.fails[JP.stage] || 0) >= 3) { for (const e of d.enemy) e.dmgMul = (e.dmgMul || 1) * 0.9; d.brief.push("거듭된 패배로 적이 방심했다 · 적 공격 약화"); } // 막힘 방지 (중첩 없음)
   if (!T.ch) jCompact(d);
   jHarder(d, T.ch || 0); d.forms = jForms(); /* 진형 해금 */
-  { const st = JSTORY[JP.stage] || (T.story ? [["", T.story]] : null); if (st && !(JP.fails[JP.stage] > 0)) d.story = st; } /* 이야기: 처음 도전할 때만 */
+  { const st = T.ext ? null : JSTORY[JP.stage] || (T.story ? [["", T.story]] : null); if (st && !(JP.fails[JP.stage] > 0)) d.story = st; } /* 이야기: 처음 도전할 때만 */
   return d;
 }
 /* 2026-12-02 밤: 판마다 전투 전 짧은 이야기 (사장님 "초반에 그냥 죽이기만 하는 느낌", 지피티 상의 '천군 초반 스토리 기획').
@@ -238,7 +238,9 @@ function hideGuardBtns() { for (const id of ["#gCharge", "#cryBtn"]) if ($(id)) 
 /* 2026-12-02 사장님: 처음부터 다시 시험하도록 여정 초기화 (두 번 눌러야 지워짐) */
 function jResetBtn(b) { if (!b) return; b.onclick = () => { if (!b._arm) { b._arm = 1; const t = b.textContent; b.textContent = "정말 지울까요? 한 번 더 누르세요"; setTimeout(() => { b._arm = 0; b.textContent = t; }, 3000); return; }
   for (const k of ["sgtd_cg_m1j", "sgtd_m1_pro_seen", "sgtd_m1_prolog_seen"]) Save.remove(k); JP = null; showBanner("여정을 초기화했습니다 · 프롤로그부터 시작"); setTimeout(() => location.reload(), 600); }; }
-function showMenu() { BGM.want("title");
+function showMenu() {
+  if (ExtBattle.on) { $("#menu").style.display = "none"; $("#g2").innerHTML = ""; if (!ExtBattle.lis) { ExtBattle.lis = 1; ExtBattle.listen(); } return; } /* 전략 화면이 띄운 전투 화면: 메뉴·제목 음악 없이 상황을 기다린다 */
+  BGM.want("title");
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (ExtBattle.on) { $("#menu").style.display = "none"; $("#g2").innerHTML = ""; if (!ExtBattle.lis) { ExtBattle.lis = 1; ExtBattle.listen(); } return; } /* 전략 화면이 띄운 전투 화면: 메뉴 없이 상황을 기다린다 */
   if (!DEV) { /* 삼국지 천하대결 전투 시험판: 첫 화면 = 시험 판 2개 (여정·프롤로그는 개발 메뉴에서만) */

@@ -125,7 +125,7 @@ const TEAMRGB = [[205, 46, 38], [64, 78, 170]]; // 아군 붉은색 · 적 남�
 const UII = { wedge: UIA.wedge.map(v => { const i = new Image(); i.src = v; return i; }), btn: UIA.btn.map(v => { const i = new Image(); i.src = v; return i; }), tag: { a: UIA.tag.a.map(v => { const i = new Image(); i.src = v; return i; }), e: UIA.tag.e.map(v => { const i = new Image(); i.src = v; return i; }) } };
 for (const sd of ["a", "e"]) UII.tag[sd].forEach((im, k) => { const go = () => { UII.tag[sd][k] = tintImg(im, TEAMRGB[sd === "a" ? 0 : 1]); }; if (im.complete && im.naturalWidth) go(); else im.addEventListener("load", go, { once: true }); });
 function loadEnv() { const L = [], im = (src, set) => L.push(new Promise(ok => { const i = new Image(); i.onload = () => { set(i); ok(); }; i.onerror = () => ok(); i.src = src; }));
-  im(ENV.grass, i => ENVI.grass = i); im(ENV.forest, i => ENVI.forest = i); ENVI.decal = []; ENV.decal.forEach((u, f) => im(u, i => ENVI.decal[f] = i)); ENVI.debris = []; ENV.debris.forEach((u, f) => im(u, i => ENVI.debris[f] = i)); im(ENV.dirt, i => ENVI.dirt = i); ENVI.props = {}; for (const k in ENV.props) im(ENV.props[k], i => ENVI.props[k] = i);
+  im(ENV.grass, i => ENVI.grass = i); if (ENV.forest) im(ENV.forest, i => ENVI.forest = i); /* 숲 띠 그림: 이번 게임 바닥(field2)에선 안 써서 뺌 */ ENVI.decal = []; ENV.decal.forEach((u, f) => im(u, i => ENVI.decal[f] = i)); ENVI.debris = []; ENV.debris.forEach((u, f) => im(u, i => ENVI.debris[f] = i)); im(ENV.dirt, i => ENVI.dirt = i); ENVI.props = {}; for (const k in ENV.props) im(ENV.props[k], i => ENVI.props[k] = i);
   ENVI.flag = [[], []]; ENV.flag.forEach((a, s) => a.forEach((u, f) => im(u, i => ENVI.flag[s][f] = flagTint(i, s))));
   ENV.spark.forEach((u, f) => im(u, i => SPR["spark" + f] = canvasOf2(i))); ENV.dust.forEach((u, f) => im(u, i => SPR["dust" + f] = canvasOf2(i))); im(ENV.arrow, i => SPR.arrowImg = canvasOf2(i)); for (const k in CHA) im(CHA[k], i => SPR["ch_" + k] = canvasOf2(i)); im(TWRA.tw, i => TWR.ok = i); im(TWRA.twb, i => TWR.burnt = i); for (const k of ["gr", "grb", "gt", "gtb"]) if (TWRA[k]) im(TWRA[k], i => TWR[k] = i);
   return Promise.all(L).then(() => { ENVI.ok = !!(ENVI.grass && ENVI.dirt); }); }
@@ -177,9 +177,10 @@ function initGL() {
 // 런팟 연속 동작 (anim/<인물>.webp + .json) — 판에 나오는 인물만 불러와 아틀라스에 추가
 let ANIMX = null; fetch("anim/index.json").then(r => r.ok ? r.json() : null).then(v => { if (v) ANIMX = v; }).catch(() => {}); // 준비된 인물 목록 (없는 파일 요청 안 함)
 const ANM = {}, ADUR = { atk: 0.25, atk2: 0.25, atk3: 0.3, musou: 0.45, counter: 0.32, hurt: 0.2, down: 0.55, cheer: 0.6, taunt: 0.6, command: 0.6, sweep: 0.35, strike: 0.3, roll2: 0.11, roll3: 0.11, wind: 0.4, chop: 0.25, slam: 0.3 };
-function animLoad(list) { const need = [...new Set(list)].filter(c => c && !ANM[c]); if (!need.length) return Promise.resolve();
+const ANIM_WAIT = { p: null };
+function animLoad(list) { const need = [...new Set(list)].filter(c => c && !ANM[c]); if (!need.length) return ANIM_WAIT.p || Promise.resolve(); /* 이미 받는 중이면 그 끝을 기다림 (미리 불러 두기와 겹칠 때) */
   need.forEach(c => ANM[c] = { clips: null });
-  return Promise.all(need.map(c => Promise.all([fetch("anim/" + c + ".json").then(r => r.ok ? r.json() : null).catch(() => null), new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = "anim/" + c + ".webp"; })]).then(([m, im]) => {
+  return ANIM_WAIT.p = Promise.all(need.map(c => Promise.all([fetch("anim/" + c + ".json").then(r => r.ok ? r.json() : null).catch(() => null), new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = "anim/" + c + ".webp"; })]).then(([m, im]) => {
     if (!m || !im) return; for (const nm in m) m[nm].f.forEach((r, k) => { const cv = document.createElement("canvas"); cv.width = r[2]; cv.height = r[3]; cv.getContext("2d").drawImage(im, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); SPR["A:" + c + ":" + nm + ":" + k] = cv; }); ANM[c].clips = m; })))
     .then(() => { try { reAtlas(); } catch (e) { console.warn("anim atlas", e); } }); }
 function reAtlas() { if (!gl || !texA) return; buildAtlas(); const mx = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -368,7 +369,7 @@ const ON_EVENT = {
   flank_complete: d => { showBanner("포위 완성!"); burst(d.x, d.y, [1, 0.85, 0.5]); },
   general_skill: d => showBanner(`${d.name} · ${d.act}`),
   victory: () => SFX.play("cheer"), defeat: () => {},
-  captain_slain: d => { showBanner(d.escape ? `적장 ${d.name}이(가) 패해 달아난다!` : `적장 ${d.name}을(를) 베었다!`, true); UI.capSlow = performance.now() + 1100; burst(d.x, d.y, [1, 0.5, 0.3], 34); burst(d.x, d.y, [1, 0.9, 0.5], 28);
+  captain_slain: d => { showBanner(d.escape ? `적장 ${jo(d.name, "이/가")} 패해 달아난다!` : `적장 ${jo(d.name, "을/를")} 베었다!`, true); UI.capSlow = performance.now() + 1100; burst(d.x, d.y, [1, 0.5, 0.3], 34); burst(d.x, d.y, [1, 0.9, 0.5], 28);
     for (let k = 0; k < 28; k++) { const an = k / 28 * 6.283; P.push({ x: d.x, y: d.y, vx: Math.cos(an) * 220, vy: Math.sin(an) * 220, l: 0.55, l0: 0.55, s: 16, c: [1, 0.78, 0.4], add: true }); } },
 };
 function render(W, alpha) {
@@ -643,8 +644,11 @@ setTimeout(() => { const b = document.getElementById("bgmBtn"), L = document.get
 function bgmScene(W) { if (W.over) return W.result && W.result.win ? "victory" : "defeat"; const d = W.def; if (d.raid) return "raid"; if (d.naval) return "naval"; if (W.squads.some(S => S.boss && S.alive && S.active !== false && S.side === 1)) return "boss"; return d.journey && !d.ch ? "march" : "battle"; }
 const RANKSKIN = { "십인장": "hero2", "백인장": "hero3", "천인장": "hero4", "만인장": "hero5", "대장군": "hero6", "장군": "hero5" }; // 계급별 주인공 차림
 // 초상화 (por/ 폴더, 지피티 생성): 작전 설명·결과·승급 화면
+/* 전략 화면(난세2)에서 온 전투: 실제 장수 초상화(../portraits)로 소개. 이름은 그림 아래 */
+function extPortRow(P) { const fig = (g, cls) => g ? `<figure class="xpf ${cls}">${g.img ? `<img src="../portraits/${g.img}.webp" alt="" onerror="this.style.visibility='hidden'">` : `<span class="xpn">${String(g.name || "").slice(0, 1)}</span>`}<figcaption>${g.name || ""}</figcaption></figure>` : "";
+  return `<div class="xpr">${fig(P.me, "me")}<span class="ptv">VS</span>${fig(P.foe, "foe")}</div>${P.helpers && P.helpers.length ? `<div class="xph">${P.helpers.map(h => fig(h, "sm")).join("")}</div>` : ""}`; }
 function portImg(k, cls) { return `<img class="pti${cls ? " " + cls : ""}" src="por/${k}.webp" alt="" onerror="this.style.display='none'">`; }
-function portRow(def) { const h = heroSkin(def.rank).slice(3), b = (def.enemy || []).find(e => e.boss && e.skin), cs = b ? [] : (def.ally || []).filter(a => a.comp).map(a => ({ k: GSK[a.comp.name] || "c" + a.comp.type, n: a.comp.disp || a.comp.name })).slice(0, 3); /* 2026-12-04: 진영 전체가 아니라 실제 출전하는 동료의 얼굴·이름 (전엔 병종별 대표 얼굴 2개라 고른 동료와 달라 보임) */
+function portRow(def) { if (def.ports) return extPortRow(def.ports); const h = heroSkin(def.rank).slice(3), b = (def.enemy || []).find(e => e.boss && e.skin), cs = b ? [] : (def.ally || []).filter(a => a.comp).map(a => ({ k: GSK[a.comp.name] || "c" + a.comp.type, n: a.comp.disp || a.comp.name })).slice(0, 3); /* 2026-12-04: 진영 전체가 아니라 실제 출전하는 동료의 얼굴·이름 (전엔 병종별 대표 얼굴 2개라 고른 동료와 달라 보임) */
   return `<div class="ptr">${portImg(h)}${b ? `<span class="ptv">VS</span>${portImg(b.skin, "pte")}` : cs.map(c => `<figure class="ptf">${portImg(c.k, "pts")}<figcaption>${c.n}</figcaption></figure>`).join("")}</div>`; }
 function heroSkin(r) { for (const k in RANKSKIN) if (r && r.includes(k) && REG["ch_" + RANKSKIN[k]]) return "ch_" + RANKSKIN[k]; return "ch_hero"; }
 function windOf(W) { if (W._wind) return W._wind; const d = W.def, id = String(d.id || d.name || "x"); let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

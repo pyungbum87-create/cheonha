@@ -23,8 +23,8 @@ class DuelStage {
     const T = { ch: 4, cap: 334, dm: 1, n3: true, ext: true, duel: true, bio: "field2", FH: 1500, camMin: 2.9, name: q.title || "일기토", hills: [], reward: { food: 0, say: "" },
       walls: DuelStage.walls(), arena: { x: A.cx, y: A.cy, rx: (A.x1 - A.x0) / 2 + 8, ry: (A.y1 - A.y0) / 2 + 8 },
       defOver: { hero: { x: A.cx, y: A.y1 - 40 }, aloneMul: 1, heroDownOk: false, time: 60, duel: true, arena: null, forms: [] },
-      objectives: [{ type: "killBoss", why: `적장 ${fg.name}을(를) 쓰러뜨렸다` }] };
-    T.defOver.arena = T.arena;
+      objectives: [{ type: "killBoss", why: `적장 ${jo(fg.name, "을/를")} 쓰러뜨렸다` }] };
+    T.defOver.arena = T.arena; T.defOver.ports = Object.assign(ExtBattle.ports(q), { helpers: [] });
     /* 적장: 체력·공격은 상담 변환식(무력 70 = 1배). 기본값은 결투가 20~40초에 끝나도록 잡은 시험값 */
     const boss = { id: fg.name, label: fg.name, eskKey: DuelStage.skillFor(fm), skin: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: "spear", n: 1, x: A.cx, y: A.y0 + 40, big: 1,
       ai: { start: 0, hunt: "hero" }, boss: { name: fg.name, hp: Math.round(DuelStage.BOSS_HP * StatMap.heroHp(fm) * (q.foe.hp ?? 100) / 100), dmg: +(DuelStage.BOSS_DMG * StatMap.heroDmg(fm)).toFixed(2), shock: 30, escape: true } };
@@ -32,7 +32,7 @@ class DuelStage {
     T.enemy = () => JSON.parse(JSON.stringify([boss, ...crowd]));
     T.post = d => { d.ally = DuelStage.crowd(0); }; /* 내 병사는 모두 구경꾼 (명령할 수 없음) */
     T.events = [{ type: "look", when: { t: 0.2 }, x: A.cx, y: A.cy, hold: 900 }, { type: "say", when: { t: 0.4 }, say: `일기토! ${g.name} 대 ${fg.name}` }];
-    T.intro = ["일 기 토", `${g.name} (무력 ${g.m}) 대 ${fg.name} (무력 ${fm})`, "60초 안에 적장을 쓰러뜨려라", "붉은 표시가 뜨면 피하라 · 피한 직후가 반격 기회"];
+    T.intro = [`${g.name} 무력 ${g.m} 대 ${fg.name} 무력 ${fm}`, "60초 안에 적장을 쓰러뜨려라", "붉은 표시가 뜨면 피하라 · 피한 직후가 반격 기회"];
     return T;
   }
   /* 첫 틱: 전략 화면에서 이미 깎인 체력(화살 등) 반영, 무쌍 반쯤 채워 한 판에 1~2번 */
