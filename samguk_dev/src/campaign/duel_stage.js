@@ -79,7 +79,7 @@ class DuelStage {
   static keep(W) { const A = DuelStage.A, m = 10, B = W.squads.find(S => S.boss), ids = [W.heroI, ...(B ? B.members : [])];
     for (const i of ids) { if (i === undefined || !W.alive[i]) continue; const x = Math.min(A.x1 - m, Math.max(A.x0 + m, W.x[i])), y = Math.min(A.y1 - m, Math.max(A.y0 + m, W.y[i])); if (x !== W.x[i] || y !== W.y[i]) { W.x[i] = x; W.y[i] = y; W.kx[i] = 0; W.ky[i] = 0; } } }
   /* 첫 틱: 전략 화면에서 이미 깎인 체력(화살 등) 반영, 무쌍 반쯤 채워 한 판에 1~2번 */
-  static init(W, q) { FieldKind.init(W, q); { const B = W.squads.find(S => S.boss); if (B) B.eskT = 4; } /* 첫 기술은 4초 뒤부터 (시작하자마자 맞던 것) */ const h = W.heroI; if (h !== undefined && q.my.hp !== undefined) W.hp[h] *= Math.max(0.2, q.my.hp / 100); W.musou = 50; }
+  static init(W, q) { FieldKind.init(W, q); { const B = W.squads.find(S => S.boss); if (B) B.eskT = 4; } /* 첫 기술은 4초 뒤부터 (시작하자마자 맞던 것) */ const h = W.heroI; if (h !== undefined && q.my.hp !== undefined) W.hp[h] *= Math.max(0.2, q.my.hp / 100); W.musou = 50; W.dodgeBox = DuelStage.A; /* 회피가 울타리 밖을 겨누면 옆으로 */ }
   /* 결과: 승·패·무 + 남은 체력 비율 */
   static title(res) { return { win: "승 리", lose: "패 배", draw: "무승부", fled: "물러남" }[res.out]; }
   static table(W, q, res) { const pc = v => Math.round(v * 100) + "%", B = W.squads.find(S => S.side === 1 && S.boss);

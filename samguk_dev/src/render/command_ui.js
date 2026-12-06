@@ -7,6 +7,44 @@ const OPT_DEF = { menuMode: "both", longMs: 350, flagR: 28, groupLayout: "keep",
   radialLayout: "five", stripMode: "one", flagMode: "auto", stratView: "slow", reserveMode: "manual", focus: false };
 let OPT = Object.assign({}, OPT_DEF);
 try { const o = Save.get("sgtd_cg12_opt"); if (o) { const j = JSON.parse(o); if (!j.v2) { j.match = "C"; j.v2 = 1; } OPT = Object.assign(OPT, j); } } catch (e) {} // G1.2.1: 지피티 결정으로 상성 C 기본 (예전 저장값도 C로 이전)
+/** 불타는 지형 그리기 (불화살 계책·끓는 기름). 시간 순서: 불화살이 날아와 꽂힘(예고 동안) → 1.2초에 걸쳐 번짐 → 타는 동안 깜빡이는 불길·땅을 비추는 불빛·바람 따라 흐르는 연기·불티 → 끝 2.5초 사그라들며 그을린 자국.
+ *  불길은 아래쪽(앞)이 나중에 그려지게 줄 세우고, 크기·프레임·좌우를 하나씩 달리해 도장 찍은 느낌을 없앤다 */
+class FireFx {
+  static WIND = 0.35; /* 연기가 옆으로 흐르는 정도 */
+  static DK = new Map();
+  /** 연기 그림을 한 번만 어둡게 칠해 둠(전장 연기는 회갈색) — 매 프레임 filter를 쓰지 않으려고 */
+  static dark(im) { if (!im) return null; let d = FireFx.DK.get(im); if (d) return d; d = document.createElement("canvas"); d.width = im.width; d.height = im.height; const g = d.getContext("2d"); g.drawImage(im, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(52,44,38,.5)"; g.fillRect(0, 0, d.width, d.height); FireFx.DK.set(im, d); return d; }
+  static seed(z) { if (z.fx) return z.fx; let s = (z.x * 13 + z.y * 7) | 0; const r = () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const fl = []; for (let k = 0; k < 9; k++) { const a = r() * 6.283, d = Math.sqrt(r()) * 0.78; fl.push({ ox: Math.cos(a) * d, oy: Math.sin(a) * d * 0.7, s: 0.55 + r() * 0.55, f: (r() * 4) | 0, ph: r() * 6.28, flip: r() < 0.5, dl: r() * 0.8 }); }
+    fl.sort((a, b) => a.oy - b.oy); const ar = []; for (let k = 0; k < 10; k++) ar.push({ ox: (r() - 0.5) * 1.4, oy: (r() - 0.5) * 0.9, t: r() * 0.7, sx: (r() - 0.5) * 120 });
+    return z.fx = { fl, ar }; }
+  static draw(c, W, z, now) {
+    const F = FireFx.seed(z), [hx, hy] = w2s(z.x, z.y), Z = cam.z, R = z.r * Z, T = now / 1000;
+    if (W.t < z.at) { FireFx.arrows(c, W, z, F, hx, hy, R, Z); return; }
+    const age = W.t - z.at, left = z.at + z.burn - W.t, grow = Math.min(1, age / 1.2), I = Math.max(0, Math.min(grow, left / 2.5)), fl = 0.88 + 0.12 * Math.sin(T * 11 + z.x) * Math.sin(T * 7.3);
+    c.save();
+    { const g = c.createRadialGradient(hx, hy, 0, hx, hy, R); g.addColorStop(0, `rgba(28,16,8,${0.42 * grow})`); g.addColorStop(0.7, `rgba(40,24,12,${0.22 * grow})`); g.addColorStop(1, "rgba(40,24,12,0)"); /* 그을린 땅 (불이 꺼져도 남음) */
+      c.fillStyle = g; c.beginPath(); c.ellipse(hx, hy, R, R * 0.7, 0, 0, 6.283); c.fill(); }
+    if (I > 0.01) { c.globalCompositeOperation = "lighter"; const g = c.createRadialGradient(hx, hy - R * 0.1, 0, hx, hy - R * 0.1, R * 1.25); g.addColorStop(0, `rgba(255,130,40,${0.26 * I * fl})`); g.addColorStop(1, "rgba(255,90,20,0)"); /* 둘레 병사·땅을 비추는 불빛 */
+      c.fillStyle = g; c.beginPath(); c.ellipse(hx, hy - R * 0.1, R * 1.25, R * 0.95, 0, 0, 6.283); c.fill(); c.globalCompositeOperation = "source-over"; }
+    for (const f of F.fl) { const e = Math.max(0, Math.min(1, (age - f.dl) / 0.6)) * Math.min(1, left / (1.2 + f.dl * 1.5)); if (e <= 0.02) continue; const fi = bioImg("f_fire" + (1 + ((((now / 85) | 0) + f.f) % 4))); if (!fi) continue;
+      const fh = 40 * Z * f.s * (0.45 + 0.55 * e) * (1 + 0.1 * Math.sin(T * 9 + f.ph)), fw = fh * fi.width / fi.height, px = hx + f.ox * R, py = hy + f.oy * R;
+      c.globalAlpha = 0.92 * e; if (f.flip) { c.save(); c.translate(px, 0); c.scale(-1, 1); c.drawImage(fi, -fw / 2, py - fh * 0.92, fw, fh); c.restore(); } else c.drawImage(fi, px - fw / 2, py - fh * 0.92, fw, fh); }
+    const sm = I * 0.9 + (left < 4 && left > 0 ? 0.25 : 0); /* 꺼질 때 연기가 잠깐 더 짙어짐 */
+    for (let k = 0; k < 6; k++) { const ph = (T * 0.22 + k / 6 + z.x * 0.01) % 1, im = FireFx.dark(bioImg("f_smoke" + (1 + (k % 3)))); if (!im || sm <= 0.02) continue; const f = F.fl[k % F.fl.length], s = R * (0.45 + ph * 1.2), up = ph * R * 1.8;
+      c.globalAlpha = Math.min(1, ph * 4) * (1 - ph) * 0.95 * Math.min(1, sm); c.drawImage(im, hx + f.ox * R * 0.7 + up * FireFx.WIND + Math.sin(ph * 4 + k) * R * 0.08 - s / 2, hy + f.oy * R - R * 0.15 - up - s / 2, s, s); }
+    { const em = bioImg("f_embers"); if (em && I > 0.05) for (let k = 0; k < 2; k++) { const ph = (T * 0.55 + k * 0.5) % 1, es = R * 0.7; c.globalAlpha = (1 - ph) * I; c.drawImage(em, hx + (k ? 0.25 : -0.2) * R + ph * R * 0.3 * FireFx.WIND * 2 - es / 2, hy - R * 0.3 - ph * R * 0.9 - es / 2, es, es); } }
+    c.restore(); }
+  /* 예고 동안: 쏜 쪽(판 아래 = 우리, 위 = 적)에서 불화살이 포물선으로 날아와 꽂힌다 */
+  static arrows(c, W, z, F, hx, hy, R, Z) { const w = z.warn || 1.5, p0 = 1 - (z.at - W.t) / w; if (p0 < 0) return; const dir = z.y < W.FH / 2 ? 1 : -1;
+    c.save(); c.lineCap = "round";
+    for (const a of F.ar) { const p = (p0 - a.t) / 0.45; if (p < 0) continue; const tx = hx + a.ox * R, ty = hy + a.oy * R;
+      if (p >= 1) { c.globalAlpha = 0.9; c.fillStyle = "#ffb040"; c.beginPath(); c.arc(tx, ty, 2.6 * Z, 0, 6.283); c.fill(); continue; } /* 꽂힌 불씨 */
+      const sx = tx + a.sx * Z, sy = ty + dir * 300 * Z, P = q => [sx + (tx - sx) * q, sy + (ty - sy) * q - Math.sin(q * Math.PI) * 110 * Z], [x1, y1] = P(p), [x0, y0] = P(Math.max(0, p - 0.12));
+      c.globalAlpha = 0.5; c.strokeStyle = "#ff7a20"; c.lineWidth = 2.2 * Z; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+      c.globalAlpha = 1; c.fillStyle = "#ffe08a"; c.beginPath(); c.arc(x1, y1, 2.4 * Z, 0, 6.283); c.fill(); }
+    c.restore(); }
+}
 function saveOpt() { OPT.v2 = 1; try { Save.set("sgtd_cg12_opt", JSON.stringify(OPT)); } catch (e) {} }
 function applyMatch() { if (MATCH_SETS[OPT.match]) CFG.matchup = JSON.parse(JSON.stringify(MATCH_SETS[OPT.match])); CFG.archerFocus = OPT.focus ? 3 : 1; }
 // 처음 쓰는 사람 안내: 끌기·길게 누르기를 몇 번 썼는지 기기에 저장 (익숙해지면 팁이 사라짐)
@@ -207,10 +245,7 @@ function drawOverlay(W) {
     const tx = "구출! " + R0.name + " " + Math.ceil(R0.left) + "초"; c.fillText(tx, ax, ay);
     if (off) { const an = Math.atan2(ry - ay, rx - ax); c.translate(ax + Math.cos(an) * 14, ay + 20 + Math.max(0, Math.sin(an)) * 14); c.rotate(an); c.fillStyle = "#8ff0a4"; c.beginPath(); c.moveTo(10, 0); c.lineTo(-6, -7); c.lineTo(-6, 7); c.closePath(); c.fill(); }
     c.restore(); }
-  if (W.hazards) for (const z of W.hazards) if (z.burn && W.t >= z.at) { const [hx, hy] = w2s(z.x, z.y), R = z.r * cam.z; /* 불타는 지형 */
-    c.save(); c.fillStyle = "rgba(255,90,30,.16)"; c.beginPath(); c.ellipse(hx, hy, R, R * 0.7, 0, 0, 6.3); c.fill(); const n = 7;
-    for (let k = 0; k < n; k++) { const a = k / n * 6.28 + z.x, rr = R * (0.25 + 0.6 * ((k * 37 % 10) / 10)), fi = bioImg("f_fire" + (1 + (((now / 90) | 0) + k) % 4)); if (!fi) continue; const fh = 44 * cam.z, fw = fh * fi.width / fi.height, px = hx + Math.cos(a) * rr, py = hy + Math.sin(a) * rr * 0.7; c.drawImage(fi, px - fw / 2, py - fh, fw, fh); }
-    c.restore(); }
+  if (W.hazards) for (const z of W.hazards) if (z.burn) FireFx.draw(c, W, z, now); /* 2026-12-06 사장님 "불화살 연기 자연스럽게": 불화살 → 번짐 → 연기·불티 → 사그라듦 */
   if (W.capP) for (const p of W.capP) { const [px, py] = w2s(p.x, p.y), R = p.r * cam.z; /* 점령 거점: 점선 원 + 진행 호 */
     c.save(); c.lineWidth = 3; c.setLineDash([6, 6]); c.strokeStyle = p.f >= 1 ? "rgba(120,220,140,.8)" : "rgba(255,220,120,.6)"; c.beginPath(); c.ellipse(px, py, R, R * 0.7, 0, 0, 6.3); c.stroke(); c.setLineDash([]);
     if (p.f > 0 && p.f < 1) { c.strokeStyle = "#8ff0a4"; c.lineWidth = 5; c.beginPath(); c.ellipse(px, py, R, R * 0.7, 0, -1.57, -1.57 + 6.28 * p.f); c.stroke(); }

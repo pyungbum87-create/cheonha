@@ -127,7 +127,7 @@ class SiegeAssist {
     if (!this.started && W.t >= 2 && !L.attSide) { this.started = true; this.rally(W); }
     if (L.openLadders.length && W.t >= this.nextLad) { this.nextLad = W.t + 12; this.feedLadders(W); }
     const R = L.ram; if (R && R.on && !R.alive && !L.gate.open && this.rams < 2) { if (this.ramDeadT < 0) this.ramDeadT = W.t; else if (W.t - this.ramDeadT > 15) { this.rams++; this.ramDeadT = -1; L.ram = new Ram(L.gate.x, W.t); W.fxq.push({ k: "banner", text: L.attSide ? "적이 충차를 다시 끌고 온다!" : "새 충차를 끌고 왔다! 다시 성문을 쳐라" }); } }
-    if (L.gate.breached && !this.opened) { this.opened = true; this.nextIn = 0; for (const S of W.squads) if (S.alive && S.side === L.defSide) addMorale(W, S, S.onWall ? -25 : -20, "성문 함락"); }
+    if (L.gate.breached && !this.opened) { this.opened = true; this.nextIn = 0; for (const S of W.squads) if (S.alive && S.side === L.defSide) addMorale(W, S, S.onWall ? -12 : -6, "성문 함락"); /* 2026-12-06 사장님 "성문 뚫었다고 바로 끝나면 안 된다": 사기 -25/-20 → -12/-6, 성 안 마지막 방어선 */ if (L.defSide === 1) this.lastStand(W); }
     if ((this.opened || L.gate.open) && !L.attSide && W.t >= (this.nextIn || 0)) { this.nextIn = W.t + 8; this.pushIn(W); }
   }
   /* 시작 돌격: 명령을 기다리는 우리 부대만 (플레이어가 이미 움직인 부대는 건드리지 않음) */
@@ -139,6 +139,13 @@ class SiegeAssist {
       else if (CityWall.CLIMB.has(S.type)) issue(W, S, { kind: "move", tx: x, ty: L.y + 30 }, "ai");
     }
     W.fxq.push({ k: "banner", text: "성문을 부숴라! 보병은 성문으로, 궁병은 성벽 위를 쏜다 · 깃발을 끌어 사다리로도 보낼 수 있다" });
+  }
+  /* 성문이 뚫리면 적 수비군(성벽 위 제외)은 관아 둘레에 모여 마지막 방어선을 친다: 둘레 150 안의 적만 나가 막고 다시 제자리로 → 관아 점령 전에 성 안 싸움 */
+  lastStand(W) {
+    const o = (W.def.objectives || []).find(q => q.points), p = o ? o.points[0] : { x: this.L.gate.x, y: 430 }; let k = 0;
+    for (const S of W.squads) { if (S.side !== 1 || !S.alive || S.routed || S.onWall || S.hero || S.npc) continue;
+      const a = (k++ * 2.4) % 6.28, r = 40 + (k % 3) * 28; S.post = [p.x + Math.cos(a) * r, p.y + Math.sin(a) * r * 0.7]; S.ai = Object.assign({}, S.ai, { holdPos: true, guard: 150, lastStand: true }); S.active = true; issue(W, S, { kind: "move", tx: S.post[0], ty: S.post[1] }, "ai"); }
+    W.fxq.push({ k: "banner", text: "성문이 뚫렸다! 적이 관아 앞에 마지막 방어선을 친다" });
   }
   /* 성문이 열린 뒤: 멈춰 있는 우리 부대는 성 안 목표(관아)로 쏟아져 들어간다 */
   pushIn(W) {

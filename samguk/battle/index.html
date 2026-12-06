@@ -549,7 +549,7 @@ class Capture extends Objective { // 점령(퇴로 봉쇄 등): 원 안에서 �
   constructor(o) { super("end"); this.o = o; this.prog = o.points.map(() => 0); }
   check(W) { const o = this.o, need = o.need || 15; W.capP = o.points.map((p, k) => { if (this.prog[k] < need) { let a = 0, e = 0; const r2 = (p.r || 110) ** 2;
       for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.die[i] <= 0 && (W.x[i] - p.x) ** 2 + (W.y[i] - p.y) ** 2 < r2) { if (W.side[i]) e++; else a++; }
-      if (a >= 3 && a > e && W.counts[0] >= W.counts[1] * (o.minRatio || 0)) { this.prog[k] += W.dt; /* minRatio: 남은 아군이 적의 이 비율은 돼야 점령 (몇 명만 숨어 들어가 이기는 것 방지) */ if (this.prog[k] >= need) W.fxq.push({ k: "banner", text: (p.name || "거점") + " 봉쇄!" }); } }
+      if (a >= 3 && a > e && (!o.clear || e <= 1) && W.counts[0] >= W.counts[1] * (o.minRatio || 0)) { this.prog[k] += W.dt; /* minRatio: 남은 아군이 적의 이 비율은 돼야 점령 (몇 명만 숨어 들어가 이기는 것 방지) */ if (this.prog[k] >= need) W.fxq.push({ k: "banner", text: (p.name || "거점") + " 봉쇄!" }); } }
       return { x: p.x, y: p.y, r: p.r || 110, f: Math.min(1, this.prog[k] / need), name: p.name || "거점" }; });
     if (this.prog.every(v => v >= need)) { if (o.flag && W.t <= (o.flagBy || 1e9)) (W.flagsOut || (W.flagsOut = {}))[o.flag] = 1; return { win: true, why: o.why || "퇴로 봉쇄" }; }
     return null; }
@@ -997,7 +997,7 @@ class SiegeAssist {
     if (!this.started && W.t >= 2 && !L.attSide) { this.started = true; this.rally(W); }
     if (L.openLadders.length && W.t >= this.nextLad) { this.nextLad = W.t + 12; this.feedLadders(W); }
     const R = L.ram; if (R && R.on && !R.alive && !L.gate.open && this.rams < 2) { if (this.ramDeadT < 0) this.ramDeadT = W.t; else if (W.t - this.ramDeadT > 15) { this.rams++; this.ramDeadT = -1; L.ram = new Ram(L.gate.x, W.t); W.fxq.push({ k: "banner", text: L.attSide ? "적이 충차를 다시 끌고 온다!" : "새 충차를 끌고 왔다! 다시 성문을 쳐라" }); } }
-    if (L.gate.breached && !this.opened) { this.opened = true; this.nextIn = 0; for (const S of W.squads) if (S.alive && S.side === L.defSide) addMorale(W, S, S.onWall ? -25 : -20, "성문 함락"); }
+    if (L.gate.breached && !this.opened) { this.opened = true; this.nextIn = 0; for (const S of W.squads) if (S.alive && S.side === L.defSide) addMorale(W, S, S.onWall ? -12 : -6, "성문 함락"); /* 2026-12-06 사장님 "성문 뚫었다고 바로 끝나면 안 된다": 사기 -25/-20 → -12/-6, 성 안 마지막 방어선 */ if (L.defSide === 1) this.lastStand(W); }
     if ((this.opened || L.gate.open) && !L.attSide && W.t >= (this.nextIn || 0)) { this.nextIn = W.t + 8; this.pushIn(W); }
   }
   /* 시작 돌격: 명령을 기다리는 우리 부대만 (플레이어가 이미 움직인 부대는 건드리지 않음) */
@@ -1009,6 +1009,13 @@ class SiegeAssist {
       else if (CityWall.CLIMB.has(S.type)) issue(W, S, { kind: "move", tx: x, ty: L.y + 30 }, "ai");
     }
     W.fxq.push({ k: "banner", text: "성문을 부숴라! 보병은 성문으로, 궁병은 성벽 위를 쏜다 · 깃발을 끌어 사다리로도 보낼 수 있다" });
+  }
+  /* 성문이 뚫리면 적 수비군(성벽 위 제외)은 관아 둘레에 모여 마지막 방어선을 친다: 둘레 150 안의 적만 나가 막고 다시 제자리로 → 관아 점령 전에 성 안 싸움 */
+  lastStand(W) {
+    const o = (W.def.objectives || []).find(q => q.points), p = o ? o.points[0] : { x: this.L.gate.x, y: 430 }; let k = 0;
+    for (const S of W.squads) { if (S.side !== 1 || !S.alive || S.routed || S.onWall || S.hero || S.npc) continue;
+      const a = (k++ * 2.4) % 6.28, r = 40 + (k % 3) * 28; S.post = [p.x + Math.cos(a) * r, p.y + Math.sin(a) * r * 0.7]; S.ai = Object.assign({}, S.ai, { holdPos: true, guard: 150, lastStand: true }); S.active = true; issue(W, S, { kind: "move", tx: S.post[0], ty: S.post[1] }, "ai"); }
+    W.fxq.push({ k: "banner", text: "성문이 뚫렸다! 적이 관아 앞에 마지막 방어선을 친다" });
   }
   /* 성문이 열린 뒤: 멈춰 있는 우리 부대는 성 안 목표(관아)로 쏟아져 들어간다 */
   pushIn(W) {
@@ -1523,7 +1530,7 @@ function heroStep(W, i, S, U, dt) {
     for (const B of W.squads) if (B.bwT > 0 && B.bwT < 0.28 && Math.hypot(W.x[i] - B.bx, W.y[i] - B.by) < (B.bR || 34) + 2 && W.heroBot !== "nododge") { const ex = W.x[i] - B.bx, ey = W.y[i] - B.by, ed = Math.hypot(ex, ey) || 1; W.hin = [ex / ed, ey / ed]; heroDodge(W); } if (W.musou >= 100 && nearestEnemy(W, i, 40) >= 0) heroMusou(W); } }
   if (W.def.duel) { W.heavyCd = Math.max(0, (W.heavyCd || 0) - dt); W.musou = Math.min(100, (W.musou || 0) + 2.2 * dt); } /* 일기토: 강타 대기, 무쌍이 저절로 조금씩 참(약 45초에 한 번) */
   bossTick(W, dt); cryTick(W, dt); formTick(W, dt); W.dodgeCd = Math.max(0, (W.dodgeCd || 0) - dt); W.perfCd = Math.max(0, (W.perfCd || 0) - dt); if (W.counterT > 0) { W.counterT -= dt; if (W.counterT <= 0) W.counterT = 0; }
-  if (W.dodgeT > 0) { const e0 = 0.33 - W.dodgeT, E = e => { const q = Math.min(1, Math.max(0, e / 0.25)); return 1 - (1 - q) * (1 - q); }, dd = (E(e0 + dt) - E(e0)) * 0.33; W.dodgeT -= dt; W.x[i] += W.dodgeV[0] * dd; W.y[i] += W.dodgeV[1] * dd; W.kx[i] = W.ky[i] = 0; S.cx = W.x[i]; S.cy = W.y[i]; return; } // 구르는 동안 공격·이동 입력 없음
+  if (W.dodgeT > 0) { const e0 = 0.33 - W.dodgeT, E = e => { const q = Math.min(1, Math.max(0, e / 0.25)); return 1 - (1 - q) * (1 - q); }, dd = (E(e0 + dt) - E(e0)) * 0.33; W.dodgeT -= dt; { const nx = W.x[i] + W.dodgeV[0] * dd, ny = W.y[i] + W.dodgeV[1] * dd; if (ny > 20 && ny < W.FH - 20 && !wallAt(W, i, nx, ny)) { W.x[i] = nx; W.y[i] = ny; } } /* 2026-12-06: 회피로 성벽·성문 속에 박히던 것 → 벽 앞에서 멈춤 */ W.kx[i] = W.ky[i] = 0; S.cx = W.x[i]; S.cy = W.y[i]; return; } // 구르는 동안 공격·이동 입력 없음
   const [mx, my] = W.hin, m = Math.hypot(mx, my); let vx = 0, vy = 0;
   if (m > 0.05) { vx = mx * U.speed; vy = my * U.speed; }
   W.hcd -= dt; W.comboW -= dt; if (W.comboW <= 0) W.comboI = 0;
@@ -1548,10 +1555,14 @@ const HERO_CMDS = { musou: W => heroMusou(W), dodge: W => heroDodge(W), cry: W =
 function heroHeavy(W) { const i = W.heroI; if (i === undefined || !W.alive[i] || (W.heavyCd || 0) > 0) return; W.heavyCd = 5; const S = W.squads[W.heroS];
   const n = heroArc(W, i, S, 40, 3.4, 6 * (W.def.heroMul || 1), 240, 3); W.musou = Math.min(100, (W.musou || 0) + 15); W.hcd = 0.45;
   W.fxq.push({ k: "hslash", x: W.x[i], y: W.y[i], a: Math.atan2(W.fy[i], W.fx[i]), big: true, n }, { k: "skfx", tex: "sk_slash", col: [1, 0.85, 0.45], x: W.x[i] + W.fx[i] * 22, y: W.y[i] + W.fy[i] * 22, ang: Math.atan2(W.fy[i], W.fx[i]), size: 90 }); }
+/** 그 자리가 이 병사를 막는 벽 칸 안인가 (벽 충돌과 같은 규칙) */
+function wallAt(W, i, x, y) { for (const w of W.walls) { const [wx, wy, ww, hh, , pass, kinds, only] = w; if (only && !(W.side[i] === only.side && only.kinds.has(TYPES[W.type[i]]))) continue; if (pass === W.side[i] && (!kinds || kinds.has(TYPES[W.type[i]]))) continue; if (x > wx - 4 && x < wx + ww + 4 && y > wy - 4 && y < wy + hh + 4) return true; } return false; }
 function heroDodge(W) { // P2 회피(시험): 0.25초 빠르게 미끄러짐 + 그동안 무적, 재사용 2초
   const i = W.heroI; if (i === undefined || !W.alive[i] || W.die[i] > 0 || (W.dodgeCd || 0) > 0) return;
   let [dx, dy] = W.hin || [0, 0], m = Math.hypot(dx, dy); if (m < 0.1) { dx = -W.fx[i]; dy = -W.fy[i]; m = Math.hypot(dx, dy) || 1; }
-  if ((W.def.dodgeTier || 1) >= 2 && Math.abs(dx / m) < 0.38) { dx = dx / m + (W.fx[i] < 0 ? -0.35 : 0.35); dy = dy / m; m = Math.hypot(dx, dy); } /* 2안 비스듬히 구르기: 위·아래 회피는 바라보던 쪽으로 살짝 비껴 구름 */ W.dodgeT = 0.33; W.dodgeCd = 2; const sp = (W.def.dodgeTier || 1) >= 2 ? 182 : 150; W.dodgeV = [dx / m * sp, dy / m * sp]; /* 2단계 번개 대시(백인장~): 거리 약 50 → 60 */ W.fxq.push({ k: "dodge", x: W.x[i], y: W.y[i] }); /* 0.33초 무적, 약 50 이동 (앞 0.25초에 박차듯 이동, 뒤는 자세 복구). 전엔 이 효과 줄이 주석 뒤에 묻혀 안 나왔음 */
+  if ((W.def.dodgeTier || 1) >= 2 && Math.abs(dx / m) < 0.38) { dx = dx / m + (W.fx[i] < 0 ? -0.35 : 0.35); dy = dy / m; m = Math.hypot(dx, dy); } /* 2안 비스듬히 구르기: 위·아래 회피는 바라보던 쪽으로 살짝 비껴 구름 */ { const ux = dx / m, uy = dy / m, B = W.dodgeBox, fits = (vx, vy) => { const ex = W.x[i] + vx * 55, ey = W.y[i] + vy * 55; return ey > 20 && ey < W.FH - 20 && !wallAt(W, i, ex, ey) && (!B || (ex > B.x0 + 12 && ex < B.x1 - 12 && ey > B.y0 + 12 && ey < B.y1 - 12)); };
+    if (!fits(ux, uy)) { const alt = [[-uy, ux], [uy, -ux], [-ux, -uy]].find(([vx, vy]) => fits(vx, vy)); if (alt) { dx = alt[0]; dy = alt[1]; m = 1; } } } /* 2026-12-06: 뒤가 벽·일기토 울타리면 제자리 회피가 되던 것 → 옆으로 비킴 */
+  W.dodgeT = 0.33; W.dodgeCd = 2; const sp = (W.def.dodgeTier || 1) >= 2 ? 182 : 150; W.dodgeV = [dx / m * sp, dy / m * sp]; /* 2단계 번개 대시(백인장~): 거리 약 50 → 60 */ W.fxq.push({ k: "dodge", x: W.x[i], y: W.y[i] }); /* 0.33초 무적, 약 50 이동 (앞 0.25초에 박차듯 이동, 뒤는 자세 복구). 전엔 이 효과 줄이 주석 뒤에 묻혀 안 나왔음 */
   if (!(W.perfCd > 0)) for (const B of W.squads) if (B.bwT > 0 && B.bwT <= 0.3 && !B.perfUsed && Math.hypot(W.x[i] - B.bx, W.y[i] - B.by) < (B.bR || 34) + 8) { // 정확한 회피: 맞기 0.3초 안
     B.perfUsed = 1; W.perfCd = 3; W.counterT = 1.5; W.musou = Math.min(100, W.musou + 10); W.stats.perfect = (W.stats.perfect || 0) + 1; W.fxq.push({ k: "perfect", x: W.x[i], y: W.y[i] }); break; }
 }
@@ -1663,7 +1674,7 @@ function separate(W) {
     for (const w of W.walls) { const [x, y, ww, hh, , pass, kinds, only] = w; if (only && !(W.side[i] === only.side && only.kinds.has(TYPES[W.type[i]]))) continue; if (pass === W.side[i] && (!kinds || kinds.has(TYPES[W.type[i]]))) continue; /* only: 이 칸은 그 쪽 그 병종만 막음 */ if (W.x[i] > x - ri && W.x[i] < x + ww + ri && W.y[i] > y - ri && W.y[i] < y + hh + ri) {
       const l = W.x[i] - (x - ri), r = x + ww + ri - W.x[i], t = W.y[i] - (y - ri), b = y + hh + ri - W.y[i], m = Math.min(l, r, t, b);
       if (m === l) W.x[i] = x - ri; else if (m === r) W.x[i] = x + ww + ri; else if (m === t) W.y[i] = y - ri; else W.y[i] = y + hh + ri; } }
-    const D = W.def, bx0 = D.bx0 === undefined ? 5 : D.bx0, bx1 = D.bx1 === undefined ? 745 : D.bx1; if (W.x[i] < bx0) W.x[i] = bx0; if (W.x[i] > bx1) W.x[i] = bx1;
+    const D = W.def, bx0 = D.bx0 === undefined ? 5 : D.bx0, bx1 = D.bx1 === undefined ? 745 : D.bx1; if (W.x[i] < bx0) W.x[i] = bx0; if (W.x[i] > bx1) W.x[i] = bx1; if (i === W.heroI) W.y[i] = Math.max(15, Math.min(W.FH - 15, W.y[i])); /* 2026-12-06: 장수가 판 위·아래 끝 밖으로 걸어 나가던 것 막음 */
     if (D.by0 !== undefined) { if (W.y[i] < D.by0) W.y[i] = D.by0; if (W.y[i] > D.by1) W.y[i] = D.by1; } /* 0장 좁힌 전장 (journey.js jCompact) */
   }
 }
@@ -1743,7 +1754,7 @@ function runAI(W, S) {
   if (S.routed) return;
   if (ai.holdPos && W.def.raid && S.side === 1) { /* 2026-12-02 기습 경비: 장수가 다가오거나 불이 붙기 시작하면 달려와 막는다 */ const H = W.squads.find(q => q.hero && q.alive);
     if (H && (Math.hypot(H.cx - S.cx, H.cy - S.cy) < 240 || W.points.some(p => p.prog > 0 && p.capBy === 0 && Math.hypot(p.x - S.cx, p.y - S.cy) < 420))) { const p = W.points.find(q => q.prog > 0 && q.capBy === 0); issue(W, S, { kind: "charge", tx: p && Math.hypot(H.cx - p.x, H.cy - p.y) < 90 ? p.x : H.cx, ty: p && Math.hypot(H.cx - p.x, H.cy - p.y) < 90 ? p.y : H.cy }, "ai"); return; } }
-  if (ai.holdPos && ai.guard && S.side === 0) { const P = S.post || (S.post = [S.cx, S.cy]); let tg = null, td = 1e9; /* 2026-12-03 아군 수비 장수(한태산): 자리 둘레 190 안의 적은 나가 막고, 없으면 제자리로 (전엔 서 있기만 함) */
+  if (ai.holdPos && ai.guard && (S.side === 0 || ai.lastStand)) { const P = S.post || (S.post = [S.cx, S.cy]); let tg = null, td = 1e9; /* 2026-12-03 아군 수비 장수(한태산): 자리 둘레 190 안의 적은 나가 막고, 없으면 제자리로 (전엔 서 있기만 함) */
     for (const q of foes) { const d = Math.hypot(q.cx - P[0], q.cy - P[1]); if (d < ai.guard && d < td) { td = d; tg = q; } }
     const far = Math.hypot(S.cx - P[0], S.cy - P[1]) > ai.guard * 0.75; /* 자리에서 너무 멀어지면 쫓지 않고 돌아옴 */
     if (tg && !far) { if (S.order.target !== tg.id) issue(W, S, { kind: "attack", target: tg.id }, "ai"); return; }
@@ -2731,6 +2742,44 @@ const OPT_DEF = { menuMode: "both", longMs: 350, flagR: 28, groupLayout: "keep",
   radialLayout: "five", stripMode: "one", flagMode: "auto", stratView: "slow", reserveMode: "manual", focus: false };
 let OPT = Object.assign({}, OPT_DEF);
 try { const o = Save.get("sgtd_cg12_opt"); if (o) { const j = JSON.parse(o); if (!j.v2) { j.match = "C"; j.v2 = 1; } OPT = Object.assign(OPT, j); } } catch (e) {} // G1.2.1: 지피티 결정으로 상성 C 기본 (예전 저장값도 C로 이전)
+/** 불타는 지형 그리기 (불화살 계책·끓는 기름). 시간 순서: 불화살이 날아와 꽂힘(예고 동안) → 1.2초에 걸쳐 번짐 → 타는 동안 깜빡이는 불길·땅을 비추는 불빛·바람 따라 흐르는 연기·불티 → 끝 2.5초 사그라들며 그을린 자국.
+ *  불길은 아래쪽(앞)이 나중에 그려지게 줄 세우고, 크기·프레임·좌우를 하나씩 달리해 도장 찍은 느낌을 없앤다 */
+class FireFx {
+  static WIND = 0.35; /* 연기가 옆으로 흐르는 정도 */
+  static DK = new Map();
+  /** 연기 그림을 한 번만 어둡게 칠해 둠(전장 연기는 회갈색) — 매 프레임 filter를 쓰지 않으려고 */
+  static dark(im) { if (!im) return null; let d = FireFx.DK.get(im); if (d) return d; d = document.createElement("canvas"); d.width = im.width; d.height = im.height; const g = d.getContext("2d"); g.drawImage(im, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(52,44,38,.5)"; g.fillRect(0, 0, d.width, d.height); FireFx.DK.set(im, d); return d; }
+  static seed(z) { if (z.fx) return z.fx; let s = (z.x * 13 + z.y * 7) | 0; const r = () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const fl = []; for (let k = 0; k < 9; k++) { const a = r() * 6.283, d = Math.sqrt(r()) * 0.78; fl.push({ ox: Math.cos(a) * d, oy: Math.sin(a) * d * 0.7, s: 0.55 + r() * 0.55, f: (r() * 4) | 0, ph: r() * 6.28, flip: r() < 0.5, dl: r() * 0.8 }); }
+    fl.sort((a, b) => a.oy - b.oy); const ar = []; for (let k = 0; k < 10; k++) ar.push({ ox: (r() - 0.5) * 1.4, oy: (r() - 0.5) * 0.9, t: r() * 0.7, sx: (r() - 0.5) * 120 });
+    return z.fx = { fl, ar }; }
+  static draw(c, W, z, now) {
+    const F = FireFx.seed(z), [hx, hy] = w2s(z.x, z.y), Z = cam.z, R = z.r * Z, T = now / 1000;
+    if (W.t < z.at) { FireFx.arrows(c, W, z, F, hx, hy, R, Z); return; }
+    const age = W.t - z.at, left = z.at + z.burn - W.t, grow = Math.min(1, age / 1.2), I = Math.max(0, Math.min(grow, left / 2.5)), fl = 0.88 + 0.12 * Math.sin(T * 11 + z.x) * Math.sin(T * 7.3);
+    c.save();
+    { const g = c.createRadialGradient(hx, hy, 0, hx, hy, R); g.addColorStop(0, `rgba(28,16,8,${0.42 * grow})`); g.addColorStop(0.7, `rgba(40,24,12,${0.22 * grow})`); g.addColorStop(1, "rgba(40,24,12,0)"); /* 그을린 땅 (불이 꺼져도 남음) */
+      c.fillStyle = g; c.beginPath(); c.ellipse(hx, hy, R, R * 0.7, 0, 0, 6.283); c.fill(); }
+    if (I > 0.01) { c.globalCompositeOperation = "lighter"; const g = c.createRadialGradient(hx, hy - R * 0.1, 0, hx, hy - R * 0.1, R * 1.25); g.addColorStop(0, `rgba(255,130,40,${0.26 * I * fl})`); g.addColorStop(1, "rgba(255,90,20,0)"); /* 둘레 병사·땅을 비추는 불빛 */
+      c.fillStyle = g; c.beginPath(); c.ellipse(hx, hy - R * 0.1, R * 1.25, R * 0.95, 0, 0, 6.283); c.fill(); c.globalCompositeOperation = "source-over"; }
+    for (const f of F.fl) { const e = Math.max(0, Math.min(1, (age - f.dl) / 0.6)) * Math.min(1, left / (1.2 + f.dl * 1.5)); if (e <= 0.02) continue; const fi = bioImg("f_fire" + (1 + ((((now / 85) | 0) + f.f) % 4))); if (!fi) continue;
+      const fh = 40 * Z * f.s * (0.45 + 0.55 * e) * (1 + 0.1 * Math.sin(T * 9 + f.ph)), fw = fh * fi.width / fi.height, px = hx + f.ox * R, py = hy + f.oy * R;
+      c.globalAlpha = 0.92 * e; if (f.flip) { c.save(); c.translate(px, 0); c.scale(-1, 1); c.drawImage(fi, -fw / 2, py - fh * 0.92, fw, fh); c.restore(); } else c.drawImage(fi, px - fw / 2, py - fh * 0.92, fw, fh); }
+    const sm = I * 0.9 + (left < 4 && left > 0 ? 0.25 : 0); /* 꺼질 때 연기가 잠깐 더 짙어짐 */
+    for (let k = 0; k < 6; k++) { const ph = (T * 0.22 + k / 6 + z.x * 0.01) % 1, im = FireFx.dark(bioImg("f_smoke" + (1 + (k % 3)))); if (!im || sm <= 0.02) continue; const f = F.fl[k % F.fl.length], s = R * (0.45 + ph * 1.2), up = ph * R * 1.8;
+      c.globalAlpha = Math.min(1, ph * 4) * (1 - ph) * 0.95 * Math.min(1, sm); c.drawImage(im, hx + f.ox * R * 0.7 + up * FireFx.WIND + Math.sin(ph * 4 + k) * R * 0.08 - s / 2, hy + f.oy * R - R * 0.15 - up - s / 2, s, s); }
+    { const em = bioImg("f_embers"); if (em && I > 0.05) for (let k = 0; k < 2; k++) { const ph = (T * 0.55 + k * 0.5) % 1, es = R * 0.7; c.globalAlpha = (1 - ph) * I; c.drawImage(em, hx + (k ? 0.25 : -0.2) * R + ph * R * 0.3 * FireFx.WIND * 2 - es / 2, hy - R * 0.3 - ph * R * 0.9 - es / 2, es, es); } }
+    c.restore(); }
+  /* 예고 동안: 쏜 쪽(판 아래 = 우리, 위 = 적)에서 불화살이 포물선으로 날아와 꽂힌다 */
+  static arrows(c, W, z, F, hx, hy, R, Z) { const w = z.warn || 1.5, p0 = 1 - (z.at - W.t) / w; if (p0 < 0) return; const dir = z.y < W.FH / 2 ? 1 : -1;
+    c.save(); c.lineCap = "round";
+    for (const a of F.ar) { const p = (p0 - a.t) / 0.45; if (p < 0) continue; const tx = hx + a.ox * R, ty = hy + a.oy * R;
+      if (p >= 1) { c.globalAlpha = 0.9; c.fillStyle = "#ffb040"; c.beginPath(); c.arc(tx, ty, 2.6 * Z, 0, 6.283); c.fill(); continue; } /* 꽂힌 불씨 */
+      const sx = tx + a.sx * Z, sy = ty + dir * 300 * Z, P = q => [sx + (tx - sx) * q, sy + (ty - sy) * q - Math.sin(q * Math.PI) * 110 * Z], [x1, y1] = P(p), [x0, y0] = P(Math.max(0, p - 0.12));
+      c.globalAlpha = 0.5; c.strokeStyle = "#ff7a20"; c.lineWidth = 2.2 * Z; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+      c.globalAlpha = 1; c.fillStyle = "#ffe08a"; c.beginPath(); c.arc(x1, y1, 2.4 * Z, 0, 6.283); c.fill(); }
+    c.restore(); }
+}
 function saveOpt() { OPT.v2 = 1; try { Save.set("sgtd_cg12_opt", JSON.stringify(OPT)); } catch (e) {} }
 function applyMatch() { if (MATCH_SETS[OPT.match]) CFG.matchup = JSON.parse(JSON.stringify(MATCH_SETS[OPT.match])); CFG.archerFocus = OPT.focus ? 3 : 1; }
 // 처음 쓰는 사람 안내: 끌기·길게 누르기를 몇 번 썼는지 기기에 저장 (익숙해지면 팁이 사라짐)
@@ -2931,10 +2980,7 @@ function drawOverlay(W) {
     const tx = "구출! " + R0.name + " " + Math.ceil(R0.left) + "초"; c.fillText(tx, ax, ay);
     if (off) { const an = Math.atan2(ry - ay, rx - ax); c.translate(ax + Math.cos(an) * 14, ay + 20 + Math.max(0, Math.sin(an)) * 14); c.rotate(an); c.fillStyle = "#8ff0a4"; c.beginPath(); c.moveTo(10, 0); c.lineTo(-6, -7); c.lineTo(-6, 7); c.closePath(); c.fill(); }
     c.restore(); }
-  if (W.hazards) for (const z of W.hazards) if (z.burn && W.t >= z.at) { const [hx, hy] = w2s(z.x, z.y), R = z.r * cam.z; /* 불타는 지형 */
-    c.save(); c.fillStyle = "rgba(255,90,30,.16)"; c.beginPath(); c.ellipse(hx, hy, R, R * 0.7, 0, 0, 6.3); c.fill(); const n = 7;
-    for (let k = 0; k < n; k++) { const a = k / n * 6.28 + z.x, rr = R * (0.25 + 0.6 * ((k * 37 % 10) / 10)), fi = bioImg("f_fire" + (1 + (((now / 90) | 0) + k) % 4)); if (!fi) continue; const fh = 44 * cam.z, fw = fh * fi.width / fi.height, px = hx + Math.cos(a) * rr, py = hy + Math.sin(a) * rr * 0.7; c.drawImage(fi, px - fw / 2, py - fh, fw, fh); }
-    c.restore(); }
+  if (W.hazards) for (const z of W.hazards) if (z.burn) FireFx.draw(c, W, z, now); /* 2026-12-06 사장님 "불화살 연기 자연스럽게": 불화살 → 번짐 → 연기·불티 → 사그라듦 */
   if (W.capP) for (const p of W.capP) { const [px, py] = w2s(p.x, p.y), R = p.r * cam.z; /* 점령 거점: 점선 원 + 진행 호 */
     c.save(); c.lineWidth = 3; c.setLineDash([6, 6]); c.strokeStyle = p.f >= 1 ? "rgba(120,220,140,.8)" : "rgba(255,220,120,.6)"; c.beginPath(); c.ellipse(px, py, R, R * 0.7, 0, 0, 6.3); c.stroke(); c.setLineDash([]);
     if (p.f > 0 && p.f < 1) { c.strokeStyle = "#8ff0a4"; c.lineWidth = 5; c.beginPath(); c.ellipse(px, py, R, R * 0.7, 0, -1.57, -1.57 + 6.28 * p.f); c.stroke(); }
@@ -3141,7 +3187,7 @@ function startBattle(id, opts = {}) { UI.spk = null; document.body.classList.tog
   cam.level = -1; cam.follow = true; cam.followAt = 0; zoomForCount(true); cam.zf = cam.tz; cam.z = cam.zf * baseZ();
   { let sy = 0, n = 0, front = 1e9; for (const S of W.squads) if (S.side === 0 && S.alive) { sy += S.cy * S.alive; n += S.alive; front = Math.min(front, S.cy); } cam.x = 375; cam.y = n ? (sy / n) * 0.55 + front * 0.45 - 40 / cam.zf : W.FH / 2; }
   if (def.startZoom) { cam.tz = cam.zf = def.startZoom; cam.z = cam.zf * baseZ(); cam.y = def.startY || cam.y; UI.autoCam = false; } // 튜토리얼: 아군과 거점이 한 화면에
-  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard) || W.squads.some(S => S.side === 0 && !S.hero && !S.npc && !S.guard); $("#gCharge").style.display = h && g && !W.def.prologue ? "flex" : "none"; /* 프롤로그(말단 병사)는 지휘 없음 */ setGModeBtn($("#gCharge"), "follow"); W.cmdLast = null; /* 지휘: 동료 장수나 군단이 있으면 */ if (W.squads.some(S => S.side === 1 && S.boss)) setTimeout(() => SFX.play("boss"), 900); SFX.amb(false); if (W.squads.reduce((n, S) => n + S.members.length, 0) >= 60) setTimeout(() => SFX.amb(true), 600); /* 대군 판만 전장 배경 */ /* 두목 등장 소리 */ $("#cryBtn").style.display = h && W.squads.some(S => S.side === 0 && !S.hero && !S.npc) ? "flex" : "none"; $("#formBtn").style.display = h && (W.def.forms || []).length && W.squads.some(S => S.side === 0 && !S.hero && !S.npc) ? "flex" : "none"; setFormBtn(); formMenuOpen(false); if ($("#formBtn").style.display === "flex" && Save.get("sgtd_m1_form_tip") !== "1") { Save.set("sgtd_m1_form_tip", "1"); setTimeout(() => showBanner("새 기술 · 진형: 진형 단추를 누르고 위·아래·옆으로 밀어 고르세요"), 2500); } } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 4.5 : Math.max(cam.zf, W.def.prologue ? 1.75 : 1.4); /* 0장(여정 시작) 장수 크게: 3.0 → 4.5 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
+  { const h = W.heroI !== undefined; $("#joyZone").style.display = h ? "block" : "none"; $("#musouBtn").style.display = h ? "flex" : "none"; $("#dodgeBtn").style.display = h ? "flex" : "none"; { $("#bot").style.visibility = W.def.journey && !W.def.ch ? "hidden" : ""; const g = W.squads.some(S => S.guard) || W.squads.some(S => S.side === 0 && !S.hero && !S.npc && !S.guard); $("#gCharge").style.display = h && g && !W.def.prologue ? "flex" : "none"; /* 프롤로그(말단 병사)는 지휘 없음 */ setGModeBtn($("#gCharge"), "follow"); W.cmdLast = null; /* 지휘: 동료 장수나 군단이 있으면 */ if (W.squads.some(S => S.side === 1 && S.boss)) setTimeout(() => SFX.play("boss"), 900); SFX.amb(false); if (W.squads.reduce((n, S) => n + S.members.length, 0) >= 60) setTimeout(() => SFX.amb(true), 600); /* 대군 판만 전장 배경 */ /* 두목 등장 소리 */ $("#cryBtn").style.display = h && W.squads.some(S => S.side === 0 && !S.hero && !S.npc) ? "flex" : "none"; $("#formBtn").style.display = h && (W.def.forms || []).length && W.squads.some(S => S.side === 0 && !S.hero && !S.npc) ? "flex" : "none"; setFormBtn(); formMenuOpen(false); if (getComputedStyle($("#formBtn")).display === "flex" /* 2026-12-06: 진형 단추가 숨겨진 판(삼국지)에선 안내 안 띄움 */ && Save.get("sgtd_m1_form_tip") !== "1") { Save.set("sgtd_m1_form_tip", "1"); setTimeout(() => showBanner("새 기술 · 진형: 진형 단추를 누르고 위·아래·옆으로 밀어 고르세요"), 2500); } } JOY.last = ""; JOY.on = false; if (h) { cam.tz = cam.zf = W.def.journey && !W.def.ch ? 4.5 : Math.max(cam.zf, W.def.prologue ? 1.75 : 1.4); /* 0장(여정 시작) 장수 크게: 3.0 → 4.5 */ cam.z = cam.zf * baseZ(); } HUDC.combo = 0; }
   $("#hRank").textContent = def.rank || ""; running = true; paused = false; acc = 0; lastT = performance.now(); ft.length = 0;
   $("#slowBtn").style.display = OPT.slowMode === "button" ? "" : "none"; $("#slowBtn").classList.remove("on"); $("#ovBtn").classList.remove("on");
   resize(); clampCam(); updateUI(true); hint();
@@ -4304,11 +4350,11 @@ function showMenu() {
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (ExtBattle.on) { $("#menu").style.display = "none"; $("#g2").innerHTML = ""; if (!ExtBattle.lis) { ExtBattle.lis = 1; ExtBattle.listen(); } return; } /* 전략 화면이 띄운 전투 화면: 메뉴 없이 상황을 기다린다 */
   if (!DEV) { /* 삼국지 천하대결 전투 시험판: 첫 화면 = 시험 판 2개 (여정·프롤로그는 개발 메뉴에서만) */
-    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-06 16:26 (한국 시각)</p></div>`;
+    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-06 16:52 (한국 시각)</p></div>`;
     $("#menu").style.display = "block"; $("#panel").style.display = "none"; $("#scnList").innerHTML = "";
     const go = k => { jJump(JST.length - k); jStart(); }; $("#t3Siege").onclick = () => go(2); $("#t3Hill").onclick = () => go(1); return; }
   if (!DEV && !jLoad() && !Save.get("sgtd_m1_pro_seen")) { Save.set("sgtd_m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-06 16:26 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-06 16:52 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });
@@ -4797,7 +4843,7 @@ class DuelStage {
   static keep(W) { const A = DuelStage.A, m = 10, B = W.squads.find(S => S.boss), ids = [W.heroI, ...(B ? B.members : [])];
     for (const i of ids) { if (i === undefined || !W.alive[i]) continue; const x = Math.min(A.x1 - m, Math.max(A.x0 + m, W.x[i])), y = Math.min(A.y1 - m, Math.max(A.y0 + m, W.y[i])); if (x !== W.x[i] || y !== W.y[i]) { W.x[i] = x; W.y[i] = y; W.kx[i] = 0; W.ky[i] = 0; } } }
   /* 첫 틱: 전략 화면에서 이미 깎인 체력(화살 등) 반영, 무쌍 반쯤 채워 한 판에 1~2번 */
-  static init(W, q) { FieldKind.init(W, q); { const B = W.squads.find(S => S.boss); if (B) B.eskT = 4; } /* 첫 기술은 4초 뒤부터 (시작하자마자 맞던 것) */ const h = W.heroI; if (h !== undefined && q.my.hp !== undefined) W.hp[h] *= Math.max(0.2, q.my.hp / 100); W.musou = 50; }
+  static init(W, q) { FieldKind.init(W, q); { const B = W.squads.find(S => S.boss); if (B) B.eskT = 4; } /* 첫 기술은 4초 뒤부터 (시작하자마자 맞던 것) */ const h = W.heroI; if (h !== undefined && q.my.hp !== undefined) W.hp[h] *= Math.max(0.2, q.my.hp / 100); W.musou = 50; W.dodgeBox = DuelStage.A; /* 회피가 울타리 밖을 겨누면 옆으로 */ }
   /* 결과: 승·패·무 + 남은 체력 비율 */
   static title(res) { return { win: "승 리", lose: "패 배", draw: "무승부", fled: "물러남" }[res.out]; }
   static table(W, q, res) { const pc = v => Math.round(v * 100) + "%", B = W.squads.find(S => S.side === 1 && S.boss);
@@ -4973,7 +5019,7 @@ class FieldKind {
     if (siege) { T.hills.length = 0; CastleKind.apply(T, q, weDefend); } /* 성 종류에 따라 성벽·지형 */
     T.objectives = [{ type: "stalemate", sec: 45, after: 60 }]; /* 공통: 45초 동안 아무도 안 쓰러지면 남은 힘으로 판정 */
     if (siege && weDefend) T.objectives = [{ type: "survive", sec: 240, why: "성을 지켜 냈다" }, { type: "stalemate", sec: 45, after: 60, edge: 0.5 }]; /* 수성은 절반만 남아도 지킨 것 */
-    if (siege && !weDefend) T.objectives.push({ type: "capture", points: [{ x: T.cityWall.gate.x, y: 430, r: 120, name: "관아" }], need: T._castle.need, minRatio: 0.4, why: "관아를 점령해 성을 함락했다" }); /* 성 안 관아를 10초 지키면 승리 (적 전멸까지 안 가도 됨) */
+    if (siege && !weDefend) T.objectives.push({ type: "capture", points: [{ x: T.cityWall.gate.x, y: 430, r: 120, name: "관아" }], need: Math.round(T._castle.need * 1.6) /* 2026-12-06: 성문 뚫고 금방 끝나던 것 → 관아를 더 오래 지켜야 함락 */, minRatio: 0.4, clear: true /* 관아 둘레 적을 몰아내야 점령 진행 */, why: "관아를 점령해 성을 함락했다" }); /* 성 안 관아를 10초 지키면 승리 (적 전멸까지 안 가도 됨) */
     const sc = new ScenarioBuilder(q, T).build(), fu = foeUnits - (T._foeCut || 0);
     /* 적군: 병종 비율대로 부대 + 적장(이름 있는 대장) */
     const fm = ExtBattle.mix(q.foe.unit), fl = StatMap.troop((q.foe.general || {}).l || 50) * StatMap.train(q.foe.train), enemy = [];

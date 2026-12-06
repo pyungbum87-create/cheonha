@@ -47,7 +47,7 @@ function heroStep(W, i, S, U, dt) {
     for (const B of W.squads) if (B.bwT > 0 && B.bwT < 0.28 && Math.hypot(W.x[i] - B.bx, W.y[i] - B.by) < (B.bR || 34) + 2 && W.heroBot !== "nododge") { const ex = W.x[i] - B.bx, ey = W.y[i] - B.by, ed = Math.hypot(ex, ey) || 1; W.hin = [ex / ed, ey / ed]; heroDodge(W); } if (W.musou >= 100 && nearestEnemy(W, i, 40) >= 0) heroMusou(W); } }
   if (W.def.duel) { W.heavyCd = Math.max(0, (W.heavyCd || 0) - dt); W.musou = Math.min(100, (W.musou || 0) + 2.2 * dt); } /* 일기토: 강타 대기, 무쌍이 저절로 조금씩 참(약 45초에 한 번) */
   bossTick(W, dt); cryTick(W, dt); formTick(W, dt); W.dodgeCd = Math.max(0, (W.dodgeCd || 0) - dt); W.perfCd = Math.max(0, (W.perfCd || 0) - dt); if (W.counterT > 0) { W.counterT -= dt; if (W.counterT <= 0) W.counterT = 0; }
-  if (W.dodgeT > 0) { const e0 = 0.33 - W.dodgeT, E = e => { const q = Math.min(1, Math.max(0, e / 0.25)); return 1 - (1 - q) * (1 - q); }, dd = (E(e0 + dt) - E(e0)) * 0.33; W.dodgeT -= dt; W.x[i] += W.dodgeV[0] * dd; W.y[i] += W.dodgeV[1] * dd; W.kx[i] = W.ky[i] = 0; S.cx = W.x[i]; S.cy = W.y[i]; return; } // 구르는 동안 공격·이동 입력 없음
+  if (W.dodgeT > 0) { const e0 = 0.33 - W.dodgeT, E = e => { const q = Math.min(1, Math.max(0, e / 0.25)); return 1 - (1 - q) * (1 - q); }, dd = (E(e0 + dt) - E(e0)) * 0.33; W.dodgeT -= dt; { const nx = W.x[i] + W.dodgeV[0] * dd, ny = W.y[i] + W.dodgeV[1] * dd; if (ny > 20 && ny < W.FH - 20 && !wallAt(W, i, nx, ny)) { W.x[i] = nx; W.y[i] = ny; } } /* 2026-12-06: 회피로 성벽·성문 속에 박히던 것 → 벽 앞에서 멈춤 */ W.kx[i] = W.ky[i] = 0; S.cx = W.x[i]; S.cy = W.y[i]; return; } // 구르는 동안 공격·이동 입력 없음
   const [mx, my] = W.hin, m = Math.hypot(mx, my); let vx = 0, vy = 0;
   if (m > 0.05) { vx = mx * U.speed; vy = my * U.speed; }
   W.hcd -= dt; W.comboW -= dt; if (W.comboW <= 0) W.comboI = 0;
@@ -72,10 +72,14 @@ const HERO_CMDS = { musou: W => heroMusou(W), dodge: W => heroDodge(W), cry: W =
 function heroHeavy(W) { const i = W.heroI; if (i === undefined || !W.alive[i] || (W.heavyCd || 0) > 0) return; W.heavyCd = 5; const S = W.squads[W.heroS];
   const n = heroArc(W, i, S, 40, 3.4, 6 * (W.def.heroMul || 1), 240, 3); W.musou = Math.min(100, (W.musou || 0) + 15); W.hcd = 0.45;
   W.fxq.push({ k: "hslash", x: W.x[i], y: W.y[i], a: Math.atan2(W.fy[i], W.fx[i]), big: true, n }, { k: "skfx", tex: "sk_slash", col: [1, 0.85, 0.45], x: W.x[i] + W.fx[i] * 22, y: W.y[i] + W.fy[i] * 22, ang: Math.atan2(W.fy[i], W.fx[i]), size: 90 }); }
+/** 그 자리가 이 병사를 막는 벽 칸 안인가 (벽 충돌과 같은 규칙) */
+function wallAt(W, i, x, y) { for (const w of W.walls) { const [wx, wy, ww, hh, , pass, kinds, only] = w; if (only && !(W.side[i] === only.side && only.kinds.has(TYPES[W.type[i]]))) continue; if (pass === W.side[i] && (!kinds || kinds.has(TYPES[W.type[i]]))) continue; if (x > wx - 4 && x < wx + ww + 4 && y > wy - 4 && y < wy + hh + 4) return true; } return false; }
 function heroDodge(W) { // P2 회피(시험): 0.25초 빠르게 미끄러짐 + 그동안 무적, 재사용 2초
   const i = W.heroI; if (i === undefined || !W.alive[i] || W.die[i] > 0 || (W.dodgeCd || 0) > 0) return;
   let [dx, dy] = W.hin || [0, 0], m = Math.hypot(dx, dy); if (m < 0.1) { dx = -W.fx[i]; dy = -W.fy[i]; m = Math.hypot(dx, dy) || 1; }
-  if ((W.def.dodgeTier || 1) >= 2 && Math.abs(dx / m) < 0.38) { dx = dx / m + (W.fx[i] < 0 ? -0.35 : 0.35); dy = dy / m; m = Math.hypot(dx, dy); } /* 2안 비스듬히 구르기: 위·아래 회피는 바라보던 쪽으로 살짝 비껴 구름 */ W.dodgeT = 0.33; W.dodgeCd = 2; const sp = (W.def.dodgeTier || 1) >= 2 ? 182 : 150; W.dodgeV = [dx / m * sp, dy / m * sp]; /* 2단계 번개 대시(백인장~): 거리 약 50 → 60 */ W.fxq.push({ k: "dodge", x: W.x[i], y: W.y[i] }); /* 0.33초 무적, 약 50 이동 (앞 0.25초에 박차듯 이동, 뒤는 자세 복구). 전엔 이 효과 줄이 주석 뒤에 묻혀 안 나왔음 */
+  if ((W.def.dodgeTier || 1) >= 2 && Math.abs(dx / m) < 0.38) { dx = dx / m + (W.fx[i] < 0 ? -0.35 : 0.35); dy = dy / m; m = Math.hypot(dx, dy); } /* 2안 비스듬히 구르기: 위·아래 회피는 바라보던 쪽으로 살짝 비껴 구름 */ { const ux = dx / m, uy = dy / m, B = W.dodgeBox, fits = (vx, vy) => { const ex = W.x[i] + vx * 55, ey = W.y[i] + vy * 55; return ey > 20 && ey < W.FH - 20 && !wallAt(W, i, ex, ey) && (!B || (ex > B.x0 + 12 && ex < B.x1 - 12 && ey > B.y0 + 12 && ey < B.y1 - 12)); };
+    if (!fits(ux, uy)) { const alt = [[-uy, ux], [uy, -ux], [-ux, -uy]].find(([vx, vy]) => fits(vx, vy)); if (alt) { dx = alt[0]; dy = alt[1]; m = 1; } } } /* 2026-12-06: 뒤가 벽·일기토 울타리면 제자리 회피가 되던 것 → 옆으로 비킴 */
+  W.dodgeT = 0.33; W.dodgeCd = 2; const sp = (W.def.dodgeTier || 1) >= 2 ? 182 : 150; W.dodgeV = [dx / m * sp, dy / m * sp]; /* 2단계 번개 대시(백인장~): 거리 약 50 → 60 */ W.fxq.push({ k: "dodge", x: W.x[i], y: W.y[i] }); /* 0.33초 무적, 약 50 이동 (앞 0.25초에 박차듯 이동, 뒤는 자세 복구). 전엔 이 효과 줄이 주석 뒤에 묻혀 안 나왔음 */
   if (!(W.perfCd > 0)) for (const B of W.squads) if (B.bwT > 0 && B.bwT <= 0.3 && !B.perfUsed && Math.hypot(W.x[i] - B.bx, W.y[i] - B.by) < (B.bR || 34) + 8) { // 정확한 회피: 맞기 0.3초 안
     B.perfUsed = 1; W.perfCd = 3; W.counterT = 1.5; W.musou = Math.min(100, W.musou + 10); W.stats.perfect = (W.stats.perfect || 0) + 1; W.fxq.push({ k: "perfect", x: W.x[i], y: W.y[i] }); break; }
 }
@@ -187,7 +191,7 @@ function separate(W) {
     for (const w of W.walls) { const [x, y, ww, hh, , pass, kinds, only] = w; if (only && !(W.side[i] === only.side && only.kinds.has(TYPES[W.type[i]]))) continue; if (pass === W.side[i] && (!kinds || kinds.has(TYPES[W.type[i]]))) continue; /* only: 이 칸은 그 쪽 그 병종만 막음 */ if (W.x[i] > x - ri && W.x[i] < x + ww + ri && W.y[i] > y - ri && W.y[i] < y + hh + ri) {
       const l = W.x[i] - (x - ri), r = x + ww + ri - W.x[i], t = W.y[i] - (y - ri), b = y + hh + ri - W.y[i], m = Math.min(l, r, t, b);
       if (m === l) W.x[i] = x - ri; else if (m === r) W.x[i] = x + ww + ri; else if (m === t) W.y[i] = y - ri; else W.y[i] = y + hh + ri; } }
-    const D = W.def, bx0 = D.bx0 === undefined ? 5 : D.bx0, bx1 = D.bx1 === undefined ? 745 : D.bx1; if (W.x[i] < bx0) W.x[i] = bx0; if (W.x[i] > bx1) W.x[i] = bx1;
+    const D = W.def, bx0 = D.bx0 === undefined ? 5 : D.bx0, bx1 = D.bx1 === undefined ? 745 : D.bx1; if (W.x[i] < bx0) W.x[i] = bx0; if (W.x[i] > bx1) W.x[i] = bx1; if (i === W.heroI) W.y[i] = Math.max(15, Math.min(W.FH - 15, W.y[i])); /* 2026-12-06: 장수가 판 위·아래 끝 밖으로 걸어 나가던 것 막음 */
     if (D.by0 !== undefined) { if (W.y[i] < D.by0) W.y[i] = D.by0; if (W.y[i] > D.by1) W.y[i] = D.by1; } /* 0장 좁힌 전장 (journey.js jCompact) */
   }
 }
@@ -267,7 +271,7 @@ function runAI(W, S) {
   if (S.routed) return;
   if (ai.holdPos && W.def.raid && S.side === 1) { /* 2026-12-02 기습 경비: 장수가 다가오거나 불이 붙기 시작하면 달려와 막는다 */ const H = W.squads.find(q => q.hero && q.alive);
     if (H && (Math.hypot(H.cx - S.cx, H.cy - S.cy) < 240 || W.points.some(p => p.prog > 0 && p.capBy === 0 && Math.hypot(p.x - S.cx, p.y - S.cy) < 420))) { const p = W.points.find(q => q.prog > 0 && q.capBy === 0); issue(W, S, { kind: "charge", tx: p && Math.hypot(H.cx - p.x, H.cy - p.y) < 90 ? p.x : H.cx, ty: p && Math.hypot(H.cx - p.x, H.cy - p.y) < 90 ? p.y : H.cy }, "ai"); return; } }
-  if (ai.holdPos && ai.guard && S.side === 0) { const P = S.post || (S.post = [S.cx, S.cy]); let tg = null, td = 1e9; /* 2026-12-03 아군 수비 장수(한태산): 자리 둘레 190 안의 적은 나가 막고, 없으면 제자리로 (전엔 서 있기만 함) */
+  if (ai.holdPos && ai.guard && (S.side === 0 || ai.lastStand)) { const P = S.post || (S.post = [S.cx, S.cy]); let tg = null, td = 1e9; /* 2026-12-03 아군 수비 장수(한태산): 자리 둘레 190 안의 적은 나가 막고, 없으면 제자리로 (전엔 서 있기만 함) */
     for (const q of foes) { const d = Math.hypot(q.cx - P[0], q.cy - P[1]); if (d < ai.guard && d < td) { td = d; tg = q; } }
     const far = Math.hypot(S.cx - P[0], S.cy - P[1]) > ai.guard * 0.75; /* 자리에서 너무 멀어지면 쫓지 않고 돌아옴 */
     if (tg && !far) { if (S.order.target !== tg.id) issue(W, S, { kind: "attack", target: tg.id }, "ai"); return; }
