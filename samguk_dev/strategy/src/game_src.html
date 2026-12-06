@@ -3315,6 +3315,7 @@ function siegeInvolvesPlayer(list, t){
 function arrive(a, ff){
   if (a.state==='return'){ disband(a, a.home); return; }
   const t = city(a.to);
+  if (Relief.check(a, t, ff)) return;
   if (t.owner===a.fac){ disband(a, t.id); if (!ff && a.kind==='reinforce' && involves(a)) news(`원군이 ${t.n}에 도착했다.`, false, true); return; }
   if (a.kind==='reinforce' && t.owner && t.owner!==a.fac && allied(a.fac, t.owner)){ t.troops += a.troops; if (!ff) news(`${facName(a.fac)}의 원군 ${fmt(a.troops)}이 ${t.n}에 입성했다.`, true, t.owner===G.pfac); disband(a, null); return; }
   if (a.kind==='reinforce' || (t.owner && allied(a.fac, t.owner))){ sendHome(a, null, ff); return; }
@@ -3412,15 +3413,15 @@ function fight(B, tA, tD){
   if (tA==='fire'){ if (!boA && Math.random()<.12){ ka *= .3; selfA = A.troops*.08; bfA = true; lines.push('바람이 바뀌어 불길이 공격군 쪽으로 번졌다!'); } else { ka *= 1 + (A.st.i-D.st.i)/120; if (B.kind==='siege') city(B.to).wall = Math.max(0, city(B.to).wall - 6); } }
   if (tD==='fire'){ if (!boD && Math.random()<.12){ kd *= .3; selfD = D.troops*.08; bfD = true; lines.push('바람이 바뀌어 불길이 수비군 쪽으로 번졌다!'); } else kd *= 1 + (D.st.i-A.st.i)/120; }
   let pa = sidePow(A, tA, false, B.to, D), pd = sidePow(D, tD, true, B.to, A);
-  if (B.kind==='siege' && (B.wallK != null || (B.lure && B.round===1))){ const w = city(B.to).wall, wk = B.lure && B.round===1 ? 0 : B.wallK; pd = pd/(1 + w/300)*(1 + w*wk/300); }
+  if (B.kind==='siege' && !B.field && (B.wallK != null || (B.lure && B.round===1))){ const w = city(B.to).wall, wk = B.lure && B.round===1 ? 0 : B.wallK; pd = pd/(1 + w/300)*(1 + w*wk/300); }
   if (!B.tale){ const ti = TI[TERRAIN[B.to] || 'plain'] || 0, cA = battleCorps(B, A.fid), cD = battleCorps(B, D.fid);
     if (cA) pa *= (1 + (CORPS[cA].p[ti] - 1)*.5)*(A.fid===G.pfac ? 1 + .02*((G.corpsLv||{})[cA]||0) : 1); if (cD) pd *= (1 + (CORPS[cD].p[ti] - 1)*.5)*(D.fid===G.pfac ? 1 + .02*((G.corpsLv||{})[cD]||0) : 1);
     if (B.to && city(B.to) && hasW(city(B.to), 'gwan') && city(B.to).owner===D.fid) pd *= 1.08;
     if (B.round===1 && (cA || cD)) lines.push(`${cA ? `${A.name}군의 ${CORPS[cA].n}` : ''}${cA && cD ? '과(와) ' : ''}${cD ? `${D.name}군의 ${CORPS[cD].n}` : ''}이(가) 싸움터에 나섰다.`); }
   if (B.per){ if (B.per.def) D.morale = clamp(D.morale + B.per.def, 0, 130); if (B.per.att) A.morale = clamp(A.morale + B.per.att, 0, 130); }
-  const K = B.kind==='siege' ? .12 : .17;
+  const K = B.kind==='siege' && !B.field ? .12 : .17; /* 성 밖 싸움(출성 요격)은 들판 싸움 비율 */
   let toD = Math.round(pa*Math.max(.2,ka)*K*rnd(.85,1.15) + selfD), toA = Math.round(pd*Math.max(.2,kd)*K*rnd(.85,1.15) + selfA);
-  if (B.oil && B.round===1){ toA = Math.round(toA*1.35); lines.push('끓는 기름과 바위가 성벽을 오르던 적을 덮쳤다!'); }
+  if (B.oil && B.round===1 && !B.field){ toA = Math.round(toA*1.35); lines.push('끓는 기름과 바위가 성벽을 오르던 적을 덮쳤다!'); }
 
   const bD = Math.min(D.troops, toD), bA = Math.min(A.troops, toA);
   D.troops -= bD; A.troops -= bA;
@@ -3429,7 +3430,7 @@ function fight(B, tA, tD){
   A.morale = clamp(A.morale - bA/A.max*110 - (kd>1?10:0) + (ka>1?4:0), 0, 130);
   lines.push(`공격군 -${fmt(bA)} · 수비군 -${fmt(bD)}`);
   B.last = { tA, tD, mA:ka, mD:kd, lA:bA, lD:bD, bfA, bfD };
-  B.log = lines; B.round++;
+  B.log = lines; B.round++; if (B.field) Sortie.after(B);
   checkEnd(B);
 }
 function checkEnd(B){
@@ -3440,6 +3441,68 @@ function checkEnd(B){
 }
 const endB = (B, w) => { B.done = true; B.winner = w; };
 
+/* ---------------- 성 밖 싸움 (2026-12-06 사장님: 전쟁이 모두 성 공격이라 들판 싸움이 없다 → 출성 요격 + 원군 요격) ----------------
+   출성 요격: 공격군이 성 앞에 닿았을 때 수비군이 병력이 넉넉하거나 장수가 용맹하면 성문을 열고 나와 첫 합을 성 밖 들판에서 싸운다.
+     · 기습(원정길 기습 +)으로 닿으면 수비군은 나올 틈이 없다 → 바로 공성전 (기존 기습 사기 감소는 그대로)
+     · 적이 진군을 알아챘으면(기습 −) 수비군이 매복까지 깔고 나온다 (수비 쪽 기습 계책 1.3배)
+     · 유인 계책이 먹히면 같은 성 밖 싸움이 된다 · 플레이어가 수비면 나갈지 직접 고른다
+     · 성 밖 한 합이 끝나면 수비군은 성 안으로 물러나고 다음 합부터 공성전 */
+const SIEGE_K = new Set(['siege']), REINF_K = new Set(['reinforce']); /* 종류 비교는 표로 (설계 검사) */
+class Sortie {
+  static surprise(list){ let v = 0; for (const a of list || []) if (a.bonus && a.bonus.surprise && Math.abs(a.bonus.surprise) > Math.abs(v)) v = a.bonus.surprise; return v; }
+  static decide(B, list, interactive){
+    const t = city(B.to); if (!SIEGE_K.has(B.kind) || !(t.wall > 0) || B.field) return;
+    const sur = Sortie.surprise(list), A = B.att, D = B.def, r = D.troops / Math.max(1, A.troops); B.sortieSur = sur;
+    if (interactive && B.ps==='def'){ B.sortie = sur > 0 ? 'no' : 'ask';
+      B.log.push(sur > 0 ? '적의 기습이다. 성 밖으로 나가 맞설 틈이 없다.' : sur < 0 ? '적의 진군을 미리 알았다. 성 밖 길목에 매복을 깔고 나가 맞설 수도 있다.' : '성문을 열고 나가 성 밖에서 맞설 수도 있다.'); return; }
+    const want = r >= .9 || (r >= .65 && (D.st.m||0) >= 75) || (sur < 0 && r >= .55);
+    if (!want) return;
+    if (sur > 0){ B.log.push('기습에 놀란 수비군이 성문을 걸어 잠갔다. 성 밖 싸움은 없다.'); return; }
+    Sortie.open(B, `${D.name}이(가) 성문을 열고 나와 성 밖 들판에 진을 쳤다! 첫 싸움은 성 밖에서 벌어진다.`);
+  }
+  static open(B, line){ B.field = 1; B.sortie = 'go';
+    if (B.sortieSur < 0 && !B.boost){ B.boost = { side:'def', tac:'ambush', k:1.3 }; line += ' 진군을 미리 알고 길목에 매복까지 깔았다.'; }
+    B.log.push(line); }
+  static go(B){ if (!B || B.sortie!=='ask' || B.field) return; Sortie.open(B, '성문을 열고 나가 성 밖에 진을 쳤다. 이기면 적의 기세를 꺾고, 지면 성 안으로 물러난다.'); }
+  static after(B, winner){ if (!B.field) return; B.field = 0; const out = x => x.troops <= x.max*.12 || x.morale <= 12; if (B.done || out(B.att) || out(B.def)) return; /* 한쪽이 무너졌으면 공성전 없이 끝 */
+    const w = winner || (B.last ? (B.last.lD > B.last.lA ? 'att' : 'def') : 'att');
+    if (w==='att'){ B.def.morale = clamp(B.def.morale - 5, 0, 130); B.log.push('성 밖 싸움에서 밀린 수비군이 성 안으로 쫓겨 들어가 성문을 닫았다. 이제 공성전이다.'); }
+    else { B.att.morale = clamp(B.att.morale - 5, 0, 130); B.log.push('성 밖 싸움에서 공격군을 밀어낸 수비군이 기세 좋게 성 안으로 돌아갔다. 이제 공성전이다.'); } }
+  static ui(B){ return SIEGE_K.has(B.kind) && B.ps==='def' && B.sortie==='ask' && !B.field && B.round===1 && !B.done
+    ? `<button class="btn tbgo" id="sortieB"><b>성문을 열고 나가 맞선다</b><small>첫 합을 성 밖 들판에서 싸운다${B.sortieSur < 0 ? ' · 매복 준비됨' : ''} · 지면 성 안으로 물러난다</small></button>` : ''; }
+}
+/* 원군 요격: 포위당한 성으로 원군이 오면, 성에 들어가기 전에 포위군과 성 밖 들판에서 맞붙는다.
+   원군이 이기면 포위군의 사기가 꺾이고(무너지면 물러남) 원군은 성에 들어간다. 지면 원군은 돌아간다 */
+class Relief {
+  static foes(a, t){ return G.armies.filter(x => x.state==='siege' && x.to===t.id && x.fac!==a.fac && !allied(x.fac, a.fac)); }
+  static check(a, t, ff){
+    if (!(t.owner===a.fac || (REINF_K.has(a.kind) && t.owner && allied(a.fac, t.owner)))) return false;
+    const foes = Relief.foes(a, t); if (!foes.length) return false;
+    if (!ff && !G.dead && (a.player || foes.some(x => x.player))){ a.state = 'relief'; G.queue.push({ kind:'relief', relief:1, to:t.id, army:a.id }); return true; }
+    const B = Relief.build(a, t, foes, false); let n = 0; while (!B.done && n++ < 9) fight(B, aiTac(B.att), aiTac(B.def)); if (!B.done) endB(B, 'def');
+    Relief.finish(B, ff); return true;
+  }
+  static build(a, t, foes, interactive){
+    const att = mkArmySide([a], a.fac), def = mkArmySide(foes, foes[0].fac), ps = a.player ? 'att' : foes.some(x => x.player) ? 'def' : null;
+    const B = { kind:'relief', relief:1, to:t.id, fid:a.fac, rid:a.id, armies:[a.id], foes:foes.map(x => x.id), att, def, round:1, ps, cmdPlayer:!!ps,
+      log:[`${att.name}의 원군이 ${J(t.n,'을')} 에워싼 ${def.name}의 포위군을 성 밖에서 들이친다!`] };
+    if (!(interactive && ps==='def')) setUnit(def, aiUnit(def, t.id));
+    if (!(interactive && ps==='att')) setUnit(att, aiUnit(att, t.id, def.u));
+    if (interactive) B.stage = 'unit';
+    return B;
+  }
+  static finish(B, ff){
+    const t = city(B.to), a = armyById(B.rid), foes = B.foes.map(armyById).filter(Boolean), res = { lines:[], chips:[], win:false, captive:null }, won = B.winner==='att';
+    const b0 = foes.reduce((s, x) => s + x.troops, 0) || 1; foes.forEach(x => { x.troops = Math.round(B.def.troops * x.troops / b0); x.morale = clamp(Math.round(B.def.morale), 0, 100); });
+    if (a){ a.troops = Math.round(B.att.troops); a.morale = clamp(Math.round(B.att.morale), 0, 100); a.state = 'march'; }
+    if (won){ foes.forEach(x => { x.morale = Math.max(0, x.morale - 15); if (x.morale <= 15 || x.troops < 300) sendHome(x, '원군에 무너져', ff); });
+      if (a){ if (t.owner===a.fac) disband(a, t.id); else { t.troops += a.troops; disband(a, null); } }
+      res.lines.push(`원군이 포위군을 무찌르고 ${t.n}에 들어갔다!`); }
+    else { if (a) sendHome(a, '포위군에 가로막혀', ff); foes.forEach(x => { x.morale = Math.min(100, x.morale + 5); }); res.lines.push(`원군이 포위군에 막혀 ${t.n}에 닿지 못하고 물러났다.`); }
+    if (!ff && (t.owner===G.pfac || B.fid===G.pfac || foes.some(x => x.fac===G.pfac))) news(`${t.n} 원군 요격: ${res.lines[0]}`, true, true);
+    res.win = B.ps==='def' ? !won : won; B.res = res;
+  }
+}
 function buildSiege(tid, fid, list, interactive){
   const t = city(tid);
   const att = mkArmySide(list, fid);
@@ -3460,6 +3523,7 @@ function buildSiege(tid, fid, list, interactive){
   for (const a of list) if (a.bonus){ if (a.bonus.surprise){ def.morale = clamp(def.morale - a.bonus.surprise, 5, 130); B.log.push(a.bonus.surprise > 0 ? `원정길의 기습: 적이 미처 대비하지 못했다 (적 사기 -${a.bonus.surprise})` : `적이 진군을 알고 기다렸다 (적 사기 +${-a.bonus.surprise})`); } if (a.bonus.intel) B.intel = Math.max(B.intel||0, a.bonus.intel); a.bonus = null; }
   if (G.pfac && fid===G.pfac && G.plots[tid] >= mi()){ def.morale -= 30; delete G.plots[tid]; B.log.push('성 안에서 내응이 일어났다! 적의 사기가 무너진다.'); }
   if (G.pfac && t.owner===G.pfac && G.ambush[tid] >= mi()){ att.morale -= (G.ambushPow||25); delete G.ambush[tid]; B.log.push('숨겨둔 매복병이 적의 옆구리를 찔렀다!'); }
+  Sortie.decide(B, list, interactive);
   if (interactive) B.stage = 'unit';
   return B;
 }
@@ -3697,7 +3761,7 @@ const PLANS = {
   rams: { n:'공성 병기', gl:'차', side:'att', siege:1, cost:150, ok:() => true, d:() => '충차와 운제를 만든다 (금 150). 성벽의 힘이 절반으로 준다. 반드시 통한다.', ch:() => 1,
     go:(B) => { B.wallK = Math.min(B.wallK ?? 1, .5); return '충차가 성문을 두드리고 운제가 성벽에 걸렸다.'; } },
   lure: { n:'유인', gl:'유', side:'att', siege:1, ok:(B,t,f) => f.st.m > f.st.i, d:(B,t,f) => `${f.name}은(는) 용맹하나 꾀가 얕다. 거짓으로 물러나 성 밖으로 끌어낸다. 통하면 첫 합은 성벽 없이 싸운다.`, ch:(B,mi,fi) => clamp(.35 + (mi - fi)/100, .15, .85),
-    go:(B,m,f,t,ok) => { if (ok){ B.lure = 1; f.morale -= 8; return '적장이 성문을 열고 뛰쳐나왔다! 성벽 밖에서 맞붙는다.'; } m.morale -= 6; return '적장은 성문을 열지 않았다. 헛걸음이다.'; } },
+    go:(B,m,f,t,ok) => { if (ok){ B.lure = 1; B.field = 1; f.morale -= 8; return '적장이 성문을 열고 뛰쳐나왔다! 성벽 밖에서 맞붙는다.'; } m.morale -= 6; return '적장은 성문을 열지 않았다. 헛걸음이다.'; } },
   rain: { n:'화살비', gl:'시', side:'def', siege:1, ok:() => true, d:() => '성가퀴마다 궁수를 세운다. 성벽의 힘이 커지고 적 사기가 합마다 떨어진다.', ch:() => 1,
     go:(B) => { B.wallK = 1.6; B.per = { att:-5 }; return '성벽 위에 궁수가 빽빽이 섰다.'; } },
   scorch: { n:'청야', gl:'야', side:'def', siege:1, ok:() => true, d:() => '성 밖 들판의 곡식을 거두고 우물을 메운다. 적의 군량이 줄어 오래 버티지 못한다.', ch:() => 1,
@@ -3830,7 +3894,7 @@ const RT = {
     const B = G.battle; if (!B || B.done) return;
     if (B.stage==='unit'){ const mine = B[B.ps]; setUnit(mine, aiUnit(mine, B.to, (B.ps==='att'?B.def:B.att).u)); B.stage = null; }
     const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att, t = city(B.to);
-    const req = { title: B.kind==='siege' ? `${t.n} ${B.ps==='att' ? '공성전' : '수성전'}` : `${t.n} 전투`, kind: B.kind==='siege' && t.wall > 0 ? 'siege' : 'field', ps: B.ps,
+    const req = { title: B.field ? `${t.n} 성 밖 싸움` : B.relief ? `${t.n} 원군 요격` : B.kind==='siege' ? `${t.n} ${B.ps==='att' ? '공성전' : '수성전'}` : `${t.n} 전투`, kind: B.kind==='siege' && t.wall > 0 && !B.field ? 'siege' : 'field', ps: B.ps,
       my: { troops: Math.round(mine.troops), name: mine.name, unit: mine.u }, foe: { troops: Math.round(foe.troops), name: foe.name, unit: foe.u }, terrain: TERRAIN[B.to] || 'plain' };
     /* 장수·도우미·사기·훈련·계책을 함께 보낸다 (전투에서 계책 성공 여부를 다시 판정하지 않음) */
     const gen = s => ({ gid: s.gid || null, name: s.name, m: s.st.m, i: s.st.i, l: s.st.l, img: RT.img(s.gid), gear: s.gid && G.people[s.gid] ? Armory.battle(G.people[s.gid]) : [] }); /* 2026-12-06 장착 장비 → 전투 효과 */
@@ -3898,6 +3962,10 @@ const RT = {
     B.log.push(`실시간 전투 ${res.win ? '승리' : '패배'} · 아군 ${Math.round(res.myLossR*100)}% · 적군 ${Math.round(res.foeLossR*100)}% 잃음`);
     if (res.foeGeneralDown && foe.gid){ B.log.push(`${J(foe.name,'을')} 전장에서 쓰러뜨렸다!`); hurtGen(foe.gid, 25, city(B.to).n); if (res.win && mine.isPlayer){ const L = Armory.loot(foe.gid, 0.45, '쓰러뜨린'); if (L) B.log.push(L); } } /* 2026-12-06 적장 격파 → 장비 전리품 45% */ /* 적장 부상·전사 판정은 난세2 기존 규칙(hurtGen) */
     if (res.heroDown && mine.isPlayer) B.log.push('그대가 전장에서 쓰러졌다가 겨우 몸을 일으켰다.');
+    if (B.field){ /* 성 밖 싸움 한 합: 끝나면 수비군은 성 안으로, 다음은 공성전 (한쪽이 무너졌으면 그대로 끝) */
+      B.round++; Sortie.after(B, res.win ? B.ps : (B.ps==='att' ? 'def' : 'att')); checkEnd(B);
+      if (!B.done){ B.stage = 'unit'; B.planDone = true; save(); render(); return; }
+      finishBattle(); save(); render(); return; }
     endB(B, res.win ? B.ps : (B.ps==='att' ? 'def' : 'att')); finishBattle(); save(); render();
   }
 };
@@ -4097,6 +4165,7 @@ function finishBattle(){
     resolveSiege(B, false);
     if (B.playerRetreat) for (const id of B.armies){ const a = armyById(id); if (a && a.state==='siege') sendHome(a, '명을 받고'); }
   } else if (B.kind==='raise') finishRaise(B);
+  else if (B.relief) Relief.finish(B, false);
   else if (B.kind==='hduel') finishHDuel(B);
   G.phase = 'battleEnd';
 }
@@ -4187,7 +4256,7 @@ function tbStars(B, w){
 
 function tbStart(){
   const B = G.battle; if (!B || B.done || B.tb || B.kind==='hduel') return;
-  const t = city(B.to), terr = TERRAIN[B.to] || 'plain', siege = B.kind==='siege' && t.wall > 0;
+  const t = city(B.to), terr = TERRAIN[B.to] || 'plain', siege = B.kind==='siege' && t.wall > 0 && !B.field;
   const g = []; for (let y=0;y<TBH;y++) g.push(Array(TBW).fill('p'));
   const sprinkle = (ch, n, y0, y1) => { for (let i=0;i<n;i++){ const x = ri(0,TBW-1), y = ri(y0,y1); if (g[y][x]==='p') g[y][x] = ch; } };
   if (terr==='mountain'){ sprinkle('m',6,3,6); sprinkle('f',5,3,6); }
@@ -5770,6 +5839,13 @@ function nextQueue(){
       G.phase = 'battle'; battleIntro(G.battle);
       return save();
     }
+    if (q.relief){ /* 원군 요격 (플레이어가 원군이거나 포위군일 때) */
+      const a = armyById(q.army), t = city(q.to); if (!a) continue;
+      const foes = Relief.foes(a, t); if (!foes.length || G.dead){ a.state = 'march'; a.eta = 0; if (!foes.length) arrive(a, false); else { const B = Relief.build(a, t, foes, false); while (!B.done) fight(B, aiTac(B.att), aiTac(B.def)); Relief.finish(B, false); } continue; }
+      G.battle = Relief.build(a, t, foes, true);
+      G.phase = 'battle'; battleIntro(G.battle);
+      return save();
+    }
   }
   G.battle = null;
   const mine = G.mnews.filter(n => n.mine);
@@ -6485,7 +6561,7 @@ function battleIntro(B){
   const lines = [[null, `${city(B.to).n}. ${foe.name}의 군세 ${fmt(foe.troops)}이(가) 진을 쳤다.`]];
   if (fp) lines.push([fp.id, lnP(B.ps==='att' ? 'def' : 'cry', fp)]);
   if (mp) lines.push([mp.id===G.pid ? 'me' : mp.id, lnP(B.ps==='att' ? 'cry' : 'def', mp)]);
-  talkQ({ title: B.kind==='siege' ? `${city(B.to).n} ${B.ps==='att' ? '공성전' : '수성전'}` : `${city(B.to).n} 전투`, bg:battleBg(B), lines });
+  talkQ({ title: B.relief ? `${city(B.to).n} 원군 요격` : B.field ? `${city(B.to).n} 성 밖 싸움` : B.kind==='siege' ? `${city(B.to).n} ${B.ps==='att' ? '공성전' : '수성전'}` : `${city(B.to).n} 전투`, bg:battleBg(B), lines });
 }
 function duelIntro(B, fp){
   if (SIM || !fp) return;
@@ -7678,7 +7754,7 @@ function viewBattle(){
       const rel = !foe.u ? '' : UBEATS[u]===foe.u ? '<b style="color:var(--good)">상성 우위</b> · ' : UBEATS[foe.u]===u ? '<b style="color:var(--red)">상성 열세</b> · ' : '';
       return `<button class="tac" data-unit="${u}"><b>${UNITS[u][0]} <span class="small">적성 ${apt}</span></b><small>${rel}지형 ×${UTERR[tr][u].toFixed(2)}</small><small>종합 <b style="color:${k>=1.1?'var(--good)':k<.9?'var(--red)':'var(--ink)'}">${Math.round(k*100)}%</b></small></button>`;
     };
-    ctrl = `<button class="btn tbgo" id="rtB"><b>실시간 전투</b><small>장수를 직접 움직이며 군단을 지휘한다</small></button>${foe.gid && !mine.duel ? `<button class="btn tbgo" id="duelNow"><b>일기토 신청 · ${esc(foe.name)}</b><small>무력 ${SV(me().m)} 대 ${SV(foe.st.m)} · ${DuelAsk.hard(B)} · 적장이 ${DuelAsk.label(B)} · 이기면 적 사기가 크게 꺾인다</small></button>` : ''}
+    ctrl = `${Sortie.ui(B)}<button class="btn tbgo" id="rtB"><b>${B.field ? '실시간 전투 · 성 밖 싸움' : '실시간 전투'}</b><small>장수를 직접 움직이며 군단을 지휘한다</small></button>${foe.gid && !mine.duel ? `<button class="btn tbgo" id="duelNow"><b>일기토 신청 · ${esc(foe.name)}</b><small>무력 ${SV(me().m)} 대 ${SV(foe.st.m)} · ${DuelAsk.hard(B)} · 적장이 ${DuelAsk.label(B)} · 이기면 적 사기가 크게 꺾인다</small></button>` : ''}
       <details class="quick"><summary>빠른 결판 · 병종을 골라 3합 승부</summary><p class="small">${foe.u ? `적은 <b>${J(UNITS[foe.u][0],'을')}</b> 앞세웠다.` : '적의 병종은 아직 알 수 없다.'} 어떤 병종으로 싸울까?</p>
       <div class="tacs">${Object.keys(UNITS).map(card).join('')}</div></details>
       <div class="row wrap"><button class="btn2 grow" id="autoB">장수들에게 맡긴다</button>${B.kind==='siege' && B.ps==='att' ? '<button class="btn2 grow" id="blockade">포위만 유지</button>' : ''}<button class="btn2" id="retreat">${B.ps==='def'?'성을 버린다':'퇴각'}</button></div>
@@ -8671,6 +8747,7 @@ function bind(){
   on('[data-mo]', b => { const B = G.battle, dz = B.moment==='challenge' && b.dataset.mo==='0'; momentDo(+b.dataset.mo); save(); render(); });
   on('#pxFast', b => { META.prefs = Object.assign({}, META.prefs, { fast: !(META.prefs||{}).fast }); saveMeta(); b.setAttribute('aria-pressed', !!META.prefs.fast); });
   on('#autoB', () => { autoBattle(); save(); render(); });
+  on('#sortieB', () => { Sortie.go(G.battle); save(); render(); });
   on('#rtB', () => RT.open());
   on('#duelRt', () => RT.duel());
   on('#duelNow', () => RT.duelNow());
@@ -8847,7 +8924,7 @@ function pxText(id, html, cls){ const el = document.getElementById(id); if (!el)
 /* =====================================================================
    BOOT
    ===================================================================== */
-if (typeof location!=='undefined' && /[?&]dbg=1/.test(location.search||'')) globalThis.D = { get G(){ return G; }, Armory, me, GEAR, mi, renown, relMonth, rkey, cuSummon, xpGain, get META(){ return META; }, famTalk, makeKid, addSpouse, spouseLook, doAct, openSheet, frontStep, court, citiesOf, createArmy, etaLine, mostThreatened, tutStart, openDirs, dirMonth, DIRS, dirMake, askTalk, pathAsk, promoTalk, dirDo, dirOffers, dirTake, dirCheck, CN, AIMS, beginRaise, tbStart, TERRAIN, render: () => render(), city, openSheet, queueCouncil, talkQ, openCustom, duelStart: typeof duelStart!=="undefined" ? duelStart : null, startMonth, person, openMeleePick, cineDuel, drawElephant, get MEL(){ return MEL; }, taleStart: typeof taleStart!=='undefined' ? taleStart : null, jailStart: typeof jailStart!=='undefined' ? jailStart : null };
+if (typeof location!=='undefined' && /[?&]dbg=1/.test(location.search||'')) globalThis.D = { get G(){ return G; }, Armory, me, GEAR, mi, renown, relMonth, rkey, cuSummon, xpGain, get META(){ return META; }, famTalk, makeKid, addSpouse, spouseLook, doAct, openSheet, frontStep, court, citiesOf, createArmy, etaLine, mostThreatened, tutStart, openDirs, dirMonth, DIRS, dirMake, askTalk, pathAsk, promoTalk, dirDo, dirOffers, dirTake, dirCheck, CN, AIMS, beginRaise, tbStart, TERRAIN, render: () => render(), city, openSheet, queueCouncil, talkQ, openCustom, duelStart: typeof duelStart!=="undefined" ? duelStart : null, startMonth, person, openMeleePick, cineDuel, drawElephant, get MEL(){ return MEL; }, taleStart: typeof taleStart!=='undefined' ? taleStart : null, jailStart: typeof jailStart!=='undefined' ? jailStart : null, buildSiege, Sortie, Relief, nextQueue, armyById };
 if (SIM){
   globalThis.T = { get META(){ return META; }, cuSummon, frSetRole, xpMonth, xpGain, nrel, nrelAdd, relMonth, CN, rkey, SQ, sqCheck, sqGoal, LG, lg, renown, buyLegacy, WORKS, workWhyNot, frState, frCorps, corpsAvail, FR_INV, frInvest, rebel, frontsOf, dataClean, devCost, maxWall, wallCost, courtSet, citiesOf, npcs, tbStart, tbAuto, tbTap, tbAct, cuCode, cuFromCode, cuSummon, cuBlank, newRegressor, memories, histMatch, regFacs, regCities, joinFaction, mi, spList, addSpouse, makeKid, person, momentDo, blockade, estimateCapture, newGame, doAct, ACT, chooseEvent, afterEvent, evChoices, playerTactic, chooseUnit, duel, retreat, autoBattle, captiveDo, afterBattle, endMonth, afterReport, succeed, heirCands, noHeir,
     councilRuler, councilOfficer, CN, totalTroops, aliveFacs, bestGen, brain,
