@@ -772,11 +772,11 @@ class FieldPainter {
   /* 우리가 칠 때 목표 표시: 성문 앞 붉은 고리(성문 체력) + 사다리 아래 표시 */
   static goal(c, L) {
     if (L.gate.open) return; const z = cam.z, t = performance.now() / 1000, [gx, gy] = w2s(L.gate.x, L.y + 26), r = 34 * z, f = L.gate.hp / L.gate.hp0;
-    c.save(); c.lineWidth = Math.max(2, 2.4 * z); c.strokeStyle = `rgba(230,70,50,${0.55 + 0.3 * Math.sin(t * 4)})`; c.beginPath(); c.ellipse(gx, gy, r, r * 0.42, 0, 0, 6.283); c.stroke();
+    c.lineWidth = Math.max(2, 2.4 * z); c.strokeStyle = `rgba(230,70,50,${0.55 + 0.3 * Math.sin(t * 4)})`; /* save/restore 없이 (그리기 중간 save가 느렸음) */ c.beginPath(); c.ellipse(gx, gy, r, r * 0.42, 0, 0, 6.283); c.stroke();
     c.fillStyle = "rgba(0,0,0,.55)"; c.fillRect(gx - 30 * z, gy + 12 * z, 60 * z, 5 * z); c.fillStyle = "#e0442c"; c.fillRect(gx - 30 * z, gy + 12 * z, 60 * z * f, 5 * z);
     c.font = `bold ${Math.round(11 * Math.min(z, 1.6))}px sans-serif`; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; c.strokeText("성문 공격", gx, gy + 30 * z); c.fillStyle = "#ffd2c4"; c.fillText("성문 공격", gx, gy + 30 * z);
     for (const l of L.openLadders) { const [lx, ly] = w2s(l.x, L.y + 26); c.strokeText("사다리", lx, ly + 18 * z); c.fillStyle = "#f3e3b8"; c.fillText("사다리", lx, ly + 18 * z); }
-    c.restore();
+    c.textAlign = "left";
   }
   static ladders(c, L, H, by) {
     const im = FieldPainter.img(FIELD_ART.ladder); if (!im) return;

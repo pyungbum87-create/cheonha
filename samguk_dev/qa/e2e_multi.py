@@ -15,7 +15,7 @@ async def main():
             if await pg.locator('#duelNow').count(): break
             await pg.mouse.click(206,860); await pg.wait_for_timeout(600)
         async def fight(btn, tag, bot):
-            await pg.evaluate("document.querySelector('.sheet-bg')&&document.querySelector('.sheet-bg').remove(); document.getElementById('%s').click()"%btn); await pg.wait_for_timeout(2500)
+            await pg.evaluate("window.__r=Math.random; Math.random=()=>0.01; document.querySelector('.sheet-bg')&&document.querySelector('.sheet-bg').remove(); document.getElementById('%s').click(); Math.random=window.__r"%btn); await pg.wait_for_timeout(2500)
             fr=pg.frame_locator('iframe[src*="battle"]'); await fr.get_by_text("전투 시작").first.click(timeout=20000); await pg.wait_for_timeout(1200)
             frame=[f for f in pg.frames if 'battle' in f.url][0]
             await frame.evaluate("(()=>{const A=__api; A.W.heroBot='rush'; A.W.allyAI=%s; for(let i=0;i<12000 && !A.W.over;i++) A.step(A.W);})()"%bot); await pg.wait_for_timeout(2500)

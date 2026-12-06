@@ -100,7 +100,7 @@ class ExtBattle {
   static finish(W) {
     const q = ExtBattle.req || {}, K = ExtBattle.kind(q), res = K.result(W, q), clean = ExtBattle.clean;
     panel(`<div class="resbox" style="text-align:center"><h1>${clean(q.title)}</h1><h2 style="font-size:28px;margin:6px 0">${K.title(res)}</h2><p>${clean(res.why)}</p>
-      <table>${K.table(W, q, res)}</table>
+      <table>${K.table(W, q, res)}${UI.spk && UI.spk.n ? `<tr><td>화면 끊김</td><td class="n">${UI.spk.n}번 · 가장 길게 ${(UI.spk.max / 1000).toFixed(2)}초</td></tr>` : ""}</table>
       <div class="row" style="margin-top:12px"><button class="btn main" id="extBack">전략 화면으로</button></div></div>`);
     const b = document.getElementById("extBack"); if (b) b.onclick = () => { b.disabled = true; try { parent.postMessage({ type: "sgtd-result", res }, location.origin); } catch (e) {} };
   }
@@ -112,6 +112,8 @@ class ExtBattle {
     try { parent.postMessage({ type: "sgtd-ready" }, location.origin); } catch (e) {}
     /* 미리 불러 두기: 전략 화면이 몰래 띄워 둔 동안 병사·장수 동작 그림을 받아 아틀라스까지 만들어 둔다 */
     try { animLoad(ExtBattle.WARM); } catch (e) {}
+    /* 성·지형·기술 효과 그림도 미리 받아 풀어 둔다 (싸우는 도중 처음 그릴 때 그림을 푸느라 멈칫하던 것) */
+    try { for (const k of ExtBattle.WARM_BG) { bioImg(k); const i = BIOI[k]; if (i && i.decode) i.decode().catch(() => {}); } for (const k of ExtBattle.WARM_FX) { skTex(k); const i = SKT[k]; if (i && i.decode) i.decode().catch(() => {}); } } catch (e) {}
   }
 }
 
@@ -161,7 +163,7 @@ class FieldKind {
     /* 적군: 병종 비율대로 부대 + 적장(이름 있는 대장) */
     const fm = ExtBattle.mix(q.foe.unit), fl = StatMap.troop((q.foe.general || {}).l || 50) * StatMap.train(q.foe.train), enemy = [];
     const put = (type, n, x, y, st) => { if (n > 0) enemy.push({ type, n, x, y, ai: { start: st }, dmgMul: +fl.toFixed(3), morale: q.foe.morale }); };
-    if (siege && !weDefend) { const gx = T.cityWall.gate.x; put("archer", Math.round(fu * 0.3), M, 560, 0); put("spear", Math.round(fu * 0.3), gx, 330, 0); put("shield", Math.round(fu * 0.25), M, 250, 0); put("cavalry", Math.round(fu * 0.15), gx, 450, 0); } /* 기병 = 출격 부대 */
+    if (siege && !weDefend) { const gx = T.cityWall.gate.x, inY = T.cityWall.y - T.cityWall.depth - T.cityWall.top - 70; put("archer", Math.round(fu * 0.3), M, inY, 0); /* 성벽 바로 안쪽 (예전 560은 높은 성벽 속이었다) */ put("spear", Math.round(fu * 0.3), gx, 330, 0); put("shield", Math.round(fu * 0.25), M, 250, 0); put("cavalry", Math.round(fu * 0.15), gx, 450, 0); } /* 기병 = 출격 부대 */
     else { put("shield", Math.round(fu * fm.shield), M - 170, 420, 0); put("spear", Math.round(fu * fm.spear), M + 170, 420, 0); put("archer", Math.round(fu * fm.archer), M, 300, 3); put("cavalry", Math.round(fu * fm.cavalry), M + 230, 560, 0); }
     const fg = q.foe.general;
     if (fg && fg.gid) enemy.push({ id: fg.name, skin: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
@@ -195,4 +197,6 @@ class FieldKind {
   static title(res) { return res.win ? "승 리" : "패 배"; }
 }
 ExtBattle.KINDS = { duel: DuelStage };
+ExtBattle.WARM_BG = ["t_field2", "p_n3wall", "p_n3gate", "p_n3gate_broken", "p_ladder", "p_ram_up", "p_ram_down", "t_river", "t_canyon", "p_n3hill", "p_ridge", "p_bush", "p_boulders", "p_n_standard", "x_rock1", "x_rock2", "x_rock3", "x_rock4", "f_fire1", "f_fire2", "f_fire3", "f_fire4"];
+ExtBattle.WARM_FX = ["sk_slash", "sk_ring", "sk_thrust", "sk_dust", "sk_circle", "sk_flame"];
 ExtBattle.WARM = ["hero5", "cspear", "cshield", "gkang", "ghan", "gwi", "gcheol", "gmuk", "m_aspear", "m_ashield", "m_aarcher", "m_acav", "m_espear", "m_eshield", "m_earcher", "m_ecav"]; /* 야전·공성·수성 = FieldKind(기본) */

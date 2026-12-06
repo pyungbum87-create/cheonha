@@ -3,7 +3,7 @@
 // =====================================================================
 let W = null, running = false, paused = false, acc = 0, lastT = 0, curId = null, adPre = false, perfMode = null;
 const ft = []; let simMs = 0, drawMs = 0;
-function startBattle(id, opts = {}) { document.body.classList.toggle("duel", !!(opts.def && opts.def.duel)); /* 일기토: 군대 지휘 화면 숨김 */ autoQ.next = 5; autoQ.down = 0; if (quality === "auto" && qLevel < 2) { qLevel = 2; resize(); } pxPreload(); loadHold = performance.now() + 2500; try { const d0 = opts.def || {}; animLoad([heroSkin(d0.rank).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))).then(() => { loadHold = 0; }, () => { loadHold = 0; }); } catch (e) { loadHold = 0; } /* 2026-12-05 끊김: 그림을 다 불러 아틀라스에 넣을 때까지(최대 2.5초) 전투 시간을 멈춤 — 싸우는 도중에 아틀라스를 다시 만들며 멈칫하던 것 */
+function startBattle(id, opts = {}) { UI.spk = null; document.body.classList.toggle("duel", !!(opts.def && opts.def.duel)); /* 일기토: 군대 지휘 화면 숨김 */ autoQ.next = 5; autoQ.down = 0; if (quality === "auto" && qLevel < 2) { qLevel = 2; resize(); } pxPreload(); loadHold = performance.now() + 2500; try { const d0 = opts.def || {}; animLoad([heroSkin(d0.rank).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))).then(() => { loadHold = 0; }, () => { loadHold = 0; }); } catch (e) { loadHold = 0; } /* 2026-12-05 끊김: 그림을 다 불러 아틀라스에 넣을 때까지(최대 2.5초) 전투 시간을 멈춤 — 싸우는 도중에 아틀라스를 다시 만들며 멈칫하던 것 */
   if (OPT.match !== "data") applyMatch();
   const def = Object.assign({ id }, opts.def || SCN[id]);
   const so = { adReserve: adPre && !opts.perf, allyAI: !!opts.allyAI, script: opts.script, autoReserve: !!opts.autoReserve || (!opts.perf && OPT.reserveMode === "auto") };
@@ -80,6 +80,7 @@ function clampCam() {
 function frame(now) {
   requestAnimationFrame(frame);
   if (!running || !W) return;
+  { const raw = now - lastT; if (raw > 120 && raw < 5000 && W.t > 3) { const k = UI.spk || (UI.spk = { n: 0, max: 0 }); k.n++; k.max = Math.max(k.max, raw); } } /* 끊김 기록(0.12초 넘게 멈춘 화면): 결과 화면에 표시 */
   const dtMs = Math.min(100, now - lastT); lastT = now; const dt = dtMs / 1000;
   ft.push(dtMs); if (ft.length > 240) ft.shift();
   if (W && !paused && !W.over && running) { const R = PREC.wid === W ? PREC : resetPrec(); R.n++; R.sum += dtMs; if (dtMs > 20) R.slow++; if (dtMs > 50) R.hitch++; R.sec += dtMs; R.secN++;
@@ -273,6 +274,13 @@ $("#strip").addEventListener("click", e => {
   if (b.dataset.t === "x") { UI.sel = []; updateUI(true); return; }
   cmdTactic(b.dataset.t, selSquads(), "strip"); updateUI(true);
 });
+/* 2026-12-06 사장님 "무쌍 옆에 돌격·방어·후퇴·측면": 고른 군단이 있으면 그 군단만, 없으면 전군. 지휘(누른 채 밀기) 대신 */
+const QCMD = { DIR: { charge: "up", defend: "left", retreat: "right" },
+  run(k) { if (!W || W.over) return; const sel = UI.sel.length ? selSquads() : null;
+    if (sel && sel.length) cmdTactic(k, sel, "strip"); else if (QCMD.DIR[k]) cmdPick(QCMD.DIR[k]); else cmdTactic(k, cmdArmy(), "strip");
+    updateUI(true); } };
+$("#qcmd").addEventListener("click", e => { const b = e.target.closest("button"); if (b) QCMD.run(b.dataset.q); });
+$("#heavyBtn").addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); if (W && !W.over) enqueue({ k: "heavy" }); });
 $("#slowBtn").onclick = () => { UI.slow = !UI.slow; $("#slowBtn").classList.toggle("on", UI.slow); showBanner(UI.slow ? "느리게 · 시간 0.35배" : "원래 속도"); };
 $("#camBtn").onclick = () => { if (UI.ov) toggleOverview(); UI.autoCam = true; UI.manualZoom = false; cam.followAt = 0; cam.level = -1; zoomForCount(true); showBanner(W && W.heroI !== undefined && W.alive[W.heroI] ? "내 장수를 따라감" : "내 군대를 따라감"); };
 

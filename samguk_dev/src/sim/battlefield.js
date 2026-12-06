@@ -49,12 +49,17 @@ class CityWall {
   ladderNear(x) { return this.openLadders.find(l => Math.abs(x - l.x) < this.LW); }
   /* 못 지나가는 구역: 성벽(성문·열린 사다리 자리 빼고), 닫힌 성문 */
   rects() {
-    const g = this.gate, gx0 = g.x - g.w / 2, gx1 = g.x + g.w / 2, gaps = [[gx0, gx1], ...this.openLadders.map(l => [l.x - this.LW, l.x + this.LW])].sort((p, q) => p[0] - q[0]), r = [];
-    /* 성벽 한 토막 = 바깥 띠 + 성벽 위 통로(공격하는 쪽은 지나감: 사다리로 올라온 뒤 성벽 위를 따라 걸으며 수비병과 싸움) + 안쪽 띠 */
-    const P = CityWall.PASS, seg = (x0, w) => { const a = this.walkY - 14, b = this.walkY + 14; r.push([x0, this.front, w, a - this.front, "city"], [x0, a, w, b - a, "city", this.attSide, P], [x0, b, w, this.y - b, "city"]); };
-    let x = -60; for (const [a, b] of gaps) { if (a > x) seg(x, a - x); x = Math.max(x, b); } seg(x, 870 - x);
-    for (const l of this.openLadders) r.push([l.x - this.LW, this.front, this.LW * 2, this.y - this.front, "city", this.attSide, P]); /* 사다리 통로: 공격하는 쪽의 보병·장수만 (6번째 = 지나갈 수 있는 쪽, 7번째 = 지나갈 수 있는 병종) */
-    if (!g.open) { const f = this.y0 - this.top * 1.9; r.push([gx0 - 40, f, g.w + 80, this.front - f, "gate"], [gx0, this.front, g.w, this.y - this.front, "gate"]); } /* 성문 누각이 높아서 그 앞은 더 바깥에서 막힌다 */
+    const g = this.gate, gx0 = g.x - g.w / 2, gx1 = g.x + g.w / 2, r = [], P = CityWall.PASS, only = { side: this.attSide, kinds: P }, a = this.walkY - 14, b = this.walkY + 14, H = this.y - this.front;
+    /* 막는 칸 설계 (2026-12-06 검수: 칸끼리 맞붙으면 한 칸에서 밀려난 병사가 옆 칸 속으로 들어가 갇히고 반대편으로 새어 나갔다)
+       ① 수비 쪽·기병 등 못 오르는 병사: 성문 길만 빼고 성벽 전체를 큰 덩어리 둘로 (맞붙은 칸 없음)
+       ② 사다리로 오르는 공격 쪽 보병·장수(only): 바깥 띠·안쪽 띠만 막고(사다리 자리는 비움) 가운데 통로는 걸어 다님, 성문 길과 통로 사이는 누각 옆벽으로 막음 */
+    if (g.open) r.push([-60, this.front, gx0 + 60, H, "city", this.attSide, P], [gx1, this.front, 870 - gx1, H, "city", this.attSide, P]);
+    else r.push([-60, this.front, 930, H, "city", this.attSide, P], [gx0, this.front, g.w, H, "gate", -1, null, only]); /* 닫힌 성문: 성문까지 한 덩어리(맞붙은 칸 없음), 오르는 병사도 성문 칸은 못 지나감 */
+    const holes = [[gx0, gx1], ...this.openLadders.map(l => [l.x - this.LW, l.x + this.LW])].sort((p, q) => p[0] - q[0]);
+    let x = -60; const strip = (x0, w) => r.push([x0, this.front, w, a - this.front, "city", -1, null, only], [x0, b, w, this.y - b, "city", -1, null, only]);
+    for (const [h0, h1] of holes) { if (h0 > x) strip(x, h0 - x); x = Math.max(x, h1); } strip(x, 870 - x);
+    r.push([gx0, a, 9, b - a, "city", -1, null, only], [gx1 - 9, a, 9, b - a, "city", -1, null, only]); /* 누각 옆벽: 열린 성문 길 ↔ 성벽 위 통로 옆걸음 막기 */
+    if (!g.open) { if (this.attSide) { const f = this.y0 - this.top * 1.9; r.push([gx0 - 40, f, g.w + 80, this.front - f, "gate"]); } } /* 성문 누각이 높아서 위(바깥)에서 올 땐 더 바깥에서 막힌다. 우리가 아래에서 칠 땐 그 자리가 성 안이라 막지 않음 */
     return r;
   }
   /* 높이: 성벽 위 통로는 높고(성문 구간 제외), 사다리 통로는 바깥에서 오르막 → 통로 → 안쪽 내리막 */
@@ -215,7 +220,8 @@ class BattleField {
       const row = (k / spots.length) | 0, x = spots[k % spots.length] + row * 8, y = this.wall.walkY + (row ? 16 : -6);
       this.pin.set(i, [x, y]); W.x[i] = W.px[i] = x; W.y[i] = W.py[i] = y; W.fx[i] = 0; W.fy[i] = -1; k++;
     }
-    for (const S of archers) { S.onWall = true; S.order = { kind: "hold", tx: S.cx, ty: this.wall.walkY }; if (S.ai) S.ai.hold = true; }
+    const inY = this.wall.attSide ? this.wall.y + 40 : this.wall.front - 40; /* 성벽 위에 못 선 나머지는 성 안쪽에서 대기 (예전엔 성벽 위 자리로 가려다 성문 길 옆 벽에 붙어 있었다) */
+    for (const S of archers) { S.onWall = true; S.cy = inY; S.order = { kind: "hold", tx: S.cx, ty: inY }; if (S.ai) S.ai.hold = true; }
   }
   /* 성벽 위 병사는 자리를 지킨다 (밀려나지 않음) */
   pinned(W, i) { const p = this.pin.get(i); if (!p) return false; W.x[i] = p[0]; W.y[i] = p[1]; return true; }
@@ -231,7 +237,7 @@ class BattleField {
     let n = 0; const L = this.wall, a = L.attSide, gy0 = a ? L.y0 - L.top * 1.9 - 46 : L.y - 4, gy1 = a ? L.y0 - L.top * 1.9 + 4 : L.y + 46;
     for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.side[i] === a && W.die[i] <= 0 && Math.abs(W.x[i] - g.x) < g.w * 0.9 && W.y[i] > gy0 && W.y[i] < gy1) n++;
     g.damage(Math.min(n, 20) * W.dt * 0.08); /* 성문에 동시에 붙을 수 있는 건 14명분까지 (상담: 성문만 치는 게 늘 유리하지 않게) */
-    if (g.hp <= 0) { g.open = true; g.breached = true; g.sally = false; W.walls = W.walls.filter(w => w[4] !== "gate"); if (typeof showBanner === "function") showBanner("성문이 부서졌다! 안으로 쏟아져 들어온다", false); }
+    if (g.hp <= 0) { g.open = true; g.breached = true; g.sally = false; W.walls = W.walls.filter(w => w[4] !== "city" && w[4] !== "gate").concat(L.rects()); if (typeof showBanner === "function") showBanner("성문이 부서졌다! 안으로 쏟아져 들어온다", false); }
   }
 }
 function fieldElev(x, y) { return typeof W !== "undefined" && W && W.field ? W.field.elev(x, y) : 0; }
