@@ -80,9 +80,9 @@ function clampCam() {
 function frame(now) {
   requestAnimationFrame(frame);
   if (!running || !W) return;
-  { const raw = now - lastT; if (raw > 120 && raw < 5000 && W.t > 3) { const k = UI.spk || (UI.spk = { n: 0, max: 0 }); k.n++; k.max = Math.max(k.max, raw); } } /* 끊김 기록(0.12초 넘게 멈춘 화면): 결과 화면에 표시 */
-  const dtMs = Math.min(100, now - lastT); lastT = now; const dt = dtMs / 1000;
-  ft.push(dtMs); if (ft.length > 240) ft.shift();
+  const rawMs = now - lastT; { if (rawMs > 120 && rawMs < 5000 && W.t > 3) { const k = UI.spk || (UI.spk = { n: 0, max: 0 }); k.n++; k.max = Math.max(k.max, rawMs); } } /* 끊김 기록(0.12초 넘게 멈춘 화면): 결과 화면에 표시 */
+  const dtMs = Math.min(100, rawMs); lastT = now; const dt = dtMs / 1000;
+  ft.push(Math.min(1000, rawMs)); /* 2026-12-06: 성능 표시는 100ms로 자르지 않은 실제 간격(1초까지) — 0.3초 멈춤도 그대로 보이게. 전투 계산용 dt는 그대로 100ms 상한 */ if (ft.length > 240) ft.shift();
   if (W && !paused && !W.over && running) { const R = PREC.wid === W ? PREC : resetPrec(); R.n++; R.sum += dtMs; if (dtMs > 20) R.slow++; if (dtMs > 50) R.hitch++; R.sec += dtMs; R.secN++;
     if (R.sec >= 1000) { const f = R.secN * 1000 / R.sec; if (f < R.minFps) R.minFps = f; R.sec = 0; R.secN = 0; } const c = W.counts[0] + W.counts[1]; if (c > R.peak) R.peak = c; }
   const slow = UI.slow || UI.tutSlow || performance.now() < (UI.capSlow || 0) || (OPT.slowMode === "radial" && !!UI.radial), ts = slow ? 0.35 : UI.formOpen ? 0.5 : 1; /* 진형 고르는 동안 0.5배 */
@@ -121,8 +121,8 @@ let loadHold = 0; let autoQ = { next: 5, done: false }; /* 2026-12-04: 전엔 �
 const QHIST = []; // 화질 자동 조정 이력 (해상도 배율 변경)
 function autoQuality() {
   if (quality !== "auto" || autoQ.done || !W || W.t < autoQ.next) return;
-  const s = fpsStats(ft); autoQ.next = W.t + 6; const from = qLevel - (liteFx ? 0.25 : 0);
-  if (s.fps < 40) { if (!liteFx) liteFx = true; else if (qLevel > 1.5 && s.fps < 30) { qLevel = 1.5; autoQ.down = (autoQ.down || 0) + 1; resize(); } else return; }
+  const s = fpsStats(ft.slice(-90)); autoQ.next = W.t + 3; const from = qLevel - (liteFx ? 0.25 : 0); /* 2026-12-06: 6초·240프레임 → 3초·최근 90프레임(폰에서 22fps인데 2배 그대로였음) */
+  if (s.fps < 40) { if (s.fps < 30 && qLevel > 1.5) { liteFx = true; qLevel = 1.5; autoQ.down = (autoQ.down || 0) + 1; resize(); } else if (!liteFx) liteFx = true; else if (qLevel > 1.25 && s.fps < 26) { qLevel = 1.25; autoQ.down++; resize(); } else return; } /* 30fps 아래면 잔효과·해상도를 한 번에 내림, 그래도 26 아래면 1.25배 */
   else if (s.fps > 56) { if (qLevel < 2 && !autoQ.down) { qLevel = 2; resize(); } else if (liteFx && s.fps > 58) liteFx = false; else return; } /* 2026-12-05 끊김: 해상도를 내렸다 올렸다 반복하면 그때마다 화면을 다시 만들어 멈칫 → 한 판에서 한 번 내리면 다시 올리지 않음 */
   else return;
   QHIST.push({ at: perfMode && perfMode.long ? ((performance.now() - perfMode.start) / 60000).toFixed(1) + "분" : W.t.toFixed(0) + "초", from, to: qLevel - (liteFx ? 0.25 : 0), fps: +s.fps.toFixed(0) }); (DEV && showBanner("화질 자동 조정"));

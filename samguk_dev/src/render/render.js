@@ -2,21 +2,39 @@
 // 4. 화면 (망령 프로젝트의 그리기 엔진 재사용: 인스턴싱·세로 정렬·겹침 생략·2배 해상도)
 // =====================================================================
 const $ = s => document.querySelector(s);
-const bgC = $("#bg"), glC = $("#gl"), ovC = $("#ov"), bg = bgC.getContext("2d"), ov = ovC.getContext("2d");
-// 글씨 가독성(출시 기준): 전장·화면 위 글씨는 최소 12px, 검은 외곽선을 항상 둘러서 어떤 바닥 위에서도 읽히게
-for (const g of [bg, ov]) { const ft = g.fillText.bind(g);
-  g.fillText = function (t, x, y, mw) { const f = this.font, m = f.match(/(\d+(?:\.\d+)?)px/); if (m && +m[1] < 12) this.font = f.replace(m[0], "12px");
-    if (!this.noStroke) { const lw = this.lineWidth, ss = this.strokeStyle, lj = this.lineJoin, sb = this.shadowBlur; this.shadowBlur = 0; this.lineJoin = "round"; this.lineWidth = Math.max(3, (parseFloat(this.font.match(/(\d+(?:\.\d+)?)px/)?.[1]) || 12) / 4); this.strokeStyle = "rgba(0,0,0,.85)"; mw ? this.strokeText(t, x, y, mw) : this.strokeText(t, x, y); this.lineWidth = lw; this.strokeStyle = ss; this.lineJoin = lj; this.shadowBlur = sb; }
-    mw ? ft(t, x, y, mw) : ft(t, x, y); this.font = f; }; }
-let SW, SH, DPR, BD, quality = "auto", qLevel = 2, liteFx = false; /* liteFx: 버벅일 때 먼저 끄는 잔효과(구름·낙엽) */
+const bgC = $("#bg"), glC = $("#gl"), ovC = $("#ov"), bg = bgC.getContext("2d", { alpha: false }) /* 2026-12-06: 바닥은 늘 화면을 꽉 채우므로 불투명(합성 비용↓) */, ov = ovC.getContext("2d");
+/** 전장 글씨: 최소 12px + 검은 외곽선(어떤 바닥 위에서도 읽히게).
+ *  2026-12-06 끊김: 매 프레임 strokeText 36번(둥근 이음 외곽선)이 폰 GPU 쪽에서 비쌈 → 같은 글자(내용·글꼴·색·정렬·배율)는
+ *  한 번만 그려 두고(최대 600개) 이후엔 그림 한 장으로 찍는다. 회전·기울임·최대 폭·그림자가 있으면 원래대로 그림 */
+class OutlineText {
+  static #map = new Map(); static #max = 600; static #t = 0; static #made = 0; /* 한 프레임(16ms)에 새로 만드는 글자는 6개까지 — 색이 매 프레임 바뀌는 글자(흐려지는 알림)가 캐시를 휘젓지 않게 */
+  static paint(g, raw, t, x, y, mw) { const f = g.font, m = f.match(/(\d+(?:\.\d+)?)px/); if (m && +m[1] < 12) g.font = f.replace(m[0], "12px");
+    if (!g.noStroke) { const lw = g.lineWidth, ss = g.strokeStyle, lj = g.lineJoin, sb = g.shadowBlur; g.shadowBlur = 0; g.lineJoin = "round"; g.lineWidth = OutlineText.#lw(g.font); g.strokeStyle = "rgba(0,0,0,.85)"; mw ? g.strokeText(t, x, y, mw) : g.strokeText(t, x, y); g.lineWidth = lw; g.strokeStyle = ss; g.lineJoin = lj; g.shadowBlur = sb; }
+    mw ? raw(t, x, y, mw) : raw(t, x, y); g.font = f; }
+  static draw(g, raw, t, x, y, mw) { const m = g.getTransform();
+    if (mw !== undefined || g.noStroke || m.b || m.c || m.a !== m.d || typeof g.fillStyle !== "string" || g.fillStyle[0] !== "#") /* 색이 rgba로 매 프레임 바뀌는 글자(흐려지는 숫자)는 캐시하지 않음 */ return OutlineText.paint(g, raw, t, x, y, mw);
+    const cv = OutlineText.#get(g, String(t), m.a); if (!cv) return OutlineText.paint(g, raw, t, x, y, mw);
+    const sb = g.shadowBlur; g.shadowBlur = 0; g.drawImage(cv, x - cv.ox, y - cv.oy, cv.width / m.a, cv.height / m.a); g.shadowBlur = sb; } /* 그림자(깃발 글자의 흐린 그림자)도 캐시 안에 미리 그려 둠 */
+  static #lw(font) { return Math.max(3, (parseFloat(font.match(/(\d+(?:\.\d+)?)px/)?.[1]) || 12) / 4); }
+  static #get(c, t, sc) { if (!t) return null; const M = OutlineText.#map, key = c.font + "|" + c.fillStyle + "|" + c.textAlign + "|" + c.textBaseline + "|" + sc + "|" + (c.shadowBlur ? c.shadowBlur + c.shadowColor : "") + "|" + t; let cv = M.get(key); if (cv) { M.delete(key); M.set(key, cv); return cv; }
+    const now = performance.now(); if (now - OutlineText.#t > 16) { OutlineText.#t = now; OutlineText.#made = 0; } if (++OutlineText.#made > 6) return null;
+    const f = c.font, mm = f.match(/(\d+(?:\.\d+)?)px/), font = mm && +mm[1] < 12 ? f.replace(mm[0], "12px") : f; c.font = font; const me = c.measureText(t); c.font = f;
+    const pad = Math.ceil(OutlineText.#lw(font) / 2 + c.shadowBlur * 2) + 2, L = Math.ceil(me.actualBoundingBoxLeft || 0), R = Math.ceil(me.actualBoundingBoxRight || me.width), A = Math.ceil(me.actualBoundingBoxAscent || 12), D = Math.ceil(me.actualBoundingBoxDescent || 4);
+    const w = L + R + pad * 2, h = A + D + pad * 2; if (w * sc > 1024 || h * sc > 256) return null;
+    cv = document.createElement("canvas"); cv.width = Math.ceil(w * sc); cv.height = Math.ceil(h * sc); const g = cv.getContext("2d"); g.scale(sc, sc);
+    g.font = font; g.textAlign = c.textAlign; g.textBaseline = c.textBaseline; g.fillStyle = c.fillStyle; if (c.shadowBlur) { g.shadowColor = c.shadowColor; g.shadowBlur = c.shadowBlur; } OutlineText.paint(g, g.fillText.bind(g), t, pad + L, pad + A); cv.ox = pad + L; cv.oy = pad + A;
+    M.set(key, cv); if (M.size > OutlineText.#max) { const k0 = M.keys().next().value, o = M.get(k0); o.width = o.height = 0; M.delete(k0); } return cv; }
+}
+for (const g of [bg, ov]) { const raw = g.fillText.bind(g); g.fillText = function (t, x, y, mw) { OutlineText.draw(this, raw, t, x, y, mw); }; }
+let SW, SH, DPR, BD, OD, quality = "auto", qLevel = 2, liteFx = false; /* liteFx: 버벅일 때 먼저 끄는 잔효과(구름·낙엽) */
 const cam = { x: 375, y: 1300, z: 1, zf: 1, tz: 1, follow: true, followAt: 0, level: -1 };
 let topH = 64, botH = 130;
 function resize() {
   SW = innerWidth; SH = innerHeight;
   const dev = Math.min(3, devicePixelRatio || 1);
-  DPR = quality === "high" ? dev : quality === "low" ? 1 : Math.min(qLevel, dev); BD = Math.min(2, DPR);
+  DPR = quality === "high" ? dev : quality === "low" ? 1 : Math.min(qLevel, dev); BD = Math.min(1.5, DPR); OD = Math.min(2, DPR); /* 2026-12-06 끊김: 바닥·성벽 층(bg)만 1.5배까지(그리는 점 44% 줄임), 병사(gl)·글씨(ov)는 선명하게 그대로 */
   glC.width = Math.round(SW * DPR); glC.height = Math.round(SH * DPR);
-  for (const c of [bgC, ovC]) { c.width = Math.round(SW * BD); c.height = Math.round(SH * BD); }
+  bgC.width = Math.round(SW * BD); bgC.height = Math.round(SH * BD); ovC.width = Math.round(SW * OD); ovC.height = Math.round(SH * OD);
   topH = $("#top").getBoundingClientRect().bottom + 12; /* 2026-12-04: 위 유리판이 떠 있고 단추 글자가 아래로 나옴 */ botH = $("#bot").style.visibility === "hidden" ? 0 : $("#bot").getBoundingClientRect().height;
 }
 const baseZ = () => Math.min(SW, SH * 0.62) / 760;
@@ -138,8 +156,12 @@ function buildAtlas() { const AW = ARTI.ok ? ART.W : 512; let AH = ARTI.ok ? ART
   MSK = document.createElement("canvas"); MSK.width = AW; MSK.height = AH; const mg = MSK.getContext("2d"); mg.fillStyle = "#000"; mg.fillRect(0, 0, AW, AH);
   let x = 4, y = 4, rh = 0;
   if (ARTI.ok) { g.drawImage(ARTI.col, 0, 0); mg.drawImage(ARTI.mask, 0, 0); y = (ART.used || 560) + 8; } // 병사 그림이 위쪽 546px 사용
-  for (const [k, c] of SPRE()) { if (x + c.width > AW - 4) { x = 4; y += rh + 8; rh = 0; } g.drawImage(c, x, y); REG[k] = { u0: x / AW, v0: y / AH, u1: (x + c.width) / AW, v1: (y + c.height) / AH, w: c.width, h: c.height }; x += c.width + 8; rh = Math.max(rh, c.height); }
+  for (const [k, c] of SPRE()) { if (x + c.width > AW - 4) { x = 4; y += rh + 8; rh = 0; } if (c instanceof SheetCell) c.drawTo(g, x, y); else g.drawImage(c, x, y); REG[k] = { u0: x / AW, v0: y / AH, u1: (x + c.width) / AW, v1: (y + c.height) / AH, w: c.width, h: c.height }; x += c.width + 8; rh = Math.max(rh, c.height); }
   ATL.aw = AW; ATL.ah = AH; ATL.used = y + rh; window.__reg = REG; }
+/** 아틀라스 그림 한 칸(시트 원본의 사각 영역). 캔버스를 따로 만들지 않아 메모리를 아낀다 */
+class SheetCell { #im; #r; constructor(im, r) { this.#im = im; this.#r = r; } get width() { return this.#r[2]; } get height() { return this.#r[3]; } drawTo(g, x, y) { const r = this.#r; g.drawImage(this.#im, r[0], r[1], r[2], r[3], x, y, r[2], r[3]); } }
+/** GPU에 올린 아틀라스의 2D 원본 캔버스를 비운다(크기 정보만 남김). 다시 만들 때는 buildAtlas가 새로 그림 */
+function freeAtlasCanvas() { if (!ATL || !ATL.getContext) return; const o = { width: ATL.width, height: ATL.height, aw: ATL.aw, ah: ATL.ah, used: ATL.used }; ATL.width = ATL.height = 0; if (MSK) MSK.width = MSK.height = 0; ATL = o; MSK = null; }
 function SPRE() { return Object.entries(SPR).sort((a, b) => b[1].height - a[1].height); } /* 2026-12-04: 키 큰 그림부터 줄 세워 담기 → 아틀라스 빈칸 줄임(병사 그림을 크게 다시 뽑으며) */
 function SPRS() { return SPRE().map(e => e[1]); }
 const TCOL = [[1.0, 0.24, 0.18], [0.30, 0.36, 0.72]]; // 진영 색: 아군 붉은색(관군) · 적 남색(반란군) — 11/30 GPT 상의 확정
@@ -170,7 +192,7 @@ function initGL() {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ATL); gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   texM = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texM); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, MSK); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, MSK); gl.generateMipmap(gl.TEXTURE_2D); freeAtlasCanvas();
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(U.uTex, 0); gl.uniform1i(U.uMask, 1); gl.enable(gl.BLEND); return true;
 }
@@ -181,12 +203,12 @@ const ANIM_WAIT = { p: null };
 function animLoad(list) { const need = [...new Set(list)].filter(c => c && !ANM[c]); if (!need.length) return ANIM_WAIT.p || Promise.resolve(); /* 이미 받는 중이면 그 끝을 기다림 (미리 불러 두기와 겹칠 때) */
   need.forEach(c => ANM[c] = { clips: null });
   return ANIM_WAIT.p = Promise.all(need.map(c => Promise.all([fetch("anim/" + c + ".json").then(r => r.ok ? r.json() : null).catch(() => null), new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = "anim/" + c + ".webp"; })]).then(([m, im]) => {
-    if (!m || !im) return; for (const nm in m) m[nm].f.forEach((r, k) => { const cv = document.createElement("canvas"); cv.width = r[2]; cv.height = r[3]; cv.getContext("2d").drawImage(im, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); SPR["A:" + c + ":" + nm + ":" + k] = cv; }); ANM[c].clips = m; })))
+    if (!m || !im) return; for (const nm in m) m[nm].f.forEach((r, k) => { SPR["A:" + c + ":" + nm + ":" + k] = new SheetCell(im, r); /* 2026-12-06 끊김: 프레임마다 캔버스를 만들던 것(1,162개) → 시트 칸 정보만 */ }); ANM[c].clips = m; })))
     .then(() => { try { reAtlas(); } catch (e) { console.warn("anim atlas", e); } }); }
 function reAtlas() { if (!gl || !texA) return; buildAtlas(); const mx = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   if (ATL.height > mx) { for (const k in SPR) if (k.startsWith("A:")) delete SPR[k]; for (const c in ANM) ANM[c].clips = null; buildAtlas(); } // 너무 크면 연속 동작 포기(정지 그림으로)
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texA); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ATL); gl.generateMipmap(gl.TEXTURE_2D);
-  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texM); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, MSK); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0); }
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texM); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, MSK); gl.generateMipmap(gl.TEXTURE_2D); freeAtlasCanvas(); gl.activeTexture(gl.TEXTURE0); }
 // 출시 기준 인물 크기(월드 단위, 모든 모드 공통): 병사 26 = 1.0 · 정예 1.1 · 동료 1.2 · 주인공 1.3 · 덩치 1.4 · 두목 1.45 · 말 탄 장수 1.75
 const TT1 = [1, 1, 1];
 function namedH(S) { return (S.officer ? S.officer.scale : 1) * namedH0(S); }
@@ -569,7 +591,7 @@ function drawGround(c, W, x0, y0, x1, y1) {
     g.globalCompositeOperation = "destination-in"; for (const [ax, ay, bx, by] of [[0, 0, cv.width, 0], [0, 0, 0, cv.height]]) { const gr = g.createLinearGradient(ax, ay, bx, by); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(0.14, "rgba(0,0,0,1)"); gr.addColorStop(0.86, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height); } g.globalCompositeOperation = "source-over"; /* 2026-12-05: 맵 끝(PC 넓은 화면에서 보임)에서 흙이 직선으로 잘리던 것 → 가장자리로 갈수록 풀로 스며들게 */
     W._dirt = cv; }
   { /* 흙길: 전장 전체를 한 번만 합성해 두고(확대가 25% 넘게 바뀔 때만 다시) 매 프레임엔 한 장만 그림 — 폰 버벅임·흙길 떨림 해결 */
-    const kH = Math.max(0.3, Math.min(4000 / FH, 2.5)), k = z * BD < kH * 0.45 ? Math.max(0.3, kH * 0.35) : kH, GC = W._gcs || (W._gcs = {}); let G = GC[k]; /* 2026-12-04: 확대 바뀔 때마다 다시 합성하던 것(전체 지도↔복귀 때 길이 덜컥거림) → 가까이용·멀리용 두 장만 만들어 두고 골라 씀 */
+    const kH = Math.max(0.3, Math.min(2600 / FH, 2600 / 750, 2.5)) /* 2026-12-06: 1765x4000(28MB) → 긴 변 2600 이하 */, k = z * BD < kH * 0.45 ? Math.max(0.3, kH * 0.35) : kH, GC = W._gcs || (W._gcs = {}); let G = GC[k]; /* 2026-12-04: 확대 바뀔 때마다 다시 합성하던 것(전체 지도↔복귀 때 길이 덜컥거림) → 가까이용·멀리용 두 장만 만들어 두고 골라 씀 */
     if (!G) { const cv = document.createElement("canvas"), PW = Math.ceil(750 * k), PH = Math.ceil(FH * k); cv.width = PW; cv.height = PH; const t = cv.getContext("2d");
       t.drawImage(W._dirt, 0, 0, PW, PH); t.globalCompositeOperation = "source-in";
       const pim = B && B.p ? bioImg("t_" + B.p) : null, pt = t.createPattern(pim || ENVI.dirt, "repeat"), sc = TILE_W / (pim ? pim.naturalWidth : ENVI.dirt.naturalWidth || 256) * k; pt.setTransform(new DOMMatrix([sc, 0, 0, sc, 0, 0]).translate(37, 91)); t.fillStyle = pt; t.fillRect(0, 0, PW, PH); t.globalCompositeOperation = "source-over";
@@ -774,8 +796,8 @@ class FieldPainter {
     if (L.gate.open) return; const z = cam.z, t = performance.now() / 1000, [gx, gy] = w2s(L.gate.x, L.y + 26), r = 34 * z, f = L.gate.hp / L.gate.hp0;
     c.lineWidth = Math.max(2, 2.4 * z); c.strokeStyle = `rgba(230,70,50,${0.55 + 0.3 * Math.sin(t * 4)})`; /* save/restore 없이 (그리기 중간 save가 느렸음) */ c.beginPath(); c.ellipse(gx, gy, r, r * 0.42, 0, 0, 6.283); c.stroke();
     c.fillStyle = "rgba(0,0,0,.55)"; c.fillRect(gx - 30 * z, gy + 12 * z, 60 * z, 5 * z); c.fillStyle = "#e0442c"; c.fillRect(gx - 30 * z, gy + 12 * z, 60 * z * f, 5 * z);
-    c.font = `bold ${Math.round(11 * Math.min(z, 1.6))}px sans-serif`; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; c.strokeText("성문 공격", gx, gy + 30 * z); c.fillStyle = "#ffd2c4"; c.fillText("성문 공격", gx, gy + 30 * z);
-    for (const l of L.openLadders) { const [lx, ly] = w2s(l.x, L.y + 26); c.strokeText("사다리", lx, ly + 18 * z); c.fillStyle = "#f3e3b8"; c.fillText("사다리", lx, ly + 18 * z); }
+    c.font = `bold ${Math.round(11 * Math.min(z, 1.6))}px sans-serif`; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; c.fillStyle = "#ffd2c4"; c.fillText("성문 공격", gx, gy + 30 * z);
+    for (const l of L.openLadders) { const [lx, ly] = w2s(l.x, L.y + 26); c.fillStyle = "#f3e3b8"; c.fillText("사다리", lx, ly + 18 * z); }
     c.textAlign = "left";
   }
   static ladders(c, L, H, by) {

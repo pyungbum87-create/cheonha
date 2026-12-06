@@ -187,8 +187,8 @@ details.ctrl{margin:6px 0 10px;background:#141b22;border:1px solid #3a4a58;borde
   .cempty{color:var(--sub);font-size:13px;margin:6px}
 
 /* ===== 2026-12-04 A안 전투 화면: 먹색 유리판 + 금색 포인트 (사장님 선택). 메뉴·결과 창의 동양풍 장식 틀은 그대로(B 30%) ===== */
-:root{--glass:rgba(20,23,28,.80);--gline:rgba(255,255,255,.14);--gold2:#e3b85c;--ink2:#f4f1ea}
-#top{left:8px!important;right:8px!important;top:calc(6px + env(safe-area-inset-top))!important;padding:5px 8px 17px 14px!important;border-radius:24px;background:var(--glass)!important;border:1px solid var(--gline);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+:root{--glass:rgba(20,23,28,.86);--gline:rgba(255,255,255,.14);--gold2:#e3b85c;--ink2:#f4f1ea}
+#top{left:8px!important;right:8px!important;top:calc(6px + env(safe-area-inset-top))!important;padding:5px 8px 17px 14px!important;border-radius:24px;background:var(--glass)!important;border:1px solid var(--gline);/* 2026-12-06 끊김: 전장 위 유리 흐림(backdrop-filter) 뺌 — 매 프레임 바뀌는 그림 위 흐림은 폰 GPU가 매번 다시 계산 */}
 #top::before{display:none!important}
 body.slow #top{background:rgba(14,32,50,.86)!important;border-color:#7cc4ff77}
 #top button,#top button:active,#top button.on,#top button:disabled{background:rgba(255,255,255,.06)!important;border:1px solid var(--gline)!important;box-shadow:none!important}
@@ -225,7 +225,7 @@ body.formopen .gbtn:not(#formBtn),body.formopen #musouBtn{opacity:.12;pointer-ev
 #formMenu .fo.cur{border-color:rgba(227,184,92,.6)} #formMenu .fo.lock{opacity:.5}
 #cmdMenu .mtip{position:absolute;left:-40px;top:-128px;transform:translateX(-50%);white-space:nowrap;font:700 12px "Noto Sans KR",sans-serif;color:var(--ink2);background:rgba(20,23,28,.88);border:1px solid var(--gline);border-radius:12px;padding:4px 10px}
 #formTip{position:absolute;left:0;top:-128px;transform:translateX(-50%);white-space:nowrap;font:700 12px "Noto Sans KR",sans-serif;color:var(--ink2);background:rgba(20,23,28,.88);border:1px solid var(--gline);border-radius:12px;padding:4px 10px}
-#strip button,#strip button:active,#strip button:disabled{border:1px solid var(--gline)!important;border-image:none!important;border-radius:22px!important;background:var(--glass)!important;color:var(--ink2)!important;text-shadow:none!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)} /* 2026-12-05 아래 전술 줄도 A안 유리판(파란 장식 틀이 따로 놀던 것) */
+#strip button,#strip button:active,#strip button:disabled{border:1px solid var(--gline)!important;border-image:none!important;border-radius:22px!important;background:var(--glass)!important;color:var(--ink2)!important;text-shadow:none!important;/* 2026-12-06 끊김: 전장 위 유리 흐림(backdrop-filter) 뺌 — 매 프레임 바뀌는 그림 위 흐림은 폰 GPU가 매번 다시 계산 */} /* 2026-12-05 아래 전술 줄도 A안 유리판(파란 장식 틀이 따로 놀던 것) */
 #strip button:active{border-color:var(--gold2)!important;color:var(--gold2)!important}
 #strip button:disabled{opacity:.45!important;color:#9aa0a6!important}
 .xpr{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 10px}.xpf{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}.xpf img,.xpn{width:84px;height:84px;border-radius:12px;object-fit:cover;border:2px solid #b59a63;box-shadow:0 4px 10px rgba(0,0,0,.55);background:#2a2018}.xpn{display:grid;place-items:center;font-size:34px;font-weight:800;color:#e9dcc0}.xpf.foe img,.xpf.foe .xpn{border-color:#a6382d}.xpf figcaption{font-size:13px;font-weight:700;color:#f1e6cc}.xph{display:flex;justify-content:center;gap:10px;margin:-2px 0 8px}.xpf.sm img,.xpf.sm .xpn{width:46px;height:46px;border-radius:9px;font-size:20px}.xpf.sm figcaption{font-size:11px;font-weight:600}
