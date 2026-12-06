@@ -1,6 +1,6 @@
 /* 링구아 시티 오프라인 장치: 자기 폴더·자기 캐시(lingua-)만 다룬다 */
-const CACHE = 'lingua-v8';
-const FILES = ['./', 'index.html', 'style.css?v=8', 'js/core.js?v=8', 'js/art.js?v=8', 'js/screens.js?v=8', 'js/main.js?v=8', 'data/words.json', 'data/scenes.json', 'manifest.webmanifest', 'icon-192.png'];
+const CACHE = 'lingua-v9';
+const FILES = ['./', 'index.html', 'style.css?v=9', 'js/core.js?v=9', 'js/art.js?v=9', 'js/screens.js?v=9', 'js/main.js?v=9', 'data/words.json', 'data/scenes.json', 'manifest.webmanifest', 'icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('lingua-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

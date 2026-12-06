@@ -15,8 +15,8 @@ def seg(s):
   return out
 PUN=set('，。！？、：；“”"（）…—,.!? ')
 CUSTOM={'要不要':'yào bu yào','有没有':'yǒu méi yǒu','是不是':'shì bu shì','能不能':'néng bu néng','会不会':'huì bu huì','需不需要':'xū bu xūyào','东西':'dōngxi','退还':'tuìhuán','还给':'huán gěi','一下子':'yíxiàzi'}
-NAMES={'江南小馆':'Jiāngnán Xiǎoguǎn','春节':'Chūnjié','中秋节':'Zhōngqiūjié','端午节':'Duānwǔjié','韩语':'Hányǔ','汉语':'Hànyǔ','中文':'Zhōngwén','英文':'Yīngwén','汉字':'Hànzì','韩币':'Hánbì','北京大学':'Běijīng Dàxué','北京':'Běijīng','上海':'Shànghǎi','中国':'Zhōngguó','韩国':'Hánguó','云南':'Yúnnán','天安门东':'Tiān\'ānmén Dōng','天安门':'Tiān\'ānmén','小雨':'Xiǎoyǔ','金民':'Jīn Mín','小金':'Xiǎo Jīn','美玲':'Měilíng','阿杰':'Ājié'}
-CUSTOM.update({'分开放':'fēnkāi fàng','姓金':'xìng Jīn','周一':'zhōuyī','周二':"zhōu'èr",'周三':'zhōusān','周四':'zhōusì','周五':'zhōuwǔ','周六':'zhōuliù','周日':'zhōurì','聊聊':'liáoliao','谈谈':'tántan','问问':'wènwen','做做':'zuòzuo','老人们':'lǎorénmen','百分之一':'bǎifēnzhī yī','从前天':'cóng qiántiān','星期二':"xīngqī'èr",'星期三':'xīngqīsān','星期四':'xīngqīsì','星期五':'xīngqīwǔ','星期天':'xīngqītiān','星期日':'xīngqīrì','百分之':'bǎifēnzhī','从来不':'cónglái bù','睡不好':'shuì bu hǎo','火车站':'huǒchēzhàn','星期一':'xīngqīyī','星期六':'xīngqīliù','看看':'kànkan','试试':'shìshi','想想':'xiǎngxiang','听听':'tīngting','写写':'xiěxie','尝尝':'chángchang','雨伞':'yǔsǎn','找不到':'zhǎo bu dào','买不到':'mǎi bu dào','修不好':'xiū bu hǎo','修得好':'xiū de hǎo','开不了':'kāi bu liǎo','看不见':'kàn bu jiàn','睡不好':'shuì bu hǎo','下个月':'xià ge yuè','上个月':'shàng ge yuè','可爱':"kě'ài",'两个人':'liǎng gè rén','韩国人':'Hánguórén','中国人':'Zhōngguórén'})
+NAMES={'小王':'Xiǎo Wáng','宋代':'Sòngdài','江南小馆':'Jiāngnán Xiǎoguǎn','春节':'Chūnjié','中秋节':'Zhōngqiūjié','端午节':'Duānwǔjié','韩语':'Hányǔ','汉语':'Hànyǔ','中文':'Zhōngwén','英文':'Yīngwén','汉字':'Hànzì','韩币':'Hánbì','北京大学':'Běijīng Dàxué','北京':'Běijīng','上海':'Shànghǎi','中国':'Zhōngguó','韩国':'Hánguó','云南':'Yúnnán','天安门东':'Tiān\'ānmén Dōng','天安门':'Tiān\'ānmén','小雨':'Xiǎoyǔ','金民':'Jīn Mín','小金':'Xiǎo Jīn','美玲':'Měilíng','阿杰':'Ājié'}
+CUSTOM.update({'划坏':'huá huài','都会':'dōu huì','就有的':'jiù yǒu de','走不了':'zǒu bu liǎo','出不去':'chū bu qù','成功率':'chénggōnglǜ','不可抗力':'bùkěkànglì','千分之':'qiānfēnzhī','学长':'xuézhǎng','发展中国家':'fāzhǎnzhōng guójiā','消消气':'xiāoxiao qì','客服':'kèfú','退款':'tuìkuǎn','排查':'páichá','分开放':'fēnkāi fàng','姓金':'xìng Jīn','周一':'zhōuyī','周二':"zhōu'èr",'周三':'zhōusān','周四':'zhōusì','周五':'zhōuwǔ','周六':'zhōuliù','周日':'zhōurì','聊聊':'liáoliao','谈谈':'tántan','问问':'wènwen','做做':'zuòzuo','老人们':'lǎorénmen','百分之一':'bǎifēnzhī yī','从前天':'cóng qiántiān','星期二':"xīngqī'èr",'星期三':'xīngqīsān','星期四':'xīngqīsì','星期五':'xīngqīwǔ','星期天':'xīngqītiān','星期日':'xīngqīrì','百分之':'bǎifēnzhī','从来不':'cónglái bù','睡不好':'shuì bu hǎo','火车站':'huǒchēzhàn','星期一':'xīngqīyī','星期六':'xīngqīliù','看看':'kànkan','试试':'shìshi','想想':'xiǎngxiang','听听':'tīngting','写写':'xiěxie','尝尝':'chángchang','雨伞':'yǔsǎn','找不到':'zhǎo bu dào','买不到':'mǎi bu dào','修不好':'xiū bu hǎo','修得好':'xiū de hǎo','开不了':'kāi bu liǎo','看不见':'kàn bu jiàn','睡不好':'shuì bu hǎo','下个月':'xià ge yuè','上个月':'shàng ge yuè','可爱':"kě'ài",'两个人':'liǎng gè rén','韩国人':'Hánguórén','中国人':'Zhōngguórén'})
 DEI_PREV={'我','你','他','她','我们','你们','他们','咱们','就','还','也','都','不过','那','可','总','必须'}
 FLAGS=[]
 import jieba, logging
@@ -73,6 +73,7 @@ def analyze(s):
     if t=='哇': units.append([j,t,'wā']); continue
     if t=='更': units.append([j,t,'gèng']); continue
     if t=='和': units.append([j,t,'hé']); continue
+    if t=='地': units.append([j,t,'de']); continue
     if t=='只': units.append([j,t,'zhī' if prev and prev[-1] in '这那一两几每三四五六七八九十' else 'zhǐ']); continue
     if t=='长': units.append([j,t,'zhǎng' if nxt in ('大','得','高','胖') else 'cháng']); continue
     units.append([j,t,cp[0] if cp else t])
