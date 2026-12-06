@@ -32,7 +32,7 @@ class DuelStage {
     T.enemy = () => JSON.parse(JSON.stringify([boss, ...crowd]));
     T.post = d => { d.ally = DuelStage.crowd(0); }; /* 내 병사는 모두 구경꾼 (명령할 수 없음) */
     T.events = [{ type: "look", when: { t: 0.2 }, x: A.cx, y: A.cy, hold: 900 }, { type: "say", when: { t: 0.4 }, say: `일기토! ${g.name} 대 ${fg.name}` }];
-    T.intro = [`${g.name} 무력 ${g.m} 대 ${fg.name} 무력 ${fm}`, "60초 안에 적장을 쓰러뜨려라", "붉은 표시가 뜨면 피하라 · 피한 직후가 반격 기회"];
+    T.intro = [`${g.name} 무력 ${g.m} 대 ${fg.name} 무력 ${fm}`, "60초 안에 적장을 쓰러뜨려라", "적장에게 다가가면 자동으로 벤다 · 붉은 표시가 뜨면 피하고 바로 반격"];
     return T;
   }
   /* 첫 틱: 전략 화면에서 이미 깎인 체력(화살 등) 반영, 무쌍 반쯤 채워 한 판에 1~2번 */

@@ -46,12 +46,12 @@ class ScenarioBuilder {
   }
   fireMine() { /* 화공 성공: 적진에 불길 세 곳(12초간 탄다) */
     this.lines.push("화공 성공 · 적진에 불길이 번진다");
-    for (const [x, y] of [[this.M - 150, 430], [this.M + 150, 430], [this.M, 320]]) this.events.push({ type: "hazard", when: { t: 1 }, x, y, r: 85, warn: 1.2, dmg: 18, burn: 12, dps: 5 });
+    for (const [x, y] of [[this.M - 150, 430], [this.M + 150, 430], [this.M, 320]]) this.events.push({ type: "hazard", when: { t: 1 }, x, y, r: 85, warn: 1.2, dmg: 6, burn: 12, dps: 1.6, cap: 30 }); /* 2026-12-06 검수: 불 한 번에 부대가 통째로 녹던 것 → 한 번에 최대 30명, 약하게 오래 */
     this.events.push({ type: "look", when: { t: 0.8 }, x: this.M, y: 400, hold: 2400 }, { type: "morale", when: { t: 2.4 }, side: 1, amount: -10, say: "화공! 적진이 불길에 휩싸였다" });
   }
   fireFoe() { /* 적의 화공: 우리 진영 앞에 불길 */
     this.lines.push("적의 화공 · 진영 앞에 불길이 오른다, 불을 피해 움직여라");
-    const y = this.T.FH - 330; for (const x of [this.M - 160, this.M + 160]) this.events.push({ type: "hazard", when: { t: 1.5 }, x, y, r: 80, warn: 1.5, dmg: 14, burn: 10, dps: 4 });
+    const y = this.T.FH - 330; for (const x of [this.M - 160, this.M + 160]) this.events.push({ type: "hazard", when: { t: 1.5 }, x, y, r: 80, warn: 1.5, dmg: 5, burn: 10, dps: 1.3, cap: 30 });
     this.events.push({ type: "morale", when: { t: 3 }, side: 0, amount: -8, say: "적이 불을 질렀다!" });
   }
   chargeMine() { /* 돌격 계책: 기병이 앞줄에서 시작, 2초 뒤 돌격 + 사기 */
@@ -122,7 +122,9 @@ class FieldKind {
     if (q.terrain === "mountain" || q.terrain === "pass") T.hills.push({ x: M, y: FH - 290, rx: 380, ry: 170, h: 40 }, { x: 120, y: 760, rx: 220, ry: 110, h: 28 });
     else if (q.terrain === "forest") T.hills.push({ x: 120, y: 900, rx: 220, ry: 110, h: 26 });
     if (siege) T.cityWall = weDefend ? { y: 1180, depth: 130, top: 62, gate: { x: M, w: 84, hp: 220 }, attSide: 1, ladders: [190, 560], ladderAt: 14 } : { y: 760, depth: 130, top: 62, gate: { x: M, w: 84, hp: 150 }, attSide: 0, ladders: [190, 560], ladderAt: 14 };
-    if (siege && weDefend) T.objectives = [{ type: "survive", sec: 240, why: "성을 지켜 냈다" }];
+    T.objectives = [{ type: "stalemate", sec: 45, after: 60 }]; /* 공통: 45초 동안 아무도 안 쓰러지면 남은 힘으로 판정 */
+    if (siege && weDefend) T.objectives = [{ type: "survive", sec: 240, why: "성을 지켜 냈다" }, { type: "stalemate", sec: 45, after: 60, edge: 0.5 }]; /* 수성은 절반만 남아도 지킨 것 */
+    if (siege && !weDefend) T.objectives.push({ type: "capture", points: [{ x: M, y: 430, r: 120, name: "관아" }], need: 10, why: "관아를 점령해 성을 함락했다" }); /* 성 안 관아를 10초 지키면 승리 (적 전멸까지 안 가도 됨) */
     const sc = new ScenarioBuilder(q, T).build(), fu = foeUnits - (T._foeCut || 0);
     /* 적군: 병종 비율대로 부대 + 적장(이름 있는 대장) */
     const fm = ExtBattle.mix(q.foe.unit), fl = StatMap.troop((q.foe.general || {}).l || 50) * StatMap.train(q.foe.train), enemy = [];

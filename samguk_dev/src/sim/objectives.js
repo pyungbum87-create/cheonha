@@ -92,7 +92,13 @@ class Capture extends Objective { // 점령(퇴로 봉쇄 등): 원 안에서 �
     if (this.prog.every(v => v >= need)) { if (o.flag && W.t <= (o.flagBy || 1e9)) (W.flagsOut || (W.flagsOut = {}))[o.flag] = 1; return { win: true, why: o.why || "퇴로 봉쇄" }; }
     return null; }
 }
-const OBJECTIVE_TYPES = { rescue: Rescue, capture: Capture, survive: SurviveTime, gauge: PointGauge, escort: Escort, killBoss: KillBoss, pursuit: Pursuit };
+class Stalemate extends Objective { // 교착: sec초 동안 아무도 쓰러지지 않으면 남은 힘으로 판정 (2026-12-06 검수: 남은 몇 명이 서로 안 만나 7분을 다 채우던 것)
+  constructor(o) { super("end"); this.o = o; this.last = -1; this.since = 0; }
+  check(W, c) { const n = W.stats.lost[0] + W.stats.lost[1]; if (n !== this.last) { this.last = n; this.since = W.t; return null; }
+    if (W.t < (this.o.after || 60) || W.t - this.since < (this.o.sec || 45)) return null;
+    const win = c.a > c.e * (this.o.edge || 1.2); return { win, why: win ? "적이 싸울 뜻을 잃고 물러났다" : "전선이 굳어 군을 물렸다" }; }
+}
+const OBJECTIVE_TYPES = { stalemate: Stalemate, rescue: Rescue, capture: Capture, survive: SurviveTime, gauge: PointGauge, escort: Escort, killBoss: KillBoss, pursuit: Pursuit };
 // 판 데이터 → 조건 목록 (판 종류별 if 분기는 여기 한 곳에만 둔다)
 function buildObjectives(def) {
   const list = [];

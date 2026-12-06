@@ -44,6 +44,7 @@ class CityWall {
   get y0() { return this.y - this.depth; }
   get walkY() { return this.y - this.depth * 0.5; }
   get front() { return this.y0 - this.top; } /* 바깥 적이 설 수 있는 가장 가까운 줄 (그림 속 성가퀴 높이만큼 더 바깥) */
+  get defSide() { return 1 - this.attSide; }
   get openLadders() { return this.ladders.filter(l => l.open); }
   ladderNear(x) { return this.openLadders.find(l => Math.abs(x - l.x) < this.LW); }
   /* 못 지나가는 구역: 성벽(성문·열린 사다리 자리 빼고), 닫힌 성문 */
@@ -67,13 +68,13 @@ class CityWall {
   get baseY() { return this.attSide ? this.front - 28 : this.y + 28; }
   /* 수성 기물: 사다리·성문 앞 중 공격군이 가장 많이 붙은 곳에 끓는 기름(타는 웅덩이)·낙석(한 방)을 번갈아 */
   dropTick(W) {
-    if (W.t < this.dropAt) return; this.dropAt = W.t + 18;
+    if (W.t < this.dropAt) return; this.dropAt = W.t + 24;
     const by = this.baseY, spots = [this.gate.x, ...this.openLadders.map(l => l.x)]; let best = null, bn = 5;
     for (const x of spots) { let n = 0; for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.die[i] <= 0 && W.side[i] === this.attSide && Math.abs(W.x[i] - x) < 60 && Math.abs(W.y[i] - by) < 60) n++; if (n > bn) { bn = n; best = x; } }
     const R = this.ram && this.ram.alive ? this.ram : null;
     if (best === null && R) best = this.gate.x; /* 붐비는 곳이 없으면 충차를 노린다 */
     if (best === null) return; if (best === this.gate.x && R) { if (R.damage(40)) W.fxq.push({ k: "banner", text: this.attSide ? "충차를 부쉈다!" : "충차가 부서졌다! 사다리로 올라가라" }); }
-    const hy = best === this.gate.x ? (this.attSide ? this.y0 - this.top * 1.9 - 20 : this.y + 26) : by, oil = (this.dropK++ & 1) === 0, z = oil ? { r: 48, dmg: 3, burn: 3, dps: 3, cap: 10 } : { r: 42, dmg: 12, burn: 0, dps: 0, cap: 10 }; /* 뭉친 공격군을 흩는 정도(한 번에 전멸시키지 않게) */
+    const hy = best === this.gate.x ? (this.attSide ? this.y0 - this.top * 1.9 - 20 : this.y + 26) : by, oil = (this.dropK++ & 1) === 0, z = oil ? { r: 48, dmg: 3, burn: 3, dps: 3, cap: 6 } : { r: 42, dmg: 12, burn: 0, dps: 0, cap: 6 }; /* 뭉친 공격군을 흩는 정도(한 번에 전멸시키지 않게) */
     (W.hazards || (W.hazards = [])).push(Object.assign({ x: best, y: hy, at: W.t + 1.1 }, z)); W.fxq.push({ k: "bwarn", x: best, y: hy, bi: -1, dur: 1.1, r: z.r });
     W.fxq.push({ k: "banner", text: (oil ? "성벽 위에서 끓는 기름!" : "성벽 위에서 바위가 떨어진다!") + (this.attSide ? "" : " 성벽 밑에서 물러나라") });
   }
@@ -83,7 +84,7 @@ class CityWall {
     const R = this.ram; if (!R || (R.on && !R.alive) || this.gate.open) return;
     if (!R.on) { if (W.t < R.at) return; R.on = true; R.y = this.ramStop + (this.attSide ? -260 : 260); W.fxq.push({ k: "banner", text: this.attSide ? "적이 충차를 밀고 온다! 성문을 지켜라" : "충차를 앞세웠다! 성문을 부숴라" }); }
     const d = this.ramStop - R.y; if (Math.abs(d) > 2) { R.y += Math.sign(d) * Math.min(Math.abs(d), 22 * W.dt); return; }
-    if (W.t < R.next) return; R.next = W.t + 4; R.hitT = W.t; this.gate.damage(6);
+    if (W.t < R.next) return; R.next = W.t + 3; R.hitT = W.t; this.gate.damage(8); /* 상담 권장: 3초마다 8 */
     W.fxq.push({ k: "impact", x: this.gate.x, y: this.attSide ? this.ramStop + 18 : this.ramStop - 18 }, { k: "sfx", s: "slam" });
   }
   /* 사다리를 건다: 통로를 열고, 공격하는 쪽 근접 부대 하나씩을 사다리로 보낸다 */
@@ -93,17 +94,61 @@ class CityWall {
     const a = this.attSide, used = new Set();
     for (const l of this.ladders) { let best = null, bd = 1e9;
       for (const S of W.squads) { if (S.side !== a || !S.alive || S.hero || S.guard || S.boss || S.onWall || used.has(S) || !CityWall.CLIMB.has(S.type)) continue; const d = Math.abs(S.cx - l.x) + Math.abs(S.cy - this.walkY) * 0.5; if (d < bd) { bd = d; best = S; } }
-      if (best) { used.add(best); best.active = true; if (best.ai) { best.ai.hold = false; best.ai.holdPos = false; } issue(W, best, { kind: "move", tx: l.x, ty: this.walkY }, "ai"); } }
+      if (best) { used.add(best); l.sq = best.id; best.active = true; if (best.ai) { best.ai.hold = false; best.ai.holdPos = false; } issue(W, best, { kind: "move", tx: l.x, ty: this.walkY }, "ai"); } }
     W.fxq.push({ k: "banner", text: a ? "적이 성벽에 사다리를 걸었다! 성벽 위를 지켜라" : "사다리를 걸었다! 성벽 위로 올라가 궁병을 쳐라" });
     if (this.ladders[0]) W.fxq.push({ k: "look", x: this.ladders[0].x, y: this.walkY, hold: 1800 });
   }
 }
 CityWall.CLIMB = new Set(["spear", "shield"]); /* 사다리를 오르는 병종 */
 
+/* 공성 도우미: 우리가 성을 칠 때 플레이어가 아무 명령을 안 해도 전투가 앞으로 가게 한다 (2026-12-06 사장님 "멍때리고 어떻게 이어가냐").
+   - 시작 2초: 아직 명령을 안 받은 보병은 성문 앞으로, 궁병은 성벽 위를 쏠 수 있는 거리로, 기병은 뒤에서 대기
+   - 사다리마다 맡은 부대가 쓰러지면 12초마다 다음 부대를 보낸다 (공격하는 쪽 누구든)
+   - 충차가 부서지면 20초 뒤 새로 (최대 2번)
+   - 성문이 열리면 성벽 위 궁병이 흔들린다(사기 -25) */
+class SiegeAssist {
+  static IDLE = new Set(["hold"]);
+  static RANGED = new Set(["archer"]);
+  constructor(L) { this.L = L; this.opened = false; this.nextLad = 0; this.rams = 0; this.ramDeadT = -1; this.started = false; }
+  tick(W) {
+    const L = this.L;
+    if (!this.started && W.t >= 2 && !L.attSide) { this.started = true; this.rally(W); }
+    if (L.openLadders.length && W.t >= this.nextLad) { this.nextLad = W.t + 12; this.feedLadders(W); }
+    const R = L.ram; if (R && R.on && !R.alive && !L.gate.open && this.rams < 2) { if (this.ramDeadT < 0) this.ramDeadT = W.t; else if (W.t - this.ramDeadT > 15) { this.rams++; this.ramDeadT = -1; L.ram = new Ram(L.gate.x, W.t); W.fxq.push({ k: "banner", text: L.attSide ? "적이 충차를 다시 끌고 온다!" : "새 충차를 끌고 왔다! 다시 성문을 쳐라" }); } }
+    if (L.gate.open && !this.opened) { this.opened = true; this.nextIn = 0; for (const S of W.squads) if (S.alive && S.side === L.defSide) addMorale(W, S, S.onWall ? -25 : -20, "성문 함락"); }
+    if (this.opened && !L.attSide && W.t >= this.nextIn) { this.nextIn = W.t + 8; this.pushIn(W); }
+  }
+  /* 시작 돌격: 명령을 기다리는 우리 부대만 (플레이어가 이미 움직인 부대는 건드리지 않음) */
+  rally(W) {
+    const L = this.L, g = L.gate; let k = 0;
+    for (const S of W.squads) { if (S.side || !S.alive || S.hero || S.guard || S.npc || !SiegeAssist.IDLE.has(S.order.kind)) continue;
+      const x = g.x + ((k++ % 3) - 1) * 70;
+      if (SiegeAssist.RANGED.has(S.type)) issue(W, S, { kind: "move", tx: x, ty: L.y + 105 }, "ai");
+      else if (CityWall.CLIMB.has(S.type)) issue(W, S, { kind: "move", tx: x, ty: L.y + 30 }, "ai");
+    }
+    W.fxq.push({ k: "banner", text: "성문을 부숴라! 보병은 성문으로, 궁병은 성벽 위를 쏜다 · 깃발을 끌어 사다리로도 보낼 수 있다" });
+  }
+  /* 성문이 열린 뒤: 멈춰 있는 우리 부대는 성 안 목표(관아)로 쏟아져 들어간다 */
+  pushIn(W) {
+    const o = (W.def.objectives || []).find(q => q.points), p = o ? o.points[0] : { x: this.L.gate.x, y: this.L.y0 - 200 }; let first = !this.pushed;
+    for (const S of W.squads) { if (S.side || !S.alive || S.hero || S.guard || S.npc || S.routed || !SiegeAssist.IDLE.has(S.order.kind) || S.engaged > S.alive * 0.3) continue; issue(W, S, { kind: "charge", tx: p.x + (W.R() - 0.5) * 80, ty: p.y + (W.R() - 0.5) * 60 }, "ai"); }
+    if (first) { this.pushed = true; W.fxq.push({ k: "banner", text: "성문이 열렸다! 성 안 관아를 점령하라" }, { k: "look", x: p.x, y: p.y, hold: 1200 }); }
+  }
+  /* 사다리 재보급: 맡은 부대가 없거나 쓰러졌으면 가장 가까운 창·방패 부대를 보낸다 */
+  feedLadders(W) {
+    const L = this.L, a = L.attSide;
+    for (const l of L.openLadders) { const cur = l.sq !== undefined ? W.squads[l.sq] : null; if (cur && cur.alive && !cur.routed) continue;
+      let best = null, bd = 1e9; for (const S of W.squads) { if (S.side !== a || !S.alive || S.routed || S.hero || S.guard || S.boss || S.onWall || S.npc || !CityWall.CLIMB.has(S.type) || L.openLadders.some(o => o.sq === S.id)) continue; const d = Math.abs(S.cx - l.x) + Math.abs(S.cy - L.walkY) * 0.5; if (d < bd) { bd = d; best = S; } }
+      if (best) { l.sq = best.id; best.active = true; if (best.ai) { best.ai.hold = false; best.ai.holdPos = false; } issue(W, best, { kind: "move", tx: l.x, ty: L.walkY }, "ai"); }
+    }
+  }
+}
+
 class BattleField {
   constructor(def) {
     this.height = new HeightMap(def.hills);
     this.wall = def.cityWall ? new CityWall(def.cityWall) : null;
+    this.assist = this.wall && this.wall.ladders.length ? new SiegeAssist(this.wall) : null;
     this.ready = false;
     this.pin = new Map(); // 성벽 위에 고정된 병사 번호 → [x, y]
   }
@@ -137,11 +182,12 @@ class BattleField {
     const L0 = this.wall; if (L0 && L0.ladders.length && !L0.ladders[0].open && W.t >= L0.ladderAt) L0.raiseLadders(W);
     if (L0 && L0.ladders.length) L0.dropTick(W);
     if (L0) L0.ramTick(W);
+    if (this.assist) this.assist.tick(W);
     const g = this.wall && this.wall.gate; if (!g || g.open) return;
     /* 성문 앞에 붙은 적 병사 수만큼 성문 체력이 깎인다 */
     let n = 0; const L = this.wall, a = L.attSide, gy0 = a ? L.y0 - L.top * 1.9 - 46 : L.y - 4, gy1 = a ? L.y0 - L.top * 1.9 + 4 : L.y + 46;
     for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.side[i] === a && W.die[i] <= 0 && Math.abs(W.x[i] - g.x) < g.w * 0.9 && W.y[i] > gy0 && W.y[i] < gy1) n++;
-    g.damage(Math.min(n, 14) * W.dt * 0.07); /* 성문에 동시에 붙을 수 있는 건 14명분까지 (상담: 성문만 치는 게 늘 유리하지 않게) */
+    g.damage(Math.min(n, 20) * W.dt * 0.08); /* 성문에 동시에 붙을 수 있는 건 14명분까지 (상담: 성문만 치는 게 늘 유리하지 않게) */
     if (g.hp <= 0) { g.open = true; W.walls = W.walls.filter(w => w[4] !== "gate"); if (typeof showBanner === "function") showBanner("성문이 부서졌다! 안으로 쏟아져 들어온다", false); }
   }
 }

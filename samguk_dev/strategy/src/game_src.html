@@ -3817,7 +3817,7 @@ const RT = {
     /* 장수·도우미·사기·훈련·계책을 함께 보낸다 (전투에서 계책 성공 여부를 다시 판정하지 않음) */
     const gen = s => ({ gid: s.gid || null, name: s.name, m: s.st.m, i: s.st.i, l: s.st.l, img: RT.img(s.gid) });
     req.v = 2; req.battleId = `${G.year}-${G.month}-${B.to}-${B.round}`; req.season = ['겨울','겨울','봄','봄','봄','여름','여름','여름','가을','가을','가을','겨울'][(G.month||1)-1];
-    req.my.general = gen(mine); req.foe.general = gen(foe); req.my.morale = mine.morale; req.foe.morale = foe.morale; req.my.train = mine.train; req.foe.train = foe.train; req.wall = t.wall || 0;
+    req.my.general = gen(mine); req.foe.general = B.duelCap && B.duelCap===foe.gid ? null : gen(foe); /* 일기토에서 사로잡은 적장은 전장에 다시 나오지 않음 */ req.my.morale = mine.morale; req.foe.morale = foe.morale; req.my.train = mine.train; req.foe.train = foe.train; req.wall = t.wall || 0;
     req.my.helpers = (mine.helpers || []).slice(0, 2).map(n => { const p = Object.values(G.people).find(q => q.n===n); return p ? { gid: p.id, name: p.n, m: p.m, i: p.i, l: p.l, img: RT.img(p.id) } : { name: n, m: 60, i: 60, l: 60 }; });
     req.boost = B.boost && B.boost.tac ? { mine: B.boost.side===B.ps, tac: B.boost.tac, k: B.boost.k || 1 } : null;
     RT.frame(req, res => RT.apply(res));
@@ -3860,8 +3860,7 @@ const RT = {
   /* 결전 전에 바로 일기토 신청 → 실시간 결투 화면 */
   duelNow(){
     const B = G.battle; if (!B || B.done || B.ds) return; const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att; if (mine.duel || !foe.gid) return;
-    if (B.stage==='unit'){ setUnit(mine, aiUnit(mine, B.to, foe.u)); B.stage = null; }
-    const n = (G.talks||[]).length; duelStart(B); if (G.talks) G.talks.length = n; /* 카드 일기토 소개 대화는 건너뜀 (전투 화면이 소개를 보여 줌) */
+    const n = (G.talks||[]).length; duelStart(B); /* 병종 고르기 단계는 그대로 둔다 → 일기토 뒤에도 「실시간 전투」 단추가 남음 */ if (G.talks) G.talks.length = n; /* 카드 일기토 소개 대화는 건너뜀 (전투 화면이 소개를 보여 줌) */
     save(); render(); RT.duel();
   },
   duelApply(res){

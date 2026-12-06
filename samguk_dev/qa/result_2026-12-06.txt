@@ -1,0 +1,50 @@
+siege att None plain 6000 6000 idle -> {'win': False, 'why': '전선이 굳어 군을 물렸다', 't': 158.1} stall 30 cnt [8, 174] gate 0 
+siege att None plain 6000 6000 bot -> {'win': False, 'why': '아군 전멸', 't': 133.2} stall 20 cnt [0, 136] gate 0 
+siege att None plain 1000 10000 idle -> {'win': False, 'why': '아군 전멸', 't': 152.6} stall 30 cnt [0, 373] gate 0 
+siege att None plain 1000 10000 bot -> {'win': False, 'why': '아군 전멸', 't': 151.8} stall 20 cnt [0, 272] gate 0 
+siege att None plain 10000 1000 idle -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 73.7} stall 30 cnt [298, 29] gate 0 
+siege att None plain 10000 1000 bot -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 68.3} stall 20 cnt [320, 10] gate 0 
+siege att None plain 9000 4000 idle -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 82} stall 20 cnt [232, 30] gate 0 
+siege att None plain 9000 4000 bot -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 74.5} stall 20 cnt [229, 19] gate 0 
+siege att None plain 6000 9000 idle -> {'win': False, 'why': '아군 전멸', 't': 152.6} stall 30 cnt [0, 373] gate 0 
+siege att None plain 6000 9000 bot -> {'win': False, 'why': '아군 전멸', 't': 151.8} stall 20 cnt [0, 272] gate 0 
+siege def None plain 6000 6000 idle -> {'win': False, 'why': '아군 전멸', 't': 218.7} stall 10 cnt [3, 64] gate 0 
+siege def None plain 6000 6000 bot -> {'win': True, 'why': '성을 지켜 냈다', 't': 240} stall 10 cnt [236, 83] gate 0 
+siege def None plain 1000 10000 idle -> {'win': True, 'why': '성을 지켜 냈다', 't': 240} stall 30 cnt [10, 281] gate 0 
+siege def None plain 1000 10000 bot -> {'win': True, 'why': '성을 지켜 냈다', 't': 240} stall 10 cnt [232, 169] gate 0 
+siege def None plain 10000 1000 idle -> {'win': True, 'why': '적이 싸울 뜻을 잃고 물러났다', 't': 204.5} stall 40 cnt [319, 6] gate 0 
+siege def None plain 10000 1000 bot -> {'win': True, 'why': '적이 싸울 뜻을 잃고 물러났다', 't': 130} stall 30 cnt [331, 3] gate 0 
+siege def None plain 9000 4000 idle -> {'win': True, 'why': '적 전군 붕괴', 't': 167.2} stall 30 cnt [277, 4] gate 0 
+siege def None plain 9000 4000 bot -> {'win': True, 'why': '적이 싸울 뜻을 잃고 물러났다', 't': 211.6} stall 40 cnt [314, 42] gate 0 
+siege def None plain 6000 9000 idle -> {'win': True, 'why': '성을 지켜 냈다', 't': 240} stall 30 cnt [10, 281] gate 0 
+siege def None plain 6000 9000 bot -> {'win': True, 'why': '성을 지켜 냈다', 't': 240} stall 10 cnt [232, 169] gate 0 
+field att None plain 6000 6000 idle -> {'win': False, 'why': '아군 전멸', 't': 152.5} stall 20 cnt [0, 179] gate None 
+field att None plain 6000 6000 bot -> {'win': True, 'why': '적 전멸', 't': 85.7} stall 10 cnt [132, 0] gate None 
+field att None plain 1000 10000 idle -> {'win': False, 'why': '아군 전멸', 't': 132.2} stall 20 cnt [0, 318] gate None 
+field att None plain 1000 10000 bot -> {'win': False, 'why': '아군 전멸', 't': 126.9} stall 10 cnt [0, 190] gate None 
+field att None plain 10000 1000 idle -> {'win': True, 'why': '적 전군 붕괴', 't': 240.1} stall 20 cnt [242, 9] gate None 
+field att None plain 10000 1000 bot -> {'win': True, 'why': '적 전멸', 't': 82.8} stall 0 cnt [289, 0] gate None 
+field att None plain 9000 4000 idle -> {'win': True, 'why': '적 전군 붕괴', 't': 163.5} stall 20 cnt [160, 10] gate None 
+field att None plain 9000 4000 bot -> {'win': True, 'why': '적 전멸', 't': 76.8} stall 0 cnt [249, 0] gate None 
+field att None plain 6000 9000 idle -> {'win': False, 'why': '아군 전멸', 't': 132.2} stall 20 cnt [0, 318] gate None 
+field att None plain 6000 9000 bot -> {'win': False, 'why': '아군 전멸', 't': 108.4} stall 10 cnt [0, 251] gate None 
+field def None plain 6000 6000 idle -> {'win': False, 'why': '아군 전멸', 't': 152.5} stall 20 cnt [0, 179] gate None 
+field def None plain 6000 6000 bot -> {'win': True, 'why': '적 전군 붕괴', 't': 75.3} stall 10 cnt [129, 11] gate None 
+field def None plain 1000 10000 idle -> {'win': False, 'why': '아군 전멸', 't': 132.2} stall 20 cnt [0, 318] gate None 
+field def None plain 1000 10000 bot -> {'win': False, 'why': '아군 전멸', 't': 108.4} stall 10 cnt [0, 251] gate None 
+field def None plain 10000 1000 idle -> {'win': True, 'why': '적 전군 붕괴', 't': 240.1} stall 20 cnt [242, 9] gate None 
+field def None plain 10000 1000 bot -> {'win': True, 'why': '적 전멸', 't': 68} stall 0 cnt [304, 0] gate None 
+field def None plain 9000 4000 idle -> {'win': True, 'why': '적 전군 붕괴', 't': 163.5} stall 20 cnt [160, 10] gate None 
+field def None plain 9000 4000 bot -> {'win': True, 'why': '적 전멸', 't': 65.6} stall 0 cnt [259, 0] gate None 
+field def None plain 6000 9000 idle -> {'win': False, 'why': '아군 전멸', 't': 132.2} stall 20 cnt [0, 318] gate None 
+field def None plain 6000 9000 bot -> {'win': False, 'why': '아군 전멸', 't': 108.4} stall 10 cnt [0, 251] gate None 
+field att ('fire', True) plain 6000 9000 bot -> {'win': True, 'why': '적 전군 붕괴', 't': 79.7} stall 0 cnt [51, 71] gate None 
+field att ('fire', True) plain 9000 4000 bot -> {'win': True, 'why': '적 전멸', 't': 45.8} stall 0 cnt [275, 0] gate None 
+field att ('fire', False) plain 6000 9000 bot -> {'win': False, 'why': '아군 전멸', 't': 114.3} stall 10 cnt [0, 268] gate None 
+field att ('fire', False) plain 9000 4000 bot -> {'win': True, 'why': '적 전멸', 't': 78.5} stall 0 cnt [184, 0] gate None 
+duel att None plain 5000 5000 idle -> {'win': False, 'why': '주인공 쓰러짐', 't': 25.7} stall 20 cnt [36, 46] gate None 
+duel att None plain 5000 5000 bot -> {'win': False, 'why': '시간 초과', 't': 60} stall 10 cnt [25, 46] gate None 
+duel att None plain 5000 5000 idle -> {'win': False, 'why': '주인공 쓰러짐', 't': 12.8} stall 10 cnt [36, 46] gate None 
+duel att None plain 5000 5000 bot -> {'win': False, 'why': '주인공 쓰러짐', 't': 26.6} stall 20 cnt [36, 46] gate None 
+duel att None plain 5000 5000 idle -> {'win': False, 'why': '주인공 쓰러짐', 't': 26} stall 20 cnt [36, 46] gate None 
+duel att None plain 5000 5000 bot -> {'win': False, 'why': '시간 초과', 't': 60} stall 50 cnt [37, 46] gate None 

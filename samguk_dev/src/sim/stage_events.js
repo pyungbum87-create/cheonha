@@ -27,7 +27,7 @@ class OrderSquad extends StageEvent { // 이름 붙은 부대에 명령 (전령 
   fire(W) { const S = W.squads.find(q => q.name === this.spec.squad && q.alive); if (S) { S.active = true; issue(W, S, this.spec.order, "ai"); } }
 }
 class Hazard extends StageEvent { // 낙석: 경고 원 → warn초 뒤 그 자리의 모두에게 피해
-  fire(W) { const z = Object.assign({}, this.spec, hazardAim(W, this.spec)); (W.hazards || (W.hazards = [])).push({ x: z.x, y: z.y, r: z.r || 70, at: W.t + (z.warn || 3), dmg: z.dmg || 60, burn: z.burn || 0, dps: z.dps || 6 }); /* burn초 = 그동안 타는 불(지속 피해) */ W.fxq.push({ k: "bwarn", x: z.x, y: z.y, bi: -1, dur: z.warn || 3, r: z.r || 70 }); }
+  fire(W) { const z = Object.assign({}, this.spec, hazardAim(W, this.spec)); (W.hazards || (W.hazards = [])).push({ x: z.x, y: z.y, r: z.r || 70, at: W.t + (z.warn || 3), dmg: z.dmg || 60, burn: z.burn || 0, dps: z.dps || 6, cap: z.cap }); /* burn초 = 그동안 타는 불(지속 피해) */ W.fxq.push({ k: "bwarn", x: z.x, y: z.y, bi: -1, dur: z.warn || 3, r: z.r || 70 }); }
 }
 class AllOut extends StageEvent { // 막판 총공세: 남은 적이 모두 가까운 아군에게 달려든다 (버티기만 하다 시간이 끝나는 일 방지)
   fire(W) { for (const S of W.squads) { if (S.side !== 1 || !S.alive || S.boss) continue; let b = null, bd = 1e9; for (const A of W.squads) if (A.side === 0 && A.alive && !A.npc) { const d = Math.hypot(A.cx - S.cx, A.cy - S.cy); if (d < bd) { bd = d; b = A; } }

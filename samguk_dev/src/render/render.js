@@ -745,7 +745,7 @@ class FieldPainter {
       c.save(); c.beginPath(); c.rect(-10, by - H - 40, g0 + 10, H + 60); c.rect(g1, by - H - 40, SW + 20 - g1, H + 60); c.clip();
       for (let x = w2s(-60, 0)[0]; x < SW + tw; x += step) c.drawImage(im, x, by - H, tw, H); c.restore(); }
     if (gt) { const G = L.gate.open ? FIELD_ART.gateBroken : FIELD_ART.gate, h = (L.depth + L.top) * G.h * z, w = h * gt.width / gt.height, [gx] = w2s(L.gate.x, L.y); c.drawImage(gt, gx - w / 2, by - h, w, h); }
-    if (!L.attSide) { FieldPainter.ladders(c, L, H, by); FieldPainter.ram(c, L); }
+    if (!L.attSide) { FieldPainter.ladders(c, L, H, by); FieldPainter.ram(c, L); FieldPainter.goal(c, L); }
   }
   /* 일기토 결투장: 다져진 흙바닥 + 새끼줄 테두리 + 둘레 깃발 */
   static arena(c, a) {
@@ -755,6 +755,15 @@ class FieldPainter {
     c.setLineDash([7 * z, 4 * z]); c.lineWidth = Math.max(1.5, 1.6 * z); c.strokeStyle = "rgba(226,196,140,.8)"; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 6.283); c.stroke(); c.restore();
     const im = bioImg("p_n_standard"); if (!im) return;
     for (let k = 0; k < 6; k++) { const an = (k + 0.5) / 6 * 6.283, [px, py] = w2s(a.x + Math.cos(an) * a.rx * 1.12, a.y + Math.sin(an) * a.ry * 1.12), h = 64 * z, w = h * im.width / im.height; c.drawImage(im, px - w / 2, py - h, w, h); }
+  }
+  /* 우리가 칠 때 목표 표시: 성문 앞 붉은 고리(성문 체력) + 사다리 아래 표시 */
+  static goal(c, L) {
+    if (L.gate.open) return; const z = cam.z, t = performance.now() / 1000, [gx, gy] = w2s(L.gate.x, L.y + 26), r = 34 * z, f = L.gate.hp / L.gate.hp0;
+    c.save(); c.lineWidth = Math.max(2, 2.4 * z); c.strokeStyle = `rgba(230,70,50,${0.55 + 0.3 * Math.sin(t * 4)})`; c.beginPath(); c.ellipse(gx, gy, r, r * 0.42, 0, 0, 6.283); c.stroke();
+    c.fillStyle = "rgba(0,0,0,.55)"; c.fillRect(gx - 30 * z, gy + 12 * z, 60 * z, 5 * z); c.fillStyle = "#e0442c"; c.fillRect(gx - 30 * z, gy + 12 * z, 60 * z * f, 5 * z);
+    c.font = `bold ${Math.round(11 * Math.min(z, 1.6))}px sans-serif`; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; c.strokeText("성문 공격", gx, gy + 30 * z); c.fillStyle = "#ffd2c4"; c.fillText("성문 공격", gx, gy + 30 * z);
+    for (const l of L.openLadders) { const [lx, ly] = w2s(l.x, L.y + 26); c.strokeText("사다리", lx, ly + 18 * z); c.fillStyle = "#f3e3b8"; c.fillText("사다리", lx, ly + 18 * z); }
+    c.restore();
   }
   static ladders(c, L, H, by) {
     const im = FieldPainter.img(FIELD_ART.ladder); if (!im) return;
