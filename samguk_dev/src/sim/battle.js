@@ -126,9 +126,13 @@ function nearestEnemy(W, i, R) {
   const gw = W.gw, gh = W.gh, x = W.x[i], y = W.y[i], s = W.side[i];
   const cx = ((x + 25) / CELL) | 0, cy = ((y + 100) / CELL) | 0, rc = Math.ceil(R / CELL);
   let best = -1, bd = R * R;
-  for (let oy = -rc; oy <= rc; oy++) { const yy = cy + oy; if (yy < 0 || yy >= gh) continue;
-    for (let ox = -rc; ox <= rc; ox++) { const xx = cx + ox; if (xx < 0 || xx >= gw) continue;
-      for (let j = W.grid[yy * gw + xx]; j !== -1; j = W.gnext[j]) { if (W.side[j] === s || W.die[j] > 0) continue; const dx = W.x[j] - x, dy = W.y[j] - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = j; } } } }
+  /* 2026-12-06 사장님 "병력이 몰리면 멈춘다": 전엔 반경 안 칸(최대 9×9)을 전부 뒤져 난전에서 한 틱 수십만 번 비교 → 가운데 칸부터 바깥 고리로 넓혀 가다가,
+     찾은 적이 다음 고리보다 가까우면 멈춤(결과는 같은 "가장 가까운 적") */
+  for (let k = 0; k <= rc; k++) {
+    for (let oy = -k; oy <= k; oy++) { const yy = cy + oy; if (yy < 0 || yy >= gh) continue; const edge = oy === -k || oy === k;
+      for (let ox = -k; ox <= k; ox += edge ? 1 : 2 * k || 1) { const xx = cx + ox; if (xx < 0 || xx >= gw) continue;
+        for (let j = W.grid[yy * gw + xx]; j !== -1; j = W.gnext[j]) { if (W.side[j] === s || W.die[j] > 0) continue; const dx = W.x[j] - x, dy = W.y[j] - y, d = dx * dx + dy * dy; if (d < bd || (d === bd && j < best)) { bd = d; best = j; } } } }
+    if (best >= 0 && bd <= (k * CELL) * (k * CELL)) break; }
   return best;
 }
 function squadSpeed(S) { const U = CFG.units[S.type]; let v = (S.grpCap && (S.order.kind === "move" || S.order.kind === "charge")) ? Math.min(U.speed, S.grpCap) : U.speed; if (S.order.kind === "charge") v *= CFG.orders.chargeSpeed; if (S.morale < CFG.morale.waver) v *= 0.8; if (S.order.kind === "retreat") v *= 1.1; return v * (S.spdMul || 1); }

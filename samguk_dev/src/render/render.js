@@ -353,10 +353,13 @@ addEventListener("pointerdown", () => { SFX.ctx(); SFX.loadSmp(); }, { once: tru
 addEventListener("click", e => { if (e.target.closest && e.target.closest("button, .btn")) SFX.play("ui"); }, true); /* 메뉴 단추 누름 소리 */
 function shake(ms, px) { const until = performance.now() + ms; shake.u = until; shake.px = px; if (shake.r) return; const f = () => { const left = shake.u - performance.now(); if (left <= 0) { bgC.style.transform = glC.style.transform = ""; shake.r = 0; return; } const k = shake.px * left / ms, tr = `translate(${(Math.random() - 0.5) * 2 * k}px,${(Math.random() - 0.5) * 2 * k}px)`; bgC.style.transform = glC.style.transform = tr; shake.r = requestAnimationFrame(f); }; shake.r = requestAnimationFrame(f); }
 function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+/* 2026-12-06 사장님 "병력이 한번에 몰리면 멈춘다": 난전에서 불꽃·먼지 알갱이가 1,300개까지 쌓여 화면(GPU)이 3배 느려짐(측정: 55ms → 155ms, 알갱이 층만 끄면 17ms).
+   알갱이가 350개를 넘으면 타격·쓰러짐 알갱이를 줄여 뿌리고, 전체는 700개에서 오래된 것부터 지운다(전엔 5,000개) */
+const P_BUSY = 350, P_CAP = 700;
 function spawnFx(W) {
   for (const f of W.fxq) { if (FXH[f.k]) { FXH[f.k](f); continue; }
-    if (f.k === "die") { SFX.play("die"); for (let k = 0; k < 3; k++) P.push({ x: f.x, y: f.y, vx: (Math.random() - 0.5) * 30, vy: -10 - Math.random() * 20, l: 0.6, l0: 0.6, s: 7, c: [0.55, 0.5, 0.42], add: false }); }
-    else if (f.k === "impact") { for (let k = 0; k < 5; k++) P.push({ x: f.x, y: f.y, vx: (Math.random() - 0.5) * 80, vy: (Math.random() - 0.5) * 80, l: 0.4, l0: 0.4, s: 10, c: [1, 0.85, 0.55], add: true }); }
+    if (f.k === "die") { SFX.play("die"); for (let k = 0, n = P.length > P_BUSY ? 1 : 3; k < n; k++) P.push({ x: f.x, y: f.y, vx: (Math.random() - 0.5) * 30, vy: -10 - Math.random() * 20, l: 0.6, l0: 0.6, s: 7, c: [0.55, 0.5, 0.42], add: false }); }
+    else if (f.k === "impact") { for (let k = 0, n = P.length > P_BUSY ? (Math.random() < 0.5 ? 1 : 0) : 5; k < n; k++) P.push({ x: f.x, y: f.y, vx: (Math.random() - 0.5) * 80, vy: (Math.random() - 0.5) * 80, l: 0.4, l0: 0.4, s: 10, c: [1, 0.85, 0.55], add: true }); }
     else if (f.k === "land") { if (Math.random() < 0.3) P.push({ x: f.x, y: f.y, vx: 0, vy: -6, l: 0.3, l0: 0.3, s: 5, c: [0.6, 0.55, 0.45], add: false }); }
     else if (f.k === "banner") showBanner(f.text);
     else if (FX_EXTRA[f.k]) FX_EXTRA[f.k](f); /* 삼국지 천하대결: 새 효과는 표에 더한다 (분기 늘리지 않음) */
@@ -374,7 +377,7 @@ function spawnFx(W) {
     else if (f.k === "hhit") { OFX.push({ k: f.big ? "impact" : "spark", x: f.x, y: f.y - 14, t0: performance.now(), dur: f.big ? 260 : 180, w0: f.big ? 40 : 26, w1: f.big ? 70 : 40, rot: Math.random() * 6.28 }); SFX.play("hit", f.big); if (DNUM.length < 40) DNUM.push({ x: f.x, y: f.y - 20, v: f.v, big: f.big, t0: performance.now(), dx: (Math.random() - 0.5) * 14 }); for (let q = 0; q < (f.big ? 10 : 6); q++) { const an = Math.random() * 6.283, sp = 60 + Math.random() * 90; P.push({ x: f.x, y: f.y - 10, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 30, l: 0.22, l0: 0.22, s: f.big ? 7 : 5, c: [1, 0.88, 0.55], add: true }); } }
     else if (f.k === "hmusou") { UI.muT = performance.now(); HSL.push({ x: f.x, y: f.y, a: 0, big: true, wave: true, t0: performance.now() }); UI.hstop = performance.now() + 110; SFX.play("musou"); shake(320, 8); buzz([30, 40, 30]); UI.capSlow = performance.now() + 500; showBanner("무 쌍 !", true); for (let k = 0; k < 36; k++) { const an = k / 36 * 6.283; P.push({ x: f.x, y: f.y, vx: Math.cos(an) * 260, vy: Math.sin(an) * 260, l: 0.5, l0: 0.5, s: 14, c: [1, 0.8, 0.4], add: true }); } }
   }
-  W.fxq.length = 0; if (P.length > 5000) P.splice(0, P.length - 5000);
+  W.fxq.length = 0; if (P.length > P_CAP) P.splice(0, P.length - P_CAP);
 }
 const GROW_NAME = ["", "백인대 (100명)", "천인대 (1,000명)", "오천 대군 (5,000명)", "만인 대군 (10,000명)"];
 function burst(x, y, col, n = 14) { for (let k = 0; k < n; k++) P.push({ x, y, vx: (Math.random() - 0.5) * 140, vy: (Math.random() - 0.5) * 140, l: 0.7, l0: 0.7, s: 12, c: col, add: true }); }
@@ -459,7 +462,7 @@ function render(W, alpha) {
         if (AR) { const fl2 = DSH ? DSH.fl : fxv < -0.05 || (Math.abs(fxv) <= 0.05 && ANIM.fl && ANIM.fl[i]); if (!ANIM.fl) ANIM.fl = new Uint8Array(MAXI); ANIM.fl[i] = fl2 ? 1 : 0;
           const kk = HB * z / (AF.m.b || 96), qx = DSH ? DSH.sx : 1, qy = DSH ? DSH.sy : 1, w = AR.w * kk * qx, hh = AR.h * kk * qy, ax = (fl2 ? AR.w - AF.m.ax : AF.m.ax) * kk * qx, hk = !dying && W.hit[i] > 0 ? W.hit[i] / 0.12 : 0, kx = -W.fx[i] * 3.5 * z * hk, ky = -W.fy[i] * 3.5 * z * hk;
           const cx = sx - ax + w / 2 + kx, cy = sy - AF.m.ay * kk * qy + hh / 2 + ky, rr = DSH ? DSH.rot : 0;
-          if (dying && CORPSE.last[i] !== W.gen[i] && CORPSE.list.length < 260 && AF.k === AF.m.n - 1) { CORPSE.last[i] = W.gen[i]; CORPSE.list.push({ wx, wy, dx: (cx - sx) / z, dy: (cy - sy) / z, w: w / z, h: hh / z, u0: fl2 ? AR.u1 : AR.u0, v0: AR.v0, u1: fl2 ? AR.u0 : AR.u1, v1: AR.v1, tilt: 0, c: [1, 1, 1], t0: now + W.die[i] * 1000, life: S.boss ? 10000 : 6000 }); }
+          if (dying && CORPSE.last[i] !== W.gen[i] && CORPSE.list.length < 180 && AF.k === AF.m.n - 1) { CORPSE.last[i] = W.gen[i]; CORPSE.list.push({ wx, wy, dx: (cx - sx) / z, dy: (cy - sy) / z, w: w / z, h: hh / z, u0: fl2 ? AR.u1 : AR.u0, v0: AR.v0, u1: fl2 ? AR.u0 : AR.u1, v1: AR.v1, tilt: 0, c: [1, 1, 1], t0: now + W.die[i] * 1000, life: S.boss ? 10000 : 6000 }); }
           keyA[sN] = sy - 0.5; putS(stage, sN++, sx, sy - 1 * z, HB * z * 0.6, HB * z * 0.13, REG.dot.u0, REG.dot.v0, REG.dot.u1, REG.dot.v1, 0, 0, 0.35 * (dying ? a : 1), 0, 0, 0, 0);
           if (S.hero) { const dz = W.dodgeT > 0 && !dying; if (!dz) ANIM.lfl = fl2; /* 비키기 때 바라볼 쪽 = 회피 직전에 보던 쪽 */ /* 잔상: 2단계 번개 대시만. 40ms마다 남기고 0.15초에 사라짐, 정확한 회피면 금빛 */
             if (dz && DSH && DSH.t2 && now - (GHO.lt || 0) > 38) { GHO.lt = now; GHO.push({ wx, wy, dx: (cx - sx) / z, dy: (cy - sy) / z, w: w / z, h: hh / z, u0: fl2 ? AR.u1 : AR.u0, v0: AR.v0, u1: fl2 ? AR.u0 : AR.u1, v1: AR.v1, rot: rr, t0: now }); if (GHO.length > 3) GHO.shift(); }
@@ -476,7 +479,7 @@ function render(W, alpha) {
         const hk = !dying && W.hit[i] > 0 ? W.hit[i] / 0.12 : 0, kx = -W.fx[i] * 3.5 * z * hk, ky = -W.fy[i] * 3.5 * z * hk;
         const fall = dying ? 1 - a : 0, tilt = lying ? 0 : dying ? Math.min(1, fall * 1.6) * 1.45 * (flip ? 1 : -1) : sway * (flip ? -1 : 1) + lean, sq = 1 - (walkOn ? Math.abs(Math.sin(ph)) * 0.03 : 0) - 0.06 * hk;
         const hh = h * sq, cx = sx + lunge + kx, cy = sy - hh * (lying ? 0.4 : 0.5) - (lying ? 0 : bob) + ky + (dying && !lying ? h * 0.25 * fall : 0);
-        if (dying && CORPSE.last[i] !== W.gen[i] && CORPSE.list.length < 260) { CORPSE.last[i] = W.gen[i]; CORPSE.list.push({ wx, wy, dx: 0, dy: lying ? -h / z * 0.4 : -h / z * 0.25, w: w / z, h: h / z, u0: flip ? RG.u1 : RG.u0, v0: RG.v0, u1: flip ? RG.u0 : RG.u1, v1: RG.v1, tilt: lying ? 0 : 1.45 * (flip ? 1 : -1), c: [1, 1, 1], t0: now + W.die[i] * 1000, life: S.boss ? 10000 : 6000 }); }
+        if (dying && CORPSE.last[i] !== W.gen[i] && CORPSE.list.length < 180) { CORPSE.last[i] = W.gen[i]; CORPSE.list.push({ wx, wy, dx: 0, dy: lying ? -h / z * 0.4 : -h / z * 0.25, w: w / z, h: h / z, u0: flip ? RG.u1 : RG.u0, v0: RG.v0, u1: flip ? RG.u0 : RG.u1, v1: RG.v1, tilt: lying ? 0 : 1.45 * (flip ? 1 : -1), c: [1, 1, 1], t0: now + W.die[i] * 1000, life: S.boss ? 10000 : 6000 }); }
         keyA[sN] = sy - 0.5; putS(stage, sN++, sx, sy - 1 * z, w * 0.75, h * 0.16, REG.dot.u0, REG.dot.v0, REG.dot.u1, REG.dot.v1, 0, 0, 0.35 * (dying ? a : 1), 0, 0, 0, 0); // 발밑 그림자
         keyA[sN] = sy; putS(stage, sN++, cx, cy, w, hh, flip ? RG.u1 : RG.u0, RG.v0, flip ? RG.u0 : RG.u1, RG.v1, tilt, fl, dying ? Math.max(a, 0.55) : 1, 0, (dying ? 0.6 : 1) * TT[0], (dying ? 0.6 : 1) * TT[1], (dying ? 0.6 : 1) * TT[2]);
         continue; }
@@ -493,7 +496,7 @@ function render(W, alpha) {
           const AR = F2 && REG["A:" + mk + ":" + F2.nm + ":" + F2.k];
           if (AR) { const kk = HB * z / (F2.m.b || 56), w = AR.w * kk, hh = AR.h * kk, ax = (fl2 ? AR.w - F2.m.ax : F2.m.ax) * kk, hk = !dying && W.hit[i] > 0 ? W.hit[i] / 0.12 : 0, kx = -W.fx[i] * 3 * z * hk, ky = -W.fy[i] * 3 * z * hk;
             const cx = sx - ax + w / 2 + kx + waver * 4 * z, cy = sy - F2.m.ay * kk + hh / 2 + ky, ca = dying ? Math.max(a, 0.55) : 1;
-            if (dying && CORPSE.last[i] !== W.gen[i] && CORPSE.list.length < 260 && F2.k === F2.m.n - 1) { CORPSE.last[i] = W.gen[i]; CORPSE.list.push({ wx, wy, dx: (cx - sx) / z, dy: (cy - sy) / z, w: w / z, h: hh / z, u0: fl2 ? AR.u1 : AR.u0, v0: AR.v0, u1: fl2 ? AR.u0 : AR.u1, v1: AR.v1, tilt: 0, c: [1, 1, 1], t0: now + W.die[i] * 1000, life: S.boss ? 10000 : 6000 }); }
+            if (dying && CORPSE.last[i] !== W.gen[i] && CORPSE.list.length < 180 && F2.k === F2.m.n - 1) { CORPSE.last[i] = W.gen[i]; CORPSE.list.push({ wx, wy, dx: (cx - sx) / z, dy: (cy - sy) / z, w: w / z, h: hh / z, u0: fl2 ? AR.u1 : AR.u0, v0: AR.v0, u1: fl2 ? AR.u0 : AR.u1, v1: AR.v1, tilt: 0, c: [1, 1, 1], t0: now + W.die[i] * 1000, life: S.boss ? 10000 : 6000 }); }
             if (side === 0 && !dying && W.vb[i] >= 2 && drawnU < 260) P.push({ x: wx, y: wy + 2, vx: 0, vy: 0, l: 0.03, l0: 0.03, s: 9, c: W.vb[i] >= 5 ? [1, 0.78, 0.25] : [0.8, 0.86, 0.95], add: true });
             keyA[sN] = sy - 0.5; putS(stage, sN++, sx, sy - 1 * z, HB * z * 0.75, HB * z * 0.2, REG.dot.u0, REG.dot.v0, REG.dot.u1, REG.dot.v1, 0, 0, 0.3 * ca, 0, 0.16, 0.1, 0.05); /* 2026-12-05 일반 병사도 발밑 그림자(바닥에 붙어 보이게, 짙은 갈색) */
             keyA[sN] = sy; putS(stage, sN++, cx, cy, w, hh, fl2 ? AR.u1 : AR.u0, AR.v0, fl2 ? AR.u0 : AR.u1, AR.v1, 0, fl, ca, 0, TT[0], TT[1], TT[2]); continue; } } }
@@ -508,7 +511,7 @@ function render(W, alpha) {
       const hk = !dying && W.hit[i] > 0 ? W.hit[i] / 0.12 : 0, kx = -W.fx[i] * 3.5 * z * hk, ky = -W.fy[i] * 3.5 * z * hk;
       const fall = dying ? 1 - a : 0, tilt = dying ? Math.min(1, fall * 1.6) * 1.45 * (flip ? -1 : 1) : 0, fx2 = -W.fx[i] * 6 * z * fall, fy2 = -W.fy[i] * 6 * z * fall + h * 0.18 * fall;
       const hh = h * (1 - 0.07 * hk), ca = dying ? Math.max(a, 0.55) : 1;
-      if (dying && CORPSE.last[i] !== W.gen[i] && CORPSE.list.length < 260) { CORPSE.last[i] = W.gen[i]; CORPSE.list.push({ wx, wy, dx: (cx - sx) / z - W.fx[i] * 6, dy: (cy - sy) / z - W.fy[i] * 6 + h / z * 0.18, w: w / z, h: h / z, u0: flip ? u1 : u0, v0, u1: flip ? u0 : u1, v1, tilt: 1.45 * (flip ? -1 : 1), c, t0: now + W.die[i] * 1000, life: S.boss ? 10000 : 6000 }); }
+      if (dying && CORPSE.last[i] !== W.gen[i] && CORPSE.list.length < 180) { CORPSE.last[i] = W.gen[i]; CORPSE.list.push({ wx, wy, dx: (cx - sx) / z - W.fx[i] * 6, dy: (cy - sy) / z - W.fy[i] * 6 + h / z * 0.18, w: w / z, h: h / z, u0: flip ? u1 : u0, v0, u1: flip ? u0 : u1, v1, tilt: 1.45 * (flip ? -1 : 1), c, t0: now + W.die[i] * 1000, life: S.boss ? 10000 : 6000 }); }
       if (side === 0 && !dying && W.vb[i] >= 2 && drawnU < 260) P.push({ x: wx, y: wy + 2, vx: 0, vy: 0, l: 0.03, l0: 0.03, s: 9, c: W.vb[i] >= 5 ? [1, 0.78, 0.25] : [0.8, 0.86, 0.95], add: true });
       keyA[sN] = sy; putS(stage, sN++, cx + kx + fx2, cy + ky + fy2, w, hh, flip ? u1 : u0, v0, flip ? u0 : u1, v1, tilt, fl, ca, dying ? 2 : 1, c[0], c[1], c[2]);
       continue;

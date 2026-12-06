@@ -77,6 +77,7 @@ function clampCam() {
   const mx = W.def.journey ? 0 : 40; /* 여정: 맵 왼쪽·오른쪽 끝 바깥(흙길이 잘린 경계)이 안 보이게 */ cam.x = 750 + mx - hx < -mx + hx ? 375 : Math.max(Math.min(cam.x, 750 + mx - hx), -mx + hx);
   const D = W.def; if (D.bx0 !== undefined) { const m = 40; /* 0장 좁힌 전장: 경계 밖은 조금만 보이게 */ cam.x = D.bx1 - D.bx0 + 2 * m < 2 * hx ? (D.bx0 + D.bx1) / 2 : Math.max(Math.min(cam.x, D.bx1 + m - hx), D.bx0 - m + hx); cam.y = D.by1 - D.by0 + 2 * m < 2 * hv ? (D.by0 + D.by1) / 2 : Math.max(Math.min(cam.y, D.by1 + m - hv), D.by0 - m + hv); }
 }
+const PERF_OFF = new Set(); let stepMs = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   if (!running || !W) return;
@@ -91,10 +92,10 @@ function frame(now) {
   const a0 = performance.now();
   const fin = W.finale ? (performance.now() - W.finale) / 1000 : -1, fts = fin >= 0 ? (fin < 0.9 ? 0.3 : 1) : ts;
   if (fin >= 0) finaleTick(W, fin);
-  if (performance.now() < (UI.hstop || 0) || performance.now() < loadHold) acc = 0; else if (!paused && (!W.over || W.finale)) { acc += dt * fts; let n = 0; while (acc >= W.dt && n < 4) { step(W); acc -= W.dt; n++; } if (n === 4) acc = 0; zoomForCount(false); }
+  if (performance.now() < (UI.hstop || 0) || performance.now() < loadHold) acc = 0; else if (!paused && (!W.over || W.finale)) { acc += dt * fts; let n = 0; const s0 = performance.now(), mx = stepMs > 6 ? 2 : 4; while (acc >= W.dt && n < mx) { step(W); acc -= W.dt; n++; } if (n === mx) acc = 0; if (n) stepMs = stepMs * 0.8 + (performance.now() - s0) / n * 0.2; zoomForCount(false); } /* 2026-12-06 멈춤: 한 틱 계산이 무거워지면(난전) 한 화면에 계산을 4번까지 몰아 해서 더 느려지는 악순환 → 6ms 넘으면 2번까지만(게임이 잠깐 느려질 뿐 화면은 안 멈춤) */
   const a1 = performance.now();
   spawnFx(W); updateCamera(dt);
-  BGM.want(bgmScene(W)); drawBg(W); render(W, W.over ? 1 : Math.min(1, acc / W.dt)); drawOverlay(W);
+  BGM.want(bgmScene(W)); if (!PERF_OFF.has("bg")) drawBg(W); if (!PERF_OFF.has("gl")) render(W, W.over ? 1 : Math.min(1, acc / W.dt)); if (!PERF_OFF.has("ov")) drawOverlay(W); /* PERF_OFF: 개발 시험용(층별 끄기로 끊김 원인 재기), 평소엔 비어 있음 */
   if (UI.fbT) { const l = performance.now() - UI.fbT; if (l >= 0 && l < 3000) CTL.lat.push(l); UI.fbT = 0; }
   const a2 = performance.now(); simMs = simMs * 0.9 + (a1 - a0) * 0.1; drawMs = drawMs * 0.9 + (a2 - a1) * 0.1;
   if (now - (frame.uiT || 0) > 200) { frame.uiT = now; updateUI(false); genBarRender(); perfTick(); autoQuality(); hintTick(); }
