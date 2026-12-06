@@ -100,7 +100,7 @@ function frame(now) {
   const a2 = performance.now(); simMs = simMs * 0.9 + (a1 - a0) * 0.1; drawMs = drawMs * 0.9 + (a2 - a1) * 0.1;
   if (now - (frame.uiT || 0) > 200) { frame.uiT = now; updateUI(false); genBarRender(); perfTick(); autoQuality(); hintTick(); }
   if (W.over && !W.shown) { W.shown = true; UI.radial = null; UI.g = null; UI.preview = null;
-    if (W.result && W.result.win) { W.finale = performance.now(); W.finStep = 0; setTimeout(() => { W.finale = 0; showResult(); }, 3800); } else setTimeout(() => showResult(), 900); }
+    if (W.result && W.result.win) { W.finale = performance.now(); W.finStep = 0; setTimeout(() => { W.finale = 0; safeResult(); }, 3800); } else setTimeout(() => safeResult(), 900); }
 }
 // 승리 연출: 적 진형 붕괴(짧은 슬로우) → 도주·추격 → 아군 환호 → 승리 문구
 function finaleTick(W, t) {
@@ -505,9 +505,10 @@ function precHtml() { const t = precText(); if (!t) return ""; return `<div styl
 function precBind() { const b = $("#precCopy"); if (!b) return; b.onclick = () => { const t = precText(); const done = () => { b.textContent = "복사됨 — 채팅에 붙여넣기"; };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => { fb(); }); else fb();
   function fb() { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); done(); } catch (e) {} a.remove(); } }; }
+/** 결과 화면을 띄우다 오류가 나도(폰 소리 장치 등) 화면이 "적 진형 붕괴"에서 멈춘 채 남지 않게: 실패하면 결과만 돌려보내는 간단한 화면 (2026-12-06 사장님 "적 진형 붕괴에서 멈춘다") */
+function safeResult() { try { showResult(); } catch (e) { console.error("showResult", e); try { if (W.def.ext) ExtBattle.finish(W); else panel(`<div class="resbox"><h2>${W.result && W.result.win ? "승리" : "패배"}</h2></div>`); } catch (e2) { console.error(e2); } } }
 function showResult() {
-  SFX.amb(false);
-  SFX.play(W.result && W.result.win ? "win" : "lose"); /* 2026-12-05 승리·패배 소리 */
+  try { SFX.amb(false); SFX.play(W.result && W.result.win ? "win" : "lose"); } catch (e) { console.warn("result sfx", e); } /* 2026-12-05 승리·패배 소리 (소리 오류로 결과 화면이 막히지 않게) */
   if (curOpts && curOpts.g2 !== undefined) return g2Result();
   if (W.def.ext) return ExtBattle.finish(W); /* 전략 화면이 띄운 전투: 결과를 돌려보낸다 */
   if (W.def.journey) return jResult();

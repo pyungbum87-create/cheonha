@@ -3322,7 +3322,7 @@ function frame(now) {
   const a2 = performance.now(); simMs = simMs * 0.9 + (a1 - a0) * 0.1; drawMs = drawMs * 0.9 + (a2 - a1) * 0.1;
   if (now - (frame.uiT || 0) > 200) { frame.uiT = now; updateUI(false); genBarRender(); perfTick(); autoQuality(); hintTick(); }
   if (W.over && !W.shown) { W.shown = true; UI.radial = null; UI.g = null; UI.preview = null;
-    if (W.result && W.result.win) { W.finale = performance.now(); W.finStep = 0; setTimeout(() => { W.finale = 0; showResult(); }, 3800); } else setTimeout(() => showResult(), 900); }
+    if (W.result && W.result.win) { W.finale = performance.now(); W.finStep = 0; setTimeout(() => { W.finale = 0; safeResult(); }, 3800); } else setTimeout(() => safeResult(), 900); }
 }
 // 승리 연출: 적 진형 붕괴(짧은 슬로우) → 도주·추격 → 아군 환호 → 승리 문구
 function finaleTick(W, t) {
@@ -3727,9 +3727,10 @@ function precHtml() { const t = precText(); if (!t) return ""; return `<div styl
 function precBind() { const b = $("#precCopy"); if (!b) return; b.onclick = () => { const t = precText(); const done = () => { b.textContent = "복사됨 — 채팅에 붙여넣기"; };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => { fb(); }); else fb();
   function fb() { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); done(); } catch (e) {} a.remove(); } }; }
+/** 결과 화면을 띄우다 오류가 나도(폰 소리 장치 등) 화면이 "적 진형 붕괴"에서 멈춘 채 남지 않게: 실패하면 결과만 돌려보내는 간단한 화면 (2026-12-06 사장님 "적 진형 붕괴에서 멈춘다") */
+function safeResult() { try { showResult(); } catch (e) { console.error("showResult", e); try { if (W.def.ext) ExtBattle.finish(W); else panel(`<div class="resbox"><h2>${W.result && W.result.win ? "승리" : "패배"}</h2></div>`); } catch (e2) { console.error(e2); } } }
 function showResult() {
-  SFX.amb(false);
-  SFX.play(W.result && W.result.win ? "win" : "lose"); /* 2026-12-05 승리·패배 소리 */
+  try { SFX.amb(false); SFX.play(W.result && W.result.win ? "win" : "lose"); } catch (e) { console.warn("result sfx", e); } /* 2026-12-05 승리·패배 소리 (소리 오류로 결과 화면이 막히지 않게) */
   if (curOpts && curOpts.g2 !== undefined) return g2Result();
   if (W.def.ext) return ExtBattle.finish(W); /* 전략 화면이 띄운 전투: 결과를 돌려보낸다 */
   if (W.def.journey) return jResult();
@@ -4401,11 +4402,11 @@ function showMenu() {
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (ExtBattle.on) { $("#menu").style.display = "none"; $("#g2").innerHTML = ""; if (!ExtBattle.lis) { ExtBattle.lis = 1; ExtBattle.listen(); } return; } /* 전략 화면이 띄운 전투 화면: 메뉴 없이 상황을 기다린다 */
   if (!DEV) { /* 삼국지 천하대결 전투 시험판: 첫 화면 = 시험 판 2개 (여정·프롤로그는 개발 메뉴에서만) */
-    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-06 21:19 (한국 시각)</p></div>`;
+    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-06 21:41 (한국 시각)</p></div>`;
     $("#menu").style.display = "block"; $("#panel").style.display = "none"; $("#scnList").innerHTML = "";
     const go = k => { jJump(JST.length - k); jStart(); }; $("#t3Siege").onclick = () => go(2); $("#t3Hill").onclick = () => go(1); return; }
   if (!DEV && !jLoad() && !Save.get("sgtd_m1_pro_seen")) { Save.set("sgtd_m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-06 21:19 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-06 21:41 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });
@@ -5018,6 +5019,8 @@ class ExtBattle {
   }
   static listen() {
     if (!ExtBattle.on) return; document.body.classList.add("ext");
+    { const seen = new Set(), show = m => { if (!m || seen.has(m) || seen.size > 5) return; seen.add(m); let d = document.getElementById("errLine"); if (!d) { d = document.createElement("div"); d.id = "errLine"; d.style.cssText = "position:fixed;left:6px;right:6px;bottom:2px;z-index:99;font:11px/1.3 monospace;color:#ff9a8a;background:rgba(0,0,0,.6);padding:2px 6px;pointer-events:none;white-space:pre-wrap"; document.body.appendChild(d); } d.textContent = ("오류: " + m).slice(0, 300); };
+      window.addEventListener("error", e => show(e.message + (e.lineno ? " @" + e.lineno : ""))); window.addEventListener("unhandledrejection", e => show(String(e.reason && e.reason.message || e.reason))); } /* 2026-12-06: 폰에서 멈출 때 원인을 화면에 한 줄로 남김(사장님이 캡처해 주실 수 있게) */
     { const sb = document.getElementById("sallyBtn"); if (sb) sb.onclick = () => { const F = W && W.field; if (!F || !F.sally || W.over) return; showBanner(F.sally.toggle(W)); sb.textContent = F.wall.gate.open && !F.wall.gate.breached ? "성문 닫기" : "성문 열고 출격"; }; } /* 수성: 성문 열고 출격 */
     { const fb = document.getElementById("fleeBtn"); if (fb) fb.onclick = () => { if (W && W.def.duel && !W.over) { W.fled = true; endBattle(W, false, "물러났다"); } }; } /* 일기토: 물러나기 */ /* 전략 화면에서 온 전투: 계급 표시 등 천군 전용 글자 숨김 */
     window.addEventListener("message", e => { if (e.origin !== location.origin || !e.data || e.data.type !== "sgtd-battle" || ExtBattle.req) return; ExtBattle.start(e.data.req); });

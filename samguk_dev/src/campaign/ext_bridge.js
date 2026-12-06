@@ -106,6 +106,8 @@ class ExtBattle {
   }
   static listen() {
     if (!ExtBattle.on) return; document.body.classList.add("ext");
+    { const seen = new Set(), show = m => { if (!m || seen.has(m) || seen.size > 5) return; seen.add(m); let d = document.getElementById("errLine"); if (!d) { d = document.createElement("div"); d.id = "errLine"; d.style.cssText = "position:fixed;left:6px;right:6px;bottom:2px;z-index:99;font:11px/1.3 monospace;color:#ff9a8a;background:rgba(0,0,0,.6);padding:2px 6px;pointer-events:none;white-space:pre-wrap"; document.body.appendChild(d); } d.textContent = ("오류: " + m).slice(0, 300); };
+      window.addEventListener("error", e => show(e.message + (e.lineno ? " @" + e.lineno : ""))); window.addEventListener("unhandledrejection", e => show(String(e.reason && e.reason.message || e.reason))); } /* 2026-12-06: 폰에서 멈출 때 원인을 화면에 한 줄로 남김(사장님이 캡처해 주실 수 있게) */
     { const sb = document.getElementById("sallyBtn"); if (sb) sb.onclick = () => { const F = W && W.field; if (!F || !F.sally || W.over) return; showBanner(F.sally.toggle(W)); sb.textContent = F.wall.gate.open && !F.wall.gate.breached ? "성문 닫기" : "성문 열고 출격"; }; } /* 수성: 성문 열고 출격 */
     { const fb = document.getElementById("fleeBtn"); if (fb) fb.onclick = () => { if (W && W.def.duel && !W.over) { W.fled = true; endBattle(W, false, "물러났다"); } }; } /* 일기토: 물러나기 */ /* 전략 화면에서 온 전투: 계급 표시 등 천군 전용 글자 숨김 */
     window.addEventListener("message", e => { if (e.origin !== location.origin || !e.data || e.data.type !== "sgtd-battle" || ExtBattle.req) return; ExtBattle.start(e.data.req); });
