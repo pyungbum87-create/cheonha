@@ -32,6 +32,15 @@ def scen():
                     for mode in ["idle","bot"]:
                         S.append(dict(kind=kind,ps=ps,tac=tac,terr=terr,my=ratio[0],foe=ratio[1],mode=mode))
     return S
+TERRS=["river","mountain","plain"]
+def scen4():
+    S=[]
+    for terr in TERRS:
+        for ps in ["att","def"]:
+            for ratio in [(6000,6000),(9000,5000)]:
+                for mode in ["idle","bot"]:
+                    S.append(dict(kind="field",ps=ps,tac=None,terr=terr,my=ratio[0],foe=ratio[1],mode=mode))
+    return S
 async def run(b,sc):
     pg=await b.new_page(viewport={"width":412,"height":915})
     errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)[:160]))
@@ -48,8 +57,8 @@ async def run(b,sc):
     await pg.close(); r["errs"]=errs; return r
 async def main():
     only=sys.argv[1] if len(sys.argv)>1 else None
-    S=scen2() if only=='full2' else scen3() if only=='castle' else scen()
-    if only and only not in ('full2','castle'): S=[s for s in S if s["kind"]+"_"+s["ps"]==only]
+    S=scen2() if only=='full2' else scen3() if only=='castle' else scen4() if only=='terrain' else scen()
+    if only and only not in ('full2','castle','terrain'): S=[s for s in S if s["kind"]+"_"+s["ps"]==only]
     out=[]
     async with async_playwright() as p:
         b=await p.chromium.launch()

@@ -197,6 +197,29 @@ Sally.PHASE = {
     if (W.t - s.t > 30) { g.breached = true; g.sally = false; s.state = "taken"; W.fxq.push({ k: "banner", text: "성문을 빼앗았다! 성 안으로 들어가라" }); } }
 };
 
+/** 2026-12-06 지형 구역 (사장님 "지형을 활용한 방식"): 숲·여울목. 판 데이터 zones = [{ k, x, y, w, h }]
+ *  여울목(ford): 강을 건너는 얕은 물 — 느리고(55%) 맞으면 더 아픔(1.25배). 강 본류는 벽("water")이라 여울목으로만 건넌다.
+ *  숲(forest): 기병은 느리고(65%) 보병도 조금(88%), 화살은 덜 맞음(0.55배). 숲 속 적 부대는 우리 병사가 170 안에 오거나 싸우기 전엔 안 보임(매복) */
+class TerrainZones {
+  static SPD = { ford: () => 0.55, forest: t => t === "cavalry" ? 0.65 : 0.88 };
+  static FOREST_DMG = { arrow: 0.55 };
+  static DMG = { ford: () => 1.25, forest: k => TerrainZones.FOREST_DMG[k] || 1 };
+  constructor(list) { this.list = (list || []).map(z => Object.assign({}, z)); this.by = {}; for (const z of this.list) (this.by[z.k] = this.by[z.k] || []).push(z); this.fords = this.by.ford || []; this.river = null; this.hideT = 0; }
+  at(x, y) { for (const z of this.list) if (x > z.x && x < z.x + z.w && y > z.y && y < z.y + z.h) return z; return null; }
+  speed(x, y, type) { const z = this.at(x, y), f = z && TerrainZones.SPD[z.k]; return f ? f(type) : 1; }
+  dmg(x, y, kind) { const z = this.at(x, y), f = z && TerrainZones.DMG[z.k]; return f ? f(kind) : 1; }
+  /** 강 건너편으로 가려는 병사는 가까운 여울목으로 돌아가게 (길찾기 대신 가볍게: 강가 띠 안에서만 방향을 바꿈) */
+  steer(x, y, vx, vy) { const R = this.river; if (!R || !this.fords.length || !vy) return null; const up = vy < 0, near = up ? y > R.y1 - 4 && y < R.y1 + 70 : y < R.y0 + 4 && y > R.y0 - 70; if (!near) return null;
+    let best = null, bd = 1e9; for (const f of this.fords) { if (x > f.x + 10 && x < f.x + f.w - 10) return null; const cx = f.x + f.w / 2, d = Math.abs(cx - x); if (d < bd) { bd = d; best = cx; } }
+    const sp = Math.hypot(vx, vy), tx = best - x, ty = (up ? R.y1 + 18 : R.y0 - 18) - y, d = Math.hypot(tx, ty) || 1; return [tx / d * sp, ty / d * sp]; }
+  /** 숲 매복: 0.5초마다 숲 속 적 부대가 보이는지 정함 */
+  hideTick(W) { if ((this.hideT -= W.dt) > 0) return; this.hideT = 0.5; const F = this.by.forest || []; if (!F.length) return;
+    for (const S of W.squads) { if (S.side !== 1 || !S.alive) { S.hidden = false; continue; } const inF = F.some(z => S.cx > z.x && S.cx < z.x + z.w && S.cy > z.y && S.cy < z.y + z.h);
+      if (!inF || S.engaged || S.engPrev || S.boss) { if (S.hidden) TerrainZones.reveal(W, S, false); continue; } if (S.seen) continue;
+      let close = false; for (let i = 0; i < W.hi && !close; i++) if (W.alive[i] && W.side[i] === 0 && W.die[i] <= 0 && Math.abs(W.x[i] - S.cx) < 170 && Math.abs(W.y[i] - S.cy) < 170) close = true;
+      if (close || (S.ai && S.ai.start >= 9999 && W.t > 40)) TerrainZones.reveal(W, S, true); else S.hidden = true; } } /* 아무도 안 오면 40초 뒤 복병이 스스로 덮침 */
+  static reveal(W, S, say) { S.hidden = false; S.seen = true; if (S.ai && S.ai.start > W.t) S.ai.start = W.t; if (say && typeof showBanner === "function") showBanner("숲에서 복병이 뛰쳐나왔다!", false); }
+}
 class BattleField {
   constructor(def) {
     this.height = new HeightMap(def.hills);
@@ -205,6 +228,7 @@ class BattleField {
     this.sally = this.wall ? new Sally(this.wall) : null;
     this.ready = false;
     this.pin = new Map(); // 성벽 위에 고정된 병사 번호 → [x, y]
+    this.zones = def.zones && def.zones.length ? new TerrainZones(def.zones) : null; if (this.zones && def.river) this.zones.river = def.river;
   }
   elev(x, y) { const h = this.height.at(x, y); return this.wall ? Math.max(h, this.wall.elevAt(x, y)) : h; }
   /* 내리막은 빨라지고 오르막은 느려진다 (언덕에서 쏟아져 내려오는 돌격) */
@@ -234,6 +258,7 @@ class BattleField {
   pinned(W, i) { const p = this.pin.get(i); if (!p) return false; W.x[i] = p[0]; W.y[i] = p[1]; return true; }
   tick(W) {
     if (!this.ready) this.setup(W);
+    if (this.zones) this.zones.hideTick(W);
     const L0 = this.wall; if (L0 && L0.ladders.length && !L0.ladders[0].open && W.t >= L0.ladderAt) L0.raiseLadders(W);
     if (L0) L0.dropTick(W);
     if (L0) L0.ramTick(W);

@@ -1067,6 +1067,29 @@ Sally.PHASE = {
     if (W.t - s.t > 30) { g.breached = true; g.sally = false; s.state = "taken"; W.fxq.push({ k: "banner", text: "성문을 빼앗았다! 성 안으로 들어가라" }); } }
 };
 
+/** 2026-12-06 지형 구역 (사장님 "지형을 활용한 방식"): 숲·여울목. 판 데이터 zones = [{ k, x, y, w, h }]
+ *  여울목(ford): 강을 건너는 얕은 물 — 느리고(55%) 맞으면 더 아픔(1.25배). 강 본류는 벽("water")이라 여울목으로만 건넌다.
+ *  숲(forest): 기병은 느리고(65%) 보병도 조금(88%), 화살은 덜 맞음(0.55배). 숲 속 적 부대는 우리 병사가 170 안에 오거나 싸우기 전엔 안 보임(매복) */
+class TerrainZones {
+  static SPD = { ford: () => 0.55, forest: t => t === "cavalry" ? 0.65 : 0.88 };
+  static FOREST_DMG = { arrow: 0.55 };
+  static DMG = { ford: () => 1.25, forest: k => TerrainZones.FOREST_DMG[k] || 1 };
+  constructor(list) { this.list = (list || []).map(z => Object.assign({}, z)); this.by = {}; for (const z of this.list) (this.by[z.k] = this.by[z.k] || []).push(z); this.fords = this.by.ford || []; this.river = null; this.hideT = 0; }
+  at(x, y) { for (const z of this.list) if (x > z.x && x < z.x + z.w && y > z.y && y < z.y + z.h) return z; return null; }
+  speed(x, y, type) { const z = this.at(x, y), f = z && TerrainZones.SPD[z.k]; return f ? f(type) : 1; }
+  dmg(x, y, kind) { const z = this.at(x, y), f = z && TerrainZones.DMG[z.k]; return f ? f(kind) : 1; }
+  /** 강 건너편으로 가려는 병사는 가까운 여울목으로 돌아가게 (길찾기 대신 가볍게: 강가 띠 안에서만 방향을 바꿈) */
+  steer(x, y, vx, vy) { const R = this.river; if (!R || !this.fords.length || !vy) return null; const up = vy < 0, near = up ? y > R.y1 - 4 && y < R.y1 + 70 : y < R.y0 + 4 && y > R.y0 - 70; if (!near) return null;
+    let best = null, bd = 1e9; for (const f of this.fords) { if (x > f.x + 10 && x < f.x + f.w - 10) return null; const cx = f.x + f.w / 2, d = Math.abs(cx - x); if (d < bd) { bd = d; best = cx; } }
+    const sp = Math.hypot(vx, vy), tx = best - x, ty = (up ? R.y1 + 18 : R.y0 - 18) - y, d = Math.hypot(tx, ty) || 1; return [tx / d * sp, ty / d * sp]; }
+  /** 숲 매복: 0.5초마다 숲 속 적 부대가 보이는지 정함 */
+  hideTick(W) { if ((this.hideT -= W.dt) > 0) return; this.hideT = 0.5; const F = this.by.forest || []; if (!F.length) return;
+    for (const S of W.squads) { if (S.side !== 1 || !S.alive) { S.hidden = false; continue; } const inF = F.some(z => S.cx > z.x && S.cx < z.x + z.w && S.cy > z.y && S.cy < z.y + z.h);
+      if (!inF || S.engaged || S.engPrev || S.boss) { if (S.hidden) TerrainZones.reveal(W, S, false); continue; } if (S.seen) continue;
+      let close = false; for (let i = 0; i < W.hi && !close; i++) if (W.alive[i] && W.side[i] === 0 && W.die[i] <= 0 && Math.abs(W.x[i] - S.cx) < 170 && Math.abs(W.y[i] - S.cy) < 170) close = true;
+      if (close || (S.ai && S.ai.start >= 9999 && W.t > 40)) TerrainZones.reveal(W, S, true); else S.hidden = true; } } /* 아무도 안 오면 40초 뒤 복병이 스스로 덮침 */
+  static reveal(W, S, say) { S.hidden = false; S.seen = true; if (S.ai && S.ai.start > W.t) S.ai.start = W.t; if (say && typeof showBanner === "function") showBanner("숲에서 복병이 뛰쳐나왔다!", false); }
+}
 class BattleField {
   constructor(def) {
     this.height = new HeightMap(def.hills);
@@ -1075,6 +1098,7 @@ class BattleField {
     this.sally = this.wall ? new Sally(this.wall) : null;
     this.ready = false;
     this.pin = new Map(); // 성벽 위에 고정된 병사 번호 → [x, y]
+    this.zones = def.zones && def.zones.length ? new TerrainZones(def.zones) : null; if (this.zones && def.river) this.zones.river = def.river;
   }
   elev(x, y) { const h = this.height.at(x, y); return this.wall ? Math.max(h, this.wall.elevAt(x, y)) : h; }
   /* 내리막은 빨라지고 오르막은 느려진다 (언덕에서 쏟아져 내려오는 돌격) */
@@ -1104,6 +1128,7 @@ class BattleField {
   pinned(W, i) { const p = this.pin.get(i); if (!p) return false; W.x[i] = p[0]; W.y[i] = p[1]; return true; }
   tick(W) {
     if (!this.ready) this.setup(W);
+    if (this.zones) this.zones.hideTick(W);
     const L0 = this.wall; if (L0 && L0.ladders.length && !L0.ladders[0].open && W.t >= L0.ladderAt) L0.raiseLadders(W);
     if (L0) L0.dropTick(W);
     if (L0) L0.ramTick(W);
@@ -1155,7 +1180,7 @@ function createWorld(def, seed, opts = {}) {
   if (!total) W.reserve.tranches = [];
   event(W, "battle_start", { scn: def.id || def.name, seed, ally: W.counts[0], enemy: W.counts[1], reserve: total });
   g2GenInit(W, def);
-  W.field = def.hills || def.cityWall ? new BattleField(def) : null; /* 삼국지 천하대결: 언덕 높이·성벽 */
+  W.field = def.hills || def.cityWall || def.zones ? new BattleField(def) : null; /* 삼국지 천하대결: 언덕 높이·성벽 */
   return W;
 }
 function event(W, type, data) { W.log.push({ t: +W.t.toFixed(2), type, ...data }); }
@@ -1442,7 +1467,8 @@ function step(W) {
       const tf = d > 6 ? [dx / d, dy / d] : [S.fx, S.fy]; W.fx[i] += (tf[0] - W.fx[i]) * 0.2; W.fy[i] += (tf[1] - W.fy[i]) * 0.2;
     }
     if (W.kx[i] || W.ky[i]) { vx += W.kx[i]; vy += W.ky[i]; W.kx[i] *= 0.82; W.ky[i] *= 0.82; if (Math.abs(W.kx[i]) + Math.abs(W.ky[i]) < 4) { W.kx[i] = 0; W.ky[i] = 0; } }
-    if (W.field) { const k = W.field.speedMul(W.x[i], W.y[i], vx, vy); vx *= k; vy *= k; } /* 언덕 내리막 가속·오르막 감속 */
+    if (W.field) { const Z = W.field.zones; if (Z) { const st = Z.steer(W.x[i], W.y[i], vx, vy); if (st) { vx = st[0]; vy = st[1]; } }
+      const k = W.field.speedMul(W.x[i], W.y[i], vx, vy) * (Z ? Z.speed(W.x[i], W.y[i], TYPES[W.type[i]]) : 1); vx *= k; vy *= k; } /* 언덕 내리막 가속·오르막 감속 · 2026-12-06 여울목·숲 (강 건너편이면 여울목으로 돌아감) */
     W.x[i] += vx * dt; W.y[i] += vy * dt;
   }
   // 서로 밀기 + 지형
@@ -1536,7 +1562,7 @@ function heroStep(W, i, S, U, dt) {
   bossTick(W, dt); cryTick(W, dt); formTick(W, dt); W.dodgeCd = Math.max(0, (W.dodgeCd || 0) - dt); W.perfCd = Math.max(0, (W.perfCd || 0) - dt); if (W.counterT > 0) { W.counterT -= dt; if (W.counterT <= 0) W.counterT = 0; }
   if (W.dodgeT > 0) { const e0 = 0.33 - W.dodgeT, E = e => { const q = Math.min(1, Math.max(0, e / 0.25)); return 1 - (1 - q) * (1 - q); }, dd = (E(e0 + dt) - E(e0)) * 0.33; W.dodgeT -= dt; { const nx = W.x[i] + W.dodgeV[0] * dd, ny = W.y[i] + W.dodgeV[1] * dd; if (ny > 20 && ny < W.FH - 20 && !wallAt(W, i, nx, ny)) { W.x[i] = nx; W.y[i] = ny; } } /* 2026-12-06: 회피로 성벽·성문 속에 박히던 것 → 벽 앞에서 멈춤 */ W.kx[i] = W.ky[i] = 0; S.cx = W.x[i]; S.cy = W.y[i]; return; } // 구르는 동안 공격·이동 입력 없음
   const [mx, my] = W.hin, m = Math.hypot(mx, my); let vx = 0, vy = 0;
-  if (m > 0.05) { vx = mx * U.speed; vy = my * U.speed; }
+  if (m > 0.05) { const k = (W.def.heroSpd || 1) * (W.field && W.field.zones ? W.field.zones.speed(W.x[i], W.y[i], "hero") : 1); vx = mx * U.speed * k; vy = my * U.speed * k; } /* 2026-12-06 말(장비) 속도·여울목 */
   W.hcd -= dt; W.comboW -= dt; if (W.comboW <= 0) W.comboI = 0;
   const t = nearestEnemy(W, i, 26);
   if (t >= 0) { const dx = W.x[t] - W.x[i], dy = W.y[t] - W.y[i], d = Math.hypot(dx, dy) || 1; W.fx[i] = dx / d; W.fy[i] = dy / d;
@@ -1648,6 +1674,7 @@ function hitUnit(W, i, t, S, mul) {
 function applyDmg(W, t, dmg, S, kind) {
   { const k = kind || "melee", sd = W.side[t]; W.stats.dmg[k][sd] += Math.min(dmg, Math.max(0, W.hp[t])); W.stats.hits[k][sd]++; }
   if (W.form) dmg *= formDmgMul(W, S, W.squads[W.sq[t]]); /* 진형 공격·방어 */
+  if (W.field && W.field.zones) dmg *= W.field.zones.dmg(W.x[t], W.y[t], kind || "melee"); /* 2026-12-06 여울목에선 더 아프고, 숲에선 화살이 덜 맞음 */
   W.hp[t] -= dmg; W.hit[t] = 0.12;
   if (W.hp[t] <= 0 && W.die[t] <= 0) unitDown(W, t, S);
 }
@@ -2255,7 +2282,7 @@ function render(W, alpha) {
     const [sx, sy] = w2s(C.wx, C.wy); if (sx < -30 || sx > SW + 30 || sy < topH - 40 || sy > SH - botH + 40) continue;
     keyA[sN] = -45; putS(stage, sN++, sx + C.dx * z, sy + C.dy * z, C.w * z, C.h * z, C.u0, C.v0, C.u1, C.v1, C.tilt, 0, 0.6 * (1 - age * age), 1, C.c[0] * 0.55, C.c[1] * 0.55, C.c[2] * 0.55); }
   for (let i = 0; i < W.hi; i++) {
-    if (!W.alive[i]) continue;
+    if (!W.alive[i] || W.squads[W.sq[i]].hidden) continue; /* 2026-12-06 숲 속 복병은 안 보임 */
     const wx = W.px[i] + (W.x[i] - W.px[i]) * alpha, wy = W.py[i] + (W.y[i] - W.py[i]) * alpha;
     const [sx, sy] = w2s(wx, wy);
     if (sx < -30 || sx > SW + 30 || sy < topH - 40 || sy > SH - botH + 40) continue;
@@ -2613,6 +2640,7 @@ class FieldPainter {
       if (im) { const h = w * im.height / im.width; c.drawImage(im, sx - w / 2, sy - h * A.mid, w, h); }
       else { const [cx, cy] = w2s(k.x, k.y), g = c.createRadialGradient(cx, cy, 0, cx, cy, k.rx * z); g.addColorStop(0, "rgba(150,130,70,.55)"); g.addColorStop(1, "rgba(150,130,70,0)"); c.fillStyle = g; c.beginPath(); c.ellipse(cx, cy, k.rx * z, k.ry * z, 0, 0, 6.283); c.fill(); }
     }
+    if (F.zones) FieldPainter.zones(c, F.zones); /* 언덕 위에 숲·여울목 */
     const L = F.wall; if (!L) return;
     const A = FIELD_ART.wall, im = FieldPainter.img(A), gt = FieldPainter.img(L.gate.breached ? FIELD_ART.gateBroken : FIELD_ART.gate);
     const H = (L.depth + L.top) * A.h * z, [, by] = w2s(0, L.y);
@@ -2624,6 +2652,21 @@ class FieldPainter {
       if (L.gate.open && !L.gate.breached) { const dw = L.gate.w * 0.8 * z, dh = h * G.door; c.fillStyle = "rgba(18,12,8,.88)"; c.fillRect(gx - dw / 2, by - dh, dw, dh); c.fillStyle = "rgba(90,60,30,.9)"; c.fillRect(gx - dw / 2 - 5 * z, by - dh, 5 * z, dh); c.fillRect(gx + dw / 2, by - dh, 5 * z, dh); } } /* 출격으로 연 성문: 문짝이 열려 어두운 문길 */
     FieldPainter.ladders(c, L, H, by); if (!L.attSide) { FieldPainter.ram(c, L); FieldPainter.goal(c, L); }
   }
+  /* 2026-12-06 지형 구역: 여울목(얕은 물 + 갈대) · 숲(어두운 풀밭 + 나무). 나무 자리는 구역마다 한 번만 정함 */
+  static zones(c, Z) { const z = cam.z;
+    for (const q of Z.list) { const [x0, y0] = w2s(q.x, q.y), [x1, y1] = w2s(q.x + q.w, q.y + q.h); if (x1 < -80 || x0 > SW + 80 || y1 < -120 || y0 > SH + 80) continue; (FieldPainter.ZONE[q.k] || (() => {}))(c, q, x0, y0, x1, y1, z); } }
+  static trees(q) { if (q._t) return q._t; const T = [], n = Math.round(q.w * q.h / 5200); let h = 7 + q.x * 13 + q.y * 7; const r = () => (h = (h * 9301 + 49297) % 233280) / 233280;
+    for (let k = 0; k < n; k++) { const ex = r(), ey = r(); if ((ex - 0.5) ** 2 + (ey - 0.5) ** 2 > 0.25) continue; T.push([q.x + ex * q.w, q.y + ey * q.h, r() < 0.55 ? "p_tree_pine" : r() < 0.6 ? "p_tree_leaf" : "p_bush", 0.8 + r() * 0.4]); }
+    T.sort((a, b) => a[1] - b[1]); return q._t = T; }
+  static TREE_H = { p_bush: 34 };
+  static ZONE = {
+    ford: (c, q, x0, y0, x1, y1, z) => { const P = bioPat(c, "t_river"); c.save(); c.globalAlpha = 0.55; if (P) { const [ox, oy] = w2s(0, 0), s2 = TILE_W * z / 512; P.setTransform(new DOMMatrix([s2, 0, 0, s2, ox, oy + (performance.now() / 1000 * 6 * z) % (TILE_W * z)])); c.fillStyle = P; } else c.fillStyle = "#5f86a0"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+      c.globalAlpha = 0.35; c.fillStyle = "#d8c9a0"; for (let k = 0; k < 7; k++) { const sx = x0 + (x1 - x0) * ((k * 0.37 + 0.1) % 1), sy = y0 + (y1 - y0) * ((k * 0.61 + 0.2) % 1); c.beginPath(); c.ellipse(sx, sy, 7 * z, 4 * z, 0, 0, 6.283); c.fill(); } c.restore();
+      const im = bioImg("p_reeds"); if (im) { const w = 46 * z, h = w * im.height / im.width; for (const ex of [x0 - w * 0.55, x1 - w * 0.45]) { c.drawImage(im, ex, y0 - h * 0.55, w, h); c.drawImage(im, ex, y1 - h * 0.6, w, h); } } },
+    forest: (c, q, x0, y0, x1, y1, z) => { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, g = c.createRadialGradient(cx, cy, 0, cx, cy, Math.max(rx, ry));
+      g.addColorStop(0, "rgba(28,52,22,.55)"); g.addColorStop(0.75, "rgba(34,58,26,.38)"); g.addColorStop(1, "rgba(34,58,26,0)"); c.fillStyle = g; c.beginPath(); c.ellipse(cx, cy, rx * 1.05, ry * 1.05, 0, 0, 6.283); c.fill();
+      for (const [wx, wy, k, sc] of FieldPainter.trees(q)) { const im = bioImg(k); if (!im) continue; const [sx, sy] = w2s(wx, wy), h = (FieldPainter.TREE_H[k] || 92) * sc * z, w = h * im.width / im.height; if (sx < -w || sx > SW + w || sy < -10 || sy > SH + h) continue; c.drawImage(im, sx - w / 2, sy - h * 0.92, w, h); } }
+  };
   /* 강 위 나무다리: 난간 두 줄 + 널빤지 */
   static bridges(c, list) { const z = cam.z;
     for (const b of list) { const [x0, y0] = w2s(b.x - b.w / 2, b.y - 6), [x1, y1] = w2s(b.x + b.w / 2, b.y + b.h + 6), w = x1 - x0, h = y1 - y0;
@@ -2850,7 +2893,7 @@ function showPick(x, y, cands) {
   el.style.left = Math.max(6, Math.min(SW - r.width - 6, x - r.width / 2)) + "px"; el.style.top = Math.max(topH + 4, Math.min(SH - botH - r.height - 4, y - r.height - 24)) + "px";
 }
 function hidePick() { $("#pick").style.display = "none"; }
-function nearestEnemyTo(x, y, liveOnly = true) { let b = null, bd = 1e9; for (const E of W.squads) { if (E.side !== 1 || !E.alive || (liveOnly && E.routed)) continue; const d = Math.hypot(E.cx - x, E.cy - y); if (d < bd) { bd = d; b = E; } } return b; }
+function nearestEnemyTo(x, y, liveOnly = true) { let b = null, bd = 1e9; for (const E of W.squads) { if (E.side !== 1 || !E.alive || E.hidden || (liveOnly && E.routed)) continue; const d = Math.hypot(E.cx - x, E.cy - y); if (d < bd) { bd = d; b = E; } } return b; }
 function clampField(x, y) { return [Math.max(25, Math.min(725, x)), Math.max(60, Math.min(W.FH - 60, y))]; }
 
 // 묶음 이동 목표 분산: 한 점에 몰리지 않게 (현재 모양 유지 또는 전투 대형)
@@ -3000,7 +3043,7 @@ function drawOverlay(W) {
   { const RC = []; /* 동료 이름표가 겹치면 이름 있는 장수·높은 등급부터 보이고 나머지는 숨김 */ const GL = W.squads.filter(S => S.guard && S.alive).sort((a, b) => ((GSK[b.compRef.name] ? 10 : 0) + (b.compRef.lv || 1)) - ((GSK[a.compRef.name] ? 10 : 0) + (a.compRef.lv || 1)));
   const far = cam.z < 1.6, many = GL.length > 4; /* 2026-12-04 병력 많을 때: 멀리 보면 이름 있는 장수·★동료만, 4명 넘으면 Lv 빼고 이름만 */
   for (const S of GL) { if (far && !GSK[S.compRef.name] && compTier(S.compRef.lv || 1) < 2) continue; const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 10px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; const tr = compTier(S.compRef.lv || 1), lb = `${tr === 2 ? "★" : ""}${S.compRef.disp || S.compRef.name}${many ? "" : " Lv" + S.compRef.lv}`, lw = c.measureText(lb).width + 4; if (RC.some(r => Math.abs(r[0] - gx) < (r[1] + lw) / 2 && Math.abs(r[2] - gy) < 12)) continue; RC.push([gx, lw, gy]); c.fillStyle = ["#cfe3ff", "#f2c48a", "#ffe066"][tr]; c.fillText(lb, gx, gy + 16); } }
-  for (const S of W.squads) if (S.label && S.alive && (S.officer || !(S.skin && W.def.journey && !W.def.ch))) { /* 새 그림 인물은 깃발 글자로 대신 */ const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 11px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; c.fillStyle = "#ffcbbb"; c.fillText(S.label, gx, gy - 30); }
+  for (const S of W.squads) if (S.label && S.alive && !S.hidden && (S.officer || !(S.skin && W.def.journey && !W.def.ch))) { /* 새 그림 인물은 깃발 글자로 대신 */ const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 11px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; c.fillStyle = "#ffcbbb"; c.fillText(S.label, gx, gy - 30); }
   if (W.def.raid && W.heroI !== undefined) { const [hx, hy] = w2s(W.x[W.heroI], W.y[W.heroI]), g = c.createRadialGradient(hx, hy, 50 * cam.z, hx, hy, 200 * cam.z); g.addColorStop(0, "rgba(4,8,22,0)"); g.addColorStop(1, "rgba(4,8,22,0.85)"); c.fillStyle = g; c.fillRect(0, 0, SW, SH);
     for (const p of W.points) { const [px, py] = w2s(p.x, p.y); if (p.owner === 0) { const g2 = c.createRadialGradient(px, py, 0, px, py, 110 * cam.z); g2.addColorStop(0, "rgba(255,140,50,0.45)"); g2.addColorStop(1, "rgba(255,140,50,0)"); c.fillStyle = g2; c.fillRect(px - 120 * cam.z, py - 120 * cam.z, 240 * cam.z, 240 * cam.z); } else if (!TWR.ok) { c.font = "bold 12px sans-serif"; c.textAlign = "center"; c.fillStyle = "#ffd27a"; c.fillText(p.name, px, py - 30 * cam.z); } } }
   if (W.pro && W.pro.st >= 6) { const [ex, ey] = w2s(W.x[W.heroI] || 375, W.FH - 60); if (ey < SH - botH) { c.font = "bold 22px sans-serif"; c.textAlign = "center"; c.fillStyle = "#ffe08a"; c.strokeStyle = "#000"; c.lineWidth = 4; c.fillText("▼ 탈출 ▼", ex, ey); } else { c.font = "bold 16px sans-serif"; c.textAlign = "center"; c.fillStyle = "#ffe08a"; c.fillText("▼ 남쪽으로 탈출 ▼", SW / 2, SH - botH - 120); } }
@@ -3057,7 +3100,7 @@ function drawOverlay(W) {
   const strat = OPT.stratView === "always" || (OPT.stratView === "slow" && (UI.slow || (OPT.slowMode === "radial" && !!UI.radial))); /* 2026-12-02: 무쌍·완벽한 회피·적장 격파 때의 짧은 연출 슬로에는 안 켬 — 적 부대마다 네모칸이 0.5초 번쩍이던 원인 */
   if (strat) {
     c.fillStyle = "rgba(6,10,16,.42)"; c.fillRect(0, topH, SW, SH - topH - botH);
-    for (const S of W.squads) { if (!S.alive || S.side !== 1) continue; const [fw, fh] = fwidth(S), h = Math.max(fw, fh) / 2 * cam.z, [sx, sy] = w2s(S.cx, S.cy); c.strokeStyle = "rgba(230,120,80,.75)"; c.fillStyle = "rgba(200,100,60,.12)"; c.lineWidth = 1.5; c.beginPath(); c.rect(sx - h, sy - h * 0.6, h * 2, h * 1.2); c.fill(); c.stroke(); }
+    for (const S of W.squads) { if (!S.alive || S.side !== 1 || S.hidden) continue; const [fw, fh] = fwidth(S), h = Math.max(fw, fh) / 2 * cam.z, [sx, sy] = w2s(S.cx, S.cy); c.strokeStyle = "rgba(230,120,80,.75)"; c.fillStyle = "rgba(200,100,60,.12)"; c.lineWidth = 1.5; c.beginPath(); c.rect(sx - h, sy - h * 0.6, h * 2, h * 1.2); c.fill(); c.stroke(); }
     for (const I of CI) { const [ax, ay, bx, by] = I.box, sel = selSet.has(I.C.id);
       c.fillStyle = sel ? "rgba(227,182,83,.14)" : "rgba(79,134,198,.14)"; c.strokeStyle = sel ? "#e3b653" : "rgba(143,185,234,.9)"; c.lineWidth = 2; c.beginPath(); c.rect(ax - 4, ay - 4, bx - ax + 8, by - ay + 8); c.fill(); c.stroke();
       if (I.tgt) { c.strokeStyle = I.kind === "attack" || I.kind === "charge" ? "#ff9a70" : "#9fd0ff"; c.lineWidth = 3; c.beginPath(); c.moveTo(I.c[0], I.c[1]); c.lineTo(I.tgt[0], I.tgt[1]); c.stroke(); c.lineWidth = 2; c.beginPath(); c.moveTo(I.tgt[0] - 7, I.tgt[1] - 7); c.lineTo(I.tgt[0] + 7, I.tgt[1] + 7); c.moveTo(I.tgt[0] + 7, I.tgt[1] - 7); c.lineTo(I.tgt[0] - 7, I.tgt[1] + 7); c.stroke(); }
@@ -3093,7 +3136,7 @@ function drawOverlay(W) {
     return F;
   };
   for (const S of W.squads) {
-    if (S.alive === 0) { S._flag = null; continue; }
+    if (S.alive === 0 || S.hidden) { S._flag = null; continue; } /* 숲 속 복병은 깃발도 숨김 */
     if (S.side === 1 && !S.boss) { const mc = memberCenter(W, S), [sx, sy] = w2s(mc[0], mc[1]), /* 적 깃발은 실제 병사들 가운데에 */ fh = fwidth(S)[1] * cam.z, tall = S.skin && W.def.journey && !W.def.ch ? (S.big ? 64 : 46) * cam.z + 8 : 0; S._flag = drawFlag(sx, sy - Math.max(24, fh / 2 + 22, tall), true, S.officer ? "#d89a2a" : "#c8653a", S.officer ? S.officer.name : S.skin === "thug" ? "불" : S.skin === "bandit" ? "도" : S.skin === "brute" ? "덩" : TNAME[S.type], S.alive, S.morale, { routed: S.routed, defend: S.order.kind === "defend" }, S.id, 1); continue; }
     S._flag = null;
   }
@@ -4206,7 +4249,7 @@ function jOutnumber(T, d, A) {
 function jDef() {
   jFix(); const T = JST[JP.stage], A = JP.comp.length + jArmy(), bio = jBio(JP.stage, T), d = { theme: T.ch || bio ? "plain" : "village", bio, walls: T.ch ? T.walls : bio ? [] : vilWalls(), journey: true, dodgeTier: ["백인장", "천인장", "만인장"].some(r => String(JP.title || "").includes(r)) || T.ch >= 2 ? 2 : 1, /* 회피: 십인장까지 슬쩍 비키기, 백인장 승급부터 번개 대시 */ ch: T.ch || 0, id: "J" + JP.stage, name: T.name, rank: JP.title, limit: 99999, time: T.ch ? (T.ch >= 2 ? 420 : 360) : 300, FH: T.FH || 1500, weather: T.weather, objectives: T.objectives, enemyCap: T.enemyCap || (T.ch >= 2 ? 150 : undefined), dm: T.dm || 1, events: T.events ? jEvents(T) : undefined, heroTaken: T.ch === 1 ? 0.68 : T.ch ? 0.5 : 0.3, /* 2026-12-02: 십인장(0·1장) 라인이 너무 쉬움 → 장수가 더 아프게 */ heroDownOk: !!(T.ch && (!T.raid || T.armyRaid)), aloneMul: T.ch && !T.raid ? 4 : 2, heroMul: (T.ch === 1 ? 0.7 : 0.8) + (JP.lv - 1) * (T.ch ? 0.04 : 0.08),
     raid: T.raid, defend: T.defend, lair: T.lair, hero: { x: 375, y: T.FH ? T.FH - 140 : T.raid ? 1350 : 1080 }, ally: [], reserve: 0, enemy: JSON.parse(JSON.stringify(typeof T.enemy === "function" ? T.enemy(Math.max(6, A, T.ch && T.cap && !T.raid ? Math.round(T.cap * 0.85) : 0)) : T.enemy)), points: T.points ? JSON.parse(JSON.stringify(T.points)) : undefined, brief: [...T.intro] };
-  if (T.n3) Object.assign(d, { hills: T.hills, cityWall: T.cityWall, camMin: T.camMin, ext: !!T.ext }, T.defOver || {}); /* defOver: 일기토처럼 판 규칙을 통째로 바꾸는 값 */ /* 삼국지 천하대결: 언덕·성벽·최소 확대 */
+  if (T.n3) Object.assign(d, { hills: T.hills, cityWall: T.cityWall, camMin: T.camMin, ext: !!T.ext, zones: T.zones || null, river: T.river || null, heroSpd: T.heroSpd || 1 }, T.defOver || {}); /* defOver: 일기토처럼 판 규칙을 통째로 바꾸는 값 */ /* 삼국지 천하대결: 언덕·성벽·최소 확대 */
   const PK = jPick(T); JP.comp.forEach((c, i) => { if (PK && !PK.includes(i)) return; d.ally.push({ id: c.name, type: c.type, n: 1, x: 375 + (i % 5 - 2) * 28, y: d.hero.y + 36 + (i / 5 | 0) * 22, comp: c }); });
   if ((!T.raid || T.armyRaid) && T.ch) { // 일반 부대: 병종별로 10명 안팎씩 나눠 배치 (포위 가능), 숙련 기록은 vetQ로 병사마다
     const army = Object.assign({}, JP.army); let sd = 99 + JP.stage * 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; d.vetQ = {};
@@ -4358,11 +4401,11 @@ function showMenu() {
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (ExtBattle.on) { $("#menu").style.display = "none"; $("#g2").innerHTML = ""; if (!ExtBattle.lis) { ExtBattle.lis = 1; ExtBattle.listen(); } return; } /* 전략 화면이 띄운 전투 화면: 메뉴 없이 상황을 기다린다 */
   if (!DEV) { /* 삼국지 천하대결 전투 시험판: 첫 화면 = 시험 판 2개 (여정·프롤로그는 개발 메뉴에서만) */
-    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-06 20:34 (한국 시각)</p></div>`;
+    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-06 21:19 (한국 시각)</p></div>`;
     $("#menu").style.display = "block"; $("#panel").style.display = "none"; $("#scnList").innerHTML = "";
     const go = k => { jJump(JST.length - k); jStart(); }; $("#t3Siege").onclick = () => go(2); $("#t3Hill").onclick = () => go(1); return; }
   if (!DEV && !jLoad() && !Save.get("sgtd_m1_pro_seen")) { Save.set("sgtd_m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-06 20:34 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-06 21:19 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });
@@ -5015,6 +5058,31 @@ class CastleKind {
   }
 }
 
+/** 2026-12-06 지형 (사장님 "지형을 활용한 방식"): 전략 지도의 지역 지형(TERRAIN) → 야전 전장 모양. 공성·수성·일기토는 그대로.
+ *  강: 가운데 강 + 여울목 두 곳(건너는 동안 느리고 아픔) / 산지·숲: 언덕 + 숲 두 곳(화살 덜 맞음·기병 느림, 오른쪽 숲에 적 기병 매복) / 평지: 기병 돌격 +15% */
+class TerrainKit {
+  static LAYOUT = {
+    river: T => { const y0 = Math.round(T.FH * 0.5) - 55, h = 110, F = [[105, 135], [515, 135]]; T.walls = T.walls || []; let x = -60;
+      for (const [fx, fw] of F) { T.walls.push([x, y0, fx - x, h, "water"]); x = fx + fw; } T.walls.push([x, y0, 870 - x, h, "water"]);
+      T.zones = F.map(([fx, fw]) => ({ k: "ford", x: fx, y: y0, w: fw, h })); T.river = { y0, y1: y0 + h };
+      return ["강을 사이에 둔 싸움 · 여울목 두 곳으로만 건넌다 (건너는 동안 느리고 약하다)"]; },
+    mountain: T => { T.zones = [{ k: "forest", x: 15, y: 640, w: 235, h: 290 }, { k: "forest", x: 495, y: 600, w: 240, h: 280 }]; T._ambush = { x: 615, y: 740 };
+      return ["산지 · 숲에선 화살이 덜 맞고 기병이 느리다 · 숲에 복병이 숨어 있을 수 있다"]; },
+    plain: () => ["평지 · 탁 트여 기병 돌격이 강하다"]
+  };
+  static ALIAS = { forest: "mountain", pass: "mountain" };
+  static CAV = new Set(["cavalry"]);
+  static OPEN = { field: 1 }; /* 기병 보너스가 붙는 판 종류 */
+  static apply(T, q) { const f = TerrainKit.LAYOUT[TerrainKit.ALIAS[q.terrain] || q.terrain]; return f ? f(T) : []; }
+}
+/** 2026-12-06 장비 효과 (사장님 "장비를 얻어서 더 강해지게"): 전략 화면에서 장착한 장비(general.gear = [{slot, name, p}]) → 전투 배율.
+ *  무기 = 장수 공격·기술 +8%/점, 말 = 장수 이동 +6%/점, 병법서 = 군사 공격 +3%/점·사기 +5/점. 적장의 무기·말도 적장에게 같은 식으로 */
+class GearFx {
+  static SLOT = { weapon: (o, p) => { o.dmg *= 1 + 0.08 * p; }, horse: (o, p) => { o.spd *= 1 + 0.06 * p; o.hp *= 1 + 0.04 * p; }, book: (o, p) => { o.troop *= 1 + 0.03 * p; o.mor += 5 * p; } };
+  static TXT = { weapon: p => `공격 +${8 * p}%`, horse: p => `이동 +${6 * p}%`, book: p => `군사 공격 +${3 * p}%` };
+  static of(g) { const o = { dmg: 1, spd: 1, hp: 1, troop: 1, mor: 0 }; for (const e of (g && g.gear) || []) { const f = GearFx.SLOT[e.slot]; if (f) f(o, Math.max(0, Math.min(4, e.p || 1))); } return o; }
+  static line(g) { const L = ((g && g.gear) || []).filter(e => GearFx.TXT[e.slot]); return L.length ? `장비 · ${L.map(e => `${e.name}(${GearFx.TXT[e.slot](e.p || 1)})`).join(" · ")}` : ""; }
+}
 /** 야전·공성·수성: 양군 전투 (계책 연출 포함) */
 class FieldKind {
   static build(q) {
@@ -5025,6 +5093,8 @@ class FieldKind {
     if (q.terrain === "mountain" || q.terrain === "pass") T.hills.push({ x: M, y: FH - 290, rx: 380, ry: 170, h: 40 }, { x: 120, y: 760, rx: 220, ry: 110, h: 28 });
     else if (q.terrain === "forest") T.hills.push({ x: 120, y: 900, rx: 220, ry: 110, h: 26 });
     if (siege) { T.hills.length = 0; CastleKind.apply(T, q, weDefend); } /* 성 종류에 따라 성벽·지형 */
+    const terrLines = siege ? [] : TerrainKit.apply(T, q); /* 야전만: 강·숲·평지 */
+    { const gx = GearFx.of(q.my.general); T.heroSpd = gx.spd; } /* 내 장수 말 → 이동 (판 데이터로 넘김) */
     T.objectives = [{ type: "stalemate", sec: 45, after: 60 }]; /* 공통: 45초 동안 아무도 안 쓰러지면 남은 힘으로 판정 */
     if (siege && weDefend) T.objectives = [{ type: "survive", sec: 240, why: "성을 지켜 냈다" }, { type: "stalemate", sec: 45, after: 60, edge: 0.5 }]; /* 수성은 절반만 남아도 지킨 것 */
     if (siege && !weDefend) T.objectives.push({ type: "capture", points: [{ x: T.cityWall.gate.x, y: 430, r: 120, name: "관아" }], need: Math.round(T._castle.need * 1.6) /* 2026-12-06: 성문 뚫고 금방 끝나던 것 → 관아를 더 오래 지켜야 함락 */, minRatio: 0.4, clear: true /* 관아 둘레 적을 몰아내야 점령 진행 */, why: "관아를 점령해 성을 함락했다" }); /* 성 안 관아를 10초 지키면 승리 (적 전멸까지 안 가도 됨) */
@@ -5034,14 +5104,15 @@ class FieldKind {
     const put = (type, n, x, y, st) => { if (n > 0) enemy.push({ type, n, x, y, ai: { start: st }, dmgMul: +fl.toFixed(3), morale: q.foe.morale }); };
     if (siege && !weDefend) { const gx = T.cityWall.gate.x, inY = T.cityWall.y - T.cityWall.depth - T.cityWall.top - 70; put("archer", Math.round(fu * 0.3), M, inY, 0); /* 성벽 바로 안쪽 (예전 560은 높은 성벽 속이었다) */ put("spear", Math.round(fu * 0.3), gx, 330, 0); put("shield", Math.round(fu * 0.25), M, 250, 0); put("cavalry", Math.round(fu * 0.15), gx, 450, 0); } /* 기병 = 출격 부대 */
     else { put("shield", Math.round(fu * fm.shield), M - 170, 420, 0); put("spear", Math.round(fu * fm.spear), M + 170, 420, 0); put("archer", Math.round(fu * fm.archer), M, 300, 3); put("cavalry", Math.round(fu * fm.cavalry), M + 230, 560, 0); }
+    if (T._ambush) for (const e of enemy) if (TerrainKit.CAV.has(e.type)) { e.x = T._ambush.x; e.y = T._ambush.y; e.ai = { start: 9999 }; } /* 들킬 때까지 숲에서 움직이지 않음 */ /* 산지: 적 기병은 오른쪽 숲에 숨어 기다림 */
     const fg = q.foe.general;
     if (fg && fg.gid) enemy.push({ id: fg.name, skin: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
-      ai: { start: 6 }, boss: { name: fg.name, hp: Math.round(40 + fg.m * 0.8), dmg: +(0.7 + fg.m / 70).toFixed(2), shock: 25, escape: true } });
+      ai: { start: 6 }, boss: { name: fg.name, hp: Math.round((40 + fg.m * 0.8) * GearFx.of(fg).hp), dmg: +((0.7 + fg.m / 70) * GearFx.of(fg).dmg).toFixed(2), shock: 25, escape: true } }); /* 적장 장비(무기·말)도 반영 */
     T.enemy = () => JSON.parse(JSON.stringify(enemy));
     T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [] }; /* 진형 단추 없음 · 명령에 따라 자동 */
     /* 시작 소개(컷인): 장수·병력·상황·목표 */
     const g = q.my.general || { name: q.my.name, m: 70, l: 70 }, f2 = fg || { name: q.foe.name, m: 40, l: 45 };
-    T.intro = [`병력 ${(q.my.troops || 0).toLocaleString()} 대 ${(q.foe.troops || 0).toLocaleString()}`, `${g.name} 무력 ${g.m}·통솔 ${g.l}  ·  ${f2.name} 무력 ${f2.m}·통솔 ${f2.l}`, ...sc.lines,
+    T.intro = [`병력 ${(q.my.troops || 0).toLocaleString()} 대 ${(q.foe.troops || 0).toLocaleString()}`, `${g.name} 무력 ${g.m}·통솔 ${g.l}  ·  ${f2.name} 무력 ${f2.m}·통솔 ${f2.l}`, ...[GearFx.line(q.my.general)].filter(Boolean), ...terrLines, ...sc.lines,
       ...(siege ? [`${T._castle.name} · ${T._castle.tip}`] : []),
       `${q.season || ""} · ${siege ? (weDefend ? "성문을 지켜라 · 「성문 열고 출격」으로 나가 싸울 수도 있다" : "성문을 부수거나 사다리로 올라 관아를 점령하라") : "적군을 무너뜨려라"}${fg && fg.gid ? ` · 적장 ${fg.name}` : ""}`];
     return T;
@@ -5049,9 +5120,10 @@ class FieldKind {
   /* 첫 틱: 내 장수 능력치·아군 통솔·훈련·사기 반영 */
   static init(W, q) {
     const g = q.my.general || { m: 70, l: 70 };
-    const H = W.squads[W.heroS]; if (H) { H.dmgMul = (H.dmgMul || 1) * StatMap.heroDmg(g.m); for (const m of H.members) W.hp[m] *= Math.min(1.2, StatMap.heroHp(g.m)); }
-    const k = StatMap.troop(g.l) * StatMap.train(q.my.train);
-    for (const S of W.squads) if (S.side === 0 && !S.hero) { S.dmgMul = (S.dmgMul || 1) * k; if (q.my.morale !== undefined) S.morale = Math.min(S.morale, q.my.morale); }
+    const gx = GearFx.of(g); const H = W.squads[W.heroS]; if (H) { H.dmgMul = (H.dmgMul || 1) * StatMap.heroDmg(g.m) * gx.dmg; for (const m of H.members) W.hp[m] *= Math.min(1.2, StatMap.heroHp(g.m)) * gx.hp; } W.def.heroMul = (W.def.heroMul || 1) * gx.dmg; /* 2026-12-06 무기 → 장수 공격·무쌍·강타, 말 → 체력 조금 */
+    const k = StatMap.troop(g.l) * StatMap.train(q.my.train) * gx.troop;
+    for (const S of W.squads) if (S.side === 0 && !S.hero) { S.dmgMul = (S.dmgMul || 1) * k; if (q.my.morale !== undefined) S.morale = Math.min(S.morale, q.my.morale); S.morale = Math.min(130, S.morale + gx.mor); } /* 병법서 → 군사 공격·사기 */
+    if (TerrainKit.OPEN[q.kind] && (q.terrain || "plain") === "plain") for (const S of W.squads) if (TerrainKit.CAV.has(S.type) && !S.hero) S.dmgMul = (S.dmgMul || 1) * 1.15; /* 평지: 기병 돌격 +15% */
   }
   static result(W, q) {
     const r = W.result || {}, s0 = (W.stats.start[0] || 0) + (W.stats.deployed[0] || 0), s1 = (W.stats.start[1] || 0) + (W.stats.deployed[1] || 0), boss = W.squads.find(S => S.side === 1 && S.boss);
@@ -5066,7 +5138,7 @@ class FieldKind {
   static title(res) { return res.win ? "승 리" : "패 배"; }
 }
 ExtBattle.KINDS = { duel: DuelStage };
-ExtBattle.WARM_BG = ["t_field2", "p_n3wall", "p_n3gate", "p_n3gate_broken", "p_ladder", "p_ram_up", "p_ram_down", "t_river", "t_canyon", "p_n3hill", "p_ridge", "p_bush", "p_boulders", "p_n_standard", "x_rock1", "x_rock2", "x_rock3", "x_rock4", "f_fire1", "f_fire2", "f_fire3", "f_fire4"];
+ExtBattle.WARM_BG = ["t_field2", "p_n3wall", "p_n3gate", "p_n3gate_broken", "p_ladder", "p_ram_up", "p_ram_down", "t_river", "t_canyon", "p_n3hill", "p_ridge", "p_bush", "p_boulders", "p_n_standard", "p_tree_pine", "p_tree_leaf", "p_reeds", "x_rock1", "x_rock2", "x_rock3", "x_rock4", "f_fire1", "f_fire2", "f_fire3", "f_fire4"];
 ExtBattle.WARM_FX = ["sk_slash", "sk_ring", "sk_thrust", "sk_dust", "sk_circle", "sk_flame"];
 ExtBattle.WARM = ["hero5", "cspear", "cshield", "gkang", "ghan", "gwi", "gcheol", "gmuk", "m_aspear", "m_ashield", "m_aarcher", "m_acav", "m_espear", "m_eshield", "m_earcher", "m_ecav"]; /* 야전·공성·수성 = FieldKind(기본) */
 

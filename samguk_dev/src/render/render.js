@@ -411,7 +411,7 @@ function render(W, alpha) {
     const [sx, sy] = w2s(C.wx, C.wy); if (sx < -30 || sx > SW + 30 || sy < topH - 40 || sy > SH - botH + 40) continue;
     keyA[sN] = -45; putS(stage, sN++, sx + C.dx * z, sy + C.dy * z, C.w * z, C.h * z, C.u0, C.v0, C.u1, C.v1, C.tilt, 0, 0.6 * (1 - age * age), 1, C.c[0] * 0.55, C.c[1] * 0.55, C.c[2] * 0.55); }
   for (let i = 0; i < W.hi; i++) {
-    if (!W.alive[i]) continue;
+    if (!W.alive[i] || W.squads[W.sq[i]].hidden) continue; /* 2026-12-06 숲 속 복병은 안 보임 */
     const wx = W.px[i] + (W.x[i] - W.px[i]) * alpha, wy = W.py[i] + (W.y[i] - W.py[i]) * alpha;
     const [sx, sy] = w2s(wx, wy);
     if (sx < -30 || sx > SW + 30 || sy < topH - 40 || sy > SH - botH + 40) continue;
@@ -769,6 +769,7 @@ class FieldPainter {
       if (im) { const h = w * im.height / im.width; c.drawImage(im, sx - w / 2, sy - h * A.mid, w, h); }
       else { const [cx, cy] = w2s(k.x, k.y), g = c.createRadialGradient(cx, cy, 0, cx, cy, k.rx * z); g.addColorStop(0, "rgba(150,130,70,.55)"); g.addColorStop(1, "rgba(150,130,70,0)"); c.fillStyle = g; c.beginPath(); c.ellipse(cx, cy, k.rx * z, k.ry * z, 0, 0, 6.283); c.fill(); }
     }
+    if (F.zones) FieldPainter.zones(c, F.zones); /* 언덕 위에 숲·여울목 */
     const L = F.wall; if (!L) return;
     const A = FIELD_ART.wall, im = FieldPainter.img(A), gt = FieldPainter.img(L.gate.breached ? FIELD_ART.gateBroken : FIELD_ART.gate);
     const H = (L.depth + L.top) * A.h * z, [, by] = w2s(0, L.y);
@@ -780,6 +781,21 @@ class FieldPainter {
       if (L.gate.open && !L.gate.breached) { const dw = L.gate.w * 0.8 * z, dh = h * G.door; c.fillStyle = "rgba(18,12,8,.88)"; c.fillRect(gx - dw / 2, by - dh, dw, dh); c.fillStyle = "rgba(90,60,30,.9)"; c.fillRect(gx - dw / 2 - 5 * z, by - dh, 5 * z, dh); c.fillRect(gx + dw / 2, by - dh, 5 * z, dh); } } /* 출격으로 연 성문: 문짝이 열려 어두운 문길 */
     FieldPainter.ladders(c, L, H, by); if (!L.attSide) { FieldPainter.ram(c, L); FieldPainter.goal(c, L); }
   }
+  /* 2026-12-06 지형 구역: 여울목(얕은 물 + 갈대) · 숲(어두운 풀밭 + 나무). 나무 자리는 구역마다 한 번만 정함 */
+  static zones(c, Z) { const z = cam.z;
+    for (const q of Z.list) { const [x0, y0] = w2s(q.x, q.y), [x1, y1] = w2s(q.x + q.w, q.y + q.h); if (x1 < -80 || x0 > SW + 80 || y1 < -120 || y0 > SH + 80) continue; (FieldPainter.ZONE[q.k] || (() => {}))(c, q, x0, y0, x1, y1, z); } }
+  static trees(q) { if (q._t) return q._t; const T = [], n = Math.round(q.w * q.h / 5200); let h = 7 + q.x * 13 + q.y * 7; const r = () => (h = (h * 9301 + 49297) % 233280) / 233280;
+    for (let k = 0; k < n; k++) { const ex = r(), ey = r(); if ((ex - 0.5) ** 2 + (ey - 0.5) ** 2 > 0.25) continue; T.push([q.x + ex * q.w, q.y + ey * q.h, r() < 0.55 ? "p_tree_pine" : r() < 0.6 ? "p_tree_leaf" : "p_bush", 0.8 + r() * 0.4]); }
+    T.sort((a, b) => a[1] - b[1]); return q._t = T; }
+  static TREE_H = { p_bush: 34 };
+  static ZONE = {
+    ford: (c, q, x0, y0, x1, y1, z) => { const P = bioPat(c, "t_river"); c.save(); c.globalAlpha = 0.55; if (P) { const [ox, oy] = w2s(0, 0), s2 = TILE_W * z / 512; P.setTransform(new DOMMatrix([s2, 0, 0, s2, ox, oy + (performance.now() / 1000 * 6 * z) % (TILE_W * z)])); c.fillStyle = P; } else c.fillStyle = "#5f86a0"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+      c.globalAlpha = 0.35; c.fillStyle = "#d8c9a0"; for (let k = 0; k < 7; k++) { const sx = x0 + (x1 - x0) * ((k * 0.37 + 0.1) % 1), sy = y0 + (y1 - y0) * ((k * 0.61 + 0.2) % 1); c.beginPath(); c.ellipse(sx, sy, 7 * z, 4 * z, 0, 0, 6.283); c.fill(); } c.restore();
+      const im = bioImg("p_reeds"); if (im) { const w = 46 * z, h = w * im.height / im.width; for (const ex of [x0 - w * 0.55, x1 - w * 0.45]) { c.drawImage(im, ex, y0 - h * 0.55, w, h); c.drawImage(im, ex, y1 - h * 0.6, w, h); } } },
+    forest: (c, q, x0, y0, x1, y1, z) => { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, g = c.createRadialGradient(cx, cy, 0, cx, cy, Math.max(rx, ry));
+      g.addColorStop(0, "rgba(28,52,22,.55)"); g.addColorStop(0.75, "rgba(34,58,26,.38)"); g.addColorStop(1, "rgba(34,58,26,0)"); c.fillStyle = g; c.beginPath(); c.ellipse(cx, cy, rx * 1.05, ry * 1.05, 0, 0, 6.283); c.fill();
+      for (const [wx, wy, k, sc] of FieldPainter.trees(q)) { const im = bioImg(k); if (!im) continue; const [sx, sy] = w2s(wx, wy), h = (FieldPainter.TREE_H[k] || 92) * sc * z, w = h * im.width / im.height; if (sx < -w || sx > SW + w || sy < -10 || sy > SH + h) continue; c.drawImage(im, sx - w / 2, sy - h * 0.92, w, h); } }
+  };
   /* 강 위 나무다리: 난간 두 줄 + 널빤지 */
   static bridges(c, list) { const z = cam.z;
     for (const b of list) { const [x0, y0] = w2s(b.x - b.w / 2, b.y - 6), [x1, y1] = w2s(b.x + b.w / 2, b.y + b.h + 6), w = x1 - x0, h = y1 - y0;

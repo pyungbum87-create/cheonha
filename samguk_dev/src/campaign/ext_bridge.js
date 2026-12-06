@@ -146,6 +146,31 @@ class CastleKind {
   }
 }
 
+/** 2026-12-06 지형 (사장님 "지형을 활용한 방식"): 전략 지도의 지역 지형(TERRAIN) → 야전 전장 모양. 공성·수성·일기토는 그대로.
+ *  강: 가운데 강 + 여울목 두 곳(건너는 동안 느리고 아픔) / 산지·숲: 언덕 + 숲 두 곳(화살 덜 맞음·기병 느림, 오른쪽 숲에 적 기병 매복) / 평지: 기병 돌격 +15% */
+class TerrainKit {
+  static LAYOUT = {
+    river: T => { const y0 = Math.round(T.FH * 0.5) - 55, h = 110, F = [[105, 135], [515, 135]]; T.walls = T.walls || []; let x = -60;
+      for (const [fx, fw] of F) { T.walls.push([x, y0, fx - x, h, "water"]); x = fx + fw; } T.walls.push([x, y0, 870 - x, h, "water"]);
+      T.zones = F.map(([fx, fw]) => ({ k: "ford", x: fx, y: y0, w: fw, h })); T.river = { y0, y1: y0 + h };
+      return ["강을 사이에 둔 싸움 · 여울목 두 곳으로만 건넌다 (건너는 동안 느리고 약하다)"]; },
+    mountain: T => { T.zones = [{ k: "forest", x: 15, y: 640, w: 235, h: 290 }, { k: "forest", x: 495, y: 600, w: 240, h: 280 }]; T._ambush = { x: 615, y: 740 };
+      return ["산지 · 숲에선 화살이 덜 맞고 기병이 느리다 · 숲에 복병이 숨어 있을 수 있다"]; },
+    plain: () => ["평지 · 탁 트여 기병 돌격이 강하다"]
+  };
+  static ALIAS = { forest: "mountain", pass: "mountain" };
+  static CAV = new Set(["cavalry"]);
+  static OPEN = { field: 1 }; /* 기병 보너스가 붙는 판 종류 */
+  static apply(T, q) { const f = TerrainKit.LAYOUT[TerrainKit.ALIAS[q.terrain] || q.terrain]; return f ? f(T) : []; }
+}
+/** 2026-12-06 장비 효과 (사장님 "장비를 얻어서 더 강해지게"): 전략 화면에서 장착한 장비(general.gear = [{slot, name, p}]) → 전투 배율.
+ *  무기 = 장수 공격·기술 +8%/점, 말 = 장수 이동 +6%/점, 병법서 = 군사 공격 +3%/점·사기 +5/점. 적장의 무기·말도 적장에게 같은 식으로 */
+class GearFx {
+  static SLOT = { weapon: (o, p) => { o.dmg *= 1 + 0.08 * p; }, horse: (o, p) => { o.spd *= 1 + 0.06 * p; o.hp *= 1 + 0.04 * p; }, book: (o, p) => { o.troop *= 1 + 0.03 * p; o.mor += 5 * p; } };
+  static TXT = { weapon: p => `공격 +${8 * p}%`, horse: p => `이동 +${6 * p}%`, book: p => `군사 공격 +${3 * p}%` };
+  static of(g) { const o = { dmg: 1, spd: 1, hp: 1, troop: 1, mor: 0 }; for (const e of (g && g.gear) || []) { const f = GearFx.SLOT[e.slot]; if (f) f(o, Math.max(0, Math.min(4, e.p || 1))); } return o; }
+  static line(g) { const L = ((g && g.gear) || []).filter(e => GearFx.TXT[e.slot]); return L.length ? `장비 · ${L.map(e => `${e.name}(${GearFx.TXT[e.slot](e.p || 1)})`).join(" · ")}` : ""; }
+}
 /** 야전·공성·수성: 양군 전투 (계책 연출 포함) */
 class FieldKind {
   static build(q) {
@@ -156,6 +181,8 @@ class FieldKind {
     if (q.terrain === "mountain" || q.terrain === "pass") T.hills.push({ x: M, y: FH - 290, rx: 380, ry: 170, h: 40 }, { x: 120, y: 760, rx: 220, ry: 110, h: 28 });
     else if (q.terrain === "forest") T.hills.push({ x: 120, y: 900, rx: 220, ry: 110, h: 26 });
     if (siege) { T.hills.length = 0; CastleKind.apply(T, q, weDefend); } /* 성 종류에 따라 성벽·지형 */
+    const terrLines = siege ? [] : TerrainKit.apply(T, q); /* 야전만: 강·숲·평지 */
+    { const gx = GearFx.of(q.my.general); T.heroSpd = gx.spd; } /* 내 장수 말 → 이동 (판 데이터로 넘김) */
     T.objectives = [{ type: "stalemate", sec: 45, after: 60 }]; /* 공통: 45초 동안 아무도 안 쓰러지면 남은 힘으로 판정 */
     if (siege && weDefend) T.objectives = [{ type: "survive", sec: 240, why: "성을 지켜 냈다" }, { type: "stalemate", sec: 45, after: 60, edge: 0.5 }]; /* 수성은 절반만 남아도 지킨 것 */
     if (siege && !weDefend) T.objectives.push({ type: "capture", points: [{ x: T.cityWall.gate.x, y: 430, r: 120, name: "관아" }], need: Math.round(T._castle.need * 1.6) /* 2026-12-06: 성문 뚫고 금방 끝나던 것 → 관아를 더 오래 지켜야 함락 */, minRatio: 0.4, clear: true /* 관아 둘레 적을 몰아내야 점령 진행 */, why: "관아를 점령해 성을 함락했다" }); /* 성 안 관아를 10초 지키면 승리 (적 전멸까지 안 가도 됨) */
@@ -165,14 +192,15 @@ class FieldKind {
     const put = (type, n, x, y, st) => { if (n > 0) enemy.push({ type, n, x, y, ai: { start: st }, dmgMul: +fl.toFixed(3), morale: q.foe.morale }); };
     if (siege && !weDefend) { const gx = T.cityWall.gate.x, inY = T.cityWall.y - T.cityWall.depth - T.cityWall.top - 70; put("archer", Math.round(fu * 0.3), M, inY, 0); /* 성벽 바로 안쪽 (예전 560은 높은 성벽 속이었다) */ put("spear", Math.round(fu * 0.3), gx, 330, 0); put("shield", Math.round(fu * 0.25), M, 250, 0); put("cavalry", Math.round(fu * 0.15), gx, 450, 0); } /* 기병 = 출격 부대 */
     else { put("shield", Math.round(fu * fm.shield), M - 170, 420, 0); put("spear", Math.round(fu * fm.spear), M + 170, 420, 0); put("archer", Math.round(fu * fm.archer), M, 300, 3); put("cavalry", Math.round(fu * fm.cavalry), M + 230, 560, 0); }
+    if (T._ambush) for (const e of enemy) if (TerrainKit.CAV.has(e.type)) { e.x = T._ambush.x; e.y = T._ambush.y; e.ai = { start: 9999 }; } /* 들킬 때까지 숲에서 움직이지 않음 */ /* 산지: 적 기병은 오른쪽 숲에 숨어 기다림 */
     const fg = q.foe.general;
     if (fg && fg.gid) enemy.push({ id: fg.name, skin: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
-      ai: { start: 6 }, boss: { name: fg.name, hp: Math.round(40 + fg.m * 0.8), dmg: +(0.7 + fg.m / 70).toFixed(2), shock: 25, escape: true } });
+      ai: { start: 6 }, boss: { name: fg.name, hp: Math.round((40 + fg.m * 0.8) * GearFx.of(fg).hp), dmg: +((0.7 + fg.m / 70) * GearFx.of(fg).dmg).toFixed(2), shock: 25, escape: true } }); /* 적장 장비(무기·말)도 반영 */
     T.enemy = () => JSON.parse(JSON.stringify(enemy));
     T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [] }; /* 진형 단추 없음 · 명령에 따라 자동 */
     /* 시작 소개(컷인): 장수·병력·상황·목표 */
     const g = q.my.general || { name: q.my.name, m: 70, l: 70 }, f2 = fg || { name: q.foe.name, m: 40, l: 45 };
-    T.intro = [`병력 ${(q.my.troops || 0).toLocaleString()} 대 ${(q.foe.troops || 0).toLocaleString()}`, `${g.name} 무력 ${g.m}·통솔 ${g.l}  ·  ${f2.name} 무력 ${f2.m}·통솔 ${f2.l}`, ...sc.lines,
+    T.intro = [`병력 ${(q.my.troops || 0).toLocaleString()} 대 ${(q.foe.troops || 0).toLocaleString()}`, `${g.name} 무력 ${g.m}·통솔 ${g.l}  ·  ${f2.name} 무력 ${f2.m}·통솔 ${f2.l}`, ...[GearFx.line(q.my.general)].filter(Boolean), ...terrLines, ...sc.lines,
       ...(siege ? [`${T._castle.name} · ${T._castle.tip}`] : []),
       `${q.season || ""} · ${siege ? (weDefend ? "성문을 지켜라 · 「성문 열고 출격」으로 나가 싸울 수도 있다" : "성문을 부수거나 사다리로 올라 관아를 점령하라") : "적군을 무너뜨려라"}${fg && fg.gid ? ` · 적장 ${fg.name}` : ""}`];
     return T;
@@ -180,9 +208,10 @@ class FieldKind {
   /* 첫 틱: 내 장수 능력치·아군 통솔·훈련·사기 반영 */
   static init(W, q) {
     const g = q.my.general || { m: 70, l: 70 };
-    const H = W.squads[W.heroS]; if (H) { H.dmgMul = (H.dmgMul || 1) * StatMap.heroDmg(g.m); for (const m of H.members) W.hp[m] *= Math.min(1.2, StatMap.heroHp(g.m)); }
-    const k = StatMap.troop(g.l) * StatMap.train(q.my.train);
-    for (const S of W.squads) if (S.side === 0 && !S.hero) { S.dmgMul = (S.dmgMul || 1) * k; if (q.my.morale !== undefined) S.morale = Math.min(S.morale, q.my.morale); }
+    const gx = GearFx.of(g); const H = W.squads[W.heroS]; if (H) { H.dmgMul = (H.dmgMul || 1) * StatMap.heroDmg(g.m) * gx.dmg; for (const m of H.members) W.hp[m] *= Math.min(1.2, StatMap.heroHp(g.m)) * gx.hp; } W.def.heroMul = (W.def.heroMul || 1) * gx.dmg; /* 2026-12-06 무기 → 장수 공격·무쌍·강타, 말 → 체력 조금 */
+    const k = StatMap.troop(g.l) * StatMap.train(q.my.train) * gx.troop;
+    for (const S of W.squads) if (S.side === 0 && !S.hero) { S.dmgMul = (S.dmgMul || 1) * k; if (q.my.morale !== undefined) S.morale = Math.min(S.morale, q.my.morale); S.morale = Math.min(130, S.morale + gx.mor); } /* 병법서 → 군사 공격·사기 */
+    if (TerrainKit.OPEN[q.kind] && (q.terrain || "plain") === "plain") for (const S of W.squads) if (TerrainKit.CAV.has(S.type) && !S.hero) S.dmgMul = (S.dmgMul || 1) * 1.15; /* 평지: 기병 돌격 +15% */
   }
   static result(W, q) {
     const r = W.result || {}, s0 = (W.stats.start[0] || 0) + (W.stats.deployed[0] || 0), s1 = (W.stats.start[1] || 0) + (W.stats.deployed[1] || 0), boss = W.squads.find(S => S.side === 1 && S.boss);
@@ -197,6 +226,6 @@ class FieldKind {
   static title(res) { return res.win ? "승 리" : "패 배"; }
 }
 ExtBattle.KINDS = { duel: DuelStage };
-ExtBattle.WARM_BG = ["t_field2", "p_n3wall", "p_n3gate", "p_n3gate_broken", "p_ladder", "p_ram_up", "p_ram_down", "t_river", "t_canyon", "p_n3hill", "p_ridge", "p_bush", "p_boulders", "p_n_standard", "x_rock1", "x_rock2", "x_rock3", "x_rock4", "f_fire1", "f_fire2", "f_fire3", "f_fire4"];
+ExtBattle.WARM_BG = ["t_field2", "p_n3wall", "p_n3gate", "p_n3gate_broken", "p_ladder", "p_ram_up", "p_ram_down", "t_river", "t_canyon", "p_n3hill", "p_ridge", "p_bush", "p_boulders", "p_n_standard", "p_tree_pine", "p_tree_leaf", "p_reeds", "x_rock1", "x_rock2", "x_rock3", "x_rock4", "f_fire1", "f_fire2", "f_fire3", "f_fire4"];
 ExtBattle.WARM_FX = ["sk_slash", "sk_ring", "sk_thrust", "sk_dust", "sk_circle", "sk_flame"];
 ExtBattle.WARM = ["hero5", "cspear", "cshield", "gkang", "ghan", "gwi", "gcheol", "gmuk", "m_aspear", "m_ashield", "m_aarcher", "m_acav", "m_espear", "m_eshield", "m_earcher", "m_ecav"]; /* 야전·공성·수성 = FieldKind(기본) */

@@ -34,7 +34,7 @@ function createWorld(def, seed, opts = {}) {
   if (!total) W.reserve.tranches = [];
   event(W, "battle_start", { scn: def.id || def.name, seed, ally: W.counts[0], enemy: W.counts[1], reserve: total });
   g2GenInit(W, def);
-  W.field = def.hills || def.cityWall ? new BattleField(def) : null; /* 삼국지 천하대결: 언덕 높이·성벽 */
+  W.field = def.hills || def.cityWall || def.zones ? new BattleField(def) : null; /* 삼국지 천하대결: 언덕 높이·성벽 */
   return W;
 }
 function event(W, type, data) { W.log.push({ t: +W.t.toFixed(2), type, ...data }); }
@@ -321,7 +321,8 @@ function step(W) {
       const tf = d > 6 ? [dx / d, dy / d] : [S.fx, S.fy]; W.fx[i] += (tf[0] - W.fx[i]) * 0.2; W.fy[i] += (tf[1] - W.fy[i]) * 0.2;
     }
     if (W.kx[i] || W.ky[i]) { vx += W.kx[i]; vy += W.ky[i]; W.kx[i] *= 0.82; W.ky[i] *= 0.82; if (Math.abs(W.kx[i]) + Math.abs(W.ky[i]) < 4) { W.kx[i] = 0; W.ky[i] = 0; } }
-    if (W.field) { const k = W.field.speedMul(W.x[i], W.y[i], vx, vy); vx *= k; vy *= k; } /* 언덕 내리막 가속·오르막 감속 */
+    if (W.field) { const Z = W.field.zones; if (Z) { const st = Z.steer(W.x[i], W.y[i], vx, vy); if (st) { vx = st[0]; vy = st[1]; } }
+      const k = W.field.speedMul(W.x[i], W.y[i], vx, vy) * (Z ? Z.speed(W.x[i], W.y[i], TYPES[W.type[i]]) : 1); vx *= k; vy *= k; } /* 언덕 내리막 가속·오르막 감속 · 2026-12-06 여울목·숲 (강 건너편이면 여울목으로 돌아감) */
     W.x[i] += vx * dt; W.y[i] += vy * dt;
   }
   // 서로 밀기 + 지형
