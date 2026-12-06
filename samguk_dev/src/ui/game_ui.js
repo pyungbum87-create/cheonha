@@ -85,7 +85,7 @@ function frame(now) {
   ft.push(Math.min(1000, rawMs)); /* 2026-12-06: 성능 표시는 100ms로 자르지 않은 실제 간격(1초까지) — 0.3초 멈춤도 그대로 보이게. 전투 계산용 dt는 그대로 100ms 상한 */ if (ft.length > 240) ft.shift();
   if (W && !paused && !W.over && running) { const R = PREC.wid === W ? PREC : resetPrec(); R.n++; R.sum += dtMs; if (dtMs > 20) R.slow++; if (dtMs > 50) R.hitch++; R.sec += dtMs; R.secN++;
     if (R.sec >= 1000) { const f = R.secN * 1000 / R.sec; if (f < R.minFps) R.minFps = f; R.sec = 0; R.secN = 0; } const c = W.counts[0] + W.counts[1]; if (c > R.peak) R.peak = c; }
-  const slow = UI.slow || UI.tutSlow || performance.now() < (UI.capSlow || 0) || (OPT.slowMode === "radial" && !!UI.radial), ts = slow ? 0.35 : UI.formOpen ? 0.5 : 1; /* 진형 고르는 동안 0.5배 */
+  const slow = UI.slow || UI.qOpen || UI.tutSlow || performance.now() < (UI.capSlow || 0) || (OPT.slowMode === "radial" && !!UI.radial), ts = slow ? 0.35 : UI.formOpen ? 0.5 : 1; /* 진형 고르는 동안 0.5배 */
   UI.slowNow = slow; if (slow && !paused && !W.over) { CTL.slowSec += dt; if (OPT.stratView !== "off") CTL.stratSec += dt; }
   document.body.classList.toggle("slow", slow);
   const a0 = performance.now();
@@ -279,7 +279,13 @@ const QCMD = { DIR: { charge: "up", defend: "left", retreat: "right" },
   run(k) { if (!W || W.over) return; const sel = UI.sel.length ? selSquads() : null;
     if (sel && sel.length) cmdTactic(k, sel, "strip"); else if (QCMD.DIR[k]) cmdPick(QCMD.DIR[k]); else cmdTactic(k, cmdArmy(), "strip");
     updateUI(true); } };
-$("#qcmd").addEventListener("click", e => { const b = e.target.closest("button"); if (b) QCMD.run(b.dataset.q); });
+/* 지휘 단추: 누르면 왼쪽 위로 부채꼴(위 돌격 → 측면 → 방어 → 왼쪽 후퇴), 고르면 닫힘, 바깥 누르면 취소 */
+QCMD.ANG = [90, 120, 150, 180]; QCMD.R = 130;
+QCMD.open = on => { document.body.classList.toggle("qopen", on); UI.qOpen = on; if (!on) return; const r = $("#qBtn").getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  [...document.querySelectorAll("#qcmd button")].forEach((b, k) => { const a = QCMD.ANG[k] * Math.PI / 180; b.style.left = (cx + Math.cos(a) * QCMD.R - 28) + "px"; b.style.top = (cy - Math.sin(a) * QCMD.R - 28) + "px"; }); };
+$("#qBtn").addEventListener("click", e => { e.stopPropagation(); QCMD.open(!UI.qOpen); });
+$("#qVeil").addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); QCMD.open(false); });
+$("#qcmd").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; QCMD.open(false); QCMD.run(b.dataset.q); });
 $("#heavyBtn").addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); if (W && !W.over) enqueue({ k: "heavy" }); });
 $("#slowBtn").onclick = () => { UI.slow = !UI.slow; $("#slowBtn").classList.toggle("on", UI.slow); showBanner(UI.slow ? "느리게 · 시간 0.35배" : "원래 속도"); };
 $("#camBtn").onclick = () => { if (UI.ov) toggleOverview(); UI.autoCam = true; UI.manualZoom = false; cam.followAt = 0; cam.level = -1; zoomForCount(true); showBanner(W && W.heroI !== undefined && W.alive[W.heroI] ? "내 장수를 따라감" : "내 군대를 따라감"); };

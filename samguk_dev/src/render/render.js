@@ -35,7 +35,7 @@ function resize() {
   DPR = quality === "high" ? dev : quality === "low" ? 1 : Math.min(qLevel, dev); BD = Math.min(1.5, DPR); OD = Math.min(2, DPR); /* 2026-12-06 끊김: 바닥·성벽 층(bg)만 1.5배까지(그리는 점 44% 줄임), 병사(gl)·글씨(ov)는 선명하게 그대로 */
   glC.width = Math.round(SW * DPR); glC.height = Math.round(SH * DPR);
   bgC.width = Math.round(SW * BD); bgC.height = Math.round(SH * BD); ovC.width = Math.round(SW * OD); ovC.height = Math.round(SH * OD);
-  topH = $("#top").getBoundingClientRect().bottom + 12; /* 2026-12-04: 위 유리판이 떠 있고 단추 글자가 아래로 나옴 */ botH = $("#bot").style.visibility === "hidden" ? 0 : $("#bot").getBoundingClientRect().height;
+  topH = $("#top").getBoundingClientRect().bottom + 12; /* 2026-12-04: 위 유리판이 떠 있고 단추 글자가 아래로 나옴 */ botH = $("#bot").style.visibility === "hidden" ? 0 : $("#bot").getBoundingClientRect().height; document.documentElement.style.setProperty("--botH", Math.round(botH) + "px"); /* 2026-12-06: 단추 높이를 실제 부대 막대 높이에 맞춤(전엔 130 고정이라 단추가 붕 떠 있었음) */
 }
 const baseZ = () => Math.min(SW, SH * 0.62) / 760;
 const w2s = (x, y) => [(x - cam.x) * cam.z + SW / 2, (y - cam.y - fieldElev(x, y)) * cam.z + topH + (SH - topH - botH) / 2]; /* 삼국지 천하대결: 언덕·성벽 위는 높이만큼 위로 */
