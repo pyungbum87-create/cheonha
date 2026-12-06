@@ -92,6 +92,7 @@ class ExtBattle {
   /* 첫 틱: 장수 능력치 등 반영 (판 종류별 처리는 각 클래스) */
   static init(W) {
     W.extInit = true; const q = ExtBattle.req; if (!q) return;
+    document.body.classList.toggle("siegedef", !!(W.field && W.field.wall && W.field.wall.attSide)); /* 수성 때만 「성문 열고 출격」 단추 */
     ExtBattle.kind(q).init(W, q);
     const h = W.heroI, B = W.squads.find(S => S.side === 1 && S.boss), bm = B && B.members[0]; W.hpStart = [h !== undefined ? W.hp[h] : 1, bm !== undefined ? W.hp[bm] : 1]; /* 결과에 쓸 시작 체력 */
   }
@@ -105,6 +106,7 @@ class ExtBattle {
   }
   static listen() {
     if (!ExtBattle.on) return; document.body.classList.add("ext");
+    { const sb = document.getElementById("sallyBtn"); if (sb) sb.onclick = () => { const F = W && W.field; if (!F || !F.sally || W.over) return; showBanner(F.sally.toggle(W)); sb.textContent = F.wall.gate.open && !F.wall.gate.breached ? "성문 닫기" : "성문 열고 출격"; }; } /* 수성: 성문 열고 출격 */
     { const fb = document.getElementById("fleeBtn"); if (fb) fb.onclick = () => { if (W && W.def.duel && !W.over) { W.fled = true; endBattle(W, false, "물러났다"); } }; } /* 일기토: 물러나기 */ /* 전략 화면에서 온 전투: 계급 표시 등 천군 전용 글자 숨김 */
     window.addEventListener("message", e => { if (e.origin !== location.origin || !e.data || e.data.type !== "sgtd-battle" || ExtBattle.req) return; ExtBattle.start(e.data.req); });
     try { parent.postMessage({ type: "sgtd-ready" }, location.origin); } catch (e) {}
@@ -113,34 +115,64 @@ class ExtBattle {
   }
 }
 
+/** 성 종류 6가지 (2026-12-06 사장님 "성이 다 똑같으면 재미없다", 지피티 상담 「공성전 설계 개선」).
+ *  같은 성벽 그림을 쓰되 성문 위치·사다리 수·성벽 높이·성문 체력·지형(언덕·강·협곡)·관아 점령 시간을 바꿔 싸우는 법이 달라지게.
+ *  난세2 지형(산·강·관문)으로 먼저 고르고, 평지는 성벽 수치(30~130)로 토성·평지성·대도시를 고른다. 수치는 상담 권장값(시험 전) */
+class CastleKind {
+  static LIST = {
+    earth: { name: "토성", tip: "성벽이 낮다 · 사다리로 금방 오른다", top: 0.65, gate: 0.5, lad: [0.25, 0.75], hp: 0.6, need: 6, climb: 0.65 },
+    plain: { name: "평지성", tip: "성문과 사다리 두 갈래 · 수비군이 성문을 열고 출격하기도 한다", top: 1, gate: 0.5, lad: [0.25, 0.75], hp: 1, need: 8 },
+    mount: { name: "산성", tip: "오르막을 올라 쳐야 한다 · 사다리는 한 곳뿐", top: 1.15, gate: 0.65, lad: [0.3], hp: 1, need: 8, hill: true },
+    pass: { name: "관문", tip: "양옆이 벼랑 · 사다리 없이 성문을 깨야 한다", top: 1.3, gate: 0.5, lad: [], hp: 1.3, need: 8, canyon: true },
+    river: { name: "하천성", tip: "성 앞이 강 · 다리 두 곳으로만 건넌다", top: 1, gate: 0.3, lad: [0.3, 0.75], hp: 1, need: 8, river: true },
+    metro: { name: "대도시", tip: "성벽이 높고 성문이 단단하다 · 사다리 네 곳으로 나눠 오른다", top: 1.4, gate: 0.5, lad: [0.15, 0.33, 0.67, 0.85], hp: 1.8, need: 12, rows: 2 }
+  };
+  static TERRAIN = { mountain: "mount", river: "river", pass: "pass" };
+  static pick(q) { const k = CastleKind.TERRAIN[q.terrain] || ((q.wall || 60) < 55 ? "earth" : (q.wall || 60) < 90 ? "plain" : "metro"); return Object.assign({ key: k }, CastleKind.LIST[k]); }
+  /* 판 데이터에 성벽·지형을 붙인다. weDefend = 우리가 지킴(적이 위에서 옴) */
+  static apply(T, q, weDefend) {
+    const C = CastleKind.pick(q), W0 = 750, gx = Math.round(W0 * C.gate), y = weDefend ? 1180 : 760, top = Math.round(62 * C.top), depth = 130, wallK = Math.max(0.6, Math.min(1.4, (q.wall || 60) / 70));
+    const lad = C.lad.map(r => Math.round(W0 * r)).filter(x => Math.abs(x - gx) > 90);
+    T.cityWall = { y, depth, top, gate: { x: gx, w: 84, hp: Math.round((weDefend ? 220 : 150) * C.hp * wallK) }, attSide: weDefend ? 1 : 0, ladders: lad, ladderAt: 14, climb: C.climb, rows: C.rows || 1 };
+    const front = y - depth - top, out = weDefend ? -1 : 1, edge = weDefend ? front : y; /* 성 바깥쪽 가장자리 */
+    if (C.hill) T.hills.push({ x: gx, y: edge + out * 240, rx: 330, ry: 150, h: 44 }, { x: lad[0] || 200, y: edge + out * 200, rx: 200, ry: 110, h: 30 });
+    if (C.river) { const ry0 = weDefend ? front - 130 : y + 60, bridges = [gx, lad[0]].filter(v => v !== undefined).sort((a, b) => a - b); let x = -60; T.walls = T.walls || [];
+      for (const b of bridges) { if (b - 38 > x) T.walls.push([x, ry0, b - 38 - x, 70, "water"]); x = b + 38; } T.walls.push([x, ry0, 870 - x, 70, "water"]);
+      T._bridges = bridges.map(b => ({ x: b, y: ry0, w: 76, h: 70 })); } /* 다리 그림(지나갈 수 있는 곳) */
+    if (C.canyon) { T.walls = (T.walls || []).concat([[-60, 0, 210, T.FH], [600, 0, 210, T.FH]]); }
+    T._castle = C; return C;
+  }
+}
+
 /** 야전·공성·수성: 양군 전투 (계책 연출 포함) */
 class FieldKind {
   static build(q) {
     const MY_UNITS = 300, dm = Math.max(1, Math.round((q.my.troops || 3000) / MY_UNITS)), foeUnits = Math.max(40, Math.min(450, Math.round((q.foe.troops || 3000) / dm)));
     const siege = q.kind === "siege", weDefend = siege && q.ps === "def", FH = siege ? 1700 : 1800, M = 375;
-    const T = { ch: 4, cap: 334, dm, enemyCap: 450, n3: true, ext: true, bio: "field2", FH, camMin: siege ? 2.3 : 2.2, _foeUnits: foeUnits,
+    const T = { ch: 4, cap: 334, dm, enemyCap: 450, n3: true, ext: true, bio: "field2", FH, camMin: 2.45, /* 2026-12-06 사장님 "병사 더 크게": 확대 2.2→2.45 + 병사 그림 15% (상담: 확대만 키우면 시야가 너무 좁아짐) */ _foeUnits: foeUnits,
       name: q.title || (siege ? (weDefend ? "수성전" : "공성전") : "야전"), hills: [], reward: { food: 0, say: "" }, _my: ExtBattle.mix(q.my.unit) };
     if (q.terrain === "mountain" || q.terrain === "pass") T.hills.push({ x: M, y: FH - 290, rx: 380, ry: 170, h: 40 }, { x: 120, y: 760, rx: 220, ry: 110, h: 28 });
     else if (q.terrain === "forest") T.hills.push({ x: 120, y: 900, rx: 220, ry: 110, h: 26 });
-    if (siege) T.cityWall = weDefend ? { y: 1180, depth: 130, top: 62, gate: { x: M, w: 84, hp: 220 }, attSide: 1, ladders: [190, 560], ladderAt: 14 } : { y: 760, depth: 130, top: 62, gate: { x: M, w: 84, hp: 150 }, attSide: 0, ladders: [190, 560], ladderAt: 14 };
+    if (siege) { T.hills.length = 0; CastleKind.apply(T, q, weDefend); } /* 성 종류에 따라 성벽·지형 */
     T.objectives = [{ type: "stalemate", sec: 45, after: 60 }]; /* 공통: 45초 동안 아무도 안 쓰러지면 남은 힘으로 판정 */
     if (siege && weDefend) T.objectives = [{ type: "survive", sec: 240, why: "성을 지켜 냈다" }, { type: "stalemate", sec: 45, after: 60, edge: 0.5 }]; /* 수성은 절반만 남아도 지킨 것 */
-    if (siege && !weDefend) T.objectives.push({ type: "capture", points: [{ x: M, y: 430, r: 120, name: "관아" }], need: 10, minRatio: 0.4, why: "관아를 점령해 성을 함락했다" }); /* 성 안 관아를 10초 지키면 승리 (적 전멸까지 안 가도 됨) */
+    if (siege && !weDefend) T.objectives.push({ type: "capture", points: [{ x: T.cityWall.gate.x, y: 430, r: 120, name: "관아" }], need: T._castle.need, minRatio: 0.4, why: "관아를 점령해 성을 함락했다" }); /* 성 안 관아를 10초 지키면 승리 (적 전멸까지 안 가도 됨) */
     const sc = new ScenarioBuilder(q, T).build(), fu = foeUnits - (T._foeCut || 0);
     /* 적군: 병종 비율대로 부대 + 적장(이름 있는 대장) */
     const fm = ExtBattle.mix(q.foe.unit), fl = StatMap.troop((q.foe.general || {}).l || 50) * StatMap.train(q.foe.train), enemy = [];
     const put = (type, n, x, y, st) => { if (n > 0) enemy.push({ type, n, x, y, ai: { start: st }, dmgMul: +fl.toFixed(3), morale: q.foe.morale }); };
-    if (siege && !weDefend) { put("archer", Math.round(fu * 0.3), M, 560, 0); put("spear", Math.round(fu * 0.4), M, 330, 0); put("shield", Math.round(fu * 0.3), M, 250, 0); }
+    if (siege && !weDefend) { const gx = T.cityWall.gate.x; put("archer", Math.round(fu * 0.3), M, 560, 0); put("spear", Math.round(fu * 0.3), gx, 330, 0); put("shield", Math.round(fu * 0.25), M, 250, 0); put("cavalry", Math.round(fu * 0.15), gx, 450, 0); } /* 기병 = 출격 부대 */
     else { put("shield", Math.round(fu * fm.shield), M - 170, 420, 0); put("spear", Math.round(fu * fm.spear), M + 170, 420, 0); put("archer", Math.round(fu * fm.archer), M, 300, 3); put("cavalry", Math.round(fu * fm.cavalry), M + 230, 560, 0); }
     const fg = q.foe.general;
     if (fg && fg.gid) enemy.push({ id: fg.name, skin: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
       ai: { start: 6 }, boss: { name: fg.name, hp: Math.round(40 + fg.m * 0.8), dmg: +(0.7 + fg.m / 70).toFixed(2), shock: 25, escape: true } });
     T.enemy = () => JSON.parse(JSON.stringify(enemy));
-    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = { ports: ExtBattle.ports(q) };
+    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = { ports: ExtBattle.ports(q), bridges: T._bridges || null };
     /* 시작 소개(컷인): 장수·병력·상황·목표 */
     const g = q.my.general || { name: q.my.name, m: 70, l: 70 }, f2 = fg || { name: q.foe.name, m: 40, l: 45 };
     T.intro = [`병력 ${(q.my.troops || 0).toLocaleString()} 대 ${(q.foe.troops || 0).toLocaleString()}`, `${g.name} 무력 ${g.m}·통솔 ${g.l}  ·  ${f2.name} 무력 ${f2.m}·통솔 ${f2.l}`, ...sc.lines,
-      `${q.season || ""} · ${siege ? (weDefend ? "성문을 지켜라" : "성문을 부숴라") : "적군을 무너뜨려라"}${fg && fg.gid ? ` · 적장 ${fg.name}` : ""}`];
+      ...(siege ? [`${T._castle.name} · ${T._castle.tip}`] : []),
+      `${q.season || ""} · ${siege ? (weDefend ? "성문을 지켜라 · 「성문 열고 출격」으로 나가 싸울 수도 있다" : "성문을 부수거나 사다리로 올라 관아를 점령하라") : "적군을 무너뜨려라"}${fg && fg.gid ? ` · 적장 ${fg.name}` : ""}`];
     return T;
   }
   /* 첫 틱: 내 장수 능력치·아군 통솔·훈련·사기 반영 */

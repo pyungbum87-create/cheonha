@@ -21,7 +21,7 @@ class HeightMap {
 
 /* 성문: 체력이 다하면 열린다 */
 class Gate {
-  constructor(g) { this.x = g.x; this.w = g.w || 80; this.hp = g.hp || 100; this.hp0 = this.hp; this.open = false; }
+  constructor(g) { this.x = g.x; this.w = g.w || 80; this.hp = g.hp || 100; this.hp0 = this.hp; this.open = false; this.breached = false; this.sally = false; }
   damage(d) { this.hp = Math.max(0, this.hp - d); }
 }
 /* 충차: 성 밖에서 밀고 와 성문을 친다. 기름·낙석에 맞으면 부서진다 */
@@ -36,7 +36,7 @@ class CityWall {
     this.gate = new Gate(spec.gate || { x: 375, w: 80, hp: 100 });
     this.attSide = spec.attSide === 0 ? 0 : 1; /* 성을 치는 쪽 (1 = 적이 위에서 온다, 0 = 우리가 아래에서 친다) */
     /* 사다리: ladderAt초에 걸리면 그 자리만 좁은 통로가 열리고, 통로는 바깥 → 성벽 위로 오르막, 안쪽으로 내리막 */
-    this.ladders = (spec.ladders || []).map(x => ({ x, open: false })); this.ladderAt = spec.ladderAt ?? 14; this.LW = 15;
+    this.ladders = (spec.ladders || []).map(x => ({ x, open: false })); this.ladderAt = spec.ladderAt ?? 14; this.LW = 15; this.climbSpd = spec.climb || 0.45; this.rows = spec.rows || 1;
     this.dropAt = spec.dropAt ?? 20; this.dropK = 0;
     /* 충차: 공격하는 쪽이 성 밖에서 밀고 와 4초마다 성문을 친다. 기름·낙석에 맞으면 부서짐 */
     this.ram = spec.ram === false ? null : new Ram(this.gate.x, spec.ramAt ?? 6); /* 수성 기물(끓는 기름·낙석): dropAt초부터 18초마다 성벽 밑 붐비는 곳에 */
@@ -51,9 +51,9 @@ class CityWall {
   rects() {
     const g = this.gate, gx0 = g.x - g.w / 2, gx1 = g.x + g.w / 2, gaps = [[gx0, gx1], ...this.openLadders.map(l => [l.x - this.LW, l.x + this.LW])].sort((p, q) => p[0] - q[0]), r = [];
     /* 성벽 한 토막 = 바깥 띠 + 성벽 위 통로(공격하는 쪽은 지나감: 사다리로 올라온 뒤 성벽 위를 따라 걸으며 수비병과 싸움) + 안쪽 띠 */
-    const seg = (x0, w) => { const a = this.walkY - 14, b = this.walkY + 14; r.push([x0, this.front, w, a - this.front, "city"], [x0, a, w, b - a, "city", this.attSide], [x0, b, w, this.y - b, "city"]); };
+    const P = CityWall.PASS, seg = (x0, w) => { const a = this.walkY - 14, b = this.walkY + 14; r.push([x0, this.front, w, a - this.front, "city"], [x0, a, w, b - a, "city", this.attSide, P], [x0, b, w, this.y - b, "city"]); };
     let x = -60; for (const [a, b] of gaps) { if (a > x) seg(x, a - x); x = Math.max(x, b); } seg(x, 870 - x);
-    for (const l of this.openLadders) r.push([l.x - this.LW, this.front, this.LW * 2, this.y - this.front, "city", this.attSide]); /* 사다리 통로: 공격하는 쪽만 지나감 (6번째 = 지나갈 수 있는 쪽) */
+    for (const l of this.openLadders) r.push([l.x - this.LW, this.front, this.LW * 2, this.y - this.front, "city", this.attSide, P]); /* 사다리 통로: 공격하는 쪽의 보병·장수만 (6번째 = 지나갈 수 있는 쪽, 7번째 = 지나갈 수 있는 병종) */
     if (!g.open) { const f = this.y0 - this.top * 1.9; r.push([gx0 - 40, f, g.w + 80, this.front - f, "gate"], [gx0, this.front, g.w, this.y - this.front, "gate"]); } /* 성문 누각이 높아서 그 앞은 더 바깥에서 막힌다 */
     return r;
   }
@@ -64,6 +64,10 @@ class CityWall {
     if (Math.abs(x - this.gate.x) < this.gate.w / 2) return 0;
     return this.top;
   }
+  /* 성문 열고 닫기 (출격). 부서진 성문은 다시 닫을 수 없다 */
+  setGate(W, open) { const g = this.gate; if (g.breached || g.open === open) return false; g.open = open; g.sally = open; W.walls = W.walls.filter(w => w[4] !== "city" && w[4] !== "gate").concat(this.rects()); return true; }
+  /* 성문 길목에 공격하는 쪽 병사가 있나 (있으면 못 닫음) */
+  gateBlocked(W) { const g = this.gate; for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.die[i] <= 0 && W.side[i] === this.attSide && Math.abs(W.x[i] - g.x) < g.w / 2 + 12 && W.y[i] > this.front - 10 && W.y[i] < this.y + 12) return true; return false; }
   /* 사다리 통로 안이면 기어오르는 중(느림) */
   climbing(x, y) { return !!this.ladderNear(x) && y > this.front && y < this.y; }
   /* 성벽 바깥 밑(공격군이 붙는 곳)의 y */
@@ -102,6 +106,7 @@ class CityWall {
   }
 }
 CityWall.CLIMB = new Set(["spear", "shield"]); /* 사다리를 오르는 병종 */
+CityWall.PASS = new Set(["spear", "shield", "hero"]); /* 사다리·성벽 위 통로를 지나갈 수 있는 병종 (기병·궁병은 못 오름) */
 
 /* 공성 도우미: 우리가 성을 칠 때 플레이어가 아무 명령을 안 해도 전투가 앞으로 가게 한다 (2026-12-06 사장님 "멍때리고 어떻게 이어가냐").
    - 시작 2초: 아직 명령을 안 받은 보병은 성문 앞으로, 궁병은 성벽 위를 쏠 수 있는 거리로, 기병은 뒤에서 대기
@@ -117,8 +122,8 @@ class SiegeAssist {
     if (!this.started && W.t >= 2 && !L.attSide) { this.started = true; this.rally(W); }
     if (L.openLadders.length && W.t >= this.nextLad) { this.nextLad = W.t + 12; this.feedLadders(W); }
     const R = L.ram; if (R && R.on && !R.alive && !L.gate.open && this.rams < 2) { if (this.ramDeadT < 0) this.ramDeadT = W.t; else if (W.t - this.ramDeadT > 15) { this.rams++; this.ramDeadT = -1; L.ram = new Ram(L.gate.x, W.t); W.fxq.push({ k: "banner", text: L.attSide ? "적이 충차를 다시 끌고 온다!" : "새 충차를 끌고 왔다! 다시 성문을 쳐라" }); } }
-    if (L.gate.open && !this.opened) { this.opened = true; this.nextIn = 0; for (const S of W.squads) if (S.alive && S.side === L.defSide) addMorale(W, S, S.onWall ? -25 : -20, "성문 함락"); }
-    if (this.opened && !L.attSide && W.t >= this.nextIn) { this.nextIn = W.t + 8; this.pushIn(W); }
+    if (L.gate.breached && !this.opened) { this.opened = true; this.nextIn = 0; for (const S of W.squads) if (S.alive && S.side === L.defSide) addMorale(W, S, S.onWall ? -25 : -20, "성문 함락"); }
+    if ((this.opened || L.gate.open) && !L.attSide && W.t >= (this.nextIn || 0)) { this.nextIn = W.t + 8; this.pushIn(W); }
   }
   /* 시작 돌격: 명령을 기다리는 우리 부대만 (플레이어가 이미 움직인 부대는 건드리지 않음) */
   rally(W) {
@@ -146,11 +151,46 @@ class SiegeAssist {
   }
 }
 
+/* 출격: 수비하는 쪽이 성문을 열고 나가 싸운다 (2026-12-06 사장님 "성문 열고 공격하는 형태도 있어야").
+   - 적이 지킬 때(우리가 공격): 30초 뒤부터, 충차가 성문에 붙었거나 성문 앞에 우리 병사 12명 이상이면 기병·창병 부대 최대 2개가 성문을 열고 16초 출격 → 성 안으로 돌아가고 성문을 닫는다.
+     충차 곁에 붙은 수비병은 충차를 부순다. 닫을 때 성문 길목에 우리 병사가 있으면 못 닫고, 30초 넘게 버티면 성문을 빼앗는다. 최대 2번.
+   - 우리가 지킬 때: 「출격」 단추로 직접 열고 닫는다 (적이 길목에 있으면 못 닫음). */
+class Sally {
+  static OUT = new Set(["cavalry", "spear"]);
+  constructor(L) { this.L = L; this.n = 0; this.state = "shut"; this.t = 0; this.squads = []; }
+  get ai() { return this.L.defSide === 1; }
+  /* 성문 앞 r 안의 공격하는 쪽 병사 수 */
+  near(W, L, g, r) { const by = L.attSide ? L.front - 30 : L.y + 30; let n = 0; for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.die[i] <= 0 && W.side[i] === L.attSide && Math.abs(W.x[i] - g.x) < r && Math.abs(W.y[i] - by) < r * 0.8) n++; return n; }
+  tick(W) { const L = this.L, g = L.gate; if (g.breached) return; const ph = Sally.PHASE[this.state]; if (ph) ph(this, W, L, g); }
+  start(W) { const L = this.L, g = L.gate, d = L.defSide, out = L.attSide ? L.front - 70 : L.y + 70;
+    const list = W.squads.filter(S => S.side === d && S.alive && !S.onWall && !S.boss && !S.routed && Sally.OUT.has(S.type)).sort((a, b) => (a.type > b.type) - (b.type > a.type)) /* 기병 먼저 */.slice(0, 2);
+    if (!list.length) return; L.setGate(W, true); this.state = "out"; this.t = W.t; this.n++; this.n0 = 0; this.squads = list.map(S => S.id);
+    for (const S of list) { S.active = true; if (S.ai) { S.ai.hold = false; S.ai.holdPos = false; } issue(W, S, { kind: "charge", tx: g.x, ty: out }, "ai"); }
+    W.fxq.push({ k: "banner", text: "적이 성문을 열고 출격했다! 열린 성문으로 밀고 들어가라" }, { k: "look", x: g.x, y: out, hold: 1400 }); }
+  /* 플레이어 단추 */
+  toggle(W) { const L = this.L, g = L.gate; if (g.breached) return "성문이 이미 부서졌다";
+    if (!g.open) { L.setGate(W, true); return "성문을 열었다! 부대를 내보내 싸워라 · 다시 누르면 닫는다"; }
+    if (L.gateBlocked(W)) return "적이 성문 길목에 있어 닫을 수 없다!"; L.setGate(W, false); return "성문을 닫았다"; }
+}
+Sally.PHASE = {
+  /* 상담 규칙: 성문 앞 적이 출격 병력의 절반 이하일 때만 연다(대군이 몰려 있으면 닫아 둔다). 충차가 다가오거나, 성문 앞이 비었을 때 기병으로 견제 */
+  shut: (s, W, L, g) => { if (!s.ai || s.n >= 2 || W.t < 30 || W.t - s.t < 40 || g.hp < g.hp0 * 0.3) return; const R = L.ram, ramNear = R && R.alive && Math.abs(R.y - L.ramStop) < 200;
+    const near = s.near(W, L, g, 130), force = W.squads.filter(S => S.side === L.defSide && S.alive && !S.onWall && !S.boss && !S.routed && Sally.OUT.has(S.type)).slice(0, 2).reduce((k, S) => k + S.alive, 0);
+    if (force >= 8 && near <= force * 0.5 && (ramNear || W.t > 60)) s.start(W); },
+  out: (s, W, L, g) => { const R = L.ram; if (R && R.alive) { let n = 0; for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.die[i] <= 0 && W.side[i] === L.defSide && Math.abs(W.x[i] - R.x) < 40 && Math.abs(W.y[i] - R.y) < 40) n++; if (n && R.damage(n * W.dt * 1.2)) W.fxq.push({ k: "banner", text: "수비군이 충차를 불태웠다!" }); }
+    const alive = s.squads.reduce((k, id) => k + ((W.squads[id] || {}).alive || 0), 0); s.n0 = s.n0 || alive;
+    if (W.t - s.t < 16 && alive > s.n0 * 0.7 && s.near(W, L, g, 70) < alive * 0.6) return; s.state = "back"; /* 16초 또는 30% 잃거나 성문 길목에 적이 몰리면 돌아감 */ s.t = W.t; const inY = L.attSide ? L.y + 80 : L.y0 - 90;
+    for (const id of s.squads) { const S = W.squads[id]; if (S && S.alive) issue(W, S, { kind: "move", tx: g.x, ty: inY }, "ai"); } },
+  back: (s, W, L, g) => { if (W.t - s.t < 6) return; if (!L.gateBlocked(W)) { L.setGate(W, false); s.state = "shut"; s.t = W.t; W.fxq.push({ k: "banner", text: "적이 성문을 다시 닫았다" }); return; }
+    if (W.t - s.t > 30) { g.breached = true; g.sally = false; s.state = "taken"; W.fxq.push({ k: "banner", text: "성문을 빼앗았다! 성 안으로 들어가라" }); } }
+};
+
 class BattleField {
   constructor(def) {
     this.height = new HeightMap(def.hills);
     this.wall = def.cityWall ? new CityWall(def.cityWall) : null;
-    this.assist = this.wall && this.wall.ladders.length ? new SiegeAssist(this.wall) : null;
+    this.assist = this.wall ? new SiegeAssist(this.wall) : null; /* 사다리가 없는 관문도 돌격·충차 재보급 */
+    this.sally = this.wall ? new Sally(this.wall) : null;
     this.ready = false;
     this.pin = new Map(); // 성벽 위에 고정된 병사 번호 → [x, y]
   }
@@ -159,7 +199,7 @@ class BattleField {
   speedMul(x, y, vx, vy) {
     const n = Math.hypot(vx, vy); if (n < 1) return 1;
     const e = 10, s = (this.height.at(x + vx / n * e, y + vy / n * e) - this.height.at(x, y)) / e;
-    if (this.wall && this.wall.climbing(x, y)) return 0.45; /* 사다리: 보통 걸음의 45% */
+    if (this.wall && this.wall.climbing(x, y)) return this.wall.climbSpd; /* 사다리: 보통 걸음의 45% (토성은 더 빨리) */
     return Math.max(0.75, Math.min(1.4, 1 - s * 1.6));
   }
   setup(W) {
@@ -171,7 +211,7 @@ class BattleField {
     const spots = []; for (let x = 40; x < 730; x += 16) if (Math.abs(x - this.wall.gate.x) > this.wall.gate.w / 2 + 14) spots.push(x);
     let k = 0;
     for (const S of archers) for (const i of S.members) {
-      if (!W.alive[i] || k >= spots.length) continue; /* 성벽 위는 한 줄만 (두 줄이면 무적 포대가 됨) — 나머지는 성 안쪽에 */
+      if (!W.alive[i] || k >= spots.length * this.wall.rows) continue; /* 성벽 위는 한 줄만(대도시는 두 줄) — 두 줄이면 무적 포대가 되기 쉬움, 나머지는 성 안쪽에 */
       const row = (k / spots.length) | 0, x = spots[k % spots.length] + row * 8, y = this.wall.walkY + (row ? 16 : -6);
       this.pin.set(i, [x, y]); W.x[i] = W.px[i] = x; W.y[i] = W.py[i] = y; W.fx[i] = 0; W.fy[i] = -1; k++;
     }
@@ -182,15 +222,16 @@ class BattleField {
   tick(W) {
     if (!this.ready) this.setup(W);
     const L0 = this.wall; if (L0 && L0.ladders.length && !L0.ladders[0].open && W.t >= L0.ladderAt) L0.raiseLadders(W);
-    if (L0 && L0.ladders.length) L0.dropTick(W);
+    if (L0) L0.dropTick(W);
     if (L0) L0.ramTick(W);
     if (this.assist) this.assist.tick(W);
+    if (this.sally) this.sally.tick(W);
     const g = this.wall && this.wall.gate; if (!g || g.open) return;
     /* 성문 앞에 붙은 적 병사 수만큼 성문 체력이 깎인다 */
     let n = 0; const L = this.wall, a = L.attSide, gy0 = a ? L.y0 - L.top * 1.9 - 46 : L.y - 4, gy1 = a ? L.y0 - L.top * 1.9 + 4 : L.y + 46;
     for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.side[i] === a && W.die[i] <= 0 && Math.abs(W.x[i] - g.x) < g.w * 0.9 && W.y[i] > gy0 && W.y[i] < gy1) n++;
     g.damage(Math.min(n, 20) * W.dt * 0.08); /* 성문에 동시에 붙을 수 있는 건 14명분까지 (상담: 성문만 치는 게 늘 유리하지 않게) */
-    if (g.hp <= 0) { g.open = true; W.walls = W.walls.filter(w => w[4] !== "gate"); if (typeof showBanner === "function") showBanner("성문이 부서졌다! 안으로 쏟아져 들어온다", false); }
+    if (g.hp <= 0) { g.open = true; g.breached = true; g.sally = false; W.walls = W.walls.filter(w => w[4] !== "gate"); if (typeof showBanner === "function") showBanner("성문이 부서졌다! 안으로 쏟아져 들어온다", false); }
   }
 }
 function fieldElev(x, y) { return typeof W !== "undefined" && W && W.field ? W.field.elev(x, y) : 0; }

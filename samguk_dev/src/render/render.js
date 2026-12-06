@@ -97,7 +97,7 @@ const ENVI = { ok: false };
 const BIO = {
   forest: { fl: [["bush", 34, 2], ["stump", 34, 1], ["log", 34, 1], ["boulders", 40, 1]], g: "forest", strip: 1, grass: 1, edge: [["tree_pine", 130, 3], ["tree_leaf", 118, 2], ["boulders", 46, 1]], mid: [["log", 30, 1], ["stump", 32, 1], ["bush", 30, 2]] },
   farm: { fl: [["crops", 48, 3], ["haystack", 50, 2], ["stonewall", 30, 2], ["scarecrow", 44, 1], ["wellsweep", 60, 1]], p: "farm", strip: 1, grass: 1, edge: [["farmhouse", 92, 1], ["haystack", 58, 2], ["crops", 48, 3], ["tree_leaf", 112, 2], ["wellsweep", 68, 1], ["scarecrow", 48, 1]], mid: [["stonewall", 26, 1], ["bush", 28, 1]] },
-  field2: { fl: [["bush", 30, 1], ["boulders", 34, 1]], g: "field2", edge: [["ridge", 150, 3], ["boulders", 46, 1], ["bush", 32, 1]], mid: [["boulders", 26, 1]] }, /* 삼국지 천하대결: 풀·흙 바닥 */
+  field2: { wall: 1, fl: [["bush", 30, 1], ["boulders", 34, 1]], g: "field2", edge: [["ridge", 150, 3], ["boulders", 46, 1], ["bush", 32, 1]], mid: [["boulders", 26, 1]] }, /* 삼국지 천하대결: 풀·흙 바닥 */
   plain: { fl: [["stakes", 36, 2], ["supplies", 40, 2], ["boulders", 36, 1], ["bush", 30, 1]], strip: 1, grass: 1, edge: [["stakes", 38, 2], ["supplies", 46, 2], ["beacon", 78, 1], ["fortwall_ruin", 56, 1], ["tree_leaf", 112, 2], ["boulders", 44, 1]], mid: [["boulders", 30, 1], ["bush", 28, 1]] },
   canyon: { fl: [["boulders", 50, 3], ["riverrocks", 34, 2]], g: "canyon", wall: 1, edge: [["boulders", 72, 3], ["tree_pine", 118, 1], ["riverrocks", 42, 2]], mid: [["riverrocks", 26, 1], ["log", 28, 1]] },
   gate: { fl: [["stakes", 36, 2], ["supplies", 40, 2], ["ladder", 50, 1], ["boulders", 30, 1]], p: "paving", strip: 1, grass: 1, top: ["fortwall", "forttower"], edge: [["stakes", 38, 2], ["supplies", 46, 2], ["ladder", 66, 1], ["ram", 58, 1], ["trebuchet", 92, 1]], mid: [["boulders", 28, 1]] },
@@ -460,7 +460,7 @@ function render(W, alpha) {
         continue; }
       { const mk = name === "spear" ? (side ? "m_espear" : "m_aspear") : name === "shield" ? (side ? "m_eshield" : "m_ashield") : name === "archer" ? (side ? "m_earcher" : "m_aarcher") : name === "cavalry" && !ANIM.capt[i] && !S.boss ? (side ? "m_ecav" : "m_acav") : null, MA = mk && ANM[mk] && ANM[mk].clips;
         if (MA) { // 1장 대군: 런팟 연속 동작 (아군 붉은색·적 남색 그림, 옆모습 공격·쓰러짐)
-          const HB = (mk.endsWith("spear") ? 33 : mk.endsWith("cav") ? 42 : 27) * (W.def.prologue ? 1.12 : 1) /* 2026-12-05 프롤로그 병사 조금 크게 */ * (S.big ? 1.4 : ANIM.capt[i] ? 1.12 : 1) * (S.officer ? S.officer.scale : 1), ver = Math.abs(fyv) > Math.abs(fxv) * 1.2, d3 = ver ? (fyv < 0 ? "N" : "S") : "E", fl2 = fxv < -0.05 || (Math.abs(fxv) <= 0.05 && ANIM.fl && ANIM.fl[i]);
+          const HB = (mk.endsWith("spear") ? 38 : mk.endsWith("cav") ? 48 : 31) /* 2026-12-06 사장님 "병사 더 크게"·상담: 보병 키를 맞추고 약 15% 키움, 기병은 보병의 약 1.5배 */ * (W.def.prologue ? 1.12 : 1) /* 2026-12-05 프롤로그 병사 조금 크게 */ * (S.big ? 1.4 : ANIM.capt[i] ? 1.12 : 1) * (S.officer ? S.officer.scale : 1), ver = Math.abs(fyv) > Math.abs(fxv) * 1.2, d3 = ver ? (fyv < 0 ? "N" : "S") : "E", fl2 = fxv < -0.05 || (Math.abs(fxv) <= 0.05 && ANIM.fl && ANIM.fl[i]);
           if (!ANIM.fl) ANIM.fl = new Uint8Array(MAXI); ANIM.fl[i] = fl2 ? 1 : 0;
           const f = (nm, p) => { const c0 = MA[nm]; return c0 ? { nm, m: c0, k: Math.max(0, Math.min(c0.n - 1, Math.floor(p * c0.n))) } : null; }, wE = mk + "_wE";
           let F2 = null;
@@ -683,6 +683,7 @@ function drawBg(W) {
   const [sx0, sy0] = w2s(0, W.FH - 160); c.fillStyle = "rgba(79,134,198,.07)"; c.fillRect(x0, sy0, x1 - x0, y1 - sy0);
   const WB = bioOf(W), WP = WB && WB.wall ? bioPat(c, "t_canyon") : null, WR = WP ? bioImg("p_boulders") : null;
   if (W.def.arena) FieldPainter.arena(c, W.def.arena); /* 일기토 결투장 */
+  if (W.def.bridges) FieldPainter.bridges(c, W.def.bridges); /* 하천성 다리 */
   if (W.field) FieldPainter.draw(c, W.field); /* 삼국지 천하대결: 언덕·성벽 그림 */
   if (W.def.theme !== "village") for (const w of W.walls) { if (FIELD_WALL_TAGS.has(w[4])) continue; const [a, b] = w2s(w[0], w[1]), [d, e] = w2s(w[0] + w[2], w[1] + w[3]);
     if (w[4] === "water") { c.fillStyle = "#2f5566"; c.fillRect(a, b, d - a, e - b); c.fillStyle = "rgba(160,210,230,.25)"; for (let k = 0; k < 3; k++) { const yy = b + (e - b) * (0.2 + 0.3 * k) + Math.sin(performance.now() / 700 + k + w[0]) * 2; c.fillRect(a, yy, d - a, 2); } c.fillStyle = "rgba(90,70,40,.5)"; c.fillRect(a, b, d - a, 3); c.fillRect(a, e - 3, d - a, 3); continue; } /* 강물 */
@@ -723,7 +724,7 @@ const FIELD_WALL_TAGS = new Set(["city", "gate", "ring"]); /* 그림이 따로 �
 const FIELD_ART = {
   hill: { k: "p_n3hill", alt: "p_ridge", w: 2.6, mid: 0.42 },          // 언덕 그림 폭 = 반지름 × w, 그림 속 꼭대기 평지(위에서 mid 지점)가 언덕 중심(높이만큼 올라간 곳)에 오게
   wall: { k: "p_n3wall", alt: "p_citywall", h: 1.0, over: 0.08 },          // 성벽 그림 높이 = (깊이 + 높이) × h, 타일 겹침
-  gate: { k: "p_n3gate", alt: "p_citygate", h: 1.29, w: 3.0 },             // 성문 그림 높이·폭(성문 폭 배수)
+  gate: { k: "p_n3gate", alt: "p_citygate", h: 1.29, w: 3.0, door: 0.33 },  // door = 그림 속 문 높이 비율(열린 문길 그리기)             // 성문 그림 높이·폭(성문 폭 배수)
   gateBroken: { k: "p_n3gate_broken", alt: "p_fortwall_ruin", h: 1.29, w: 3.0 },
   ladder: { k: "p_ladder", h: 0.78, lean: 0.28, axis: 666 },   // 그림 속 사다리는 약 16도 기울어 있음(lean) → 돌려 세움, axis = 그림 속 사다리 길이(px)                                       // 사다리 그림 높이 = (깊이 + 높이) × h
   ram: { k: "p_ram", w: 1.7, hx: 0.06, hy: 0.72 }                          // 충차 폭 = 성문 폭 × w, (hx,hy) = 그림 속 충차 머리 위치(비율)
@@ -738,15 +739,21 @@ class FieldPainter {
       else { const [cx, cy] = w2s(k.x, k.y), g = c.createRadialGradient(cx, cy, 0, cx, cy, k.rx * z); g.addColorStop(0, "rgba(150,130,70,.55)"); g.addColorStop(1, "rgba(150,130,70,0)"); c.fillStyle = g; c.beginPath(); c.ellipse(cx, cy, k.rx * z, k.ry * z, 0, 0, 6.283); c.fill(); }
     }
     const L = F.wall; if (!L) return;
-    const A = FIELD_ART.wall, im = FieldPainter.img(A), gt = FieldPainter.img(L.gate.open ? FIELD_ART.gateBroken : FIELD_ART.gate);
+    const A = FIELD_ART.wall, im = FieldPainter.img(A), gt = FieldPainter.img(L.gate.breached ? FIELD_ART.gateBroken : FIELD_ART.gate);
     const H = (L.depth + L.top) * A.h * z, [, by] = w2s(0, L.y);
-    if (L.attSide) { FieldPainter.ladders(c, L, H, by); FieldPainter.ram(c, L); } /* 바깥이 성벽 너머(위)면 사다리 끝·충차는 성벽·누각 뒤에 가려지게 먼저 그림 */
+    if (L.attSide) FieldPainter.ram(c, L); /* 바깥이 성벽 너머(위)면 충차는 누각 뒤에 가려지게 먼저 그림 */
     if (im) { const tw = H * im.width / im.height, step = tw * (1 - A.over), g0 = w2s(L.gate.x - L.gate.w / 2, L.y)[0], g1 = w2s(L.gate.x + L.gate.w / 2, L.y)[0];
       c.save(); c.beginPath(); c.rect(-10, by - H - 40, g0 + 10, H + 60); c.rect(g1, by - H - 40, SW + 20 - g1, H + 60); c.clip();
       for (let x = w2s(-60, 0)[0]; x < SW + tw; x += step) c.drawImage(im, x, by - H, tw, H); c.restore(); }
-    if (gt) { const G = L.gate.open ? FIELD_ART.gateBroken : FIELD_ART.gate, h = (L.depth + L.top) * G.h * z, w = h * gt.width / gt.height, [gx] = w2s(L.gate.x, L.y); c.drawImage(gt, gx - w / 2, by - h, w, h); }
-    if (!L.attSide) { FieldPainter.ladders(c, L, H, by); FieldPainter.ram(c, L); FieldPainter.goal(c, L); }
+    if (gt) { const G = L.gate.breached ? FIELD_ART.gateBroken : FIELD_ART.gate, h = (L.depth + L.top) * G.h * z, w = h * gt.width / gt.height, [gx] = w2s(L.gate.x, L.y); c.drawImage(gt, gx - w / 2, by - h, w, h);
+      if (L.gate.open && !L.gate.breached) { const dw = L.gate.w * 0.8 * z, dh = h * G.door; c.fillStyle = "rgba(18,12,8,.88)"; c.fillRect(gx - dw / 2, by - dh, dw, dh); c.fillStyle = "rgba(90,60,30,.9)"; c.fillRect(gx - dw / 2 - 5 * z, by - dh, 5 * z, dh); c.fillRect(gx + dw / 2, by - dh, 5 * z, dh); } } /* 출격으로 연 성문: 문짝이 열려 어두운 문길 */
+    FieldPainter.ladders(c, L, H, by); if (!L.attSide) { FieldPainter.ram(c, L); FieldPainter.goal(c, L); }
   }
+  /* 강 위 나무다리: 난간 두 줄 + 널빤지 */
+  static bridges(c, list) { const z = cam.z;
+    for (const b of list) { const [x0, y0] = w2s(b.x - b.w / 2, b.y - 6), [x1, y1] = w2s(b.x + b.w / 2, b.y + b.h + 6), w = x1 - x0, h = y1 - y0;
+      c.fillStyle = "#7a5a36"; c.fillRect(x0, y0, w, h); c.fillStyle = "rgba(40,26,14,.55)"; for (let k = 0; k < h; k += 7 * z) c.fillRect(x0, y0 + k, w, 1.4 * z);
+      c.fillStyle = "#4a3320"; c.fillRect(x0 - 2 * z, y0, 4 * z, h); c.fillRect(x1 - 2 * z, y0, 4 * z, h); } }
   /* 일기토 결투장: 다져진 흙바닥 + 새끼줄 테두리 + 둘레 깃발 */
   static arena(c, a) {
     const z = cam.z, [x, y] = w2s(a.x, a.y), rx = a.rx * z, ry = a.ry * z, g = c.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry));
@@ -769,9 +776,8 @@ class FieldPainter {
     const im = FieldPainter.img(FIELD_ART.ladder); if (!im) return;
     const A = FIELD_ART.ladder, z = cam.z;
     for (const l of L.openLadders) {
-      if (L.attSide) { const h = H * A.h, w = h * im.width / im.height, [lx] = w2s(l.x, L.y); c.drawImage(im, lx - w / 2, by - H * 0.55 - h, w, h); continue; } /* 적이 성벽 너머에서 오를 땐 끝만 보임 */
-      /* 우리가 오를 땐 병사가 실제로 오르는 길(성벽 밑 → 성벽 위 통로)에 맞춰 세로로 세워 그림 */
-      const [lx, y0] = w2s(l.x, L.y + 8), y1 = w2s(l.x, L.walkY)[1] - 14 * z, len = y0 - y1, s = len / A.axis;
+      /* 병사가 실제로 오르는 길(성벽 바깥 밑 → 성벽 위 통로)에 맞춰 세로로 세워 그림. 적이 위에서 오면 바깥 밑이 화면 위쪽 */
+      const [lx, ya] = w2s(l.x, L.attSide ? L.front - 8 : L.y + 8), yb = w2s(l.x, L.walkY)[1] - 14 * z, y0 = Math.max(ya, yb), y1 = Math.min(ya, yb) - (L.attSide ? 10 * z : 0), len = y0 - y1, s = len / A.axis;
       c.save(); c.translate(lx, (y0 + y1) / 2); c.rotate(-A.lean); c.drawImage(im, -im.width * s / 2, -im.height * s / 2, im.width * s, im.height * s); c.restore(); }
   }
   static ram(c, L) {

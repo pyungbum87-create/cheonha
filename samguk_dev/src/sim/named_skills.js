@@ -64,9 +64,9 @@ const ESK = {
 const ESK_C = { red: [1, 0.2, 0.1], venom: [0.45, 1, 0.3], gold: [1, 0.8, 0.3], dark: [0.6, 0.3, 1] };
 const ESK_TIER = { 1: { slow: 0, shake: 0 }, 2: { slow: 0, shake: 4 }, 3: { slow: 250, shake: 7 }, 4: { slow: 400, shake: 10 }, 5: { slow: 650, shake: 13 } }; /* 5 = 분노 순간 */
 /* 기술 모양 표 (k → 함수). c: 시전 정보 {x,y,tx,ty,ux,uy,m,dmg,Q,more} — Q에 '언제 어디를 칠지'만 넣고 맞히기는 eskTick 아래쪽이 처리 */
-const escCirc = (W, c, t, x, y, r, col, o) => { c.Q.push(Object.assign({ t: W.t + t, a: "circ", x, y, r, dmg: c.dmg, S: c.S }, o)); W.fxq.push({ k: "skring", x, y, r, c: col || ESK_C.red, dur: t }); };
-const escRing = (W, c, t, x, y, r0, r, col) => { c.Q.push({ t: W.t + t, a: "ring", x, y, r0, r, dmg: c.dmg, S: c.S }); W.fxq.push({ k: "skring", x, y, r, c: col || ESK_C.red, dur: t }, { k: "skring", x, y, r: r0, c: col || ESK_C.red, dur: t }); };
-const escLine = (W, c, t, x, y, ux, uy, len, o) => { c.Q.push(Object.assign({ t: W.t + t, a: "line", x, y, ux, uy, len, w: 22, dmg: c.dmg, S: c.S }, o)); W.fxq.push({ k: "skline", x, y, ux, uy, len, c: (o && o.col) || ESK_C.red }); };
+const escCirc = (W, c, t, x, y, r, col, o) => { c.Q.push(Object.assign({ t: W.t + t, a: "circ", x, y, r, dmg: c.dmg, S: c.S }, o)); W.fxq.push({ k: "skring", x, y, r, c: c.col || col || ESK_C.red, dur: t }); }; /* c.col: 장수별 기술 색 */
+const escRing = (W, c, t, x, y, r0, r, col) => { c.Q.push({ t: W.t + t, a: "ring", x, y, r0, r, dmg: c.dmg, S: c.S }); W.fxq.push({ k: "skring", x, y, r, c: c.col || col || ESK_C.red, dur: t }, { k: "skring", x, y, r: r0, c: c.col || col || ESK_C.red, dur: t }); };
+const escLine = (W, c, t, x, y, ux, uy, len, o) => { c.Q.push(Object.assign({ t: W.t + t, a: "line", x, y, ux, uy, len, w: 22, dmg: c.dmg, S: c.S }, o)); W.fxq.push({ k: "skline", x, y, ux, uy, len, c: c.col || (o && o.col) || ESK_C.red }); };
 const ESK_PAT = {
   frenzy: (W, S, K, c) => { S.frenzyT = W.t + 5; W.fxq.push({ k: "skring", x: c.x, y: c.y, r: 40, c: ESK_C.red, dur: 5 }); },
   wall: (W, S, K, c) => { S.wallT = W.t + 4; W.fxq.push({ k: "skring", x: c.x, y: c.y, r: 70, c: [0.6, 0.6, 0.7], dur: 5 }); },
@@ -109,7 +109,7 @@ function eskTick(W) {
     S.eskT = W.t + K.cd * (ch >= 3 ? 0.85 : ch === 2 ? 1.1 : 1.25) * (S.rage ? 0.75 : 1) * (S.eskCdMul || 1); /* eskCdMul: 지략이 높은 적장은 기술을 더 자주 */ const dmul = 1 + 0.12 * ch, dx = tx - x, dy = ty - y, dd = Math.hypot(dx, dy) || 1;
     W.fxq.push({ k: "banner", text: `${S.officer ? "부장 " : ""}${S.eskKey ? S.label || nm : nm} · ${K.n}!` }, { k: "eskcast", tier: K.tier, x, y });
     if (S.eskKeys) S.eskKey = S.eskKeys[(S.eskI = (S.eskI || 0) + 1) % S.eskKeys.length]; /* 기술이 여럿이면 돌아가며 */
-    const P = ESK_PAT[K.k]; if (P) P(W, S, K, { x, y, tx, ty, ux: dx / dd, uy: dy / dd, m, dmg: (K.dmg || 0) * dmul, S, more: S.rage ? 1 : 0, Q: W.eskQ || (W.eskQ = []) });
+    const P = ESK_PAT[K.k]; if (P) P(W, S, K, { x, y, tx, ty, ux: dx / dd, uy: dy / dd, m, dmg: (K.dmg || 0) * dmul, S, col: K.col, more: S.rage ? 1 : 0, Q: W.eskQ || (W.eskQ = []) });
   }
   if (!W.eskQ) return;
   for (let q = W.eskQ.length - 1; q >= 0; q--) { const A = W.eskQ[q]; if (W.t < A.t) continue; W.eskQ.splice(q, 1); if (!A.S.alive) continue;

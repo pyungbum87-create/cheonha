@@ -135,7 +135,7 @@ function fmtTime(t) { const r = Math.max(0, W.T - t); return `${(r / 60) | 0}:${
 
 // ---- 하단 바: 전군 버튼 + 군단 칸 5개(고정 위치) + 지원군 칸 ----
 let cardSig = "";
-const ORDER_NAME = { hold: "대기", move: "이동", attack: "공격", defend: "방어", charge: "돌격", flank: "포위", retreat: "후퇴" };
+const ORDER_NAME = { hold: "대기", move: "이동", attack: "공격", defend: "방어", charge: "돌격", flank: "측면 공격", retreat: "후퇴" };
 function updateUI(force) { if (W && W.heroI !== undefined && W.heroDown && !UI.heroHid) { UI.heroHid = true; /* 2026-12-03: 장수가 쓰러진 뒤엔 장수 조작(이동판·회피·무쌍)을 숨김 — 전엔 눌러도 아무 일 없는 버튼이 남아 있었음 */ for (const id of ["#joyZone", "#musouBtn", "#dodgeBtn", "#cryBtn", "#formBtn"]) $(id).style.display = "none"; }
   if (!W) return;
   cleanSel();
@@ -164,7 +164,7 @@ function updateUI(force) { if (W && W.heroI !== undefined && W.heroDown && !UI.h
 // 2개 이상 군단 선택 시에만 나오는 묶음 전술 줄 (필요할 때만 표시)
 function renderStrip() {
   const el = $("#strip"), list = selSquads();
-  if (UI.sel.length < (OPT.stripMode === "one" ? 1 : 2) || !list.length || (UI.sel.length > 1 && UI.sel.length === aliveCorps().length && W.heroI !== undefined && $("#gCharge").style.display === "flex")) { el.style.display = "none"; return; } /* 2026-12-05 전군 선택은 '한 곳으로 보내기'만 — 전군 전술은 지휘 단추로 */
+  if (UI.sel.length < (OPT.stripMode === "one" ? 1 : 2) || !list.length || false /* 2026-12-06 사장님 "측면 공격 다시": 전군을 골라도 돌격·측면·방어 줄을 보여 줌 */) { el.style.display = "none"; return; } /* 2026-12-05 전군 선택은 '한 곳으로 보내기'만 — 전군 전술은 지휘 단추로 */
   el.style.display = "flex"; el.style.bottom = botH + "px";
   const lk = tacticLocked(list) > 0;
   el.innerHTML = RAD5.map(([k, n]) => `<button data-t="${k}" ${!canTactic(k, list) || lk ? "disabled" : ""}>${radName(k, n, list)}</button>`).join("") + `<button data-t="x" style="flex:.55">✕</button>`;

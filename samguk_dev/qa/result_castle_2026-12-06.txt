@@ -1,0 +1,24 @@
+siege att None plain 40 9000 5000 idle -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 61.8} stall 30 cnt [229, 10] gate 0 
+siege att None plain 40 6000 6000 idle -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 67.9} stall 20 cnt [40, 86] gate 0 
+siege def None plain 40 9000 5000 idle -> {'win': True, 'why': '성을 지켜 냈다', 't': 240} stall 20 cnt [120, 23] gate 0 
+siege def None plain 40 6000 6000 idle -> {'win': True, 'why': '성을 지켜 냈다', 't': 240} stall 20 cnt [126, 71] gate 0 
+siege att None plain 70 9000 5000 idle -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 75.5} stall 20 cnt [281, 45] gate 0 
+siege att None plain 70 6000 6000 idle -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 84.5} stall 20 cnt [135, 61] gate 0 
+siege def None plain 70 9000 5000 idle -> {'win': True, 'why': '성을 지켜 냈다', 't': 240} stall 30 cnt [154, 46] gate 0 
+siege def None plain 70 6000 6000 idle -> {'win': True, 'why': '성을 지켜 냈다', 't': 240} stall 40 cnt [111, 118] gate 0 
+siege att None plain 110 9000 5000 idle -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 156.3} stall 40 cnt [226, 1] gate 0 
+siege att None plain 110 6000 6000 idle -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 158.7} stall 20 cnt [150, 62] gate 0 
+siege def None plain 110 9000 5000 idle -> {'win': True, 'why': '성을 지켜 냈다', 't': 240} stall 20 cnt [236, 60] gate 0 
+siege def None plain 110 6000 6000 idle -> {'win': True, 'why': '성을 지켜 냈다', 't': 240} stall 40 cnt [216, 196] gate 0 
+siege att None mountain 70 9000 5000 idle -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 80.6} stall 40 cnt [196, 10] gate 0 
+siege att None mountain 70 6000 6000 idle -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 112.3} stall 40 cnt [54, 36] gate 0 
+siege def None mountain 70 9000 5000 idle -> {'win': True, 'why': '성을 지켜 냈다', 't': 240} stall 30 cnt [175, 50] gate 0 
+siege def None mountain 70 6000 6000 idle -> {'win': True, 'why': '적이 싸울 뜻을 잃고 물러났다', 't': 104.7} stall 40 cnt [325, 371] gate 8 
+siege att None pass 90 9000 5000 idle -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 120.5} stall 20 cnt [188, 45] gate 0 
+siege att None pass 90 6000 6000 idle -> {'win': False, 'why': '아군 전멸', 't': 206.9} stall 30 cnt [0, 76] gate 0 
+siege def None pass 90 9000 5000 idle -> {'win': True, 'why': '적이 싸울 뜻을 잃고 물러났다', 't': 114.5} stall 40 cnt [322, 202] gate 122 
+siege def None pass 90 6000 6000 idle -> {'win': True, 'why': '적이 싸울 뜻을 잃고 물러났다', 't': 164.5} stall 40 cnt [321, 352] gate 0 
+siege att None river 70 9000 5000 idle -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 75.4} stall 30 cnt [293, 100] gate 0 
+siege att None river 70 6000 6000 idle -> {'win': True, 'why': '관아를 점령해 성을 함락했다', 't': 79.1} stall 30 cnt [253, 190] gate 0 
+siege def None river 70 9000 5000 idle -> {'win': True, 'why': '성을 지켜 냈다', 't': 240} stall 20 cnt [322, 103] gate 0 
+siege def None river 70 6000 6000 idle -> {'win': True, 'why': '성을 지켜 냈다', 't': 240} stall 20 cnt [274, 191] gate 0 

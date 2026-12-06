@@ -25,6 +25,9 @@ class DuelSkills {
     huaxiong: [["사수관 내려찍기", "quake"], ["서량 맹장", "frenzy"]], zhugeliang: [["팔진도", "ripple"], ["동남풍 화공", "volley"], ["공성계", "wall"]], zhouyu: [["적벽의 불길", "ripple"], ["연환계", "venom"]],
     simayi: [["매복 연격", "hunt"], ["독연", "venom"], ["목우유마의 진", "wall"]], cao: [["간웅의 호령", "roar"], ["의천검", "line"], ["호표기 돌격", "back"]], liubei: [["쌍고검", "spin"], ["인덕의 함성", "roar"]],
   };
+  /* 장수별 기술 색 (상담: 관우 녹색, 장비 자색, 조운 청백, 여포 적흑, 제갈량·황충 금빛…). 그 밖은 갈래 색 */
+  static COL = { guanyu: [0.3, 1, 0.45], zhangfei: [0.72, 0.35, 1], zhaoyun: [0.75, 0.9, 1], lvbu: [1, 0.12, 0.12], zhugeliang: [1, 0.85, 0.35], huangzhong: [1, 0.8, 0.3], zhouyu: [1, 0.5, 0.15], simayi: [0.55, 0.3, 1], cao: [0.4, 0.6, 1], machao: [0.85, 0.95, 1], sunce: [1, 0.45, 0.2], liubei: [0.4, 0.9, 0.6] };
+  static KIND_COL = { might: [1, 0.25, 0.15], wit: [0.65, 0.4, 1], lead: [0.45, 0.7, 1] };
   static MIGHT = [["강격", "line"], ["내려찍기", "quake"], ["회선참", "spin"], ["왕복참", "back"], ["삼연창", "fan"], ["천검 강림", "swords"]];
   static WIT = [["화살비", "volley"], ["독연", "venom"], ["화계 · 불길 고리", "ripple"], ["매복 연격", "hunt"]];
   static LEAD = [["철벽", "wall"], ["호령", "roar"], ["진격 내려찍기", "quake"]];
@@ -35,11 +38,12 @@ class DuelSkills {
     if (!list) { const pool = m >= i && m >= l ? DuelSkills.MIGHT : i >= l ? DuelSkills.WIT : DuelSkills.LEAD, st = pool === DuelSkills.MIGHT ? (m >= 95 ? 3 : m >= 85 ? 2 : m >= 70 ? 1 : 0) : i >= 90 && pool === DuelSkills.WIT ? 1 : 0;
       list = pool.slice(st, st + n); if (list.length < n) list = list.concat(pool.slice(0, n - list.length)); }
     if (DuelSkills.BOW.has(g.wpn) && !list.some(x => x[1] === "volley")) list = [["연환시", "volley"], ...list].slice(0, Math.max(1, n));
-    return { list: list.slice(0, Math.max(n, DuelSkills.FAMOUS[g.gid] ? 2 : 1)), cdMul: +(1.2 - i / 330).toFixed(3) };
+    const kind = m >= i && m >= l ? "might" : i >= l ? "wit" : "lead";
+    return { list: list.slice(0, Math.max(n, DuelSkills.FAMOUS[g.gid] ? 2 : 1)), cdMul: +(1.2 - i / 330).toFixed(3), col: DuelSkills.COL[g.gid] || DuelSkills.KIND_COL[kind] };
   }
   /* 적 기술 표(ESK)에 이 적장 기술을 등록하고 키 목록을 돌려준다 (위력은 무력에 비례) */
   static register(g) { const P = DuelSkills.pick(g), k = 0.6 + (g.m || 60) / 250;
-    const keys = P.list.map(([n, kind], j) => { const key = `D${j}:${n}`, T = DuelSkills.TPL[kind]; ESK[key] = Object.assign({ n, k: kind }, T, T.dmg ? { dmg: +(T.dmg * k).toFixed(1) } : {}); return key; });
+    const keys = P.list.map(([n, kind], j) => { const key = `D${j}:${n}`, T = DuelSkills.TPL[kind]; ESK[key] = Object.assign({ n, k: kind, col: P.col }, T, T.dmg ? { dmg: +(T.dmg * k).toFixed(1) } : {}); return key; });
     return { keys, names: P.list.map(x => x[0]), cdMul: P.cdMul }; }
 }
 DuelSkills.BOW = new Set(["gung"]);

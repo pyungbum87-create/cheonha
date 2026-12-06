@@ -19,8 +19,8 @@ function resetCtl() { CTL = { cmd: { drag: 0, tap: 0, radialTap: 0, radialDrag: 
 resetCtl();
 function fbMark(e) { let t = e && e.timeStamp; const now = performance.now(); if (!(t > 0) || t > now + 50 || now - t > 2000) t = now; if (!UI.fbT) UI.fbT = t; }
 
-const RAD5 = [["charge", "돌격", -90], ["flank", "포위", -18], ["retreat", "후퇴", 54], ["rally", "집결", 126], ["defend", "방어", 198]];
-const RAD4 = [["charge", "돌격", -90], ["flank", "포위", 0], ["retreat", "후퇴", 90], ["defend", "방어", 180], ["rally", "집결", null]];
+const RAD5 = [["charge", "돌격", -90], ["flank", "측면", -18], ["retreat", "후퇴", 54], ["rally", "집결", 126], ["defend", "방어", 198]];
+const RAD4 = [["charge", "돌격", -90], ["flank", "측면", 0], ["retreat", "후퇴", 90], ["defend", "방어", 180], ["rally", "집결", null]];
 function radItems() { return OPT.radialLayout === "four" ? RAD4 : RAD5; }
 function corpsCount(list) { return new Set(list.map(q => q.corps)).size; }
 // G1.2: 군단 하나 = 「재정비」(제자리 전투 대형), 여러 군단 = 「집결」(지정한 곳에 모임)
