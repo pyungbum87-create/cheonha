@@ -678,8 +678,9 @@ function drawBg(W) {
   // 안전 지대
   const [sx0, sy0] = w2s(0, W.FH - 160); c.fillStyle = "rgba(79,134,198,.07)"; c.fillRect(x0, sy0, x1 - x0, y1 - sy0);
   const WB = bioOf(W), WP = WB && WB.wall ? bioPat(c, "t_canyon") : null, WR = WP ? bioImg("p_boulders") : null;
+  if (W.def.arena) FieldPainter.arena(c, W.def.arena); /* 일기토 결투장 */
   if (W.field) FieldPainter.draw(c, W.field); /* 삼국지 천하대결: 언덕·성벽 그림 */
-  if (W.def.theme !== "village") for (const w of W.walls) { if (w[4] === "city" || w[4] === "gate") continue; const [a, b] = w2s(w[0], w[1]), [d, e] = w2s(w[0] + w[2], w[1] + w[3]);
+  if (W.def.theme !== "village") for (const w of W.walls) { if (FIELD_WALL_TAGS.has(w[4])) continue; const [a, b] = w2s(w[0], w[1]), [d, e] = w2s(w[0] + w[2], w[1] + w[3]);
     if (w[4] === "water") { c.fillStyle = "#2f5566"; c.fillRect(a, b, d - a, e - b); c.fillStyle = "rgba(160,210,230,.25)"; for (let k = 0; k < 3; k++) { const yy = b + (e - b) * (0.2 + 0.3 * k) + Math.sin(performance.now() / 700 + k + w[0]) * 2; c.fillRect(a, yy, d - a, 2); } c.fillStyle = "rgba(90,70,40,.5)"; c.fillRect(a, b, d - a, 3); c.fillRect(a, e - 3, d - a, 3); continue; } /* 강물 */
     if (WP) { const z = cam.z, s2 = TILE_W * z / 512; WP.setTransform(new DOMMatrix([s2, 0, 0, s2, a, b])); c.fillStyle = WP; c.fillRect(a, b, d - a, e - b); c.fillStyle = "rgba(40,22,10,.45)"; c.fillRect(a, b + (e - b) * 0.3, d - a, (e - b) * 0.7); c.fillStyle = "rgba(255,225,170,.18)"; c.fillRect(a, b, d - a, (e - b) * 0.22);
       if (WR) for (let x = w[0] + 20; x < w[0] + w[2] - 10; x += 52) { const h = 46 * z, ww = h * WR.width / WR.height, [px, py] = w2s(x + ((x * 7) % 13), w[1] + w[3] * 0.55); c.drawImage(WR, px - ww / 2, py - h, ww, h); } continue; }
@@ -712,13 +713,16 @@ function drawBg(W) {
     const [ox, oy] = w2s(W.x[m], W.y[m]), z = cam.z, rr = 13 * z, pul = tr === 2 ? 0.75 + 0.25 * Math.sin(performance.now() / 260) : 0.8; c.save(); c.lineWidth = Math.max(1.5, (tr === 2 ? 2.6 : 2) * z); c.strokeStyle = tr === 2 ? `rgba(255,215,90,${pul})` : "rgba(196,128,62,.85)";
     if (tr === 2) { c.shadowColor = "rgba(255,210,80,.9)"; c.shadowBlur = 8 * z; } c.beginPath(); c.ellipse(ox, oy, rr, rr * 0.42, 0, 0, 6.283); c.stroke(); c.restore(); }
 }
+const FIELD_WALL_TAGS = new Set(["city", "gate", "ring"]); /* 그림이 따로 있거나(성벽·성문) 보이지 않는 벽(결투장) */
 // 삼국지 천하대결 · 언덕과 성벽 그리기 (바닥 위, 병사 아래)
 // 그림 규격(art brief): 위에서 약 55도로 내려다본 각도, 왼쪽 위 빛. 그림 쪽 비율은 FIELD_ART에서 맞춘다.
 const FIELD_ART = {
   hill: { k: "p_n3hill", alt: "p_ridge", w: 2.6, mid: 0.42 },          // 언덕 그림 폭 = 반지름 × w, 그림 속 꼭대기 평지(위에서 mid 지점)가 언덕 중심(높이만큼 올라간 곳)에 오게
   wall: { k: "p_n3wall", alt: "p_citywall", h: 1.0, over: 0.08 },          // 성벽 그림 높이 = (깊이 + 높이) × h, 타일 겹침
   gate: { k: "p_n3gate", alt: "p_citygate", h: 1.29, w: 3.0 },             // 성문 그림 높이·폭(성문 폭 배수)
-  gateBroken: { k: "p_n3gate_broken", alt: "p_fortwall_ruin", h: 1.29, w: 3.0 }
+  gateBroken: { k: "p_n3gate_broken", alt: "p_fortwall_ruin", h: 1.29, w: 3.0 },
+  ladder: { k: "p_ladder", h: 0.78 },                                       // 사다리 그림 높이 = (깊이 + 높이) × h
+  ram: { k: "p_ram", w: 1.7, hx: 0.06, hy: 0.72 }                          // 충차 폭 = 성문 폭 × w, (hx,hy) = 그림 속 충차 머리 위치(비율)
 };
 class FieldPainter {
   static img(A) { const v = bioImg(A.k); if (v) return v; const r = BIOI[A.k]; return r && r.complete && !r.naturalWidth && A.alt ? bioImg(A.alt) : null; } /* 새 그림이 아직 없으면(불러오기 실패) 기존 그림으로 */
@@ -732,10 +736,32 @@ class FieldPainter {
     const L = F.wall; if (!L) return;
     const A = FIELD_ART.wall, im = FieldPainter.img(A), gt = FieldPainter.img(L.gate.open ? FIELD_ART.gateBroken : FIELD_ART.gate);
     const H = (L.depth + L.top) * A.h * z, [, by] = w2s(0, L.y);
+    if (L.attSide) { FieldPainter.ladders(c, L, H, by); FieldPainter.ram(c, L); } /* 바깥이 성벽 너머(위)면 사다리 끝·충차는 성벽·누각 뒤에 가려지게 먼저 그림 */
     if (im) { const tw = H * im.width / im.height, step = tw * (1 - A.over), g0 = w2s(L.gate.x - L.gate.w / 2, L.y)[0], g1 = w2s(L.gate.x + L.gate.w / 2, L.y)[0];
       c.save(); c.beginPath(); c.rect(-10, by - H - 40, g0 + 10, H + 60); c.rect(g1, by - H - 40, SW + 20 - g1, H + 60); c.clip();
       for (let x = w2s(-60, 0)[0]; x < SW + tw; x += step) c.drawImage(im, x, by - H, tw, H); c.restore(); }
     if (gt) { const G = L.gate.open ? FIELD_ART.gateBroken : FIELD_ART.gate, h = (L.depth + L.top) * G.h * z, w = h * gt.width / gt.height, [gx] = w2s(L.gate.x, L.y); c.drawImage(gt, gx - w / 2, by - h, w, h); }
+    if (!L.attSide) { FieldPainter.ladders(c, L, H, by); FieldPainter.ram(c, L); }
+  }
+  /* 일기토 결투장: 다져진 흙바닥 + 새끼줄 테두리 + 둘레 깃발 */
+  static arena(c, a) {
+    const z = cam.z, [x, y] = w2s(a.x, a.y), rx = a.rx * z, ry = a.ry * z, g = c.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry));
+    g.addColorStop(0, "rgba(176,140,92,.55)"); g.addColorStop(0.8, "rgba(150,116,74,.45)"); g.addColorStop(1, "rgba(120,92,58,0)");
+    c.save(); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx * 1.08, ry * 1.08, 0, 0, 6.283); c.fill();
+    c.setLineDash([7 * z, 4 * z]); c.lineWidth = Math.max(1.5, 1.6 * z); c.strokeStyle = "rgba(226,196,140,.8)"; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 6.283); c.stroke(); c.restore();
+    const im = bioImg("p_n_standard"); if (!im) return;
+    for (let k = 0; k < 6; k++) { const an = (k + 0.5) / 6 * 6.283, [px, py] = w2s(a.x + Math.cos(an) * a.rx * 1.12, a.y + Math.sin(an) * a.ry * 1.12), h = 64 * z, w = h * im.width / im.height; c.drawImage(im, px - w / 2, py - h, w, h); }
+  }
+  static ladders(c, L, H, by) {
+    const im = FieldPainter.img(FIELD_ART.ladder); if (!im) return;
+    for (const l of L.openLadders) { const h = H * FIELD_ART.ladder.h, w = h * im.width / im.height, [lx] = w2s(l.x, L.y), y1 = L.attSide ? by - H * 0.55 : by + H * 0.08;
+      c.drawImage(im, lx - w / 2, y1 - h, w, h); }
+  }
+  static ram(c, L) {
+    const R = L.ram, im = FieldPainter.img(FIELD_ART.ram); if (!R || !R.alive || !im || L.gate.open) return;
+    const A = FIELD_ART.ram, z = cam.z, w = L.gate.w * A.w * z, h = w * im.height / im.width, k = Math.max(0, 1 - (W.t - R.hitT) / 0.35) * 10 * z, [sx, sy] = w2s(R.x, R.y);
+    c.save(); if (L.attSide) { c.translate(sx - k * 0.6, sy + k * 0.5); c.drawImage(im, -w * A.hx, -h * A.hy, w, h); } /* 위에서 내려올 땐 그림 그대로: 왼쪽 아래 머리가 성문(누각 뒤)에 닿게 */
+    else { c.translate(sx, sy - k); c.rotate(Math.PI / 2); c.drawImage(im, -w / 2, -h / 2, w, h); } c.restore(); /* 아래에서 칠 땐 머리가 위를 보게 돌림 (앞·뒤 모습 그림이 생기면 교체) */
   }
 }
 

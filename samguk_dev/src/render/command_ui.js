@@ -246,7 +246,10 @@ function drawOverlay(W) {
     { const y = topH + 4, rr = (x, yy, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, yy, w, h, r) : c.rect(x, yy, w, h); }; /* 2026-12-04 A안: 유리판 위 장수 체력 */
       rr(10, y, 186, 24, 12); c.fillStyle = "rgba(20,23,28,.8)"; c.fill(); c.strokeStyle = "rgba(255,255,255,.14)"; c.lineWidth = 1; c.stroke();
       c.font = "bold 12px sans-serif"; c.textAlign = "left"; c.fillStyle = "#f4f1ea"; c.fillText("나", 20, y + 16.5);
-      rr(38, y + 9, 148, 6, 3); c.fillStyle = "rgba(255,255,255,.14)"; c.fill(); if (hp > 0) { rr(38, y + 9, Math.max(6, 148 * hp), 6, 3); c.fillStyle = hp < 0.3 ? "#e0675c" : "#7fd18b"; c.fill(); } }
+      rr(38, y + 9, 148, 6, 3); c.fillStyle = "rgba(255,255,255,.14)"; c.fill(); if (hp > 0) { rr(38, y + 9, Math.max(6, 148 * hp), 6, 3); c.fillStyle = hp < 0.3 ? "#e0675c" : "#7fd18b"; c.fill(); }
+      if (W.def.duel) { const B = W.squads.find(q => q.boss), m = B && B.members[0], f = m !== undefined && W.alive[m] && W.die[m] <= 0 ? Math.max(0, W.hp[m] / ((W.hpStart || [1, 1])[1] || 1)) : 0, x0 = SW - 196; /* 일기토: 오른쪽 위 적장 체력 */
+        rr(x0, y, 186, 24, 12); c.fillStyle = "rgba(40,16,14,.85)"; c.fill(); c.strokeStyle = "rgba(255,140,120,.25)"; c.stroke(); c.textAlign = "right"; c.fillStyle = "#ffd2c4"; c.fillText(String(B ? B.label || "적장" : "적장").slice(0, 4), SW - 20, y + 16.5);
+        rr(x0 + 10, y + 9, 120, 6, 3); c.fillStyle = "rgba(255,255,255,.14)"; c.fill(); if (f > 0) { rr(x0 + 10 + 120 * (1 - Math.min(1, f)), y + 9, Math.max(6, 120 * Math.min(1, f)), 6, 3); c.fillStyle = "#e0442c"; c.fill(); } } }
     if (now - HUDC.t > 1600) HUDC.combo = 0;
     if (HUDC.combo >= 3) { c.font = `900 ${Math.min(40, 22 + HUDC.combo / 2)}px sans-serif`; c.lineWidth = 5; c.strokeStyle = "#000"; c.strokeText(`${HUDC.combo}`, 14, topH + 66); c.fillStyle = HUDC.combo >= 30 ? "#ff9a3a" : "#ffe08a"; c.fillText(`${HUDC.combo}`, 14, topH + 66); c.font = "bold 12px sans-serif"; c.lineWidth = 3; c.strokeText("연타", 16, topH + 82); c.fillStyle = "#fff"; c.fillText("연타", 16, topH + 82); }
     { const cb = $("#cryBtn"), cc = W.cryCd > 0, ccs = cc ? String(Math.ceil(W.cryCd)) : ""; if (cb && cb._c !== ccs) { cb._c = ccs; cb.classList.toggle("cool", cc); cb.dataset.cd = ccs; } cdRing(cb, W.cryCd); }

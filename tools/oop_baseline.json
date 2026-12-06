@@ -146,7 +146,7 @@
  "samguk": {
   "type_branches": 917,
   "monkey_patches": 0,
-  "outside_writes": 106,
+  "outside_writes": 104,
   "platform_calls": 0
  }
 }

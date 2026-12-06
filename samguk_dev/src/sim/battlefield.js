@@ -19,29 +19,86 @@ class HeightMap {
   }
 }
 
+/* 성문: 체력이 다하면 열린다 */
+class Gate {
+  constructor(g) { this.x = g.x; this.w = g.w || 80; this.hp = g.hp || 100; this.hp0 = this.hp; this.open = false; }
+  damage(d) { this.hp = Math.max(0, this.hp - d); }
+}
+/* 충차: 성 밖에서 밀고 와 성문을 친다. 기름·낙석에 맞으면 부서진다 */
+class Ram {
+  constructor(x, at) { this.x = x; this.y = 0; this.hp = 100; this.at = at; this.on = false; this.hitT = -9; this.next = 0; }
+  get alive() { return this.on && this.hp > 0; }
+  damage(d) { this.hp = Math.max(0, this.hp - d); return this.hp <= 0; }
+}
 class CityWall {
   constructor(spec) {
     this.y = spec.y; this.depth = spec.depth || 130; this.top = spec.top || 62;
-    const g = spec.gate || { x: 375, w: 80, hp: 100 };
-    this.gate = { x: g.x, w: g.w || 80, hp: g.hp || 100, hp0: g.hp || 100, open: false };
+    this.gate = new Gate(spec.gate || { x: 375, w: 80, hp: 100 });
     this.attSide = spec.attSide === 0 ? 0 : 1; /* 성을 치는 쪽 (1 = 적이 위에서 온다, 0 = 우리가 아래에서 친다) */
+    /* 사다리: ladderAt초에 걸리면 그 자리만 좁은 통로가 열리고, 통로는 바깥 → 성벽 위로 오르막, 안쪽으로 내리막 */
+    this.ladders = (spec.ladders || []).map(x => ({ x, open: false })); this.ladderAt = spec.ladderAt ?? 14; this.LW = 15;
+    this.dropAt = spec.dropAt ?? 20; this.dropK = 0;
+    /* 충차: 공격하는 쪽이 성 밖에서 밀고 와 4초마다 성문을 친다. 기름·낙석에 맞으면 부서짐 */
+    this.ram = spec.ram === false ? null : new Ram(this.gate.x, spec.ramAt ?? 6); /* 수성 기물(끓는 기름·낙석): dropAt초부터 18초마다 성벽 밑 붐비는 곳에 */
   }
   get y0() { return this.y - this.depth; }
   get walkY() { return this.y - this.depth * 0.5; }
   get front() { return this.y0 - this.top; } /* 바깥 적이 설 수 있는 가장 가까운 줄 (그림 속 성가퀴 높이만큼 더 바깥) */
-  /* 못 지나가는 구역: 성문 왼쪽·오른쪽 성벽, 그리고 닫힌 성문 */
+  get openLadders() { return this.ladders.filter(l => l.open); }
+  ladderNear(x) { return this.openLadders.find(l => Math.abs(x - l.x) < this.LW); }
+  /* 못 지나가는 구역: 성벽(성문·열린 사다리 자리 빼고), 닫힌 성문 */
   rects() {
-    const g = this.gate, gx0 = g.x - g.w / 2, gx1 = g.x + g.w / 2, r = [[-60, this.front, gx0 + 60, this.y - this.front, "city"], [gx1, this.front, 870 - gx1, this.y - this.front, "city"]];
+    const g = this.gate, gx0 = g.x - g.w / 2, gx1 = g.x + g.w / 2, gaps = [[gx0, gx1], ...this.openLadders.map(l => [l.x - this.LW, l.x + this.LW])].sort((p, q) => p[0] - q[0]), r = [];
+    let x = -60; for (const [a, b] of gaps) { if (a > x) r.push([x, this.front, a - x, this.y - this.front, "city"]); x = Math.max(x, b); } r.push([x, this.front, 870 - x, this.y - this.front, "city"]);
+    for (const l of this.openLadders) r.push([l.x - this.LW, this.front, this.LW * 2, this.y - this.front, "city", this.attSide]); /* 사다리 통로: 공격하는 쪽만 지나감 (6번째 = 지나갈 수 있는 쪽) */
     if (!g.open) { const f = this.y0 - this.top * 1.9; r.push([gx0 - 40, f, g.w + 80, this.front - f, "gate"], [gx0, this.front, g.w, this.y - this.front, "gate"]); } /* 성문 누각이 높아서 그 앞은 더 바깥에서 막힌다 */
     return r;
   }
-  /* 성벽 위 통로는 높다(성문 구간 제외) */
+  /* 높이: 성벽 위 통로는 높고(성문 구간 제외), 사다리 통로는 바깥에서 오르막 → 통로 → 안쪽 내리막 */
   elevAt(x, y) {
+    if (this.ladderNear(x)) { const f = this.front, w = this.walkY, b = this.y; if (y <= f || y >= b) return 0; return y < w ? this.top * (y - f) / (w - f) : this.top * (b - y) / (b - w); }
     if (y < this.y0 + 12 || y > this.y - 12) return 0;
     if (Math.abs(x - this.gate.x) < this.gate.w / 2) return 0;
     return this.top;
   }
+  /* 사다리 통로 안이면 기어오르는 중(느림) */
+  climbing(x, y) { return !!this.ladderNear(x) && y > this.front && y < this.y; }
+  /* 성벽 바깥 밑(공격군이 붙는 곳)의 y */
+  get baseY() { return this.attSide ? this.front - 28 : this.y + 28; }
+  /* 수성 기물: 사다리·성문 앞 중 공격군이 가장 많이 붙은 곳에 끓는 기름(타는 웅덩이)·낙석(한 방)을 번갈아 */
+  dropTick(W) {
+    if (W.t < this.dropAt) return; this.dropAt = W.t + 18;
+    const by = this.baseY, spots = [this.gate.x, ...this.openLadders.map(l => l.x)]; let best = null, bn = 5;
+    for (const x of spots) { let n = 0; for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.die[i] <= 0 && W.side[i] === this.attSide && Math.abs(W.x[i] - x) < 60 && Math.abs(W.y[i] - by) < 60) n++; if (n > bn) { bn = n; best = x; } }
+    const R = this.ram && this.ram.alive ? this.ram : null;
+    if (best === null && R) best = this.gate.x; /* 붐비는 곳이 없으면 충차를 노린다 */
+    if (best === null) return; if (best === this.gate.x && R) { if (R.damage(40)) W.fxq.push({ k: "banner", text: this.attSide ? "충차를 부쉈다!" : "충차가 부서졌다! 사다리로 올라가라" }); }
+    const hy = best === this.gate.x ? (this.attSide ? this.y0 - this.top * 1.9 - 20 : this.y + 26) : by, oil = (this.dropK++ & 1) === 0, z = oil ? { r: 48, dmg: 3, burn: 3, dps: 3, cap: 10 } : { r: 42, dmg: 12, burn: 0, dps: 0, cap: 10 }; /* 뭉친 공격군을 흩는 정도(한 번에 전멸시키지 않게) */
+    (W.hazards || (W.hazards = [])).push(Object.assign({ x: best, y: hy, at: W.t + 1.1 }, z)); W.fxq.push({ k: "bwarn", x: best, y: hy, bi: -1, dur: 1.1, r: z.r });
+    W.fxq.push({ k: "banner", text: (oil ? "성벽 위에서 끓는 기름!" : "성벽 위에서 바위가 떨어진다!") + (this.attSide ? "" : " 성벽 밑에서 물러나라") });
+  }
+  /* 충차가 멈출 자리(성문 바로 바깥) */
+  get ramStop() { return this.attSide ? this.y0 - this.top * 1.9 - 6 : this.y + 30; }
+  ramTick(W) {
+    const R = this.ram; if (!R || (R.on && !R.alive) || this.gate.open) return;
+    if (!R.on) { if (W.t < R.at) return; R.on = true; R.y = this.ramStop + (this.attSide ? -260 : 260); W.fxq.push({ k: "banner", text: this.attSide ? "적이 충차를 밀고 온다! 성문을 지켜라" : "충차를 앞세웠다! 성문을 부숴라" }); }
+    const d = this.ramStop - R.y; if (Math.abs(d) > 2) { R.y += Math.sign(d) * Math.min(Math.abs(d), 22 * W.dt); return; }
+    if (W.t < R.next) return; R.next = W.t + 4; R.hitT = W.t; this.gate.damage(6);
+    W.fxq.push({ k: "impact", x: this.gate.x, y: this.attSide ? this.ramStop + 18 : this.ramStop - 18 }, { k: "sfx", s: "slam" });
+  }
+  /* 사다리를 건다: 통로를 열고, 공격하는 쪽 근접 부대 하나씩을 사다리로 보낸다 */
+  raiseLadders(W) {
+    for (const l of this.ladders) l.open = true;
+    W.walls = W.walls.filter(w => w[4] !== "city" && w[4] !== "gate").concat(this.rects());
+    const a = this.attSide, used = new Set();
+    for (const l of this.ladders) { let best = null, bd = 1e9;
+      for (const S of W.squads) { if (S.side !== a || !S.alive || S.hero || S.guard || S.boss || S.onWall || used.has(S) || !CityWall.CLIMB.has(S.type)) continue; const d = Math.abs(S.cx - l.x) + Math.abs(S.cy - this.walkY) * 0.5; if (d < bd) { bd = d; best = S; } }
+      if (best) { used.add(best); best.active = true; if (best.ai) { best.ai.hold = false; best.ai.holdPos = false; } issue(W, best, { kind: "move", tx: l.x, ty: this.walkY }, "ai"); } }
+    W.fxq.push({ k: "banner", text: a ? "적이 성벽에 사다리를 걸었다! 성벽 위를 지켜라" : "사다리를 걸었다! 성벽 위로 올라가 궁병을 쳐라" });
+    if (this.ladders[0]) W.fxq.push({ k: "look", x: this.ladders[0].x, y: this.walkY, hold: 1800 });
+  }
 }
+CityWall.CLIMB = new Set(["spear", "shield"]); /* 사다리를 오르는 병종 */
 
 class BattleField {
   constructor(def) {
@@ -55,6 +112,7 @@ class BattleField {
   speedMul(x, y, vx, vy) {
     const n = Math.hypot(vx, vy); if (n < 1) return 1;
     const e = 10, s = (this.height.at(x + vx / n * e, y + vy / n * e) - this.height.at(x, y)) / e;
+    if (this.wall && this.wall.climbing(x, y)) return 0.45; /* 사다리: 보통 걸음의 45% */
     return Math.max(0.75, Math.min(1.4, 1 - s * 1.6));
   }
   setup(W) {
@@ -66,7 +124,7 @@ class BattleField {
     const spots = []; for (let x = 40; x < 730; x += 16) if (Math.abs(x - this.wall.gate.x) > this.wall.gate.w / 2 + 14) spots.push(x);
     let k = 0;
     for (const S of archers) for (const i of S.members) {
-      if (!W.alive[i] || k >= spots.length * 2) continue;
+      if (!W.alive[i] || k >= spots.length) continue; /* 성벽 위는 한 줄만 (두 줄이면 무적 포대가 됨) — 나머지는 성 안쪽에 */
       const row = (k / spots.length) | 0, x = spots[k % spots.length] + row * 8, y = this.wall.walkY + (row ? 16 : -6);
       this.pin.set(i, [x, y]); W.x[i] = W.px[i] = x; W.y[i] = W.py[i] = y; W.fx[i] = 0; W.fy[i] = -1; k++;
     }
@@ -76,11 +134,14 @@ class BattleField {
   pinned(W, i) { const p = this.pin.get(i); if (!p) return false; W.x[i] = p[0]; W.y[i] = p[1]; return true; }
   tick(W) {
     if (!this.ready) this.setup(W);
+    const L0 = this.wall; if (L0 && L0.ladders.length && !L0.ladders[0].open && W.t >= L0.ladderAt) L0.raiseLadders(W);
+    if (L0 && L0.ladders.length) L0.dropTick(W);
+    if (L0) L0.ramTick(W);
     const g = this.wall && this.wall.gate; if (!g || g.open) return;
     /* 성문 앞에 붙은 적 병사 수만큼 성문 체력이 깎인다 */
     let n = 0; const L = this.wall, a = L.attSide, gy0 = a ? L.y0 - L.top * 1.9 - 46 : L.y - 4, gy1 = a ? L.y0 - L.top * 1.9 + 4 : L.y + 46;
     for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.side[i] === a && W.die[i] <= 0 && Math.abs(W.x[i] - g.x) < g.w * 0.9 && W.y[i] > gy0 && W.y[i] < gy1) n++;
-    g.hp = Math.max(0, g.hp - Math.min(n, 30) * W.dt * 0.05); /* 붙은 적이 많아도 30명분까지만 */
+    g.damage(Math.min(n, 14) * W.dt * 0.07); /* 성문에 동시에 붙을 수 있는 건 14명분까지 (상담: 성문만 치는 게 늘 유리하지 않게) */
     if (g.hp <= 0) { g.open = true; W.walls = W.walls.filter(w => w[4] !== "gate"); if (typeof showBanner === "function") showBanner("성문이 부서졌다! 안으로 쏟아져 들어온다", false); }
   }
 }

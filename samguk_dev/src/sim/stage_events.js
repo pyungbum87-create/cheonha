@@ -45,9 +45,9 @@ function flushReinforce(W) { const q = W.rq; if (!q || !q.length) return; const 
 function hazardTick(W) { const H = W.hazards; if (!H || !H.length) return;
   for (let k = H.length - 1; k >= 0; k--) { const z = H[k]; if (W.t < z.at) continue;
     if (z.burn) { if (W.t > z.at + z.burn) { H.splice(k, 1); continue; } z.on = 1; const d = z.dps * W.dt; /* 불길: 안에 있는 모두(적·아군)가 조금씩 다친다 */
-      for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.die[i] <= 0 && (W.x[i] - z.x) ** 2 + (W.y[i] - z.y) ** 2 < z.r * z.r) { W.hp[i] -= d; if (W.hp[i] <= 0) unitDown(W, i, null); } continue; }
+      for (let i = 0, n = 0; i < W.hi && n < (z.cap || 1e9); i++) if (W.alive[i] && W.die[i] <= 0 && (W.x[i] - z.x) ** 2 + (W.y[i] - z.y) ** 2 < z.r * z.r) { n++; W.hp[i] -= d; if (W.hp[i] <= 0) unitDown(W, i, null); } continue; } /* cap: 한 번에 다치는 인원 상한(수성 기물) */
     H.splice(k, 1); W.fxq.push({ k: "impact", x: z.x, y: z.y });
-    for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.die[i] <= 0 && (W.x[i] - z.x) ** 2 + (W.y[i] - z.y) ** 2 < z.r * z.r) { W.hp[i] -= z.dmg; if (W.hp[i] <= 0) unitDown(W, i, null); } } }
+    for (let i = 0, n = 0; i < W.hi && n < (z.cap || 1e9); i++) if (W.alive[i] && W.die[i] <= 0 && (W.x[i] - z.x) ** 2 + (W.y[i] - z.y) ** 2 < z.r * z.r) { n++; W.hp[i] -= z.dmg; if (W.hp[i] <= 0) unitDown(W, i, null); } } }
 class BossPhase extends StageEvent { // 적장 단계 변화: 체력이 줄면 더 세고 빨라진다
   fire(W) { const B = W.squads.find(s => s.boss && s.alive); if (!B) return; B.dmgMul = (B.dmgMul || 1) * (this.spec.dmg || 1.3); B.spdMul = (B.spdMul || 1) * (this.spec.spd || 1.15); }
 }

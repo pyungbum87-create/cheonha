@@ -94,7 +94,7 @@ function heroMusou(W) {
 }
 function countDying(W, side) { let n = 0; for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.die[i] > 0 && W.side[i] === side) n++; return n; }
 function archerTarget(W, S, i) {
-  let best = null, bd = CFG.units.archer.range * (S.onWall ? 1.6 : 1); /* 삼국지 천하대결: 성벽 위 궁병은 높은 곳이라 더 멀리 쏜다 */
+  let best = null, bd = CFG.units.archer.range * (S.onWall ? 1.3 : 1); /* 삼국지 천하대결: 성벽 위 궁병은 높은 곳이라 더 멀리 쏜다 (상담: 1.6은 공성 쪽이 너무 불리 → 1.3) */
   if (S.order.kind === "attack") { const E = W.squads[S.order.target]; if (E && E.alive && Math.hypot(E.cx - W.x[i], E.cy - W.y[i]) - 20 < bd) best = E, bd = -1; }
   if (!best) for (const E of W.squads) { if (E.side === S.side || E.alive === 0) continue; const d = Math.hypot(E.cx - W.x[i], E.cy - W.y[i]) - 20; if (d < bd) { bd = d; best = E; } }
   if (!best) return -1;
@@ -117,6 +117,7 @@ function landArrow(W, a) {
   const T = W.squads[W.sq[t]]; if (T.order.kind === "defend") dmg *= CFG.orders.defendTaken; if (T.hero) dmg *= CFG.heroTaken;
   // 시험 옵션: 방패병은 정면에서 오는 화살도 막음 (1 = 끔)
   if (CFG.orders.shieldArrowFront && CFG.orders.shieldArrowFront !== 1 && TYPES[W.type[t]] === "shield" && !T.routed && ((a.x0 - T.cx) * T.fx + (a.y0 - T.cy) * T.fy) > 0) dmg *= CFG.orders.shieldArrowFront;
+  if (T.onWall && !W.squads[a.src].onWall) dmg *= 0.8; /* 성가퀴 뒤에 숨은 성벽 위 병사: 아래에서 쏜 화살은 덜 아프다 */
   applyDmg(W, t, dmg, W.squads[a.src], "arrow");
 }
 function hitUnit(W, i, t, S, mul) {
@@ -141,6 +142,7 @@ function hitUnit(W, i, t, S, mul) {
   if (W.jinUntil > W.t || W.hanZone) dmg *= nskDmgMul(W, S, t); // 고유 기술 (sim/named_skills.js)
   if (S.frenzyT > W.t || T.wallT > W.t) dmg *= eskDmgMul(W, S, T); // 적 부장 기술
   if (S.boss) dmg *= S.boss.dmg || 3;
+  if (T.onWall) dmg *= 0.8; /* 성벽 위 수비군: 사다리로 올라온 적과 싸울 때 유리 */
   dmg *= S.dmgMul || 1; if (S.compRef) dmg *= 1.5 * (1 + 0.1 * (Math.min(S.compRef.lv || 1, 10) - 1)); // 장수: 공격 1.5배
   if (T.hero) dmg *= (W.def.heroTaken || CFG.heroTaken) * (heroAlone(W) ? (W.def.aloneMul || 2) : 1) * (W.dodgeT > 0 ? 0 : 1); // 주인공은 단단하지만, 적진에 혼자 들어가면 위험
   if (W.heroI !== undefined && S.side === 0 && !S.hero && Math.hypot(W.x[t] - W.x[W.heroI], W.y[t] - W.y[W.heroI]) < 40) dmg *= 1.3; // 주인공 곁 협공
@@ -177,7 +179,7 @@ function separate(W) {
             const d = Math.sqrt(d2), p = (rr - d) / d * k; W.x[i] += dx * p; W.y[i] += dy * p; } } } }
     if (W.field && W.field.pinned(W, i)) continue; /* 성벽 위 고정 병사 */
     // 지형 벽 밀어내기
-    for (const w of W.walls) { const [x, y, ww, hh] = w; if (W.x[i] > x - ri && W.x[i] < x + ww + ri && W.y[i] > y - ri && W.y[i] < y + hh + ri) {
+    for (const w of W.walls) { const [x, y, ww, hh, , pass] = w; if (pass === W.side[i]) continue; if (W.x[i] > x - ri && W.x[i] < x + ww + ri && W.y[i] > y - ri && W.y[i] < y + hh + ri) {
       const l = W.x[i] - (x - ri), r = x + ww + ri - W.x[i], t = W.y[i] - (y - ri), b = y + hh + ri - W.y[i], m = Math.min(l, r, t, b);
       if (m === l) W.x[i] = x - ri; else if (m === r) W.x[i] = x + ww + ri; else if (m === t) W.y[i] = y - ri; else W.y[i] = y + hh + ri; } }
     const D = W.def, bx0 = D.bx0 === undefined ? 5 : D.bx0, bx1 = D.bx1 === undefined ? 745 : D.bx1; if (W.x[i] < bx0) W.x[i] = bx0; if (W.x[i] > bx1) W.x[i] = bx1;

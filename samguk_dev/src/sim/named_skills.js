@@ -91,9 +91,9 @@ const ESK_PAT = {
 const ESK_REACH = { frenzy: () => 90, wall: () => 90, quake: K => K.r + 10, rain: () => 160, line: K => K.len, dash: K => K.len, triple: K => 130 + K.r, venom: K => K.len,
   volley: () => 160, back: K => K.len, spin: K => K.r + 50, roar: K => K.r + 10, hunt: () => 170, ripple: K => K.r + 60, fan: K => K.len * 0.85, swords: () => 170 };
 const ESK_HERO_ONLY = { hunt: 1 }; /* 늑대 사냥은 장수만 노림 */
-function eskName(S) { return S.officer ? S.officer.name : S.boss ? (ESK[S.name] ? S.name : ESK[S.boss.name] ? S.boss.name : S.skin === "chief" && !S.compRef ? "흑곰" : S.skin === "nk" ? "흑랑" : null) : null; }
+function eskName(S) { return S.eskKey && ESK[S.eskKey] ? S.eskKey : S.officer ? S.officer.name : S.boss ? (ESK[S.name] ? S.name : ESK[S.boss.name] ? S.boss.name : S.skin === "chief" && !S.compRef ? "흑곰" : S.skin === "nk" ? "흑랑" : null) : null; }
 function eskRage(W, S, K, nm, m) { if (S.rage || K.tier < 3 || !S.boss) return; if (S.hp0 === undefined) S.hp0 = W.hp[m]; if (W.hp[m] > S.hp0 * 0.5) return;
-  S.rage = 1; W.fxq.push({ k: "banner", text: `${nm} 분노! 기술이 거세진다` }, { k: "eskcast", tier: K.tier + 1, x: W.x[m], y: W.y[m] }); }
+  S.rage = 1; W.fxq.push({ k: "banner", text: `${S.eskKey ? S.label || nm : nm} 분노! 기술이 거세진다` }, { k: "eskcast", tier: K.tier + 1, x: W.x[m], y: W.y[m] }); }
 function eskTick(W) {
   if (!W.def.journey || W.tick % 3 || (typeof window !== "undefined" && window.__noEsk)) return; const ch = W.def.ch || 0, H = W.squads.find(q => q.hero && q.alive), h = W.heroI;
   for (const S of W.squads) {
@@ -107,7 +107,7 @@ function eskTick(W) {
     if (tx === undefined) { S.eskT = W.t + 0.3; continue; }
     if (ch >= 3 && hd < 190 && W.dodgeCd <= 0 && W.R() < 0.6) { S.eskT = W.t + 0.5; continue; } /* 3장~: 내가 회피를 쓸 수 있을 땐 잠깐 기다림 */
     S.eskT = W.t + K.cd * (ch >= 3 ? 0.85 : ch === 2 ? 1.1 : 1.25) * (S.rage ? 0.75 : 1); const dmul = 1 + 0.12 * ch, dx = tx - x, dy = ty - y, dd = Math.hypot(dx, dy) || 1;
-    W.fxq.push({ k: "banner", text: `${S.officer ? "부장 " : ""}${nm} · ${K.n}!` }, { k: "eskcast", tier: K.tier, x, y });
+    W.fxq.push({ k: "banner", text: `${S.officer ? "부장 " : ""}${S.eskKey ? S.label || nm : nm} · ${K.n}!` }, { k: "eskcast", tier: K.tier, x, y });
     const P = ESK_PAT[K.k]; if (P) P(W, S, K, { x, y, tx, ty, ux: dx / dd, uy: dy / dd, m, dmg: (K.dmg || 0) * dmul, S, more: S.rage ? 1 : 0, Q: W.eskQ || (W.eskQ = []) });
   }
   if (!W.eskQ) return;
@@ -115,7 +115,7 @@ function eskTick(W) {
     if (A.f) { A.f(); continue; } /* 'call': 그때 다시 겨냥(늑대 사냥) */
     if (A.dash !== undefined && W.alive[A.dash]) { W.kx[A.dash] += A.ux * A.len * 1.6; W.ky[A.dash] += A.uy * A.len * 1.6; }
     const inA = ESK_HIT[A.a]; let n = 0;
-    for (const T of W.squads) { if (T.side || !T.alive) continue; for (const j of T.members) { if (!W.alive[j] || W.die[j] > 0 || !inA(W, A, j)) continue;
+    for (const T of W.squads) { if (T.side || !T.alive || T.watch) continue; for (const j of T.members) { if (!W.alive[j] || W.die[j] > 0 || !inA(W, A, j)) continue;
       if (A.knock) { const ex = W.x[j] - A.x, ey = W.y[j] - A.y, ed = Math.hypot(ex, ey) || 1; W.kx[j] += ex / ed * A.knock; W.ky[j] += ey / ed * A.knock; }
       if (T.hero) { if (W.dodgeT > 0) { W.fxq.push({ k: "perfect", x: W.x[j], y: W.y[j] }); W.musou = Math.min(100, (W.musou || 0) + 12); continue; } applyDmg(W, j, A.dmg * 2.5 * (W.def.heroTaken || CFG.heroTaken), A.S, "melee"); }
       else applyDmg(W, j, A.dmg * 0.45, A.S, "melee"); n++; if (n > 8) break; } } /* 병사에겐 약하게(최대 9명), 장수에게 위협 */

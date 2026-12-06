@@ -3820,12 +3820,32 @@ const RT = {
     req.my.general = gen(mine); req.foe.general = gen(foe); req.my.morale = mine.morale; req.foe.morale = foe.morale; req.my.train = mine.train; req.foe.train = foe.train; req.wall = t.wall || 0;
     req.my.helpers = (mine.helpers || []).slice(0, 2).map(n => { const p = Object.values(G.people).find(q => q.n===n); return p ? { gid: p.id, name: p.n, m: p.m, i: p.i, l: p.l } : { name: n, m: 60, i: 60, l: 60 }; });
     req.boost = B.boost && B.boost.tac ? { mine: B.boost.side===B.ps, tac: B.boost.tac, k: B.boost.k || 1 } : null;
+    RT.frame(req, res => RT.apply(res));
+  },
+  /* 전투 화면을 띄우고 결과 하나만 받는다 (같은 battleId 결과는 한 번만 정산) */
+  frame(req, done){
+    if (document.getElementById('rtWrap')) return;
     const wrap = document.createElement('div'); wrap.id = 'rtWrap'; wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000';
     const fr = document.createElement('iframe'); fr.src = 'battle/?ext=1'; fr.allow = 'autoplay'; fr.style.cssText = 'width:100%;height:100%;border:0;display:block'; wrap.appendChild(fr); document.body.appendChild(wrap);
-    const onMsg = e => { if (e.origin!==location.origin || !e.data) return;
+    const onMsg = e => { if (e.origin!==location.origin || !e.data || e.source!==fr.contentWindow) return;
       if (e.data.type==='sgtd-ready') fr.contentWindow.postMessage({ type:'sgtd-battle', req }, location.origin);
-      if (e.data.type==='sgtd-result'){ window.removeEventListener('message', onMsg); wrap.remove(); RT.apply(e.data.res); } };
+      if (e.data.type==='sgtd-result' && e.data.res && e.data.res.battleId===req.battleId){ window.removeEventListener('message', onMsg); wrap.remove(); done(e.data.res); } };
     window.addEventListener('message', onMsg);
+  },
+  /* 일기토를 실시간 결투로: 두 장수만 결투장 안, 병사들은 둘러서서 구경. 결과(승·패·무, 남은 체력)는 기존 일기토 정산(duelFinish)에 그대로 */
+  duel(){
+    const B = G.battle; if (!B || B.done || !B.ds) return; const ds = B.ds, foe = B.ps==='att' ? B.def : B.att, t = city(B.to), m = me();
+    const req = { v: 2, kind: 'duel', ps: B.ps, title: `${t.n} 일기토`, battleId: `${G.year}-${G.month}-${B.to}-${B.round}-duel`, terrain: TERRAIN[B.to] || 'plain',
+      my: { troops: Math.round(B[B.ps].troops), name: B[B.ps].name, unit: B[B.ps].u, general: { gid: G.pid || null, name: m.n, m: ds.my, i: ds.mi, l: m.l }, hp: ds.mh },
+      foe: { troops: Math.round(foe.troops), name: foe.name, unit: foe.u, general: { gid: foe.gid || null, name: foe.name, m: ds.fm, i: ds.fi, l: foe.st.l }, hp: ds.fh } };
+    RT.frame(req, res => RT.duelApply(res));
+  },
+  duelApply(res){
+    const B = G.battle; if (!B || B.done || !B.ds) return; const ds = B.ds, h0 = [ds.mh, ds.fh];
+    ds.mh = clamp(Math.round(100*(res.myHpR ?? 1)), 0, 100); ds.fh = clamp(Math.round(100*(res.foeHpR ?? 1)), 0, 100);
+    const out = res.out==='win' || res.out==='lose' || res.out==='draw' ? res.out : 'draw';
+    ds.rounds.push({ k: out==='win' ? 'w' : out==='lose' ? 'l' : 'd', mh: ds.mh, fh: ds.fh, sp: null, tac: null, h0 });
+    duelFinish(B, out); save(); render();
   },
   apply(res){
     const B = G.battle; if (!B || B.done) return; const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att;
@@ -7553,7 +7573,7 @@ function duelHtml(B, foe){
     <div class="tacs three">${Object.keys(DMOVE).map(card).join('')}</div>
     <div class="dtacs">${Object.keys(DTAC).map(k => { const u = (ds.used||{})[k], e = effTxt(duelEff(ds)); return `<button class="dtac" data-dm="${k}" ${u ? 'disabled' : ''}><b><span class="gl">${DTAC[k][1]}</span>${DTAC[k][0]}</b><small>${u ? '이미 썼다' : `효과 <span class="chip ${e[1]}">${e[0]}</span>`}</small></button>`; }).join('')}</div>
     <button class="tac dm sp ${spOn ? 'on' : ''}" data-dm="sp" ${spOn ? '' : 'disabled'}><b><span class="gl">필</span>필살 · ${esc(DSP[ds.mw]||'필살')}</b><small>${spOn ? '기세가 찼다! 무엇이든 꿰뚫는다 (받아치기에는 절반)' : '두 번 연달아 이기면 쓸 수 있다'}</small></button>
-    <div class="row"><button class="btn2 grow" id="duelAuto">알아서 겨룬다</button><button class="btn2" id="duelFlee">물러난다</button></div>
+    <div class="row"><button class="btn2 grow" id="duelRt">실시간 일기토</button><button class="btn2 grow" id="duelAuto">알아서 겨룬다</button><button class="btn2" id="duelFlee">물러난다</button></div>
     <p class="tiny muted">강타 › 받아치기 › 속공 › 강타. 이길 때마다 기세(●)가 쌓이고, 두 번이면 필살. 책략은 하나씩 한 번, 무력 차이가 작을수록 잘 통한다.${ds.rage > 0 || ds.raged ? ' <b>적장이 성나 있다 — 강타만 온다!</b>' : ''}</p></div>`;
 }
 function viewBattle(){
@@ -8567,6 +8587,7 @@ function bind(){
   on('#pxFast', b => { META.prefs = Object.assign({}, META.prefs, { fast: !(META.prefs||{}).fast }); saveMeta(); b.setAttribute('aria-pressed', !!META.prefs.fast); });
   on('#autoB', () => { autoBattle(); save(); render(); });
   on('#rtB', () => RT.open());
+  on('#duelRt', () => RT.duel());
   on('#blockade', () => { blockade(); save(); render(); });
   on('#retreat', () => { retreat(); save(); render(); });
   on('[data-cap]', b => { captiveDo(b.dataset.cap); save(); render(); });
