@@ -167,7 +167,7 @@ class FieldKind {
     if (fg && fg.gid) enemy.push({ id: fg.name, skin: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
       ai: { start: 6 }, boss: { name: fg.name, hp: Math.round(40 + fg.m * 0.8), dmg: +(0.7 + fg.m / 70).toFixed(2), shock: 25, escape: true } });
     T.enemy = () => JSON.parse(JSON.stringify(enemy));
-    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = { ports: ExtBattle.ports(q), bridges: T._bridges || null };
+    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [] }; /* 진형 단추 없음 · 명령에 따라 자동 */
     /* 시작 소개(컷인): 장수·병력·상황·목표 */
     const g = q.my.general || { name: q.my.name, m: 70, l: 70 }, f2 = fg || { name: q.foe.name, m: 40, l: 45 };
     T.intro = [`병력 ${(q.my.troops || 0).toLocaleString()} 대 ${(q.foe.troops || 0).toLocaleString()}`, `${g.name} 무력 ${g.m}·통솔 ${g.l}  ·  ${f2.name} 무력 ${f2.m}·통솔 ${f2.l}`, ...sc.lines,

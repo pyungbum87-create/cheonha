@@ -686,6 +686,10 @@ function drawBg(W) {
   if (W.def.bridges) FieldPainter.bridges(c, W.def.bridges); /* 하천성 다리 */
   if (W.field) FieldPainter.draw(c, W.field); /* 삼국지 천하대결: 언덕·성벽 그림 */
   if (W.def.theme !== "village") for (const w of W.walls) { if (FIELD_WALL_TAGS.has(w[4])) continue; const [a, b] = w2s(w[0], w[1]), [d, e] = w2s(w[0] + w[2], w[1] + w[3]);
+    if (w[4] === "water" && bioImg("t_river")) { const RP = bioPat(c, "t_river"), z = cam.z, s2 = TILE_W * z / 512, [ox, oy] = w2s(0, 0), fl = (performance.now() / 1000 * 10 * z) % (TILE_W * z); /* 강물 그림(천천히 흐름) + 흙 둑 */
+      RP.setTransform(new DOMMatrix([s2, 0, 0, s2, ox + fl, oy])); c.fillStyle = RP; c.fillRect(a, b, d - a, e - b);
+      const g1 = c.createLinearGradient(0, b - 6 * z, 0, b + 8 * z); g1.addColorStop(0, "rgba(96,72,44,0)"); g1.addColorStop(0.45, "rgba(96,72,44,.95)"); g1.addColorStop(1, "rgba(60,80,80,0)"); c.fillStyle = g1; c.fillRect(a, b - 6 * z, d - a, 14 * z);
+      const g2 = c.createLinearGradient(0, e - 8 * z, 0, e + 6 * z); g2.addColorStop(0, "rgba(60,80,80,0)"); g2.addColorStop(0.55, "rgba(96,72,44,.95)"); g2.addColorStop(1, "rgba(96,72,44,0)"); c.fillStyle = g2; c.fillRect(a, e - 8 * z, d - a, 14 * z); continue; }
     if (w[4] === "water") { c.fillStyle = "#2f5566"; c.fillRect(a, b, d - a, e - b); c.fillStyle = "rgba(160,210,230,.25)"; for (let k = 0; k < 3; k++) { const yy = b + (e - b) * (0.2 + 0.3 * k) + Math.sin(performance.now() / 700 + k + w[0]) * 2; c.fillRect(a, yy, d - a, 2); } c.fillStyle = "rgba(90,70,40,.5)"; c.fillRect(a, b, d - a, 3); c.fillRect(a, e - 3, d - a, 3); continue; } /* 강물 */
     if (WP) { const z = cam.z, s2 = TILE_W * z / 512; WP.setTransform(new DOMMatrix([s2, 0, 0, s2, a, b])); c.fillStyle = WP; c.fillRect(a, b, d - a, e - b); c.fillStyle = "rgba(40,22,10,.45)"; c.fillRect(a, b + (e - b) * 0.3, d - a, (e - b) * 0.7); c.fillStyle = "rgba(255,225,170,.18)"; c.fillRect(a, b, d - a, (e - b) * 0.22);
       if (WR) for (let x = w[0] + 20; x < w[0] + w[2] - 10; x += 52) { const h = 46 * z, ww = h * WR.width / WR.height, [px, py] = w2s(x + ((x * 7) % 13), w[1] + w[3] * 0.55); c.drawImage(WR, px - ww / 2, py - h, ww, h); } continue; }
@@ -727,7 +731,9 @@ const FIELD_ART = {
   gate: { k: "p_n3gate", alt: "p_citygate", h: 1.29, w: 3.0, door: 0.33 },  // door = 그림 속 문 높이 비율(열린 문길 그리기)             // 성문 그림 높이·폭(성문 폭 배수)
   gateBroken: { k: "p_n3gate_broken", alt: "p_fortwall_ruin", h: 1.29, w: 3.0 },
   ladder: { k: "p_ladder", h: 0.78, lean: 0.28, axis: 666 },   // 그림 속 사다리는 약 16도 기울어 있음(lean) → 돌려 세움, axis = 그림 속 사다리 길이(px)                                       // 사다리 그림 높이 = (깊이 + 높이) × h
-  ram: { k: "p_ram", w: 1.7, hx: 0.06, hy: 0.72 }                          // 충차 폭 = 성문 폭 × w, (hx,hy) = 그림 속 충차 머리 위치(비율)
+  ram: { k: "p_ram", w: 1.7, hx: 0.06, hy: 0.72 },                         // (옛) 옆모습 충차
+  ramUp: { k: "p_ram_up", alt: "p_ram", w: 1.15 },                          // 2026-12-06 뒤에서 본 충차(우리가 아래에서 위 성문으로 밀고 감) — 머리가 그림 위쪽
+  ramDown: { k: "p_ram_down", alt: "p_ram", w: 1.15 }                       // 앞에서 본 충차(적이 위에서 내려옴) — 머리가 그림 아래쪽
 };
 class FieldPainter {
   static img(A) { const v = bioImg(A.k); if (v) return v; const r = BIOI[A.k]; return r && r.complete && !r.naturalWidth && A.alt ? bioImg(A.alt) : null; } /* 새 그림이 아직 없으면(불러오기 실패) 기존 그림으로 */
@@ -781,14 +787,24 @@ class FieldPainter {
       c.save(); c.translate(lx, (y0 + y1) / 2); c.rotate(-A.lean); c.drawImage(im, -im.width * s / 2, -im.height * s / 2, im.width * s, im.height * s); c.restore(); }
   }
   static ram(c, L) {
-    const R = L.ram, im = FieldPainter.img(FIELD_ART.ram); if (!R || !R.alive || !im || L.gate.open) return;
-    const A = FIELD_ART.ram, z = cam.z, w = L.gate.w * A.w * z, h = w * im.height / im.width, k = Math.max(0, 1 - (W.t - R.hitT) / 0.35) * 10 * z, [sx, sy] = w2s(R.x, R.y);
-    c.save(); if (L.attSide) { c.translate(sx - k * 0.6, sy + k * 0.5); c.drawImage(im, -w * A.hx, -h * A.hy, w, h); } /* 위에서 내려올 땐 그림 그대로: 왼쪽 아래 머리가 성문(누각 뒤)에 닿게 */
-    else { c.translate(sx, sy - k); c.rotate(Math.PI / 2); c.drawImage(im, -w / 2, -h / 2, w, h); } c.restore(); /* 아래에서 칠 땐 머리가 위를 보게 돌림 (앞·뒤 모습 그림이 생기면 교체) */
+    const R = L.ram, A = L.attSide ? FIELD_ART.ramDown : FIELD_ART.ramUp, im = FieldPainter.img(A); if (!R || !R.alive || !im || L.gate.open) return;
+    const z = cam.z, w = L.gate.w * A.w * z, h = w * im.height / im.width, k = Math.max(0, 1 - (W.t - R.hitT) / 0.35) * 10 * z, dir = L.attSide ? 1 : -1, [hx, hy] = w2s(R.x, R.y + dir * 30); /* 머리 끝 = 성문 쪽 */
+    c.drawImage(im, hx - w / 2, L.attSide ? hy - h + k : hy - k, w, h); /* 칠 때 성문 쪽으로 쿵 */
   }
 }
 
 // 삼국지 천하대결 · 추가 화면 효과 표 (fxq의 k → 처리). 새 효과는 여기에 한 줄 더한다.
+/* 장수 기술 효과 그림: 흰 그림(fx/sk_*.webp)을 색으로 물들인 캔버스를 만들어 두고(색별 저장), 더하기 섞기로 커졌다 사라지게 */
+const SKFX = [], SKT = {}, SKC = new Map();
+function skTex(k) { let i = SKT[k]; if (!i) { i = SKT[k] = new Image(); i.src = "fx/" + k + ".webp"; } return i.complete && i.naturalWidth ? i : null; }
+function skTint(k, col) { const im = skTex(k); if (!im) return null; const key = k + col.join(","); let cv = SKC.get(key); if (cv) return cv;
+  cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height; const g = cv.getContext("2d"); g.drawImage(im, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = `rgb(${col.map(v => Math.round(Math.min(1, v) * 255)).join(",")})`; g.fillRect(0, 0, cv.width, cv.height); SKC.set(key, cv); return cv; }
+function skfxDraw(c, now) { if (!SKFX.length) return; c.save(); c.globalCompositeOperation = "lighter";
+  for (let k = SKFX.length - 1; k >= 0; k--) { const F = SKFX[k], p = (now - F.t0) / F.dur; if (p >= 1) { SKFX.splice(k, 1); continue; } const cv = skTint(F.tex, F.col); if (!cv) continue;
+    const [x, y] = w2s(F.x, F.y), s = F.size * cam.z * (0.75 + 0.35 * Math.min(1, p * 2.5)) / Math.max(cv.width, cv.height); c.globalAlpha = (p < 0.15 ? p / 0.15 : 1 - (p - 0.15) / 0.85) * 0.95;
+    c.save(); c.translate(x, y); c.rotate(F.ang || 0); c.scale(1, F.flat ? 0.55 : 1); c.drawImage(cv, -cv.width * s / 2, -cv.height * s / 2, cv.width * s, cv.height * s); c.restore(); }
+  c.restore(); }
 const FX_EXTRA = {
+  skfx(f) { if (SKFX.length > 24) SKFX.shift(); SKFX.push({ tex: f.tex, col: f.col, x: f.x, y: f.y, ang: f.ang, size: f.size, t0: performance.now(), dur: f.dur || 520, flat: f.tex === "sk_circle" && !f.ang }); },
   look(f) { const n = performance.now(); UI.camAnim = { x0: cam.x, y0: cam.y, z0: cam.zf, x1: f.x, y1: f.y, z1: cam.zf, t0: n, d: 450 }; setTimeout(() => { UI.camAnim = { x0: f.x, y0: f.y, z0: cam.zf, x1: f.x, y1: f.y, z1: cam.zf, t0: performance.now(), d: f.hold }; }, 460); } /* 사건 지점을 잠깐 비춘다 */
 };

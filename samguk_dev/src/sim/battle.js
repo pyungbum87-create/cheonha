@@ -139,8 +139,12 @@ const FX_EVENTS = ["captain_slain", "reinforce_arrive", "corps_grow", "formation
 function present(W, type, data) { const key = type + W.tick; if (W._pk === key && type !== "point_capture") return; W._pk = key; event(W, "fx_" + type, data || {}); W.fxq.push({ k: "ev", type, data: data || {} }); }
 
 // 명령 (플레이어·스크립트·AI 공통)
+/* 진형은 명령에 따라 저절로 (2026-12-06 사장님·상담: 진형 단추 없애고 지휘 하나로) — 돌격 어린진, 방어 방원진, 측면 학익진, 이동·후퇴 장사진 */
+const FORM_BY_ORDER = { charge: "wedge", defend: "round", flank: "wing", move: "column", retreat: "column" };
+function autoForm(W, k) { const f = FORM_BY_ORDER[k]; if (!f || !W.def.autoForm || W.form === f || (W.formCd || 0) > 0) return; W.form = f; W.formCd = 2; W.formRe = W.t + 0.6; formApply(W); W.fxq.push({ k: "form", f }); }
 function issue(W, S, o, src = "player") {
   if (!S || S.alive === 0) return false;
+  if (src === "player" && S.side === 0) autoForm(W, o.kind);
   if (S.routed && o.kind !== "retreat") { if (src === "player") W.fxq.push({ k: "tip", text: (S.label || "부대") + "는 무너져 명령을 듣지 않는다" }); return false; }
   if (S.guard) S.pOrd = src === "player" ? 1 : S.pOrd; // 동료(장수)에게 직접 내린 명령은 끝날 때까지 호위보다 우선
   const k = o.kind, tactic = k !== "move" && k !== "attack" && k !== "hold";

@@ -231,6 +231,7 @@ body.formopen .gbtn:not(#formBtn),body.formopen #musouBtn{opacity:.12;pointer-ev
 .xpr{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 10px}.xpf{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}.xpf img,.xpn{width:84px;height:84px;border-radius:12px;object-fit:cover;border:2px solid #b59a63;box-shadow:0 4px 10px rgba(0,0,0,.55);background:#2a2018}.xpn{display:grid;place-items:center;font-size:34px;font-weight:800;color:#e9dcc0}.xpf.foe img,.xpf.foe .xpn{border-color:#a6382d}.xpf figcaption{font-size:13px;font-weight:700;color:#f1e6cc}.xph{display:flex;justify-content:center;gap:10px;margin:-2px 0 8px}.xpf.sm img,.xpf.sm .xpn{width:46px;height:46px;border-radius:9px;font-size:20px}.xpf.sm figcaption{font-size:11px;font-weight:600}
 #top{gap:5px}#top .mid{min-width:54px}#top .timer{font-size:16px;white-space:nowrap}#top .enemy,#top .ally{white-space:nowrap}#top .enemy{font-size:15px}.ext #top .mid #hRank{display:none}.duel #top>div:nth-child(1),.duel #top>div:nth-child(3){visibility:hidden}
 #sallyBtn{display:none}.siegedef #sallyBtn{display:block;position:fixed;left:12px;bottom:calc(var(--sallyB,96px) + env(safe-area-inset-bottom));z-index:6;padding:9px 12px;border-radius:12px;border:1px solid #b59a63;background:rgba(48,40,32,.9);color:#f1e6cc;font-weight:700;font-size:13px}#fleeBtn{display:none}.duel #fleeBtn{display:block;position:fixed;left:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;padding:9px 14px;border-radius:12px;border:1px solid #b59a63;background:rgba(48,40,32,.88);color:#f1e6cc;font-weight:700;font-size:14px}
+.ext #formBtn{display:none!important}.ext .card{height:38px;padding:3px 3px 0}.ext .card .nm span,.ext .card .st{display:none}.ext .card .nm{font-size:10.5px}.ext .card b{font-size:13px;line-height:15px}.ext .card .mor{bottom:3px;height:3px}.ext .card.rein{display:none}.ext #cards{grid-template-columns:repeat(5,1fr)}.ext #allBtn{height:38px;min-height:38px;font-size:13px}
 .duel #bot,.duel #hAlly,.duel #hEnemy,.duel #hRes,.duel #cryBtn,.duel #formBtn,.duel #allBtn{display:none!important}
 </style>
 </head>
@@ -776,6 +777,7 @@ function eskTick(W) {
     if (ch >= 3 && hd < 190 && W.dodgeCd <= 0 && W.R() < 0.6) { S.eskT = W.t + 0.5; continue; } /* 3장~: 내가 회피를 쓸 수 있을 땐 잠깐 기다림 */
     S.eskT = W.t + K.cd * (ch >= 3 ? 0.85 : ch === 2 ? 1.1 : 1.25) * (S.rage ? 0.75 : 1) * (S.eskCdMul || 1); /* eskCdMul: 지략이 높은 적장은 기술을 더 자주 */ const dmul = 1 + 0.12 * ch, dx = tx - x, dy = ty - y, dd = Math.hypot(dx, dy) || 1;
     W.fxq.push({ k: "banner", text: `${S.officer ? "부장 " : ""}${S.eskKey ? S.label || nm : nm} · ${K.n}!` }, { k: "eskcast", tier: K.tier, x, y });
+    if (ESK_CAST_TEX[K.k]) W.fxq.push({ k: "skfx", tex: ESK_CAST_TEX[K.k], col: K.col || ESK_C.gold, x, y, ang: 0, size: 120, dur: 900 }); /* 시전 순간: 진법 문양(철벽·광폭·포효) */
     if (S.eskKeys) S.eskKey = S.eskKeys[(S.eskI = (S.eskI || 0) + 1) % S.eskKeys.length]; /* 기술이 여럿이면 돌아가며 */
     const P = ESK_PAT[K.k]; if (P) P(W, S, K, { x, y, tx, ty, ux: dx / dd, uy: dy / dd, m, dmg: (K.dmg || 0) * dmul, S, col: K.col, more: S.rage ? 1 : 0, Q: W.eskQ || (W.eskQ = []) });
   }
@@ -788,8 +790,13 @@ function eskTick(W) {
       if (A.knock) { const ex = W.x[j] - A.x, ey = W.y[j] - A.y, ed = Math.hypot(ex, ey) || 1; W.kx[j] += ex / ed * A.knock; W.ky[j] += ey / ed * A.knock; }
       if (T.hero) { if (W.dodgeT > 0) { W.fxq.push({ k: "perfect", x: W.x[j], y: W.y[j] }); W.musou = Math.min(100, (W.musou || 0) + 12); continue; } applyDmg(W, j, A.dmg * 2.5 * (W.def.heroTaken || CFG.heroTaken), A.S, "melee"); }
       else applyDmg(W, j, A.dmg * 0.45, A.S, "melee"); n++; if (n > 8) break; } } /* 병사에겐 약하게(최대 9명), 장수에게 위협 */
-    const T0 = ESK[eskName(A.S)] || {}; W.fxq.push({ k: "bslam", x: A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, y: A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y, hit: n > 0, r: A.a === "line" ? 40 : Math.min(A.r, 70), tier: T0.tier || 1 }); }
+    const T0 = ESK[eskName(A.S)] || {}; { const tex = ESK_TEX[T0.k] || ESK_HIT_TEX[A.a]; if (tex) W.fxq.push({ k: "skfx", tex, col: A.c || T0.col || ESK_C.red, x: A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, y: A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y, ang: A.ux !== undefined ? Math.atan2(A.uy, A.ux) : 0, size: A.a === "line" ? A.len : (A.r || 40) * 2.2 }); } /* 2026-12-06 기술 효과 그림(색은 장수별) */
+    W.fxq.push({ k: "bslam", x: A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, y: A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y, hit: n > 0, r: A.a === "line" ? 40 : Math.min(A.r, 70), tier: T0.tier || 1 }); }
 }
+/* 기술 모양 → 효과 그림 (fx/sk_*.webp, 흰색 그림을 장수 색으로 물들여 더하기 섞기). 모양별이 없으면 판정 모양별 */
+const ESK_TEX = { line: "sk_thrust", dash: "sk_thrust", back: "sk_thrust", hunt: "sk_thrust", venom: "sk_dust", spin: "sk_slash", fan: "sk_slash", swords: "sk_slash", triple: "sk_slash", quake: "sk_ring", roar: "sk_ring", ripple: "sk_circle", volley: "sk_flame", rain: "sk_flame" };
+const ESK_CAST_TEX = { wall: "sk_circle", frenzy: "sk_flame", roar: "sk_circle" };
+const ESK_HIT_TEX = { circ: "sk_ring", ring: "sk_ring", line: "sk_thrust" };
 /* 맞았나 판정: 원 · 고리(가운데는 안전) · 직선 */
 const ESK_HIT = {
   circ: (W, A, j) => Math.hypot(W.x[j] - A.x, W.y[j] - A.y) < A.r,
@@ -1225,8 +1232,12 @@ const FX_EVENTS = ["captain_slain", "reinforce_arrive", "corps_grow", "formation
 function present(W, type, data) { const key = type + W.tick; if (W._pk === key && type !== "point_capture") return; W._pk = key; event(W, "fx_" + type, data || {}); W.fxq.push({ k: "ev", type, data: data || {} }); }
 
 // 명령 (플레이어·스크립트·AI 공통)
+/* 진형은 명령에 따라 저절로 (2026-12-06 사장님·상담: 진형 단추 없애고 지휘 하나로) — 돌격 어린진, 방어 방원진, 측면 학익진, 이동·후퇴 장사진 */
+const FORM_BY_ORDER = { charge: "wedge", defend: "round", flank: "wing", move: "column", retreat: "column" };
+function autoForm(W, k) { const f = FORM_BY_ORDER[k]; if (!f || !W.def.autoForm || W.form === f || (W.formCd || 0) > 0) return; W.form = f; W.formCd = 2; W.formRe = W.t + 0.6; formApply(W); W.fxq.push({ k: "form", f }); }
 function issue(W, S, o, src = "player") {
   if (!S || S.alive === 0) return false;
+  if (src === "player" && S.side === 0) autoForm(W, o.kind);
   if (S.routed && o.kind !== "retreat") { if (src === "player") W.fxq.push({ k: "tip", text: (S.label || "부대") + "는 무너져 명령을 듣지 않는다" }); return false; }
   if (S.guard) S.pOrd = src === "player" ? 1 : S.pOrd; // 동료(장수)에게 직접 내린 명령은 끝날 때까지 호위보다 우선
   const k = o.kind, tactic = k !== "move" && k !== "attack" && k !== "hold";
@@ -2478,6 +2489,10 @@ function drawBg(W) {
   if (W.def.bridges) FieldPainter.bridges(c, W.def.bridges); /* 하천성 다리 */
   if (W.field) FieldPainter.draw(c, W.field); /* 삼국지 천하대결: 언덕·성벽 그림 */
   if (W.def.theme !== "village") for (const w of W.walls) { if (FIELD_WALL_TAGS.has(w[4])) continue; const [a, b] = w2s(w[0], w[1]), [d, e] = w2s(w[0] + w[2], w[1] + w[3]);
+    if (w[4] === "water" && bioImg("t_river")) { const RP = bioPat(c, "t_river"), z = cam.z, s2 = TILE_W * z / 512, [ox, oy] = w2s(0, 0), fl = (performance.now() / 1000 * 10 * z) % (TILE_W * z); /* 강물 그림(천천히 흐름) + 흙 둑 */
+      RP.setTransform(new DOMMatrix([s2, 0, 0, s2, ox + fl, oy])); c.fillStyle = RP; c.fillRect(a, b, d - a, e - b);
+      const g1 = c.createLinearGradient(0, b - 6 * z, 0, b + 8 * z); g1.addColorStop(0, "rgba(96,72,44,0)"); g1.addColorStop(0.45, "rgba(96,72,44,.95)"); g1.addColorStop(1, "rgba(60,80,80,0)"); c.fillStyle = g1; c.fillRect(a, b - 6 * z, d - a, 14 * z);
+      const g2 = c.createLinearGradient(0, e - 8 * z, 0, e + 6 * z); g2.addColorStop(0, "rgba(60,80,80,0)"); g2.addColorStop(0.55, "rgba(96,72,44,.95)"); g2.addColorStop(1, "rgba(96,72,44,0)"); c.fillStyle = g2; c.fillRect(a, e - 8 * z, d - a, 14 * z); continue; }
     if (w[4] === "water") { c.fillStyle = "#2f5566"; c.fillRect(a, b, d - a, e - b); c.fillStyle = "rgba(160,210,230,.25)"; for (let k = 0; k < 3; k++) { const yy = b + (e - b) * (0.2 + 0.3 * k) + Math.sin(performance.now() / 700 + k + w[0]) * 2; c.fillRect(a, yy, d - a, 2); } c.fillStyle = "rgba(90,70,40,.5)"; c.fillRect(a, b, d - a, 3); c.fillRect(a, e - 3, d - a, 3); continue; } /* 강물 */
     if (WP) { const z = cam.z, s2 = TILE_W * z / 512; WP.setTransform(new DOMMatrix([s2, 0, 0, s2, a, b])); c.fillStyle = WP; c.fillRect(a, b, d - a, e - b); c.fillStyle = "rgba(40,22,10,.45)"; c.fillRect(a, b + (e - b) * 0.3, d - a, (e - b) * 0.7); c.fillStyle = "rgba(255,225,170,.18)"; c.fillRect(a, b, d - a, (e - b) * 0.22);
       if (WR) for (let x = w[0] + 20; x < w[0] + w[2] - 10; x += 52) { const h = 46 * z, ww = h * WR.width / WR.height, [px, py] = w2s(x + ((x * 7) % 13), w[1] + w[3] * 0.55); c.drawImage(WR, px - ww / 2, py - h, ww, h); } continue; }
@@ -2519,7 +2534,9 @@ const FIELD_ART = {
   gate: { k: "p_n3gate", alt: "p_citygate", h: 1.29, w: 3.0, door: 0.33 },  // door = 그림 속 문 높이 비율(열린 문길 그리기)             // 성문 그림 높이·폭(성문 폭 배수)
   gateBroken: { k: "p_n3gate_broken", alt: "p_fortwall_ruin", h: 1.29, w: 3.0 },
   ladder: { k: "p_ladder", h: 0.78, lean: 0.28, axis: 666 },   // 그림 속 사다리는 약 16도 기울어 있음(lean) → 돌려 세움, axis = 그림 속 사다리 길이(px)                                       // 사다리 그림 높이 = (깊이 + 높이) × h
-  ram: { k: "p_ram", w: 1.7, hx: 0.06, hy: 0.72 }                          // 충차 폭 = 성문 폭 × w, (hx,hy) = 그림 속 충차 머리 위치(비율)
+  ram: { k: "p_ram", w: 1.7, hx: 0.06, hy: 0.72 },                         // (옛) 옆모습 충차
+  ramUp: { k: "p_ram_up", alt: "p_ram", w: 1.15 },                          // 2026-12-06 뒤에서 본 충차(우리가 아래에서 위 성문으로 밀고 감) — 머리가 그림 위쪽
+  ramDown: { k: "p_ram_down", alt: "p_ram", w: 1.15 }                       // 앞에서 본 충차(적이 위에서 내려옴) — 머리가 그림 아래쪽
 };
 class FieldPainter {
   static img(A) { const v = bioImg(A.k); if (v) return v; const r = BIOI[A.k]; return r && r.complete && !r.naturalWidth && A.alt ? bioImg(A.alt) : null; } /* 새 그림이 아직 없으면(불러오기 실패) 기존 그림으로 */
@@ -2573,15 +2590,25 @@ class FieldPainter {
       c.save(); c.translate(lx, (y0 + y1) / 2); c.rotate(-A.lean); c.drawImage(im, -im.width * s / 2, -im.height * s / 2, im.width * s, im.height * s); c.restore(); }
   }
   static ram(c, L) {
-    const R = L.ram, im = FieldPainter.img(FIELD_ART.ram); if (!R || !R.alive || !im || L.gate.open) return;
-    const A = FIELD_ART.ram, z = cam.z, w = L.gate.w * A.w * z, h = w * im.height / im.width, k = Math.max(0, 1 - (W.t - R.hitT) / 0.35) * 10 * z, [sx, sy] = w2s(R.x, R.y);
-    c.save(); if (L.attSide) { c.translate(sx - k * 0.6, sy + k * 0.5); c.drawImage(im, -w * A.hx, -h * A.hy, w, h); } /* 위에서 내려올 땐 그림 그대로: 왼쪽 아래 머리가 성문(누각 뒤)에 닿게 */
-    else { c.translate(sx, sy - k); c.rotate(Math.PI / 2); c.drawImage(im, -w / 2, -h / 2, w, h); } c.restore(); /* 아래에서 칠 땐 머리가 위를 보게 돌림 (앞·뒤 모습 그림이 생기면 교체) */
+    const R = L.ram, A = L.attSide ? FIELD_ART.ramDown : FIELD_ART.ramUp, im = FieldPainter.img(A); if (!R || !R.alive || !im || L.gate.open) return;
+    const z = cam.z, w = L.gate.w * A.w * z, h = w * im.height / im.width, k = Math.max(0, 1 - (W.t - R.hitT) / 0.35) * 10 * z, dir = L.attSide ? 1 : -1, [hx, hy] = w2s(R.x, R.y + dir * 30); /* 머리 끝 = 성문 쪽 */
+    c.drawImage(im, hx - w / 2, L.attSide ? hy - h + k : hy - k, w, h); /* 칠 때 성문 쪽으로 쿵 */
   }
 }
 
 // 삼국지 천하대결 · 추가 화면 효과 표 (fxq의 k → 처리). 새 효과는 여기에 한 줄 더한다.
+/* 장수 기술 효과 그림: 흰 그림(fx/sk_*.webp)을 색으로 물들인 캔버스를 만들어 두고(색별 저장), 더하기 섞기로 커졌다 사라지게 */
+const SKFX = [], SKT = {}, SKC = new Map();
+function skTex(k) { let i = SKT[k]; if (!i) { i = SKT[k] = new Image(); i.src = "fx/" + k + ".webp"; } return i.complete && i.naturalWidth ? i : null; }
+function skTint(k, col) { const im = skTex(k); if (!im) return null; const key = k + col.join(","); let cv = SKC.get(key); if (cv) return cv;
+  cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height; const g = cv.getContext("2d"); g.drawImage(im, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = `rgb(${col.map(v => Math.round(Math.min(1, v) * 255)).join(",")})`; g.fillRect(0, 0, cv.width, cv.height); SKC.set(key, cv); return cv; }
+function skfxDraw(c, now) { if (!SKFX.length) return; c.save(); c.globalCompositeOperation = "lighter";
+  for (let k = SKFX.length - 1; k >= 0; k--) { const F = SKFX[k], p = (now - F.t0) / F.dur; if (p >= 1) { SKFX.splice(k, 1); continue; } const cv = skTint(F.tex, F.col); if (!cv) continue;
+    const [x, y] = w2s(F.x, F.y), s = F.size * cam.z * (0.75 + 0.35 * Math.min(1, p * 2.5)) / Math.max(cv.width, cv.height); c.globalAlpha = (p < 0.15 ? p / 0.15 : 1 - (p - 0.15) / 0.85) * 0.95;
+    c.save(); c.translate(x, y); c.rotate(F.ang || 0); c.scale(1, F.flat ? 0.55 : 1); c.drawImage(cv, -cv.width * s / 2, -cv.height * s / 2, cv.width * s, cv.height * s); c.restore(); }
+  c.restore(); }
 const FX_EXTRA = {
+  skfx(f) { if (SKFX.length > 24) SKFX.shift(); SKFX.push({ tex: f.tex, col: f.col, x: f.x, y: f.y, ang: f.ang, size: f.size, t0: performance.now(), dur: f.dur || 520, flat: f.tex === "sk_circle" && !f.ang }); },
   look(f) { const n = performance.now(); UI.camAnim = { x0: cam.x, y0: cam.y, z0: cam.zf, x1: f.x, y1: f.y, z1: cam.zf, t0: n, d: 450 }; setTimeout(() => { UI.camAnim = { x0: f.x, y0: f.y, z0: cam.zf, x1: f.x, y1: f.y, z1: cam.zf, t0: performance.now(), d: f.hold }; }, 460); } /* 사건 지점을 잠깐 비춘다 */
 };
 
@@ -2888,6 +2915,7 @@ function drawOverlay(W) {
     { const hp0 = W.alive[W.heroI] ? W.hp[W.heroI] : 0; if (HURT.W !== W) { HURT.W = W; HURT.hp = hp0; } if (hp0 < HURT.hp - 0.5) { const big = HURT.hp - hp0 > 8; HURT.t = now; HURT.big = big; SFX.play("hurt"); if (big) { shake(160, 5); } } HURT.hp = hp0; // 주인공 피격: 화면 가장자리 붉게
       const ha = Math.max(0, 1 - (now - HURT.t) / 380) * (HURT.big ? 0.55 : 0.32) + (hp0 < CFG.units.hero.hp * 0.3 ? 0.12 + 0.06 * Math.sin(now / 160) : 0); if (ha > 0.01) { const vg = c.createRadialGradient(SW / 2, SH / 2, Math.min(SW, SH) * 0.35, SW / 2, SH / 2, Math.max(SW, SH) * 0.7); vg.addColorStop(0, "rgba(200,0,0,0)"); vg.addColorStop(1, `rgba(200,0,0,${ha})`); c.fillStyle = vg; c.fillRect(0, 0, SW, SH); } }
     for (let k = DUST.length - 1; k >= 0; k--) { const F = DUST[k], p = (now - F.t0) / F.dur; if (p >= 1) { DUST.splice(k, 1); continue; } const [fx, fy] = w2s(F.x, F.y); decDraw(c, F.k, fx, fy - p * 10 * cam.z, (F.w0 + (F.w1 - F.w0) * p) * cam.z, 0.9 * (1 - p)); }
+    skfxDraw(c, now); /* 장수 기술 효과 그림 */
     for (let k = OFX.length - 1; k >= 0; k--) { const F = OFX[k], p = (now - F.t0) / F.dur; if (p >= 1) { OFX.splice(k, 1); continue; } const [fx, fy] = w2s(F.x, F.y); fxDraw(c, F.k, fx, fy, (F.w0 + (F.w1 - F.w0) * p) * cam.z, F.rot, 1 - p * p); }
     for (let k = DNUM.length - 1; k >= 0; k--) { const D = DNUM[k], p = (now - D.t0) / 650; if (p >= 1) { DNUM.splice(k, 1); continue; } if (!D.v) continue; const [nx, ny] = w2s(D.x, D.y); const sz = (D.big ? 20 : 15) * (p < 0.15 ? 1 + (0.15 - p) * 4 : 1);
       c.font = `bold ${sz | 0}px sans-serif`; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = `rgba(0,0,0,${1 - p})`; c.fillStyle = D.big ? `rgba(255,190,70,${1 - p})` : `rgba(255,255,255,${1 - p})`; const yy = ny - p * 26; c.strokeText(D.v, nx + D.dx, yy); c.fillText(D.v, nx + D.dx, yy); }
@@ -3080,8 +3108,8 @@ function storyBox(def) { const P = { "나": "por/" + heroSkin(def.rank || "말�
   return `<div class="story">${def.story.map(([n, t]) => n ? `<div class="sl"><img src="${pic(n)}" alt="" onerror="this.style.visibility='hidden'"><div><b>${n}</b><span>${t}</span></div></div>` : `<p class="sn">${t}</p>`).join("")}</div>`; }
 function showBrief(def) {
   paused = true; const army = !(def.journey && !def.ch) && !def.duel, seen = (() => { try { return Save.get("sgtd_m1_ctrl_" + (army ? "a" : "h")) === "1"; } catch (e) { return false; } })();
-  const ctrl = army ? `<div class="gest"><div><b>끌어 놓기</b><span>깃발을 끌어<br>이동 · 적 위면 공격</span></div><div><b>누르고 버튼</b><span>깃발 누른 뒤<br>방어·포위·돌격</span></div><div><b>두 손가락</b><span>확대·축소</span></div></div>
-    <p>깃발 <b>길게 누르기</b> = 전술 메뉴 · 아래 칸 길게 누르기 = 여러 군단 선택</p>`
+  const ctrl = army ? `<div class="gest"><div><b>끌어 놓기</b><span>깃발을 끌어<br>이동 · 적 위면 공격</span></div><div><b>깃발 누르기</b><span>그 군단만<br>돌격·측면·방어</span></div><div><b>두 손가락</b><span>확대·축소</span></div></div>
+    <p><b>지휘</b> 단추를 누른 채 밀기 = 전군에 명령 · 진형은 명령에 따라 저절로 바뀐다(돌격 어린진·방어 방원진·측면 학익진)</p>`
     : `<div class="gest"><div><b>왼쪽 끌기</b><span>주인공 이동<br>공격은 자동</span></div><div><b>회피</b><span>적 공격을<br>피한다</span></div><div><b>무쌍</b><span>게이지가 차면<br>큰 기술</span></div></div>
     ${def.duel ? "<p>결투장 밖으로는 나갈 수 없다 · 둘러선 병사들은 구경만 한다</p>" : "<p><b>지휘</b> = 누른 채 밀기: 위 돌격 · 아래 따르라 · 왼쪽 방어 · 오른쪽 후퇴 (군대·동료 모두) · <b>함성</b> = 주변 아군 잠시 강해짐</p>"}`;
   panel(`<div class="resbox brief"><h1>${def.name}</h1>${def.story ? storyBox(def) : ""}${def.journey ? portRow(def) : ""}${def.brief.map(t => `<p class="bline">${t}</p>`).join("")}</div>
@@ -4213,11 +4241,11 @@ function showMenu() {
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (ExtBattle.on) { $("#menu").style.display = "none"; $("#g2").innerHTML = ""; if (!ExtBattle.lis) { ExtBattle.lis = 1; ExtBattle.listen(); } return; } /* 전략 화면이 띄운 전투 화면: 메뉴 없이 상황을 기다린다 */
   if (!DEV) { /* 삼국지 천하대결 전투 시험판: 첫 화면 = 시험 판 2개 (여정·프롤로그는 개발 메뉴에서만) */
-    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-06 14:43 (한국 시각)</p></div>`;
+    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-06 15:01 (한국 시각)</p></div>`;
     $("#menu").style.display = "block"; $("#panel").style.display = "none"; $("#scnList").innerHTML = "";
     const go = k => { jJump(JST.length - k); jStart(); }; $("#t3Siege").onclick = () => go(2); $("#t3Hill").onclick = () => go(1); return; }
   if (!DEV && !jLoad() && !Save.get("sgtd_m1_pro_seen")) { Save.set("sgtd_m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-06 14:43 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-06 15:01 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });
@@ -4891,7 +4919,7 @@ class FieldKind {
     if (fg && fg.gid) enemy.push({ id: fg.name, skin: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
       ai: { start: 6 }, boss: { name: fg.name, hp: Math.round(40 + fg.m * 0.8), dmg: +(0.7 + fg.m / 70).toFixed(2), shock: 25, escape: true } });
     T.enemy = () => JSON.parse(JSON.stringify(enemy));
-    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = { ports: ExtBattle.ports(q), bridges: T._bridges || null };
+    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [] }; /* 진형 단추 없음 · 명령에 따라 자동 */
     /* 시작 소개(컷인): 장수·병력·상황·목표 */
     const g = q.my.general || { name: q.my.name, m: 70, l: 70 }, f2 = fg || { name: q.foe.name, m: 40, l: 45 };
     T.intro = [`병력 ${(q.my.troops || 0).toLocaleString()} 대 ${(q.foe.troops || 0).toLocaleString()}`, `${g.name} 무력 ${g.m}·통솔 ${g.l}  ·  ${f2.name} 무력 ${f2.m}·통솔 ${f2.l}`, ...sc.lines,

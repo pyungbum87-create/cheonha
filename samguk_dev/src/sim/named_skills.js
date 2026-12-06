@@ -108,6 +108,7 @@ function eskTick(W) {
     if (ch >= 3 && hd < 190 && W.dodgeCd <= 0 && W.R() < 0.6) { S.eskT = W.t + 0.5; continue; } /* 3장~: 내가 회피를 쓸 수 있을 땐 잠깐 기다림 */
     S.eskT = W.t + K.cd * (ch >= 3 ? 0.85 : ch === 2 ? 1.1 : 1.25) * (S.rage ? 0.75 : 1) * (S.eskCdMul || 1); /* eskCdMul: 지략이 높은 적장은 기술을 더 자주 */ const dmul = 1 + 0.12 * ch, dx = tx - x, dy = ty - y, dd = Math.hypot(dx, dy) || 1;
     W.fxq.push({ k: "banner", text: `${S.officer ? "부장 " : ""}${S.eskKey ? S.label || nm : nm} · ${K.n}!` }, { k: "eskcast", tier: K.tier, x, y });
+    if (ESK_CAST_TEX[K.k]) W.fxq.push({ k: "skfx", tex: ESK_CAST_TEX[K.k], col: K.col || ESK_C.gold, x, y, ang: 0, size: 120, dur: 900 }); /* 시전 순간: 진법 문양(철벽·광폭·포효) */
     if (S.eskKeys) S.eskKey = S.eskKeys[(S.eskI = (S.eskI || 0) + 1) % S.eskKeys.length]; /* 기술이 여럿이면 돌아가며 */
     const P = ESK_PAT[K.k]; if (P) P(W, S, K, { x, y, tx, ty, ux: dx / dd, uy: dy / dd, m, dmg: (K.dmg || 0) * dmul, S, col: K.col, more: S.rage ? 1 : 0, Q: W.eskQ || (W.eskQ = []) });
   }
@@ -120,8 +121,13 @@ function eskTick(W) {
       if (A.knock) { const ex = W.x[j] - A.x, ey = W.y[j] - A.y, ed = Math.hypot(ex, ey) || 1; W.kx[j] += ex / ed * A.knock; W.ky[j] += ey / ed * A.knock; }
       if (T.hero) { if (W.dodgeT > 0) { W.fxq.push({ k: "perfect", x: W.x[j], y: W.y[j] }); W.musou = Math.min(100, (W.musou || 0) + 12); continue; } applyDmg(W, j, A.dmg * 2.5 * (W.def.heroTaken || CFG.heroTaken), A.S, "melee"); }
       else applyDmg(W, j, A.dmg * 0.45, A.S, "melee"); n++; if (n > 8) break; } } /* 병사에겐 약하게(최대 9명), 장수에게 위협 */
-    const T0 = ESK[eskName(A.S)] || {}; W.fxq.push({ k: "bslam", x: A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, y: A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y, hit: n > 0, r: A.a === "line" ? 40 : Math.min(A.r, 70), tier: T0.tier || 1 }); }
+    const T0 = ESK[eskName(A.S)] || {}; { const tex = ESK_TEX[T0.k] || ESK_HIT_TEX[A.a]; if (tex) W.fxq.push({ k: "skfx", tex, col: A.c || T0.col || ESK_C.red, x: A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, y: A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y, ang: A.ux !== undefined ? Math.atan2(A.uy, A.ux) : 0, size: A.a === "line" ? A.len : (A.r || 40) * 2.2 }); } /* 2026-12-06 기술 효과 그림(색은 장수별) */
+    W.fxq.push({ k: "bslam", x: A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, y: A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y, hit: n > 0, r: A.a === "line" ? 40 : Math.min(A.r, 70), tier: T0.tier || 1 }); }
 }
+/* 기술 모양 → 효과 그림 (fx/sk_*.webp, 흰색 그림을 장수 색으로 물들여 더하기 섞기). 모양별이 없으면 판정 모양별 */
+const ESK_TEX = { line: "sk_thrust", dash: "sk_thrust", back: "sk_thrust", hunt: "sk_thrust", venom: "sk_dust", spin: "sk_slash", fan: "sk_slash", swords: "sk_slash", triple: "sk_slash", quake: "sk_ring", roar: "sk_ring", ripple: "sk_circle", volley: "sk_flame", rain: "sk_flame" };
+const ESK_CAST_TEX = { wall: "sk_circle", frenzy: "sk_flame", roar: "sk_circle" };
+const ESK_HIT_TEX = { circ: "sk_ring", ring: "sk_ring", line: "sk_thrust" };
 /* 맞았나 판정: 원 · 고리(가운데는 안전) · 직선 */
 const ESK_HIT = {
   circ: (W, A, j) => Math.hypot(W.x[j] - A.x, W.y[j] - A.y) < A.r,
