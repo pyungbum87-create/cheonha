@@ -621,6 +621,54 @@ function runStageEvents(W) {
 }
 
 // =====================================================================
+// 천군 · 지형 구역 (2026-12-06 사장님 "지형을 활용한 방식을 천군에")
+// 판 데이터 zones = [{ k, x, y, w, h }]
+//   숲(forest): 기병은 느리고(65%) 보병도 조금(88%), 화살은 덜 맞음(0.55배).
+//               숲 속 적 부대는 우리 병사가 가까이(170) 오거나 싸우기 전엔 안 보임 → 매복.
+//   여울(ford): 얕은 물 — 느리고(55%) 맞으면 더 아픔(1.25배).
+//   다리(bridge): 속도·피해는 그대로, 강을 건널 길로만 씀.
+// 강(river = { y0, y1 })이 있으면 강가에서 건너편으로 가려는 병사를 가까운 여울·다리로 돌려 보낸다(길찾기 없이 가볍게).
+// =====================================================================
+class TerrainZones {
+  static SPD = { ford: () => 0.55, forest: t => TerrainZones.FOREST_SPD[t] || 0.88 };
+  static FOREST_SPD = { cavalry: 0.65 };
+  static DMG = { ford: () => 1.25, forest: k => TerrainZones.FOREST_DMG[k] || 1 };
+  static FOREST_DMG = { arrow: 0.55 };
+  static CROSS = { ford: 1, bridge: 1 };
+  constructor(def) {
+    this.list = (def.zones || []).map(z => Object.assign({}, z)); this.by = {};
+    for (const z of this.list) (this.by[z.k] = this.by[z.k] || []).push(z);
+    this.cross = this.list.filter(z => TerrainZones.CROSS[z.k]); this.river = def.river || null; this.hideT = 0;
+  }
+  at(x, y) { for (const z of this.list) if (x > z.x && x < z.x + z.w && y > z.y && y < z.y + z.h) return z; return null; }
+  speed(x, y, type) { const z = this.at(x, y), f = z && TerrainZones.SPD[z.k]; return f ? f(type) : 1; }
+  dmg(x, y, kind) { const z = this.at(x, y), f = z && TerrainZones.DMG[z.k]; return f ? f(kind) : 1; }
+  /** 건널 곳이 무너졌는지(벽이 덮었는지) — 3-4 가운데 다리처럼 */
+  open(W, z) { const cx = z.x + z.w / 2, cy = z.y + z.h / 2; for (const w of W.walls) if (cx > w[0] && cx < w[0] + w[2] && cy > w[1] && cy < w[1] + w[3]) return false; return true; }
+  steer(W, x, y, vx, vy) {
+    const R = this.river; if (!R || !this.cross.length || !vy) return null;
+    const up = vy < 0, near = up ? y > R.y1 - 4 && y < R.y1 + 70 : y < R.y0 + 4 && y > R.y0 - 70; if (!near) return null;
+    let best = null, bd = 1e9;
+    for (const f of this.cross) { if (!this.open(W, f)) continue; if (x > f.x + 8 && x < f.x + f.w - 8) return null; const cx = f.x + f.w / 2, d = Math.abs(cx - x); if (d < bd) { bd = d; best = cx; } }
+    if (best === null) return null;
+    const sp = Math.hypot(vx, vy), tx = best - x, ty = (up ? R.y1 + 18 : R.y0 - 18) - y, d = Math.hypot(tx, ty) || 1; return [tx / d * sp, ty / d * sp];
+  }
+  /** 숲 매복: 0.5초마다 숲 속 적 부대가 보이는지 정함 */
+  tick(W) {
+    if ((this.hideT -= W.dt) > 0) return; this.hideT = 0.5; const F = this.by.forest || []; if (!F.length) return;
+    for (const S of W.squads) {
+      if (S.side !== 1 || !S.alive) { S.hidden = false; continue; }
+      const inF = F.some(z => S.cx > z.x && S.cx < z.x + z.w && S.cy > z.y && S.cy < z.y + z.h);
+      if (!inF || S.engaged || S.engPrev || S.boss) { if (S.hidden) TerrainZones.reveal(W, S, true); continue; } /* 숨어 있던 부대가 뛰쳐나오면 알림 */
+      if (S.seen) continue;
+      let close = false; for (let i = 0; i < W.hi && !close; i++) if (W.alive[i] && W.side[i] === 0 && W.die[i] <= 0 && Math.abs(W.x[i] - S.cx) < 170 && Math.abs(W.y[i] - S.cy) < 170) close = true;
+      if (close) TerrainZones.reveal(W, S, true); else S.hidden = true;
+    }
+  }
+  static reveal(W, S, say) { S.hidden = false; S.seen = true; if (S.ai && S.ai.start > W.t) S.ai.start = W.t; if (say && typeof showBanner === "function") showBanner(S.ambushSay || "숲에서 복병이 뛰쳐나왔다!", false); }
+}
+
+// =====================================================================
 // 장수 스킬 자동 발동 (여정) — 버튼 없이 조건이 맞으면 스스로 쓴다
 //  - CompanionSkill: 공통 틀(추상). 하위 클래스는 ready()만 구현(다형성).
 //  - 실제 효과(피해 증감·사기)는 기존 장군 효과(g2Activate)를 그대로 쓴다. 재사용 60초.
@@ -868,6 +916,7 @@ function createWorld(def, seed, opts = {}) {
   if (!total) W.reserve.tranches = [];
   event(W, "battle_start", { scn: def.id || def.name, seed, ally: W.counts[0], enemy: W.counts[1], reserve: total });
   g2GenInit(W, def);
+  W.terrain = def.zones && def.zones.length ? new TerrainZones(def) : null; /* 2026-12-06 숲·여울·다리 */
   return W;
 }
 function event(W, type, data) { W.log.push({ t: +W.t.toFixed(2), type, ...data }); }
@@ -1030,6 +1079,7 @@ function step(W) {
   // 플레이어 명령은 틱 경계에서만 적용 (같은 시드 + 같은 틱 명령 = 같은 결과)
   if (W.replay) { while (W.replayIdx < W.replay.length && W.replay[W.replayIdx].tick <= W.tick) applyCmd(W, W.replay[W.replayIdx++]); }
   else if (W.cmdQ.length) { for (const c of W.cmdQ) { c.tick = W.tick; W.cmdLog.push(c); applyCmd(W, c); } W.cmdQ.length = 0; }
+  if (W.terrain) W.terrain.tick(W); /* 숲 매복 */
   g2SpdTick(W); if (W.def.prologue) proStep(W); if (W.def.journey) jStep(W); runStageEvents(W); if (W.def.journey) { namedSkillsTick(W); eskTick(W); } else runCompanionSkills(W); officerTick(W); // 판 중간 사건 · 장수 스킬 자동 발동
   for (const S of W.squads) if (S.alive && S.flankUntil > W.t) S.morale = Math.max(0, S.morale - (CFG.orders.flankedDrain || 4) * W.dt); // G2: 포위당하면 사기 지속 하락
   for (const S of W.squads) if (S.boss && S.alive) S.morale = 100; // 적장은 도망치지 않음
@@ -1143,6 +1193,7 @@ function step(W) {
       const tf = d > 6 ? [dx / d, dy / d] : [S.fx, S.fy]; W.fx[i] += (tf[0] - W.fx[i]) * 0.2; W.fy[i] += (tf[1] - W.fy[i]) * 0.2;
     }
     if (W.kx[i] || W.ky[i]) { vx += W.kx[i]; vy += W.ky[i]; W.kx[i] *= 0.82; W.ky[i] *= 0.82; if (Math.abs(W.kx[i]) + Math.abs(W.ky[i]) < 4) { W.kx[i] = 0; W.ky[i] = 0; } }
+    if (W.terrain) { const Z = W.terrain, st = Z.steer(W, W.x[i], W.y[i], vx, vy); if (st) { vx = st[0]; vy = st[1]; } const k = Z.speed(W.x[i], W.y[i], TYPES[W.type[i]]); vx *= k; vy *= k; } /* 2026-12-06 숲·여울 속도, 강 건너편이면 여울·다리로 */
     W.x[i] += vx * dt; W.y[i] += vy * dt;
   }
   // 서로 밀기 + 지형
@@ -1235,7 +1286,7 @@ function heroStep(W, i, S, U, dt) {
   bossTick(W, dt); cryTick(W, dt); formTick(W, dt); W.dodgeCd = Math.max(0, (W.dodgeCd || 0) - dt); W.perfCd = Math.max(0, (W.perfCd || 0) - dt); if (W.counterT > 0) { W.counterT -= dt; if (W.counterT <= 0) W.counterT = 0; }
   if (W.dodgeT > 0) { const e0 = 0.33 - W.dodgeT, E = e => { const q = Math.min(1, Math.max(0, e / 0.25)); return 1 - (1 - q) * (1 - q); }, dd = (E(e0 + dt) - E(e0)) * 0.33; W.dodgeT -= dt; W.x[i] += W.dodgeV[0] * dd; W.y[i] += W.dodgeV[1] * dd; W.kx[i] = W.ky[i] = 0; S.cx = W.x[i]; S.cy = W.y[i]; return; } // 구르는 동안 공격·이동 입력 없음
   const [mx, my] = W.hin, m = Math.hypot(mx, my); let vx = 0, vy = 0;
-  if (m > 0.05) { vx = mx * U.speed; vy = my * U.speed; }
+  if (m > 0.05) { const k = W.terrain ? W.terrain.speed(W.x[i], W.y[i], "hero") : 1; vx = mx * U.speed * k; vy = my * U.speed * k; } /* 2026-12-06 숲·여울에선 장수도 느림 */
   W.hcd -= dt; W.comboW -= dt; if (W.comboW <= 0) W.comboI = 0;
   const t = nearestEnemy(W, i, 26);
   if (t >= 0) { const dx = W.x[t] - W.x[i], dy = W.y[t] - W.y[i], d = Math.hypot(dx, dy) || 1; W.fx[i] = dx / d; W.fy[i] = dy / d;
@@ -1337,6 +1388,7 @@ function hitUnit(W, i, t, S, mul) {
 function applyDmg(W, t, dmg, S, kind) {
   { const k = kind || "melee", sd = W.side[t]; W.stats.dmg[k][sd] += Math.min(dmg, Math.max(0, W.hp[t])); W.stats.hits[k][sd]++; }
   if (W.form) dmg *= formDmgMul(W, S, W.squads[W.sq[t]]); /* 진형 공격·방어 */
+  if (W.terrain) dmg *= W.terrain.dmg(W.x[t], W.y[t], kind || "melee"); /* 2026-12-06 숲에선 화살이 덜 맞고 여울에선 더 아픔 */
   W.hp[t] -= dmg; W.hit[t] = 0.12;
   if (W.hp[t] <= 0 && W.die[t] <= 0) unitDown(W, t, S);
 }
@@ -1915,7 +1967,7 @@ function render(W, alpha) {
     const [sx, sy] = w2s(C.wx, C.wy); if (sx < -30 || sx > SW + 30 || sy < topH - 40 || sy > SH - botH + 40) continue;
     keyA[sN] = -45; putS(stage, sN++, sx + C.dx * z, sy + C.dy * z, C.w * z, C.h * z, C.u0, C.v0, C.u1, C.v1, C.tilt, 0, 0.6 * (1 - age * age), 1, C.c[0] * 0.55, C.c[1] * 0.55, C.c[2] * 0.55); }
   for (let i = 0; i < W.hi; i++) {
-    if (!W.alive[i]) continue;
+    if (!W.alive[i] || W.squads[W.sq[i]].hidden) continue; /* 2026-12-06 숲 속 복병은 안 보임 */
     const wx = W.px[i] + (W.x[i] - W.px[i]) * alpha, wy = W.py[i] + (W.y[i] - W.py[i]) * alpha;
     const [sx, sy] = w2s(wx, wy);
     if (sx < -30 || sx > SW + 30 || sy < topH - 40 || sy > SH - botH + 40) continue;
@@ -2118,6 +2170,22 @@ function drawGround(c, W, x0, y0, x1, y1) {
 }
 /* 2026-12-05 사장님 "움막 근처에서 흑곰 기술이 소품 그림을 지운다": 집·움막·소품·숲·깃발을 바닥과 따로 그려,
    땅 갈라짐 자국·예고 원(바닥 효과) 위에 오게 함 (drawBg에서 바닥 효과 다음에 부름) */
+/** 2026-12-06 지형 구역 그림: 숲(어두운 풀 + 나무, 자리는 구역마다 한 번 정함) · 여울(물결 반투명 + 자갈 + 갈대). 다리는 원래 판 그림 그대로 */
+class TerrainPainter {
+  static TREE_H = { p_bush: 34 };
+  static draw(c, Z) { const z = cam.z; for (const q of Z.list) { const f = TerrainPainter.ZONE[q.k]; if (!f) continue; const [x0, y0] = w2s(q.x, q.y), [x1, y1] = w2s(q.x + q.w, q.y + q.h); if (x1 < -80 || x0 > SW + 80 || y1 < -140 || y0 > SH + 80) continue; f(c, q, x0, y0, x1, y1, z); } }
+  static trees(q) { if (q._t) return q._t; const T = [], n = Math.round(q.w * q.h / (4200 * ((W && W.def.vk) || 1))); let h = 7 + Math.round(q.x) * 13 + Math.round(q.y) * 7; const r = () => (h = (h * 9301 + 49297) % 233280) / 233280;
+    for (let k = 0; k < n; k++) { const ex = r(), ey = r(); if ((ex - 0.5) ** 2 + (ey - 0.5) ** 2 > 0.25) continue; T.push([q.x + ex * q.w, q.y + ey * q.h, r() < 0.55 ? "p_tree_pine" : r() < 0.6 ? "p_tree_leaf" : "p_bush", 0.8 + r() * 0.4]); }
+    T.sort((a, b) => a[1] - b[1]); return q._t = T; }
+  static ZONE = {
+    forest: (c, q, x0, y0, x1, y1, z) => { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, g = c.createRadialGradient(cx, cy, 0, cx, cy, Math.max(rx, ry));
+      g.addColorStop(0, "rgba(28,52,22,.55)"); g.addColorStop(0.75, "rgba(34,58,26,.38)"); g.addColorStop(1, "rgba(34,58,26,0)"); c.fillStyle = g; c.beginPath(); c.ellipse(cx, cy, rx * 1.05, ry * 1.05, 0, 0, 6.283); c.fill();
+      for (const [wx, wy, k, sc] of TerrainPainter.trees(q)) { const im = bioImg(k); if (!im) continue; const [sx, sy] = w2s(wx, wy), h = (TerrainPainter.TREE_H[k] || 92) * sc * z, w = h * im.width / im.height; if (sx < -w || sx > SW + w || sy < -10 || sy > SH + h) continue; c.drawImage(im, sx - w / 2, sy - h * 0.92, w, h); } },
+    ford: (c, q, x0, y0, x1, y1, z) => { c.save(); c.globalAlpha = 0.6; const P = bioPat(c, "t_water"); if (P) { P.setTransform(new DOMMatrix([z * 0.4, 0, 0, z * 0.4, x0 + performance.now() * 0.003 * z, y0])); c.fillStyle = P; } else c.fillStyle = "#4f7a8c"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+      c.globalAlpha = 0.4; c.fillStyle = "#d8c9a0"; for (let k = 0; k < 7; k++) { const sx = x0 + (x1 - x0) * ((k * 0.37 + 0.1) % 1), sy = y0 + (y1 - y0) * ((k * 0.61 + 0.2) % 1); c.beginPath(); c.ellipse(sx, sy, 7 * z, 4 * z, 0, 0, 6.283); c.fill(); } c.restore();
+      const im = bioImg("p_reeds"); if (im) { const w = 46 * z, h = w * im.height / im.width; for (const ex of [x0 - w * 0.55, x1 - w * 0.45]) { c.drawImage(im, ex, y0 - h * 0.55, w, h); c.drawImage(im, ex, y1 - h * 0.6, w, h); } } }
+  };
+}
 function drawStanding(c, W) { const z = cam.z, FH = W.FH, B = bioOf(W);
   if (W.def.theme === "village") { if (!VIL.grass.complete || !VIL.dirt.complete) return; const on = !!W.def.vk;
   const L = VPROPS.filter(p => !(W.def.defend && p[0] === "well")).concat(W.def.defend ? [["well", 375, 1000, 54, 0]] : []).map(([k, x, y, h, fl]) => [k, jcx(x, on), jcy(y, on), on ? h * 0.85 : h, fl]).sort((a, b) => a[2] - b[2]);
@@ -2204,6 +2272,7 @@ function drawBg(W) {
   { const now = performance.now(); for (const B of BWARN) { const p = Math.min(1, (now - B.t0) / B.dur), [bx, by] = w2s(B.x, B.y), R = B.r * cam.z * 1.15; // 적장 예고: 그림 원 + 안쪽부터 차오름 (바닥에)
       if (FXI.warn_ring) { fxDraw(c, "warn_ring", bx, by, R * 2.3, 0, 0.75 + 0.25 * Math.sin(now / 60), 1.4); fxDraw(c, "warn_fill", bx, by, R * 2.3 * (0.25 + 0.75 * p), 0, 0.35 + 0.65 * p, 1.4); }
       else { c.fillStyle = `rgba(220,40,20,${0.12 + 0.1 * Math.sin(now / 50)})`; c.beginPath(); c.ellipse(bx, by, R, R * 0.62, 0, 0, 6.283); c.fill(); } } }
+  if (W.terrain) TerrainPainter.draw(c, W.terrain); /* 2026-12-06 숲·여울 (집·소품처럼 바닥 효과 위) */
   if (ENVI.ok) { drawStanding(c, W); drawBounds(c, W); } /* 바닥 효과 위에 집·소품, 그 위에 0장 경계 어둡게 */
   // 안전 지대
   const [sx0, sy0] = w2s(0, W.FH - 160); c.fillStyle = "rgba(79,134,198,.07)"; c.fillRect(x0, sy0, x1 - x0, y1 - sy0);
@@ -2375,7 +2444,7 @@ function showPick(x, y, cands) {
   el.style.left = Math.max(6, Math.min(SW - r.width - 6, x - r.width / 2)) + "px"; el.style.top = Math.max(topH + 4, Math.min(SH - botH - r.height - 4, y - r.height - 24)) + "px";
 }
 function hidePick() { $("#pick").style.display = "none"; }
-function nearestEnemyTo(x, y, liveOnly = true) { let b = null, bd = 1e9; for (const E of W.squads) { if (E.side !== 1 || !E.alive || (liveOnly && E.routed)) continue; const d = Math.hypot(E.cx - x, E.cy - y); if (d < bd) { bd = d; b = E; } } return b; }
+function nearestEnemyTo(x, y, liveOnly = true) { let b = null, bd = 1e9; for (const E of W.squads) { if (E.side !== 1 || !E.alive || E.hidden || (liveOnly && E.routed)) continue; const d = Math.hypot(E.cx - x, E.cy - y); if (d < bd) { bd = d; b = E; } } return b; }
 function clampField(x, y) { return [Math.max(25, Math.min(725, x)), Math.max(60, Math.min(W.FH - 60, y))]; }
 
 // 묶음 이동 목표 분산: 한 점에 몰리지 않게 (현재 모양 유지 또는 전투 대형)
@@ -2528,7 +2597,7 @@ function drawOverlay(W) {
   { const RC = []; /* 동료 이름표가 겹치면 이름 있는 장수·높은 등급부터 보이고 나머지는 숨김 */ const GL = W.squads.filter(S => S.guard && S.alive).sort((a, b) => ((GSK[b.compRef.name] ? 10 : 0) + (b.compRef.lv || 1)) - ((GSK[a.compRef.name] ? 10 : 0) + (a.compRef.lv || 1)));
   const far = cam.z < 1.6, many = GL.length > 4; /* 2026-12-04 병력 많을 때: 멀리 보면 이름 있는 장수·★동료만, 4명 넘으면 Lv 빼고 이름만 */
   for (const S of GL) { if (far && !GSK[S.compRef.name] && compTier(S.compRef.lv || 1) < 2) continue; const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 10px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; const tr = compTier(S.compRef.lv || 1), lb = `${tr === 2 ? "★" : ""}${S.compRef.name}${many ? "" : " Lv" + S.compRef.lv}`, lw = c.measureText(lb).width + 4; if (RC.some(r => Math.abs(r[0] - gx) < (r[1] + lw) / 2 && Math.abs(r[2] - gy) < 12)) continue; RC.push([gx, lw, gy]); c.strokeText(lb, gx, gy + 16); c.fillStyle = ["#cfe3ff", "#f2c48a", "#ffe066"][tr]; c.fillText(lb, gx, gy + 16); } }
-  for (const S of W.squads) if (S.label && S.alive && (S.officer || !(S.skin && W.def.journey && !W.def.ch))) { /* 새 그림 인물은 깃발 글자로 대신 */ const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 11px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; c.strokeText(S.label, gx, gy - 30); c.fillStyle = "#ffcbbb"; c.fillText(S.label, gx, gy - 30); }
+  for (const S of W.squads) if (S.label && S.alive && !S.hidden && (S.officer || !(S.skin && W.def.journey && !W.def.ch))) { /* 새 그림 인물은 깃발 글자로 대신 */ const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 11px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; c.strokeText(S.label, gx, gy - 30); c.fillStyle = "#ffcbbb"; c.fillText(S.label, gx, gy - 30); }
   if (W.def.raid && W.heroI !== undefined) { const [hx, hy] = w2s(W.x[W.heroI], W.y[W.heroI]), g = c.createRadialGradient(hx, hy, 50 * cam.z, hx, hy, 200 * cam.z); g.addColorStop(0, "rgba(4,8,22,0)"); g.addColorStop(1, "rgba(4,8,22,0.85)"); c.fillStyle = g; c.fillRect(0, 0, SW, SH);
     for (const p of W.points) { const [px, py] = w2s(p.x, p.y); if (p.owner === 0) { const g2 = c.createRadialGradient(px, py, 0, px, py, 110 * cam.z); g2.addColorStop(0, "rgba(255,140,50,0.45)"); g2.addColorStop(1, "rgba(255,140,50,0)"); c.fillStyle = g2; c.fillRect(px - 120 * cam.z, py - 120 * cam.z, 240 * cam.z, 240 * cam.z); } else if (!TWR.ok) { c.font = "bold 12px sans-serif"; c.textAlign = "center"; c.fillStyle = "#ffd27a"; c.fillText(p.name, px, py - 30 * cam.z); } } }
   if (W.pro && W.pro.st >= 6) { const [ex, ey] = w2s(W.x[W.heroI] || 375, W.FH - 60); if (ey < SH - botH) { c.font = "bold 22px sans-serif"; c.textAlign = "center"; c.fillStyle = "#ffe08a"; c.strokeStyle = "#000"; c.lineWidth = 4; c.strokeText("▼ 탈출 ▼", ex, ey); c.fillText("▼ 탈출 ▼", ex, ey); } else { c.font = "bold 16px sans-serif"; c.textAlign = "center"; c.fillStyle = "#ffe08a"; c.fillText("▼ 남쪽으로 탈출 ▼", SW / 2, SH - botH - 120); } }
@@ -2580,7 +2649,7 @@ function drawOverlay(W) {
   const strat = OPT.stratView === "always" || (OPT.stratView === "slow" && (UI.slow || (OPT.slowMode === "radial" && !!UI.radial))); /* 2026-12-02: 무쌍·완벽한 회피·적장 격파 때의 짧은 연출 슬로에는 안 켬 — 적 부대마다 네모칸이 0.5초 번쩍이던 원인 */
   if (strat) {
     c.fillStyle = "rgba(6,10,16,.42)"; c.fillRect(0, topH, SW, SH - topH - botH);
-    for (const S of W.squads) { if (!S.alive || S.side !== 1) continue; const [fw, fh] = fwidth(S), h = Math.max(fw, fh) / 2 * cam.z, [sx, sy] = w2s(S.cx, S.cy); c.strokeStyle = "rgba(230,120,80,.75)"; c.fillStyle = "rgba(200,100,60,.12)"; c.lineWidth = 1.5; c.beginPath(); c.rect(sx - h, sy - h * 0.6, h * 2, h * 1.2); c.fill(); c.stroke(); }
+    for (const S of W.squads) { if (!S.alive || S.side !== 1 || S.hidden) continue; const [fw, fh] = fwidth(S), h = Math.max(fw, fh) / 2 * cam.z, [sx, sy] = w2s(S.cx, S.cy); c.strokeStyle = "rgba(230,120,80,.75)"; c.fillStyle = "rgba(200,100,60,.12)"; c.lineWidth = 1.5; c.beginPath(); c.rect(sx - h, sy - h * 0.6, h * 2, h * 1.2); c.fill(); c.stroke(); }
     for (const I of CI) { const [ax, ay, bx, by] = I.box, sel = selSet.has(I.C.id);
       c.fillStyle = sel ? "rgba(227,182,83,.14)" : "rgba(79,134,198,.14)"; c.strokeStyle = sel ? "#e3b653" : "rgba(143,185,234,.9)"; c.lineWidth = 2; c.beginPath(); c.rect(ax - 4, ay - 4, bx - ax + 8, by - ay + 8); c.fill(); c.stroke();
       if (I.tgt) { c.strokeStyle = I.kind === "attack" || I.kind === "charge" ? "#ff9a70" : "#9fd0ff"; c.lineWidth = 3; c.beginPath(); c.moveTo(I.c[0], I.c[1]); c.lineTo(I.tgt[0], I.tgt[1]); c.stroke(); c.lineWidth = 2; c.beginPath(); c.moveTo(I.tgt[0] - 7, I.tgt[1] - 7); c.lineTo(I.tgt[0] + 7, I.tgt[1] + 7); c.moveTo(I.tgt[0] + 7, I.tgt[1] - 7); c.lineTo(I.tgt[0] - 7, I.tgt[1] + 7); c.stroke(); }
@@ -2616,7 +2685,7 @@ function drawOverlay(W) {
     return F;
   };
   for (const S of W.squads) {
-    if (S.alive === 0) { S._flag = null; continue; }
+    if (S.alive === 0 || S.hidden) { S._flag = null; continue; } /* 숲 속 복병은 깃발도 숨김 */
     if (S.side === 1 && !S.boss) { const mc = memberCenter(W, S), [sx, sy] = w2s(mc[0], mc[1]), /* 적 깃발은 실제 병사들 가운데에 */ fh = fwidth(S)[1] * cam.z, tall = S.skin && W.def.journey && !W.def.ch ? (S.big ? 64 : 46) * cam.z + 8 : 0; S._flag = drawFlag(sx, sy - Math.max(24, fh / 2 + 22, tall), true, S.officer ? "#d89a2a" : "#c8653a", S.officer ? S.officer.name : S.skin === "thug" ? "불" : S.skin === "bandit" ? "도" : S.skin === "brute" ? "덩" : TNAME[S.type], S.alive, S.morale, { routed: S.routed, defend: S.order.kind === "defend" }, S.id, 1); continue; }
     S._flag = null;
   }
@@ -3619,6 +3688,57 @@ function genLobbyBind() {
     G2P.honor -= c; s[w]++; g2Save(); g2Lobby(); });
 }
 
+// =====================================================================
+// 천군 · 장비 (2026-12-06 사장님 "장비를 얻어서 더 강해지게" — 천군만의 이름. 삼국지 이름은 쓰지 않는다)
+// 칸 3개: 무기(내 장수 공격·무쌍) · 갑옷(내 장수가 받는 피해) · 군기(병사 공격)
+// 얻기: 진영 대장간(군량) · 적장을 처음 쓰러뜨린 판의 전리품. 칸마다 가장 좋은 것을 저절로 낀다.
+// 저장: JP.gear = [장비 키], JP.eq = { weapon, armor, banner }
+// =====================================================================
+/** 장비 표: 키 → { n 이름, s 칸, p 점수, cost 군량(대장간), ch 열리는 장, drop 전리품 전용 } */
+const JGEAR = {
+  w_iron:   { n: "단련 철도", s: "weapon", p: 1, cost: 120, ch: 0 },
+  w_black:  { n: "흑철 장창", s: "weapon", p: 2, cost: 900, ch: 1 },
+  w_wolf:   { n: "흑랑의 이빨창", s: "weapon", p: 3, drop: true },
+  w_sky:    { n: "천극 파진도", s: "weapon", p: 4, drop: true },
+  a_cloth:  { n: "누빈 무명갑", s: "armor", p: 1, cost: 100, ch: 0 },
+  a_leather:{ n: "가죽 찰갑", s: "armor", p: 2, cost: 700, ch: 1 },
+  a_bear:   { n: "흑곰 가죽 갑옷", s: "armor", p: 2, drop: true },
+  a_scale:  { n: "철악의 흑철 비늘갑", s: "armor", p: 3, drop: true },
+  b_copy:   { n: "낡은 군략 두루마리", s: "banner", p: 1, cost: 1600, ch: 2 },
+  b_north:  { n: "북방 수호 군기", s: "banner", p: 2, cost: 7000, ch: 3 },
+  b_muk:    { n: "묵진산의 흑운기", s: "banner", p: 3, drop: true }
+};
+/** 적장을 처음 쓰러뜨린 판 → 전리품 (판 번호) */
+const JGEAR_DROP = { 2: "a_bear", 15: "w_wolf", 25: "a_scale", 38: "b_muk", 48: "w_sky" };
+class JArmory {
+  static SLOT_N = { weapon: "무기", armor: "갑옷", banner: "군기" };
+  /** 점수 1당 효과: 무기 공격 +8%, 갑옷 받는 피해 -7%, 군기 병사 공격 +5% */
+  static FX = { weapon: (o, p) => { o.dmg *= 1 + 0.08 * p; }, armor: (o, p) => { o.taken *= 1 - 0.07 * p; }, banner: (o, p) => { o.troop *= 1 + 0.05 * p; } };
+  static TXT = { weapon: p => `공격 +${8 * p}%`, armor: p => `받는 피해 -${7 * p}%`, banner: p => `병사 공격 +${5 * p}%` };
+  static fix(JP) { JP.gear = JP.gear || []; JP.eq = JP.eq || {}; }
+  static score(k) { const g = JGEAR[k]; return g ? g.p + (g.drop ? 0.5 : 0) : 0; } /* 같은 점수면 전리품이 먼저 */
+  static refit(JP, slot) { let b = null; for (const k of JP.gear) if (JGEAR[k] && JGEAR[k].s === slot && (!b || JArmory.score(k) > JArmory.score(b))) b = k; JP.eq[slot] = b; }
+  static give(JP, k) { JArmory.fix(JP); if (!JGEAR[k] || JP.gear.includes(k)) return false; JP.gear.push(k); JArmory.refit(JP, JGEAR[k].s); return true; }
+  static on(JP, k) { return !!(JP.eq && JP.eq[JGEAR[k].s] === k); }
+  static fxText(k) { const g = JGEAR[k]; return JArmory.TXT[g.s](g.p); }
+  /** 장착한 장비 → 배율 묶음 */
+  static mods(JP) { JArmory.fix(JP); const o = { dmg: 1, taken: 1, troop: 1 }; for (const s in JP.eq) { const k = JP.eq[s]; if (k && JGEAR[k]) JArmory.FX[s](o, JGEAR[k].p); } return o; }
+  /** 판 데이터에 반영 (jDef 끝에서) */
+  static apply(JP, d) { const o = JArmory.mods(JP); if (o.dmg === 1 && o.taken === 1 && o.troop === 1) return;
+    d.heroMul = (d.heroMul || 1) * o.dmg; d.heroTaken = (d.heroTaken || CFG.heroTaken) * o.taken;
+    for (const a of d.ally || []) if (!a.comp) a.dmgMul = (a.dmgMul || 1) * o.troop;
+    const L = ["weapon", "armor", "banner"].filter(s => JP.eq[s]).map(s => `${JGEAR[JP.eq[s]].n}(${JArmory.fxText(JP.eq[s])})`); if (L.length && d.brief) d.brief.push("장비 · " + L.join(" · ")); }
+  /** 이긴 판의 전리품 (처음 한 번). 결과 표에 넣을 줄 */
+  static drop(JP, stage) { const k = JGEAR_DROP[stage]; if (!k || !JArmory.give(JP, k)) return ""; const on = JArmory.on(JP, k);
+    return `<tr><td>전리품 · ${JGEAR[k].n}</td><td class="n">${on ? `장착 (${JArmory.fxText(k)})` : "보관"}</td></tr>`; }
+  static forge(JP, k) { const g = JGEAR[k]; if (!g || g.drop || JP.gear.includes(k) || JP.food < g.cost) return false; JP.food -= g.cost; JArmory.give(JP, k); return true; }
+  /** 진영 화면의 장비 칸 + 대장간 */
+  static campHtml(JP, ch) { JArmory.fix(JP);
+    const slot = s => { const k = JP.eq[s]; return `<div class="tr"><div class="ti">${JArmory.SLOT_N[s]}</div><div class="tn"><b>${k ? JGEAR[k].n : "없음"}</b><small>${k ? JArmory.fxText(k) : "대장간에서 만들거나 적장에게서 빼앗는다"}</small></div></div>`; };
+    const shop = Object.keys(JGEAR).filter(k => !JGEAR[k].drop && JGEAR[k].ch <= ch && !JP.gear.includes(k) && JArmory.score(k) > JArmory.score(JP.eq[JGEAR[k].s])) /* 지금 낀 것보다 좋은 것만 */.map(k => `<button class="btn tb" data-forge="${k}" ${JP.food < JGEAR[k].cost ? "disabled" : ""}>${JGEAR[k].n}<small>군량 ${JGEAR[k].cost} · ${JArmory.fxText(k)}</small></button>`).join("");
+    return `<div class="csec"><div class="ch">장비 <small>칸마다 가장 좋은 것을 저절로 낀다</small></div>${["weapon", "armor", "banner"].map(slot).join("")}${shop ? `<div class="ch" style="margin-top:8px">대장간 <small>군량으로 만든다</small></div><div class="row" style="flex-wrap:wrap">${shop}</div>` : ""}</div>`; }
+}
+
 // ===== M1-c 여정판: 0장 6전투를 대군 엔진으로. 주인공 레벨·동료·군량 저장, 패배 시 출전 직전 상태 =====
 const JN = ["석구", "두칠", "만복", "길삼", "판돌", "칠성", "억쇠", "개똥", "막동", "삼봉", "용팔", "덕배"];
 const JTH = (n, x, y, st, o = {}) => Object.assign({ type: "spear", n, x, y, hpMul: 0.7, dmgMul: 0.5, skin: "thug", ai: { start: st } }, o); // 불량배
@@ -3635,9 +3755,9 @@ const JST = [
     objectives: [{ type: "rescue", squad: "두칠", r: 70, limit: 90, lv: 1, morale: 10, say: "두칠: \"은혜는 잊지 않겠습니다!\"" }], enemy: [JBD(7, 375, 450, 1), JBD(7, 680, 860, 14)], reward: { join: ["shield"], food: 30, say: "도적에게 잡혀 있던 <b>두칠</b>이 합류했다." } },
   { name: "도적 두목 흑곰", intro: ["도적 두목 출현!", "두목을 쓰러뜨리면 도적들이 무너진다"], enemy: [Object.assign(JBD(1, 375, 420, 2), { type: "cavalry", skin: "chief", spdMul: 0.6, boss: { name: "흑곰", hp: 40, dmg: 3, shock: 50 } }), JBD(5, 250, 470, 2), JBD(5, 500, 470, 2)],
     events: [{ type: "say", when: { t: 1.5 }, say: "흑곰: \"겁도 없이 내 앞에 서다니! 저놈부터 짓밟아라!\"" }, { type: "say", when: { bossHp: 0.5 }, say: "멀리서 관군의 깃발이 보인다… 조금만 더 버텨라!" }], /* 2026-12-04 이야기 연출 */ reward: { join: ["spear", "shield"], food: 60, title: "십인장", say: "관군 장수 <b>진무현</b>: \"혼자서 도적 떼를 막아 내다니. 오늘부터 자네는 <b>십인장</b>일세.\" 관군 <b>만복</b>·<b>길삼</b> 합류 · 이제 군량으로 병사를 모집할 수 있다." } },
-  { name: "밤 기습 · 산적 망루", events: [{ type: "say", when: { t: 2 }, say: "만복: \"쉿… 경비가 졸고 있습니다. 지금입니다.\"" }, { type: "reinforce", when: { t: 14 }, squads: [JBD(3, 375, 1500, 0, { from: "bottom", ai: { start: 0, hunt: "hero" } })], say: "매복이다! 뒤쪽 수풀에서 산적이 튀어나왔다!" }], /* 2026-12-05 이야기 연출·기습 (사장님 "매번 스토리와 연결, 기습 연출 더") */ raid: true, intro: ["소수 정예 밤 기습", "망루 곁에 8초 서 있으면 불이 붙는다 · 경비가 몰려온다"], points: [{ id: "T1", name: "서쪽 망루", x: 210, y: 520 }, { id: "T2", name: "동쪽 망루", x: 560, y: 440 }],
+  { name: "밤 기습 · 산적 망루", zones: [{ k: "forest", x: 470, y: 880, w: 260, h: 260 }], /* 2026-12-06 숲 = 망루 화살을 피해 숨을 곳 */ events: [{ type: "say", when: { t: 2 }, say: "만복: \"쉿… 경비가 졸고 있습니다. 지금입니다.\"" }, { type: "reinforce", when: { t: 14 }, squads: [JBD(3, 375, 1500, 0, { from: "bottom", ai: { start: 0, hunt: "hero" } })], say: "매복이다! 뒤쪽 수풀에서 산적이 튀어나왔다!" }], /* 2026-12-05 이야기 연출·기습 (사장님 "매번 스토리와 연결, 기습 연출 더") */ raid: true, intro: ["소수 정예 밤 기습", "망루 곁에 8초 서 있으면 불이 붙는다 · 경비가 몰려온다"], points: [{ id: "T1", name: "서쪽 망루", x: 210, y: 520 }, { id: "T2", name: "동쪽 망루", x: 560, y: 440 }],
     enemy: [JBD(4, 210, 590, 0, { ai: { holdPos: true } }), JBD(4, 560, 510, 0, { ai: { holdPos: true } }), JBD(3, 380, 820, 0, { ai: { holdPos: true } })], reward: { food: 20, say: "망루가 불타며 산적들이 밤새 동요했다." } },
-  { name: "산적 소굴 소탕", events: [{ type: "say", when: { t: 1.5 }, say: "산적: \"관군 개들이 기어들어 왔다! 덩치들, 밟아 버려라!\"" }, { type: "reinforce", when: { enemyBelow: 0.55 }, squads: [JBD(4, 40, 560, 0, { from: "left", ai: { start: 0, hunt: "hero" } }), JBD(4, 710, 520, 0, { from: "right", ai: { start: 0, hunt: "hero" } })], say: "소굴 양옆 굴에서 산적이 쏟아져 나온다!" }, { type: "say", when: { enemyBelow: 0.2 }, say: "길삼: \"저기 빼앗긴 군량 수레가 보입니다!\"" }], /* 2026-12-05 이야기 연출·기습 (사장님 "매번 스토리와 연결, 기습 연출 더") */ lair: true, intro: ["십인장의 첫 임무", "산적 소굴을 소탕하라 · 덩치 큰 장사가 둘 있다"], enemy: [JBD(6, 375, 450, 1), JBR(375, 380, 1, { label: "덩치" }), JBD(6, 120, 700, 12), JBR(120, 640, 12, { label: "덩치" })], reward: { food: 80, say: "소굴에서 군량을 되찾았다." } },
+  { name: "산적 소굴 소탕", zones: [{ k: "forest", x: 10, y: 540, w: 250, h: 320 }, { k: "forest", x: 500, y: 920, w: 240, h: 240 }], /* 2026-12-06 왼쪽 숲에 덩치들이 숨어 있음 · 오른쪽 아래 숲은 화살 피할 곳 */ events: [{ type: "say", when: { t: 1.5 }, say: "산적: \"관군 개들이 기어들어 왔다! 덩치들, 밟아 버려라!\"" }, { type: "reinforce", when: { enemyBelow: 0.55 }, squads: [JBD(4, 40, 560, 0, { from: "left", ai: { start: 0, hunt: "hero" } }), JBD(4, 710, 520, 0, { from: "right", ai: { start: 0, hunt: "hero" } })], say: "소굴 양옆 굴에서 산적이 쏟아져 나온다!" }, { type: "say", when: { enemyBelow: 0.2 }, say: "길삼: \"저기 빼앗긴 군량 수레가 보입니다!\"" }], /* 2026-12-05 이야기 연출·기습 (사장님 "매번 스토리와 연결, 기습 연출 더") */ lair: true, intro: ["십인장의 첫 임무", "산적 소굴을 소탕하라 · 덩치 큰 장사가 둘 있다"], enemy: [JBD(6, 375, 450, 1), JBR(375, 380, 1, { label: "덩치" }), JBD(6, 120, 700, 12), JBR(120, 640, 12, { label: "덩치" })], reward: { food: 80, say: "소굴에서 군량을 되찾았다." } },
   { name: "마을 방어", events: [{ type: "say", when: { t: 3 }, say: "석구: \"놈들이 북쪽 길로 옵니다! 우물을 지켜야 해요!\"" }, { type: "say", when: { t: 9 }, say: "마을 아이: \"동쪽 밭에서도 와요!\"" }, { type: "hazard", when: { t: 20 }, x: 610, y: 1180, r: 70, warn: 2.5, dmg: 25, burn: 9, dps: 5, say: "산적이 초가에 불을 질렀다! 불길을 피해라!" }, { type: "say", when: { t: 24 }, say: "두칠: \"덩치가 옵니다! 우물 앞을 막아요!\"" }, { type: "say", when: { t: 26 }, say: "기습! 마을 뒤편으로 산적이 숨어 들어왔다!" }], /* 2026-12-05 이야기 연출·기습 (사장님 "매번 스토리와 연결, 기습 연출 더") */ defend: true, intro: ["산적 잔당이 복수하러 왔다!", "마을 우물을 지켜라 · 세 방향에서 온다"], points: [{ id: "W", name: "우물", x: 375, y: 980, owner: 0 }],
     enemy: [JBD(6, 375, 300, 1, { ai: { start: 1, goal: [375, 980] } }), JBD(6, 700, 900, 9, { ai: { start: 9, goal: [375, 980] } }), JBD(6, 50, 1000, 17, { ai: { start: 17, goal: [375, 980] } }), JBR(375, 250, 24, { ai: { start: 24, goal: [375, 980] } }), JBD(6, 375, 1480, 26, { ai: { start: 26, goal: [375, 980] } })], reward: { food: 100, say: "마을을 지켜 냈다. 마을 사람들이 십인장을 칭송한다." } }];
 // ----- 1장 (십인장 → 백인장): 친위대 + 일반 부대. 적은 내 병력의 1.1~1.3배 (시험값) -----
@@ -3686,7 +3806,7 @@ function jJump(st) { // 시험용: 그 판에 맞는 계급·동료·병력을 �
   else if (st >= 6) { const tot = plan[st - 6]; jp.army = { spear: Math.round(tot * (st >= 10 ? 0.65 : 1)), shield: st >= 10 ? Math.round(tot * 0.35) : 0 }; jp.vet = { spear: [jp.army.spear, 0, 0, 0, 0, 0], shield: [jp.army.shield, 0, 0, 0, 0, 0] }; }
   if (JST[st].raid) jp.sel = jp.comp.map((c, k) => k).slice(0, Math.min(jp.comp.length, JST[st].ch ? 3 : 2)); if (JST[st].lair) jp.raidRes = 1;
   JP = jp; jSave(); }
-function jFix() { JP.army = Object.assign(jZero(), JP.army || {}); JP.vet = Object.assign(jZeroV(), JP.vet || {}); JP.flags = JP.flags || {}; JP.fails = JP.fails || {}; for (const k of JTYPES) { const a = JP.vet[k]; let d = JP.army[k] - a.reduce((x, y) => x + y, 0); if (d > 0) a[0] += d; else for (let b = 0; b < 6 && d < 0; b++) { const t = Math.min(a[b], -d); a[b] -= t; d += t; } } }
+function jFix() { JArmory.fix(JP); JP.army = Object.assign(jZero(), JP.army || {}); JP.vet = Object.assign(jZeroV(), JP.vet || {}); JP.flags = JP.flags || {}; JP.fails = JP.fails || {}; for (const k of JTYPES) { const a = JP.vet[k]; let d = JP.army[k] - a.reduce((x, y) => x + y, 0); if (d > 0) a[0] += d; else for (let b = 0; b < 6 && d < 0; b++) { const t = Math.min(a[b], -d); a[b] -= t; d += t; } } }
 function jArmy() { return JP.army ? JTYPES.reduce((n, k) => n + (JP.army[k] || 0), 0) : 0; }
 function jSave() { try { Save.set("cg_m1j", JSON.stringify(JP)); } catch (e) {} }
 function jLoad() { try { const s = Save.get("cg_m1j"); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
@@ -3732,9 +3852,11 @@ function jDef() {
   if (JP.adMorale) { d.brief.push("광고 보급: 아군 사기 +10"); delete JP.adMorale; }
   if (JP.freeNote) { d.brief.push(`병력이 모자라 창병 ${JP.freeNote * (T.dm || 1)}명이 무료로 합류했다`); delete JP.freeNote; }
   if ((JP.fails[JP.stage] || 0) >= 3) { for (const e of d.enemy) e.dmgMul = (e.dmgMul || 1) * 0.9; d.brief.push("거듭된 패배로 적이 방심했다 · 적 공격 약화"); } // 막힘 방지 (중첩 없음)
+  if (T.zones) { d.zones = JSON.parse(JSON.stringify(T.zones)); d.river = T.river || null; } /* 2026-12-06 지형 구역 (숲 매복·여울) */
   if (!T.ch) jCompact(d);
   jHarder(d, T.ch || 0); d.forms = jForms(); /* 진형 해금 */
   { const st = JSTORY[JP.stage] || (T.story ? [["", T.story]] : null); if (st && !(JP.fails[JP.stage] > 0)) d.story = st; } /* 이야기: 처음 도전할 때만 */
+  JArmory.apply(JP, d); /* 2026-12-06 장비 */
   return d;
 }
 /* 2026-12-02 밤: 판마다 전투 전 짧은 이야기 (사장님 "초반에 그냥 죽이기만 하는 느낌", 지피티 상의 '천군 초반 스토리 기획').
@@ -3771,6 +3893,7 @@ function jCompact(d) { const K = JCMP.k, tx = x => Math.round(jcx(x, true)), ty 
   d.ally.forEach((a, i) => { if (a.comp) { a.x = d.hero.x + (i % 5 - 2) * 28; a.y = d.hero.y + 36 + (i / 5 | 0) * 22; } else { const c = a.comp; delete a.comp; walk(a); if (c) a.comp = c; } });
   for (const e of d.events || []) if (e.rect) e.rect = [tx(e.rect[0]), ty(e.rect[1]), e.rect[2] * K, e.rect[3] * K];
   if (d.theme === "village") d.walls = vilWalls(true); else d.walls = (d.walls || []).map(w => [tx(w[0]), ty(w[1]), w[2] * K, w[3] * K].concat(w.slice(4)));
+  if (d.zones) d.zones = d.zones.map(z => Object.assign({}, z, { x: tx(z.x), y: ty(z.y), w: Math.round(z.w * K), h: Math.round(z.h * K) }));
   d.vk = K; d.bx0 = tx(20); d.bx1 = tx(730); d.by0 = ty(170); d.by1 = ty(1500); }
 const JCH = { 2: { hp: 0.65, dmg: 0.6 }, 3: { hp: 0.65, dmg: 0.6 }, 4: { hp: 0.8, dmg: 0.72 } }; // 장별 적 능력치 배율 (밸런스 시험값, 결정 기록에 남김)
 function jScale(T, e) { const k = JCH[T.ch]; if (!k || e.boss || e.side === 0) return e; e.hpMul = (e.hpMul || 1) * k.hp; e.dmgMul = (e.dmgMul || 1) * k.dmg; return e; }
@@ -3803,7 +3926,7 @@ function jResult() {
     const R = T.reward; JP.food += R.food || 0; const nj = (R.join || []).map(t => jAdd(t).name);
     for (const c of R.joinNamed || []) if (!JP.comp.some(q => q.name === c.name)) JP.comp.push({ name: c.name, type: c.type, lv: c.lv || 1, xp: 0 });
     for (const k in (0 && R.freeArmy) || {}) { JP.army[k] = (JP.army[k] || 0) + R.freeArmy[k]; JP.vet[k][0] += R.freeArmy[k]; }
-    let bountyRow = ""; { const D = W.officersDown || []; if (D.length) { JP.bounty = JP.bounty || {}; const first = !JP.bounty[JP.stage], g = first ? D.reduce((n, nm) => n + OFFICERS[nm].bounty, 0) : 0; JP.bounty[JP.stage] = 1; JP.food += g; bountyRow = `<tr><td>부장 처치 · ${D.join("·")}</td><td class="n">${g ? "군량 +" + g : "(현상금은 첫 승리만)"}</td></tr>`; } }
+    let bountyRow = JArmory.drop(JP, JP.stage); /* 2026-12-06 적장 전리품 (처음 한 번) */ { const D = W.officersDown || []; if (D.length) { JP.bounty = JP.bounty || {}; const first = !JP.bounty[JP.stage], g = first ? D.reduce((n, nm) => n + OFFICERS[nm].bounty, 0) : 0; JP.bounty[JP.stage] = 1; JP.food += g; bountyRow += `<tr><td>부장 처치 · ${D.join("·")}</td><td class="n">${g ? "군량 +" + g : "(현상금은 첫 승리만)"}</td></tr>`; } }
     Object.assign(JP.flags, W.flagsOut || {}); if (T.flagOnBurn && W.points.length && W.points.every(p => p.owner === 0)) JP.flags[T.flagOnBurn] = 1; if (R.title) { JP.title = R.title; JP.food += JPFOOD[R.title] || 0; } /* 승급 하사 군량: 병사는 공짜로 안 주고, 늘어난 지휘 한도를 채울 군량만 준다 */ if (T.raid && !T.ch) JP.raidRes = 2; if (R.flag) JP.flags[R.flag] = 1; delete JP.fails[JP.stage]; JP.stage++; delete JP.snap; jSave();
     const down = W.squads.filter(S => S.guard && !S.alive).length;
     adFood = Math.round((R.food || 0) * 0.5); if (JP.stage >= 7 && adFood > 0 && adCan("win")) adRow = `<div class="row"><button class="btn" id="adWin">광고 보고 군량 +${adFood} <small>(오늘 ${adLeft("win")}회)</small></button></div>`;
@@ -3839,6 +3962,7 @@ function jCamp() { BGM.want("village");
     ${done ? "" : `<div class="cnext"><small>다음 전투</small><b>${T.name}</b>${(T.intro || []).slice(0, 2).map(t => `<p>${t}</p>`).join("")}${raidNote}</div>`}
     <div class="csec"><div class="ch">친위대 · 동료 <small>${PK ? `출전 ${JP.sel.length}/${need} · 눌러서 넣고 빼기` : `${JP.comp.length}명`}</small></div>${PK && JP.swapNote ? `<p class="cswap">${JP.swapNote}</p>` : ""}<div class="cgrid">${JP.comp.map(compCard).join("") || `<p class="cempty">아직 동료가 없다</p>`}</div></div>
     ${cap ? `<div class="csec"><div class="ch">${T && T.ch ? "병력 모집" : "동료 모집"} <small>군량으로 뽑는다</small></div>${T && T.ch ? types.map(typeRow).join("") : `<div class="row"><button class="btn" id="jRecS" ${tot >= cap || JP.food < 40 ? "disabled" : ""}>창병 동료 (군량 40)</button>${shieldOpen || true ? `<button class="btn" id="jRecD" ${tot >= cap || JP.food < 40 ? "disabled" : ""}>방패병 동료 (군량 40)</button>` : ""}</div>`}</div>` : ""}
+    ${done ? "" : JArmory.campHtml(JP, (T && T.ch) || 0)}
     ${T && T.ch && jRankI(JP.title) >= 1 && adCan("box") ? `<div class="row"><button class="btn" id="adBox">보급 상자 (광고) 군량 +${[0, 30, 150, 750, 3000, 10000][jRankI(JP.title)]} <small>(오늘 ${adLeft("box")}회)</small></button></div>` : ""}
     ${done ? `${JP.title === "대장군" ? `<div class="resbox" style="text-align:center"><h1>천군</h1><p style="line-height:1.9">한 자루 칼로 살아남았던 말단 병사가<br>십만 대군의 경례를 받는다.<br>살아남은 전우들과 함께, 이제 고향으로 돌아간다.</p><p><b>대장군 ${JP.lv}레벨 · 함께한 장수 ${JP.comp.length}명</b></p></div>` : ""}<p>${JP.title === "대장군" ? "여정을 모두 마쳤습니다. 끝까지 함께해 주셔서 고맙습니다." : "시험판 여정은 여기까지입니다."}</p><div class="row"><button class="btn" id="jReset">처음부터 다시</button><button class="btn" id="jMenu">처음 화면</button></div>`
       : `<div class="cfoot"><button class="btn" id="jMenu">처음 화면</button><button class="btn main cgo" id="jGo" ${need && JP.sel.length < 1 ? "disabled" : ""}>${T.raid ? "기습 출발" : "출전"} ▶</button></div>`}
@@ -3848,6 +3972,7 @@ function jCamp() { BGM.want("village");
   const recC = t => { if (tot < cap && JP.food >= 40) { JP.food -= 40; jAdd(t); jSave(); jCamp(); } };
   if ($("#jRecS")) $("#jRecS").onclick = () => recC("spear"); if ($("#jRecD")) $("#jRecD").onclick = () => recC("shield");
   const recA = (k, n) => { n = Math.min(n, cap - tot, Math.floor(JP.food / cost[k])); if (n <= 0) return; JP.food -= n * cost[k]; JP.army[k] += n; JP.vet[k][0] += n; jSave(); jCamp(); };
+  document.querySelectorAll("[data-forge]").forEach(b => b.onclick = () => { if (JArmory.forge(JP, b.dataset.forge)) { showBanner(`대장간에서 ${JGEAR[b.dataset.forge].n}을(를) 만들었다`); jSave(); jCamp(); } });
   document.querySelectorAll("[data-rec]").forEach(b => b.onclick = () => recA(b.dataset.rec, 1)); document.querySelectorAll("[data-rec5]").forEach(b => b.onclick = () => recA(b.dataset.rec5, 5));
   document.querySelectorAll("[data-js]").forEach(b => b.onclick = () => { const i = +b.dataset.js; const out = !JP.sel.includes(i) && JP.sel.length >= need ? JP.sel[0] : -1; JP.sel = JP.sel.includes(i) ? JP.sel.filter(x => x !== i) : JP.sel.length < need ? [...JP.sel, i] : [...JP.sel.slice(1), i]; /* 꽉 찼으면 가장 먼저 고른 동료와 바꿈 */ JP.swapNote = out >= 0 ? `${JP.comp[out].name} 대신 ${JP.comp[i].name} 출전` : ""; /* 2026-12-04: 바뀐 사람을 글로 알림 */ JP.selManual = true; jSave(); jCamp(); });
   jResetBtn($("#jReset2")); if ($("#jGo")) $("#jGo").onclick = () => { if (gift) { const g = Math.max(0, Math.min(gift, cap - JP.comp.length - jArmy())); JP.army.spear += g; JP.vet.spear[0] += g; JP.flags["gift" + JP.stage] = 1; jSave(); } jStart(); }; if ($("#jReset")) $("#jReset").onclick = () => { JP = jNew(); jSave(); jCamp(); }; $("#jMenu").onclick = () => { $("#panel").style.display = "none"; showMenu(); };
@@ -3861,7 +3986,7 @@ function jResetBtn(b) { if (!b) return; b.onclick = () => { if (!b._arm) { b._ar
 function showMenu() { BGM.want("title");
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (!DEV && !jLoad() && !Save.get("m1_pro_seen")) { Save.set("m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-05 22:10 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-06 21:39 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });
@@ -3989,7 +4114,8 @@ const C2 = [
     events: [rein(25, [JSP(60, L, top(2000), 0)], "왼쪽 증원!"), rein(50, [JSP(60, R, top(2000), 0)], "오른쪽 증원!"), say(55, "한쪽 전선이 밀린다! 부대를 돌려라"), reinBelow(0.4, [JSP(60, M, top(2000), 0), JSD(30, M, top(2000), 0)])],
     reward: { food: 220, say: "두 전선을 모두 지켜 냈다." } },
   { name: "2-7 기병의 그림자", ch: 2, cap: 100, reinMul: 0.6, outMul: 1.6, FH: 2100, weather: "dust", story: "철악이 보낸 기병대를 창병으로 막는다.",
-    intro: ["모래바람 속 적 기병대", "기병은 창병으로 막는다 · 궁병은 뒤로"],
+    zones: [{ k: "forest", x: 0, y: 900, w: 220, h: 340 }, { k: "forest", x: 530, y: 900, w: 220, h: 340 }], /* 2026-12-06 양옆 숲: 기병이 느려지고 화살을 막아 줌 */
+    intro: ["모래바람 속 적 기병대", "기병은 창병으로 막는다 · 궁병은 뒤로", "양옆 숲에 들어가면 적 기병이 느려진다 · 숲은 화살도 막아 준다"],
     enemy: () => [JCV(30, L, top(2100), 8, { hpMul: 1.2, ai: { start: 8, charge: true } }), JCV(30, R, top(2100), 15, { hpMul: 1.2, ai: { start: 15, charge: true } }), JSP(40, M, top(2100), 10), JAR(40, M, Math.round(2100 * 0.08), 0)],
     events: [say(5, "왼쪽 기병 돌격! 창병을 앞으로"), say(12, "오른쪽 기병도 온다!"), rein(40, [JCV(60, L, top(2100), 0, { from: "top", hpMul: 1.2, ai: { start: 0, charge: true } })], "기병 증원!"), rein(70, [JCV(60, R, top(2100), 0, { from: "top", hpMul: 1.2, ai: { start: 0, charge: true } })]), reinBelow(0.4, [JSP(50, L, top(2100), 0), JSP(50, R, top(2100), 0), JSD(40, M, top(2100), 0)])],
     reward: { food: 240, say: "적 기병대가 창끝에 꺾였다." } },
@@ -4062,8 +4188,9 @@ const C3 = [
     flagOnBurn: "r33",
     reward: { food: 1000, joinNamed: [{ name: "백서린", type: "archer", lv: 4 }], say: "책사 <b>백서린</b>이 합류했다." } },
   { ...B3, name: "3-4 강을 건너라", FH: 2200, weather: "overcast", reinMul: 0.55, buff: "r33", buffMorale: 55, buffSay: "보급 방화 효과: 적 사기 저하", story: "북부로 가는 강을 건넌다.",
-    intro: ["강을 건너는 다리는 세 곳뿐 · 다리 위에서는 적이 기다린다", "한 다리에 몰리지 말고 차례로 건너라"],
-    walls: [[0, 1060, 120, 80, "water"], [180, 1060, 165, 80, "water"], [405, 1060, 165, 80, "water"], [630, 1060, 120, 80, "water"]],
+    intro: ["강을 건너는 다리는 세 곳뿐 · 다리 위에서는 적이 기다린다", "한 다리에 몰리지 말고 차례로 건너라", "오른쪽 끝은 얕은 여울 · 건널 수 있지만 느리고 위험하다"],
+    walls: [[0, 1060, 120, 80, "water"], [180, 1060, 165, 80, "water"], [405, 1060, 165, 80, "water"]],
+    zones: [{ k: "bridge", x: 120, y: 1060, w: 60, h: 80 }, { k: "bridge", x: 345, y: 1060, w: 60, h: 80 }, { k: "bridge", x: 570, y: 1060, w: 60, h: 80 }, { k: "ford", x: 630, y: 1060, w: 120, h: 80 }], river: { y0: 1060, y1: 1140 }, /* 2026-12-06 다리로 돌아가기 + 오른쪽 여울 */
     enemy: () => [JSD(160, M, top(2200), 0, { ai: { start: 0, hold: true } }), JAR(120, L, top(2200), 0, { ai: { start: 0, holdPos: true, hold: true } }), JSP(80, R, top(2200), 10)],
     events: [say(25, "다리를 건너라! 한곳에 몰리면 막힌다"), rein(45, [JSP(200, M, top(2200), 0)], "적 증원!"), { type: "wall", when: { t: 60 }, rect: [345, 1060, 60, 80, "water"], say: "가운데 다리가 무너졌다!" }, rein(80, [JAR(160, M, top(2200), 0)]), reinBelow(0.3, [JSP(140, L, top(2200), 0), JSP(140, R, top(2200), 0)], "마지막 증원이다!")],
     reward: { food: 1100, say: "부대가 강을 건넜다." } },

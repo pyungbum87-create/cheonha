@@ -50,7 +50,8 @@ const C2 = [
     events: [rein(25, [JSP(60, L, top(2000), 0)], "왼쪽 증원!"), rein(50, [JSP(60, R, top(2000), 0)], "오른쪽 증원!"), say(55, "한쪽 전선이 밀린다! 부대를 돌려라"), reinBelow(0.4, [JSP(60, M, top(2000), 0), JSD(30, M, top(2000), 0)])],
     reward: { food: 220, say: "두 전선을 모두 지켜 냈다." } },
   { name: "2-7 기병의 그림자", ch: 2, cap: 100, reinMul: 0.6, outMul: 1.6, FH: 2100, weather: "dust", story: "철악이 보낸 기병대를 창병으로 막는다.",
-    intro: ["모래바람 속 적 기병대", "기병은 창병으로 막는다 · 궁병은 뒤로"],
+    zones: [{ k: "forest", x: 0, y: 900, w: 220, h: 340 }, { k: "forest", x: 530, y: 900, w: 220, h: 340 }], /* 2026-12-06 양옆 숲: 기병이 느려지고 화살을 막아 줌 */
+    intro: ["모래바람 속 적 기병대", "기병은 창병으로 막는다 · 궁병은 뒤로", "양옆 숲에 들어가면 적 기병이 느려진다 · 숲은 화살도 막아 준다"],
     enemy: () => [JCV(30, L, top(2100), 8, { hpMul: 1.2, ai: { start: 8, charge: true } }), JCV(30, R, top(2100), 15, { hpMul: 1.2, ai: { start: 15, charge: true } }), JSP(40, M, top(2100), 10), JAR(40, M, Math.round(2100 * 0.08), 0)],
     events: [say(5, "왼쪽 기병 돌격! 창병을 앞으로"), say(12, "오른쪽 기병도 온다!"), rein(40, [JCV(60, L, top(2100), 0, { from: "top", hpMul: 1.2, ai: { start: 0, charge: true } })], "기병 증원!"), rein(70, [JCV(60, R, top(2100), 0, { from: "top", hpMul: 1.2, ai: { start: 0, charge: true } })]), reinBelow(0.4, [JSP(50, L, top(2100), 0), JSP(50, R, top(2100), 0), JSD(40, M, top(2100), 0)])],
     reward: { food: 240, say: "적 기병대가 창끝에 꺾였다." } },

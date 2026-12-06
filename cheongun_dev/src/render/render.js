@@ -383,7 +383,7 @@ function render(W, alpha) {
     const [sx, sy] = w2s(C.wx, C.wy); if (sx < -30 || sx > SW + 30 || sy < topH - 40 || sy > SH - botH + 40) continue;
     keyA[sN] = -45; putS(stage, sN++, sx + C.dx * z, sy + C.dy * z, C.w * z, C.h * z, C.u0, C.v0, C.u1, C.v1, C.tilt, 0, 0.6 * (1 - age * age), 1, C.c[0] * 0.55, C.c[1] * 0.55, C.c[2] * 0.55); }
   for (let i = 0; i < W.hi; i++) {
-    if (!W.alive[i]) continue;
+    if (!W.alive[i] || W.squads[W.sq[i]].hidden) continue; /* 2026-12-06 숲 속 복병은 안 보임 */
     const wx = W.px[i] + (W.x[i] - W.px[i]) * alpha, wy = W.py[i] + (W.y[i] - W.py[i]) * alpha;
     const [sx, sy] = w2s(wx, wy);
     if (sx < -30 || sx > SW + 30 || sy < topH - 40 || sy > SH - botH + 40) continue;
@@ -586,6 +586,22 @@ function drawGround(c, W, x0, y0, x1, y1) {
 }
 /* 2026-12-05 사장님 "움막 근처에서 흑곰 기술이 소품 그림을 지운다": 집·움막·소품·숲·깃발을 바닥과 따로 그려,
    땅 갈라짐 자국·예고 원(바닥 효과) 위에 오게 함 (drawBg에서 바닥 효과 다음에 부름) */
+/** 2026-12-06 지형 구역 그림: 숲(어두운 풀 + 나무, 자리는 구역마다 한 번 정함) · 여울(물결 반투명 + 자갈 + 갈대). 다리는 원래 판 그림 그대로 */
+class TerrainPainter {
+  static TREE_H = { p_bush: 34 };
+  static draw(c, Z) { const z = cam.z; for (const q of Z.list) { const f = TerrainPainter.ZONE[q.k]; if (!f) continue; const [x0, y0] = w2s(q.x, q.y), [x1, y1] = w2s(q.x + q.w, q.y + q.h); if (x1 < -80 || x0 > SW + 80 || y1 < -140 || y0 > SH + 80) continue; f(c, q, x0, y0, x1, y1, z); } }
+  static trees(q) { if (q._t) return q._t; const T = [], n = Math.round(q.w * q.h / (4200 * ((W && W.def.vk) || 1))); let h = 7 + Math.round(q.x) * 13 + Math.round(q.y) * 7; const r = () => (h = (h * 9301 + 49297) % 233280) / 233280;
+    for (let k = 0; k < n; k++) { const ex = r(), ey = r(); if ((ex - 0.5) ** 2 + (ey - 0.5) ** 2 > 0.25) continue; T.push([q.x + ex * q.w, q.y + ey * q.h, r() < 0.55 ? "p_tree_pine" : r() < 0.6 ? "p_tree_leaf" : "p_bush", 0.8 + r() * 0.4]); }
+    T.sort((a, b) => a[1] - b[1]); return q._t = T; }
+  static ZONE = {
+    forest: (c, q, x0, y0, x1, y1, z) => { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, g = c.createRadialGradient(cx, cy, 0, cx, cy, Math.max(rx, ry));
+      g.addColorStop(0, "rgba(28,52,22,.55)"); g.addColorStop(0.75, "rgba(34,58,26,.38)"); g.addColorStop(1, "rgba(34,58,26,0)"); c.fillStyle = g; c.beginPath(); c.ellipse(cx, cy, rx * 1.05, ry * 1.05, 0, 0, 6.283); c.fill();
+      for (const [wx, wy, k, sc] of TerrainPainter.trees(q)) { const im = bioImg(k); if (!im) continue; const [sx, sy] = w2s(wx, wy), h = (TerrainPainter.TREE_H[k] || 92) * sc * z, w = h * im.width / im.height; if (sx < -w || sx > SW + w || sy < -10 || sy > SH + h) continue; c.drawImage(im, sx - w / 2, sy - h * 0.92, w, h); } },
+    ford: (c, q, x0, y0, x1, y1, z) => { c.save(); c.globalAlpha = 0.6; const P = bioPat(c, "t_water"); if (P) { P.setTransform(new DOMMatrix([z * 0.4, 0, 0, z * 0.4, x0 + performance.now() * 0.003 * z, y0])); c.fillStyle = P; } else c.fillStyle = "#4f7a8c"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+      c.globalAlpha = 0.4; c.fillStyle = "#d8c9a0"; for (let k = 0; k < 7; k++) { const sx = x0 + (x1 - x0) * ((k * 0.37 + 0.1) % 1), sy = y0 + (y1 - y0) * ((k * 0.61 + 0.2) % 1); c.beginPath(); c.ellipse(sx, sy, 7 * z, 4 * z, 0, 0, 6.283); c.fill(); } c.restore();
+      const im = bioImg("p_reeds"); if (im) { const w = 46 * z, h = w * im.height / im.width; for (const ex of [x0 - w * 0.55, x1 - w * 0.45]) { c.drawImage(im, ex, y0 - h * 0.55, w, h); c.drawImage(im, ex, y1 - h * 0.6, w, h); } } }
+  };
+}
 function drawStanding(c, W) { const z = cam.z, FH = W.FH, B = bioOf(W);
   if (W.def.theme === "village") { if (!VIL.grass.complete || !VIL.dirt.complete) return; const on = !!W.def.vk;
   const L = VPROPS.filter(p => !(W.def.defend && p[0] === "well")).concat(W.def.defend ? [["well", 375, 1000, 54, 0]] : []).map(([k, x, y, h, fl]) => [k, jcx(x, on), jcy(y, on), on ? h * 0.85 : h, fl]).sort((a, b) => a[2] - b[2]);
@@ -672,6 +688,7 @@ function drawBg(W) {
   { const now = performance.now(); for (const B of BWARN) { const p = Math.min(1, (now - B.t0) / B.dur), [bx, by] = w2s(B.x, B.y), R = B.r * cam.z * 1.15; // 적장 예고: 그림 원 + 안쪽부터 차오름 (바닥에)
       if (FXI.warn_ring) { fxDraw(c, "warn_ring", bx, by, R * 2.3, 0, 0.75 + 0.25 * Math.sin(now / 60), 1.4); fxDraw(c, "warn_fill", bx, by, R * 2.3 * (0.25 + 0.75 * p), 0, 0.35 + 0.65 * p, 1.4); }
       else { c.fillStyle = `rgba(220,40,20,${0.12 + 0.1 * Math.sin(now / 50)})`; c.beginPath(); c.ellipse(bx, by, R, R * 0.62, 0, 0, 6.283); c.fill(); } } }
+  if (W.terrain) TerrainPainter.draw(c, W.terrain); /* 2026-12-06 숲·여울 (집·소품처럼 바닥 효과 위) */
   if (ENVI.ok) { drawStanding(c, W); drawBounds(c, W); } /* 바닥 효과 위에 집·소품, 그 위에 0장 경계 어둡게 */
   // 안전 지대
   const [sx0, sy0] = w2s(0, W.FH - 160); c.fillStyle = "rgba(79,134,198,.07)"; c.fillRect(x0, sy0, x1 - x0, y1 - sy0);

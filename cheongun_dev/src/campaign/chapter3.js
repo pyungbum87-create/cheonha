@@ -36,8 +36,9 @@ const C3 = [
     flagOnBurn: "r33",
     reward: { food: 1000, joinNamed: [{ name: "백서린", type: "archer", lv: 4 }], say: "책사 <b>백서린</b>이 합류했다." } },
   { ...B3, name: "3-4 강을 건너라", FH: 2200, weather: "overcast", reinMul: 0.55, buff: "r33", buffMorale: 55, buffSay: "보급 방화 효과: 적 사기 저하", story: "북부로 가는 강을 건넌다.",
-    intro: ["강을 건너는 다리는 세 곳뿐 · 다리 위에서는 적이 기다린다", "한 다리에 몰리지 말고 차례로 건너라"],
-    walls: [[0, 1060, 120, 80, "water"], [180, 1060, 165, 80, "water"], [405, 1060, 165, 80, "water"], [630, 1060, 120, 80, "water"]],
+    intro: ["강을 건너는 다리는 세 곳뿐 · 다리 위에서는 적이 기다린다", "한 다리에 몰리지 말고 차례로 건너라", "오른쪽 끝은 얕은 여울 · 건널 수 있지만 느리고 위험하다"],
+    walls: [[0, 1060, 120, 80, "water"], [180, 1060, 165, 80, "water"], [405, 1060, 165, 80, "water"]],
+    zones: [{ k: "bridge", x: 120, y: 1060, w: 60, h: 80 }, { k: "bridge", x: 345, y: 1060, w: 60, h: 80 }, { k: "bridge", x: 570, y: 1060, w: 60, h: 80 }, { k: "ford", x: 630, y: 1060, w: 120, h: 80 }], river: { y0: 1060, y1: 1140 }, /* 2026-12-06 다리로 돌아가기 + 오른쪽 여울 */
     enemy: () => [JSD(160, M, top(2200), 0, { ai: { start: 0, hold: true } }), JAR(120, L, top(2200), 0, { ai: { start: 0, holdPos: true, hold: true } }), JSP(80, R, top(2200), 10)],
     events: [say(25, "다리를 건너라! 한곳에 몰리면 막힌다"), rein(45, [JSP(200, M, top(2200), 0)], "적 증원!"), { type: "wall", when: { t: 60 }, rect: [345, 1060, 60, 80, "water"], say: "가운데 다리가 무너졌다!" }, rein(80, [JAR(160, M, top(2200), 0)]), reinBelow(0.3, [JSP(140, L, top(2200), 0), JSP(140, R, top(2200), 0)], "마지막 증원이다!")],
     reward: { food: 1100, say: "부대가 강을 건넜다." } },

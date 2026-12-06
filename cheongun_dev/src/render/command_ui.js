@@ -70,7 +70,7 @@ function showPick(x, y, cands) {
   el.style.left = Math.max(6, Math.min(SW - r.width - 6, x - r.width / 2)) + "px"; el.style.top = Math.max(topH + 4, Math.min(SH - botH - r.height - 4, y - r.height - 24)) + "px";
 }
 function hidePick() { $("#pick").style.display = "none"; }
-function nearestEnemyTo(x, y, liveOnly = true) { let b = null, bd = 1e9; for (const E of W.squads) { if (E.side !== 1 || !E.alive || (liveOnly && E.routed)) continue; const d = Math.hypot(E.cx - x, E.cy - y); if (d < bd) { bd = d; b = E; } } return b; }
+function nearestEnemyTo(x, y, liveOnly = true) { let b = null, bd = 1e9; for (const E of W.squads) { if (E.side !== 1 || !E.alive || E.hidden || (liveOnly && E.routed)) continue; const d = Math.hypot(E.cx - x, E.cy - y); if (d < bd) { bd = d; b = E; } } return b; }
 function clampField(x, y) { return [Math.max(25, Math.min(725, x)), Math.max(60, Math.min(W.FH - 60, y))]; }
 
 // 묶음 이동 목표 분산: 한 점에 몰리지 않게 (현재 모양 유지 또는 전투 대형)
@@ -223,7 +223,7 @@ function drawOverlay(W) {
   { const RC = []; /* 동료 이름표가 겹치면 이름 있는 장수·높은 등급부터 보이고 나머지는 숨김 */ const GL = W.squads.filter(S => S.guard && S.alive).sort((a, b) => ((GSK[b.compRef.name] ? 10 : 0) + (b.compRef.lv || 1)) - ((GSK[a.compRef.name] ? 10 : 0) + (a.compRef.lv || 1)));
   const far = cam.z < 1.6, many = GL.length > 4; /* 2026-12-04 병력 많을 때: 멀리 보면 이름 있는 장수·★동료만, 4명 넘으면 Lv 빼고 이름만 */
   for (const S of GL) { if (far && !GSK[S.compRef.name] && compTier(S.compRef.lv || 1) < 2) continue; const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 10px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; const tr = compTier(S.compRef.lv || 1), lb = `${tr === 2 ? "★" : ""}${S.compRef.name}${many ? "" : " Lv" + S.compRef.lv}`, lw = c.measureText(lb).width + 4; if (RC.some(r => Math.abs(r[0] - gx) < (r[1] + lw) / 2 && Math.abs(r[2] - gy) < 12)) continue; RC.push([gx, lw, gy]); c.strokeText(lb, gx, gy + 16); c.fillStyle = ["#cfe3ff", "#f2c48a", "#ffe066"][tr]; c.fillText(lb, gx, gy + 16); } }
-  for (const S of W.squads) if (S.label && S.alive && (S.officer || !(S.skin && W.def.journey && !W.def.ch))) { /* 새 그림 인물은 깃발 글자로 대신 */ const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 11px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; c.strokeText(S.label, gx, gy - 30); c.fillStyle = "#ffcbbb"; c.fillText(S.label, gx, gy - 30); }
+  for (const S of W.squads) if (S.label && S.alive && !S.hidden && (S.officer || !(S.skin && W.def.journey && !W.def.ch))) { /* 새 그림 인물은 깃발 글자로 대신 */ const m = S.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) continue; const [gx, gy] = w2s(W.x[m], W.y[m]); c.font = "bold 11px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000"; c.strokeText(S.label, gx, gy - 30); c.fillStyle = "#ffcbbb"; c.fillText(S.label, gx, gy - 30); }
   if (W.def.raid && W.heroI !== undefined) { const [hx, hy] = w2s(W.x[W.heroI], W.y[W.heroI]), g = c.createRadialGradient(hx, hy, 50 * cam.z, hx, hy, 200 * cam.z); g.addColorStop(0, "rgba(4,8,22,0)"); g.addColorStop(1, "rgba(4,8,22,0.85)"); c.fillStyle = g; c.fillRect(0, 0, SW, SH);
     for (const p of W.points) { const [px, py] = w2s(p.x, p.y); if (p.owner === 0) { const g2 = c.createRadialGradient(px, py, 0, px, py, 110 * cam.z); g2.addColorStop(0, "rgba(255,140,50,0.45)"); g2.addColorStop(1, "rgba(255,140,50,0)"); c.fillStyle = g2; c.fillRect(px - 120 * cam.z, py - 120 * cam.z, 240 * cam.z, 240 * cam.z); } else if (!TWR.ok) { c.font = "bold 12px sans-serif"; c.textAlign = "center"; c.fillStyle = "#ffd27a"; c.fillText(p.name, px, py - 30 * cam.z); } } }
   if (W.pro && W.pro.st >= 6) { const [ex, ey] = w2s(W.x[W.heroI] || 375, W.FH - 60); if (ey < SH - botH) { c.font = "bold 22px sans-serif"; c.textAlign = "center"; c.fillStyle = "#ffe08a"; c.strokeStyle = "#000"; c.lineWidth = 4; c.strokeText("▼ 탈출 ▼", ex, ey); c.fillText("▼ 탈출 ▼", ex, ey); } else { c.font = "bold 16px sans-serif"; c.textAlign = "center"; c.fillStyle = "#ffe08a"; c.fillText("▼ 남쪽으로 탈출 ▼", SW / 2, SH - botH - 120); } }
@@ -275,7 +275,7 @@ function drawOverlay(W) {
   const strat = OPT.stratView === "always" || (OPT.stratView === "slow" && (UI.slow || (OPT.slowMode === "radial" && !!UI.radial))); /* 2026-12-02: 무쌍·완벽한 회피·적장 격파 때의 짧은 연출 슬로에는 안 켬 — 적 부대마다 네모칸이 0.5초 번쩍이던 원인 */
   if (strat) {
     c.fillStyle = "rgba(6,10,16,.42)"; c.fillRect(0, topH, SW, SH - topH - botH);
-    for (const S of W.squads) { if (!S.alive || S.side !== 1) continue; const [fw, fh] = fwidth(S), h = Math.max(fw, fh) / 2 * cam.z, [sx, sy] = w2s(S.cx, S.cy); c.strokeStyle = "rgba(230,120,80,.75)"; c.fillStyle = "rgba(200,100,60,.12)"; c.lineWidth = 1.5; c.beginPath(); c.rect(sx - h, sy - h * 0.6, h * 2, h * 1.2); c.fill(); c.stroke(); }
+    for (const S of W.squads) { if (!S.alive || S.side !== 1 || S.hidden) continue; const [fw, fh] = fwidth(S), h = Math.max(fw, fh) / 2 * cam.z, [sx, sy] = w2s(S.cx, S.cy); c.strokeStyle = "rgba(230,120,80,.75)"; c.fillStyle = "rgba(200,100,60,.12)"; c.lineWidth = 1.5; c.beginPath(); c.rect(sx - h, sy - h * 0.6, h * 2, h * 1.2); c.fill(); c.stroke(); }
     for (const I of CI) { const [ax, ay, bx, by] = I.box, sel = selSet.has(I.C.id);
       c.fillStyle = sel ? "rgba(227,182,83,.14)" : "rgba(79,134,198,.14)"; c.strokeStyle = sel ? "#e3b653" : "rgba(143,185,234,.9)"; c.lineWidth = 2; c.beginPath(); c.rect(ax - 4, ay - 4, bx - ax + 8, by - ay + 8); c.fill(); c.stroke();
       if (I.tgt) { c.strokeStyle = I.kind === "attack" || I.kind === "charge" ? "#ff9a70" : "#9fd0ff"; c.lineWidth = 3; c.beginPath(); c.moveTo(I.c[0], I.c[1]); c.lineTo(I.tgt[0], I.tgt[1]); c.stroke(); c.lineWidth = 2; c.beginPath(); c.moveTo(I.tgt[0] - 7, I.tgt[1] - 7); c.lineTo(I.tgt[0] + 7, I.tgt[1] + 7); c.moveTo(I.tgt[0] + 7, I.tgt[1] - 7); c.lineTo(I.tgt[0] - 7, I.tgt[1] + 7); c.stroke(); }
@@ -311,7 +311,7 @@ function drawOverlay(W) {
     return F;
   };
   for (const S of W.squads) {
-    if (S.alive === 0) { S._flag = null; continue; }
+    if (S.alive === 0 || S.hidden) { S._flag = null; continue; } /* 숲 속 복병은 깃발도 숨김 */
     if (S.side === 1 && !S.boss) { const mc = memberCenter(W, S), [sx, sy] = w2s(mc[0], mc[1]), /* 적 깃발은 실제 병사들 가운데에 */ fh = fwidth(S)[1] * cam.z, tall = S.skin && W.def.journey && !W.def.ch ? (S.big ? 64 : 46) * cam.z + 8 : 0; S._flag = drawFlag(sx, sy - Math.max(24, fh / 2 + 22, tall), true, S.officer ? "#d89a2a" : "#c8653a", S.officer ? S.officer.name : S.skin === "thug" ? "불" : S.skin === "bandit" ? "도" : S.skin === "brute" ? "덩" : TNAME[S.type], S.alive, S.morale, { routed: S.routed, defend: S.order.kind === "defend" }, S.id, 1); continue; }
     S._flag = null;
   }
