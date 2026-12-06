@@ -336,6 +336,7 @@ function spawnFx(W) {
     else if (f.k === "impact") { for (let k = 0; k < 5; k++) P.push({ x: f.x, y: f.y, vx: (Math.random() - 0.5) * 80, vy: (Math.random() - 0.5) * 80, l: 0.4, l0: 0.4, s: 10, c: [1, 0.85, 0.55], add: true }); }
     else if (f.k === "land") { if (Math.random() < 0.3) P.push({ x: f.x, y: f.y, vx: 0, vy: -6, l: 0.3, l0: 0.3, s: 5, c: [0.6, 0.55, 0.45], add: false }); }
     else if (f.k === "banner") showBanner(f.text);
+    else if (FX_EXTRA[f.k]) FX_EXTRA[f.k](f); /* 삼국지 천하대결: 새 효과는 표에 더한다 (분기 늘리지 않음) */
     else if (f.k === "skline") { for (let q = 0; q < 26; q++) { const u = q / 25 * f.len; P.push({ x: f.x + f.ux * u + (Math.random() - 0.5) * 8, y: f.y + f.uy * u - 8 + (Math.random() - 0.5) * 8, vx: f.ux * 40, vy: f.uy * 40 - 20, l: 0.45 + q * 0.006, l0: 0.6, s: 12, c: f.c, add: true }); } buzz(15); } /* 고유 기술: 직선(관룡창·질풍돌격) */
     else if (f.k === "skring") { const n = Math.min(40, 12 + f.r / 4 | 0); for (let q = 0; q < n; q++) { const an = q / n * 6.283; P.push({ x: f.x + Math.cos(an) * f.r, y: f.y + Math.sin(an) * f.r * 0.62, vx: 0, vy: -18, l: Math.min(1.4, f.dur || 0.8), l0: Math.min(1.4, f.dur || 0.8), s: 10, c: f.c, add: true }); } } /* 고유 기술: 범위(철벽진·낙성우·군신호령) */
     else if (f.k === "tip") { if (typeof toast === "function") toast(f.text, 1.8); }
@@ -643,7 +644,7 @@ function bgmScene(W) { if (W.over) return W.result && W.result.win ? "victory" :
 const RANKSKIN = { "십인장": "hero2", "백인장": "hero3", "천인장": "hero4", "만인장": "hero5", "대장군": "hero6", "장군": "hero5" }; // 계급별 주인공 차림
 // 초상화 (por/ 폴더, 지피티 생성): 작전 설명·결과·승급 화면
 function portImg(k, cls) { return `<img class="pti${cls ? " " + cls : ""}" src="por/${k}.webp" alt="" onerror="this.style.display='none'">`; }
-function portRow(def) { const h = heroSkin(def.rank).slice(3), b = (def.enemy || []).find(e => e.boss && e.skin), cs = b ? [] : (def.ally || []).filter(a => a.comp).map(a => ({ k: GSK[a.comp.name] || "c" + a.comp.type, n: a.comp.name })).slice(0, 3); /* 2026-12-04: 진영 전체가 아니라 실제 출전하는 동료의 얼굴·이름 (전엔 병종별 대표 얼굴 2개라 고른 동료와 달라 보임) */
+function portRow(def) { const h = heroSkin(def.rank).slice(3), b = (def.enemy || []).find(e => e.boss && e.skin), cs = b ? [] : (def.ally || []).filter(a => a.comp).map(a => ({ k: GSK[a.comp.name] || "c" + a.comp.type, n: a.comp.disp || a.comp.name })).slice(0, 3); /* 2026-12-04: 진영 전체가 아니라 실제 출전하는 동료의 얼굴·이름 (전엔 병종별 대표 얼굴 2개라 고른 동료와 달라 보임) */
   return `<div class="ptr">${portImg(h)}${b ? `<span class="ptv">VS</span>${portImg(b.skin, "pte")}` : cs.map(c => `<figure class="ptf">${portImg(c.k, "pts")}<figcaption>${c.n}</figcaption></figure>`).join("")}</div>`; }
 function heroSkin(r) { for (const k in RANKSKIN) if (r && r.includes(k) && REG["ch_" + RANKSKIN[k]]) return "ch_" + RANKSKIN[k]; return "ch_hero"; }
 function windOf(W) { if (W._wind) return W._wind; const d = W.def, id = String(d.id || d.name || "x"); let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -737,3 +738,8 @@ class FieldPainter {
     if (gt) { const G = L.gate.open ? FIELD_ART.gateBroken : FIELD_ART.gate, h = (L.depth + L.top) * G.h * z, w = h * gt.width / gt.height, [gx] = w2s(L.gate.x, L.y); c.drawImage(gt, gx - w / 2, by - h, w, h); }
   }
 }
+
+// 삼국지 천하대결 · 추가 화면 효과 표 (fxq의 k → 처리). 새 효과는 여기에 한 줄 더한다.
+const FX_EXTRA = {
+  look(f) { const n = performance.now(); UI.camAnim = { x0: cam.x, y0: cam.y, z0: cam.zf, x1: f.x, y1: f.y, z1: cam.zf, t0: n, d: 450 }; setTimeout(() => { UI.camAnim = { x0: f.x, y0: f.y, z0: cam.zf, x1: f.x, y1: f.y, z1: cam.zf, t0: performance.now(), d: f.hold }; }, 460); } /* 사건 지점을 잠깐 비춘다 */
+};

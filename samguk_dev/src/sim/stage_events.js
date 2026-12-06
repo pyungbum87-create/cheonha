@@ -58,7 +58,8 @@ class WallChange extends StageEvent { // 지형 변화: 다리 붕괴 등 → �
   fire(W) { W.walls.push(this.spec.rect.slice()); }
 }
 class Announce extends StageEvent { fire(W) {} } // 글만 띄우는 사건 (say)
-const EVENT_TYPES = { reinforce: Reinforcement, bossPhase: BossPhase, morale: MoraleShift, say: Announce, order: OrderSquad, hazard: Hazard, allOut: AllOut, wall: WallChange };
+class LookAt extends StageEvent { fire(W) { W.fxq.push({ k: "look", x: this.spec.x, y: this.spec.y, hold: this.spec.hold || 1500 }); } } // 삼국지 천하대결: 카메라가 잠깐 그곳을 비춘다 (매복·화공 연출)
+const EVENT_TYPES = { reinforce: Reinforcement, bossPhase: BossPhase, morale: MoraleShift, say: Announce, order: OrderSquad, hazard: Hazard, allOut: AllOut, wall: WallChange, look: LookAt };
 function bossHpRatio(W, B) { const m = B.members.find(j => W.alive[j] && W.die[j] <= 0); if (m === undefined) return 0; return W.hp[m] / (CFG.units[B.type].hp * ((B.boss && B.boss.hp) || 15)); }
 /** 판 데이터의 events를 객체로 만들어 매 틱 update()를 부른다. events가 없는 판은 아무 일도 하지 않는다. */
 function runStageEvents(W) {

@@ -3814,11 +3814,17 @@ const RT = {
     const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att, t = city(B.to);
     const req = { title: B.kind==='siege' ? `${t.n} ${B.ps==='att' ? '공성전' : '수성전'}` : `${t.n} 전투`, kind: B.kind==='siege' && t.wall > 0 ? 'siege' : 'field', ps: B.ps,
       my: { troops: Math.round(mine.troops), name: mine.name, unit: mine.u }, foe: { troops: Math.round(foe.troops), name: foe.name, unit: foe.u }, terrain: TERRAIN[B.to] || 'plain' };
+    /* 장수·도우미·사기·훈련·계책을 함께 보낸다 (전투에서 계책 성공 여부를 다시 판정하지 않음) */
+    const gen = s => ({ gid: s.gid || null, name: s.name, m: s.st.m, i: s.st.i, l: s.st.l });
+    req.v = 2; req.battleId = `${G.year}-${G.month}-${B.to}-${B.round}`; req.season = ['겨울','겨울','봄','봄','봄','여름','여름','여름','가을','가을','가을','겨울'][(G.month||1)-1];
+    req.my.general = gen(mine); req.foe.general = gen(foe); req.my.morale = mine.morale; req.foe.morale = foe.morale; req.my.train = mine.train; req.foe.train = foe.train; req.wall = t.wall || 0;
+    req.my.helpers = (mine.helpers || []).slice(0, 2).map(n => { const p = Object.values(G.people).find(q => q.n===n); return p ? { gid: p.id, name: p.n, m: p.m, i: p.i, l: p.l } : { name: n, m: 60, i: 60, l: 60 }; });
+    req.boost = B.boost && B.boost.tac ? { mine: B.boost.side===B.ps, tac: B.boost.tac, k: B.boost.k || 1 } : null;
     const wrap = document.createElement('div'); wrap.id = 'rtWrap'; wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000';
     const fr = document.createElement('iframe'); fr.src = 'battle/?ext=1'; fr.allow = 'autoplay'; fr.style.cssText = 'width:100%;height:100%;border:0;display:block'; wrap.appendChild(fr); document.body.appendChild(wrap);
     const onMsg = e => { if (e.origin!==location.origin || !e.data) return;
       if (e.data.type==='sgtd-ready') fr.contentWindow.postMessage({ type:'sgtd-battle', req }, location.origin);
-      if (e.data.type==='sgtd-result'){ window.removeEventListener('message', onMsg); setTimeout(() => { wrap.remove(); RT.apply(e.data.res); }, 1500); } };
+      if (e.data.type==='sgtd-result'){ window.removeEventListener('message', onMsg); wrap.remove(); RT.apply(e.data.res); } };
     window.addEventListener('message', onMsg);
   },
   apply(res){
@@ -3826,6 +3832,8 @@ const RT = {
     mine.troops = Math.max(0, Math.round(mine.troops*(1 - res.myLossR))); foe.troops = Math.max(0, Math.round(foe.troops*(1 - res.foeLossR)));
     mine.morale = clamp(Math.round((mine.morale ?? 80) + (res.win ? 10 : -25)), 0, 100); foe.morale = clamp(Math.round((foe.morale ?? 80) + (res.win ? -30 : 5)), 0, 100);
     B.log.push(`실시간 전투 ${res.win ? '승리' : '패배'} · 아군 ${Math.round(res.myLossR*100)}% · 적군 ${Math.round(res.foeLossR*100)}% 잃음`);
+    if (res.foeGeneralDown && foe.gid){ B.log.push(`${J(foe.name,'을')} 전장에서 쓰러뜨렸다!`); hurtGen(foe.gid, 25, city(B.to).n); } /* 적장 부상·전사 판정은 난세2 기존 규칙(hurtGen) */
+    if (res.heroDown && mine.isPlayer) B.log.push('그대가 전장에서 쓰러졌다가 겨우 몸을 일으켰다.');
     endB(B, res.win ? B.ps : (B.ps==='att' ? 'def' : 'att')); finishBattle(); save(); render();
   }
 };

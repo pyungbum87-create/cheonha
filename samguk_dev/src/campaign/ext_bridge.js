@@ -1,12 +1,70 @@
 // =====================================================================
-// 삼국지 천하대결 · 전략 화면(난세2)과 전투 화면을 잇는 다리 (2026-12-06)
-// 전략 화면이 이 전투 화면을 battle/?ext=1 로 띄우고 postMessage로 "싸울 상황(BattleRequest)"을 보낸다.
-// 전투가 끝나면 "결과(BattleResult)"를 돌려보낸다. 전투 규칙은 그대로, 판 데이터만 상황에 맞게 만든다.
+// 삼국지 천하대결 · 전략 화면(난세2)과 전투 화면을 잇는 다리 (2026-12-06, v2)
+// 전략 화면이 battle/?ext=1 을 띄우고 postMessage로 "싸울 상황(BattleRequest)"을 보낸다.
+// 전투가 끝나면 "결과(BattleResult)"를 돌려보낸다. 전투 규칙은 천군 그대로, 판 데이터만 상황으로 조립한다.
 //
-// BattleRequest = { type:"sgtd-battle", req:{ title, kind:"field"|"siege", ps:"att"|"def",
-//   my:{ troops, name, unit }, foe:{ troops, name, unit }, terrain:"plain"|"mountain"|"river"|"forest"|"pass", season } }
-// BattleResult  = { type:"sgtd-result", res:{ win, myLeft, foeLeft, myLossR, foeLossR, t, heroDown } }
+// BattleRequest v2 = { title, kind:"field"|"siege", ps:"att"|"def", terrain, season, wall, battleId,
+//   my/foe:{ troops, name, unit, morale, train, general:{gid,name,m,i,l}, helpers:[{gid,name,m,i,l}] },
+//   boost:{ mine, tac:"ambush"|"fire"|"charge"|"wall", k } }   (계책 성공 여부는 전략에서 이미 정해짐 — 다시 판정하지 않음)
+// BattleResult = { win, why, t, myLossR, foeLossR, heroDown, foeGeneralDown, battleId }
 // =====================================================================
+
+/** 능력치(100점, 70 = 보통) → 전투 배율. 상담 변환식(추정값, 밸런스 시험으로 조정) */
+class StatMap {
+  static heroDmg(m) { return 0.5 + m / 140; }
+  static heroHp(m) { return 0.65 + m / 200; }
+  static troop(l) { return 0.65 + l / 200; }
+  static train(t) { return 0.8 + (t || 50) / 250; }
+}
+
+/** 계책·상황별 시작 연출: 판 데이터(언덕·사건·배치)만 더한다. 새 병력을 만들지 않는다(매복 = 기존 병력 일부를 언덕에) */
+class ScenarioBuilder {
+  static RUSH = new Set(["spear", "cavalry"]); /* 복병으로 보낼 병종 */
+  static CAV = new Set(["cavalry"]);
+  constructor(q, T) { this.q = q; this.T = T; this.M = 375; this.lines = []; this.events = []; this.posts = []; }
+  get mine() { return this.q.boost && this.q.boost.mine; }
+  get tac() { return this.q.boost && this.q.boost.tac; }
+  build() {
+    const f = { ambush: "ambush", fire: "fire", charge: "charge", wall: "wall" }[this.tac];
+    if (f && this.mine) this[f + "Mine"](); else if (f) this[f + "Foe"]();
+    return this;
+  }
+  ambushMine() { /* 매복 성공: 아군 병력 약 1/4이 오른쪽 언덕 위에 숨어 있다가 4초 뒤 적 옆구리로 */
+    const hy = Math.round(this.T.FH * 0.45); this.T.hills.push({ x: 650, y: hy, rx: 210, ry: 150, h: 34 });
+    this.lines.push("매복 성공 · 언덕 위 복병이 4초 뒤 적의 옆구리를 친다");
+    this.posts.push(d => { const L = d.ally.filter(a => !a.comp && ScenarioBuilder.RUSH.has(a.type)), tot = d.ally.filter(a => !a.comp).reduce((n, a) => n + a.n, 0); let moved = 0, k = 0;
+      for (const a of L) { if (moved > tot * 0.27 || k >= 4) break; a.id = "복병" + (++k); a.x = 600 + (k % 2) * 80; a.y = hy - 30 + (k > 2 ? 50 : 0); moved += a.n; } });
+    this.events.push({ type: "say", when: { t: 1.5 }, say: "매복 성공! 언덕 위 복병이 때를 기다린다" }, { type: "look", when: { t: 1.5 }, x: 640, y: hy, hold: 2600 });
+    for (let k = 1; k <= 4; k++) this.events.push({ type: "order", when: { t: 4 }, squad: "복병" + k, order: { kind: "charge", tx: this.M - 40, ty: 470 } });
+    this.events.push({ type: "morale", when: { t: 4.2 }, side: 1, amount: -15, say: "복병이 적의 옆구리를 찔렀다! 적 사기가 흔들린다" });
+  }
+  ambushFoe() { /* 매복 당함: 4초 뒤 오른쪽에서 적 복병 (적 병력 일부를 떼어 냄) */
+    const n = Math.max(20, Math.round(this.T._foeUnits * 0.22)); this.T._foeCut = n;
+    this.lines.push("적의 매복이 숨어 있다 · 오른쪽 옆구리를 조심하라");
+    this.events.push({ type: "reinforce", when: { t: 4 }, say: "적 복병이다! 오른쪽 옆구리!", squads: [{ type: "spear", n, x: 735, y: this.T.FH - 520, ai: { start: 0, charge: true } }] });
+    this.events.push({ type: "look", when: { t: 4 }, x: 690, y: this.T.FH - 520, hold: 1600 }, { type: "morale", when: { t: 4.2 }, side: 0, amount: -10 });
+  }
+  fireMine() { /* 화공 성공: 적진에 불길 세 곳(12초간 탄다) */
+    this.lines.push("화공 성공 · 적진에 불길이 번진다");
+    for (const [x, y] of [[this.M - 150, 430], [this.M + 150, 430], [this.M, 320]]) this.events.push({ type: "hazard", when: { t: 1 }, x, y, r: 85, warn: 1.2, dmg: 18, burn: 12, dps: 5 });
+    this.events.push({ type: "look", when: { t: 0.8 }, x: this.M, y: 400, hold: 2400 }, { type: "morale", when: { t: 2.4 }, side: 1, amount: -10, say: "화공! 적진이 불길에 휩싸였다" });
+  }
+  fireFoe() { /* 적의 화공: 우리 진영 앞에 불길 */
+    this.lines.push("적의 화공 · 진영 앞에 불길이 오른다, 불을 피해 움직여라");
+    const y = this.T.FH - 330; for (const x of [this.M - 160, this.M + 160]) this.events.push({ type: "hazard", when: { t: 1.5 }, x, y, r: 80, warn: 1.5, dmg: 14, burn: 10, dps: 4 });
+    this.events.push({ type: "morale", when: { t: 3 }, side: 0, amount: -8, say: "적이 불을 질렀다!" });
+  }
+  chargeMine() { /* 돌격 계책: 기병이 앞줄에서 시작, 2초 뒤 돌격 + 사기 */
+    this.lines.push("돌격 계책 · 기병이 앞줄에서 2초 뒤 돌격한다");
+    this.posts.push(d => { let k = 0; for (const a of d.ally) if (!a.comp && ScenarioBuilder.CAV.has(a.type)) { a.id = "돌격" + (++k); a.y -= 170; } });
+    for (let k = 1; k <= 3; k++) this.events.push({ type: "order", when: { t: 2 }, squad: "돌격" + k, order: { kind: "charge", tx: this.M, ty: 480 } });
+    this.events.push({ type: "morale", when: { t: 2 }, side: 0, amount: 10, say: "돌격하라! 함성이 전장을 덮는다" });
+  }
+  chargeFoe() { this.lines.push("적이 돌격해 온다 · 창병으로 받아라"); this.events.push({ type: "allOut", when: { t: 3 } }); }
+  wallMine() { this.lines.push("방진 계책 · 아군 사기가 높다"); this.events.push({ type: "morale", when: { t: 1 }, side: 0, amount: 12, say: "방진을 굳혔다!" }); }
+  wallFoe() { this.lines.push("적이 방진을 굳혔다 · 옆과 뒤를 노려라"); this.events.push({ type: "morale", when: { t: 1 }, side: 1, amount: 12 }); }
+}
+
 class ExtBattle {
   static get on() { try { return new URLSearchParams(location.search).get("ext") === "1"; } catch (e) { return false; } }
   /* 병종 비율: 전략 화면의 주력 병종을 조금 더 많이 */
@@ -15,37 +73,61 @@ class ExtBattle {
     if (main) { for (const k in m) m[k] *= 0.8; m[main] += 0.2; }
     return m;
   }
+  static unitType(unit) { return { cav: "cavalry", bow: "archer", spear: "spear" }[unit] || "spear"; }
   static stage(q) {
     const MY_UNITS = 300, dm = Math.max(1, Math.round((q.my.troops || 3000) / MY_UNITS)), foeUnits = Math.max(40, Math.min(450, Math.round((q.foe.troops || 3000) / dm)));
     const siege = q.kind === "siege", weDefend = siege && q.ps === "def", FH = siege ? 1700 : 1800, M = 375;
-    const fm = ExtBattle.mix(q.foe.unit), enemy = [];
-    const put = (type, n, x, y, st) => { if (n > 0) enemy.push({ type, n, x, y, ai: { start: st } }); };
-    if (siege && !weDefend) { /* 우리가 성을 친다: 적은 성벽 위 궁병 + 성 안 수비대 */
-      put("archer", Math.round(foeUnits * 0.3), M, 560, 0); put("spear", Math.round(foeUnits * 0.4), M, 330, 0); put("shield", Math.round(foeUnits * 0.3), M, 250, 0);
-    } else {
-      put("shield", Math.round(foeUnits * fm.shield), M - 170, 420, 0); put("spear", Math.round(foeUnits * fm.spear), M + 170, 420, 0);
-      put("archer", Math.round(foeUnits * fm.archer), M, 300, 3); put("cavalry", Math.round(foeUnits * fm.cavalry), M + 230, 560, 0);
-    }
-    const hills = q.terrain === "mountain" || q.terrain === "pass" ? [{ x: M, y: FH - 290, rx: 360, ry: 230, h: 42 }, { x: 120, y: 760, rx: 200, ry: 150, h: 30 }] : q.terrain === "forest" ? [{ x: 640, y: 900, rx: 200, ry: 150, h: 26 }] : [];
-    const cityWall = siege ? (weDefend ? { y: 1180, depth: 130, top: 62, gate: { x: M, w: 84, hp: 320 }, attSide: 1 } : { y: 760, depth: 130, top: 62, gate: { x: M, w: 84, hp: 260 }, attSide: 0 }) : undefined;
-    return { ch: 4, cap: 334, dm, enemyCap: 450, n3: true, ext: true, bio: "field2", FH, camMin: siege ? 2.3 : 2.2, name: q.title || (siege ? (weDefend ? "수성전" : "공성전") : "야전"),
-      intro: [q.title || "결전", `${q.my.name || "아군"} ${(q.my.troops || 0).toLocaleString()} 대 ${q.foe.name || "적군"} ${(q.foe.troops || 0).toLocaleString()}`],
-      hills, cityWall, objectives: siege && weDefend ? [{ type: "survive", sec: 240, why: "성을 지켜 냈다" }] : undefined,
-      enemy: () => JSON.parse(JSON.stringify(enemy)), reward: { food: 0, say: "" }, _my: ExtBattle.mix(q.my.unit) };
+    const T = { ch: 4, cap: 334, dm, enemyCap: 450, n3: true, ext: true, bio: "field2", FH, camMin: siege ? 2.3 : 2.2, _foeUnits: foeUnits,
+      name: q.title || (siege ? (weDefend ? "수성전" : "공성전") : "야전"), hills: [], reward: { food: 0, say: "" }, _my: ExtBattle.mix(q.my.unit) };
+    if (q.terrain === "mountain" || q.terrain === "pass") T.hills.push({ x: M, y: FH - 290, rx: 360, ry: 230, h: 42 }, { x: 120, y: 760, rx: 200, ry: 150, h: 30 });
+    else if (q.terrain === "forest") T.hills.push({ x: 120, y: 900, rx: 200, ry: 150, h: 26 });
+    if (siege) T.cityWall = weDefend ? { y: 1180, depth: 130, top: 62, gate: { x: M, w: 84, hp: 320 }, attSide: 1 } : { y: 760, depth: 130, top: 62, gate: { x: M, w: 84, hp: 260 }, attSide: 0 };
+    if (siege && weDefend) T.objectives = [{ type: "survive", sec: 240, why: "성을 지켜 냈다" }];
+    const sc = new ScenarioBuilder(q, T).build(), fu = foeUnits - (T._foeCut || 0);
+    /* 적군: 병종 비율대로 부대 + 적장(이름 있는 대장) */
+    const fm = ExtBattle.mix(q.foe.unit), fl = StatMap.troop((q.foe.general || {}).l || 50) * StatMap.train(q.foe.train), enemy = [];
+    const put = (type, n, x, y, st) => { if (n > 0) enemy.push({ type, n, x, y, ai: { start: st }, dmgMul: +fl.toFixed(3), morale: q.foe.morale }); };
+    if (siege && !weDefend) { put("archer", Math.round(fu * 0.3), M, 560, 0); put("spear", Math.round(fu * 0.4), M, 330, 0); put("shield", Math.round(fu * 0.3), M, 250, 0); }
+    else { put("shield", Math.round(fu * fm.shield), M - 170, 420, 0); put("spear", Math.round(fu * fm.spear), M + 170, 420, 0); put("archer", Math.round(fu * fm.archer), M, 300, 3); put("cavalry", Math.round(fu * fm.cavalry), M + 230, 560, 0); }
+    const fg = q.foe.general;
+    if (fg && fg.gid) enemy.push({ id: fg.name, skin: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
+      ai: { start: 6 }, boss: { name: fg.name, hp: Math.round(40 + fg.m * 0.8), dmg: +(0.7 + fg.m / 70).toFixed(2), shock: 25, escape: true } });
+    T.enemy = () => JSON.parse(JSON.stringify(enemy));
+    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); };
+    /* 시작 소개(컷인): 장수·병력·상황·목표 */
+    const g = q.my.general || { name: q.my.name, m: 70, l: 70 }, f2 = fg || { name: q.foe.name, m: 40, l: 45 };
+    T.intro = [T.name, `${g.name}(무${g.m}·통${g.l}) ${(q.my.troops || 0).toLocaleString()} 대 ${f2.name}(무${f2.m}·통${f2.l}) ${(q.foe.troops || 0).toLocaleString()}`, ...sc.lines,
+      `${q.season || ""} · ${siege ? (weDefend ? "성문을 지켜라" : "성문을 부숴라") : "적군을 무너뜨려라"}${fg && fg.gid ? ` · 적장 ${fg.name}` : ""}`];
+    return T;
   }
   static start(q) {
     ExtBattle.req = q;
     const T = ExtBattle.stage(q); JST.push(T); const st = JST.length - 1;
     jJump(st);
+    /* 동료 장수 = 난세2 도우미 장수 (기술·그림은 천군 동료 것을 빌리고 이름만 바꿔 보여 준다) */
+    const POOL = ["강철운", "한태산", "백서린", "윤천익", "진무현"], H = q.my.helpers || [];
+    JP.comp = H.map((h, i) => ({ name: POOL[i], disp: h.name, type: ExtBattle.unitType(q.my.unit), lv: Math.max(1, Math.min(10, Math.round((h.m || 60) / 10))), xp: 0, gid: h.gid })); JP.sel = JP.comp.map((c, i) => i); JP.selManual = true;
     { const room = 334 - JP.comp.length, m = T._my; JP.army = { spear: Math.round(room * m.spear), shield: Math.round(room * m.shield), archer: Math.round(room * m.archer), cavalry: 0 }; JP.army.cavalry = room - JP.army.spear - JP.army.shield - JP.army.archer; JP.vet = jZeroV(); for (const k of JTYPES) JP.vet[k] = [JP.army[k], 0, 0, 0, 0, 0]; }
     jStart();
   }
-  /* 전투가 끝나면 결과를 전략 화면으로 보낸다 */
+  /* 첫 틱: 내 장수 능력치·아군 통솔·훈련·사기 반영 */
+  static init(W) {
+    W.extInit = true; const q = ExtBattle.req; if (!q) return; const g = q.my.general || { m: 70, l: 70 };
+    const H = W.squads[W.heroS]; if (H) { H.dmgMul = (H.dmgMul || 1) * StatMap.heroDmg(g.m); for (const m of H.members) W.hp[m] *= Math.min(1.2, StatMap.heroHp(g.m)); }
+    const k = StatMap.troop(g.l) * StatMap.train(q.my.train);
+    for (const S of W.squads) if (S.side === 0 && !S.hero) { S.dmgMul = (S.dmgMul || 1) * k; if (q.my.morale !== undefined) S.morale = Math.min(S.morale, q.my.morale); }
+  }
+  /* 끝: 결과 화면을 보여 주고, 단추를 누르면 전략 화면으로 결과를 보낸다 */
   static finish(W) {
-    const r = W.result || {}, s0 = (W.stats.start[0] || 0) + (W.stats.deployed[0] || 0), s1 = (W.stats.start[1] || 0) + (W.stats.deployed[1] || 0);
-    const res = { win: !!r.win, why: r.why || "", t: r.t || 0, myLossR: s0 ? Math.min(1, (W.stats.lost[0] || 0) / s0) : 0, foeLossR: s1 ? Math.min(1, (W.stats.lost[1] || 0) / s1) : 0, heroDown: !!W.heroDown };
-    panel(`<div class="resbox" style="text-align:center"><h2>${res.win ? "승리" : "패배"}</h2><p>${String(res.why).replace(/[<>&]/g, "")}</p><p style="color:var(--sub)">전략 화면으로 돌아갑니다…</p></div>`);
-    try { parent.postMessage({ type: "sgtd-result", res }, location.origin); } catch (e) {}
+    const r = W.result || {}, q = ExtBattle.req || {}, s0 = (W.stats.start[0] || 0) + (W.stats.deployed[0] || 0), s1 = (W.stats.start[1] || 0) + (W.stats.deployed[1] || 0);
+    const boss = W.squads.find(S => S.side === 1 && S.boss), res = { battleId: q.battleId, win: !!r.win, why: r.why || "", t: r.t || 0,
+      myLossR: s0 ? Math.min(1, (W.stats.lost[0] || 0) / s0) : 0, foeLossR: s1 ? Math.min(1, (W.stats.lost[1] || 0) / s1) : 0, heroDown: !!W.heroDown, foeGeneralDown: !!(boss && !boss.alive) };
+    const n = x => Math.round(x).toLocaleString(), my0 = q.my ? q.my.troops : 0, fo0 = q.foe ? q.foe.troops : 0, clean = t => String(t || "").replace(/[<>&]/g, "");
+    panel(`<div class="resbox" style="text-align:center"><p style="color:var(--sub);margin:0">${clean(q.title)}</p><h2 style="font-size:28px;margin:6px 0">${res.win ? "승 리" : "패 배"}</h2><p>${clean(res.why)}</p>
+      <table><tr><td>아군</td><td class="n">${n(my0)} → ${n(my0 * (1 - res.myLossR))} (손실 ${Math.round(res.myLossR * 100)}%)</td></tr><tr><td>적군</td><td class="n">${n(fo0)} → ${n(fo0 * (1 - res.foeLossR))} (손실 ${Math.round(res.foeLossR * 100)}%)</td></tr>
+      ${boss ? `<tr><td>적장 ${clean(boss.label)}</td><td class="n">${res.foeGeneralDown ? "쓰러뜨림" : "놓침"}</td></tr>` : ""}<tr><td>내 장수</td><td class="n">${res.heroDown ? "부상" : "무사"}</td></tr></table>
+      <div class="row" style="margin-top:12px"><button class="btn main" id="extBack">전략 화면으로</button></div></div>`);
+    const b = document.getElementById("extBack"); if (b) b.onclick = () => { b.disabled = true; try { parent.postMessage({ type: "sgtd-result", res }, location.origin); } catch (e) {} };
   }
   static listen() {
     if (!ExtBattle.on) return;

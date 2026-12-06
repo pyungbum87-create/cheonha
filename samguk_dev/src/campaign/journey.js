@@ -102,7 +102,7 @@ function jDef() {
   if (T.buff && JP.flags[T.buff]) { for (const e of d.enemy) e.morale = T.buffMorale || 60; d.brief.push(T.buffSay || (T.buff === "r24" ? "전령 차단 효과: 적 사기 저하" : "군량고 방화 효과: 적 사기 저하")); }
   if (T.buff2 && JP.flags[T.buff2]) d.brief.push("군량 수송 성공: 아군 사기 상승");
   if (T.delayFirst && JP.flags[T.delayFirst.flag]) d.brief.push(T.delaySay || "천막 방화 효과: 적 첫 증원이 늦어진다");
-  jOutnumber(T, d, A);
+  if (T.ext) { if (T.post) T.post(d); } else jOutnumber(T, d, A); /* 전략 화면이 띄운 전투: 병력비는 전략 그대로(적 2배 규칙 끔), 계책 배치 */
   placeOfficers(d.enemy, T.officers); for (const e of d.enemy) jScale(T, e); // 부장 세우기 (sim/officers.js) → 장별 능력 배율
   { const B = (T.officers || []).filter(nm => d.enemy.some(e => e.officer && e.officer.name === nm)); if (B.length) d.brief.push((JP.bounty && JP.bounty[JP.stage] ? "부장: " : "현상금: ") + B.map(nm => `${nm}${JP.bounty && JP.bounty[JP.stage] ? "" : " 군량 +" + OFFICERS[nm].bounty}`).join(" · ")); }
   for (const n of T.npc || []) d.ally.push(Object.assign({ npc: true }, JSON.parse(JSON.stringify(n))));

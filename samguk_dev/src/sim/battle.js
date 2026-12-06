@@ -201,6 +201,7 @@ function step(W) {
   for (const S of W.squads) if (S.alive && S.flankUntil > W.t) S.morale = Math.max(0, S.morale - (CFG.orders.flankedDrain || 4) * W.dt); // G2: 포위당하면 사기 지속 하락
   for (const S of W.squads) if (S.boss && S.alive) S.morale = 100; // 적장은 도망치지 않음
   if (W.field) W.field.tick(W);
+  if (W.def.ext && !W.extInit) ExtBattle.init(W); /* 전략 화면 장수 능력치·사기 반영 */
   const dt = W.dt, C = CFG; W.t += dt; W.tick++;
   // 스크립트 명령 (비교 실험)
   if (W.script) while (W.scriptIdx < W.script.length && W.script[W.scriptIdx].t <= W.t) { runScript(W, W.script[W.scriptIdx]); W.scriptIdx++; }
