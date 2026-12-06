@@ -715,18 +715,18 @@ function drawBg(W) {
 // 삼국지 천하대결 · 언덕과 성벽 그리기 (바닥 위, 병사 아래)
 // 그림 규격(art brief): 위에서 약 55도로 내려다본 각도, 왼쪽 위 빛. 그림 쪽 비율은 FIELD_ART에서 맞춘다.
 const FIELD_ART = {
-  hill: { k: "p_n3hill", alt: "p_ridge", w: 2.5, base: 0.9 },          // 언덕 그림 폭 = 반지름 × w, 그림 바닥 = 언덕 중심 + ry × base
+  hill: { k: "p_n3hill", alt: "p_ridge", w: 2.6, mid: 0.42 },          // 언덕 그림 폭 = 반지름 × w, 그림 속 꼭대기 평지(위에서 mid 지점)가 언덕 중심(높이만큼 올라간 곳)에 오게
   wall: { k: "p_n3wall", alt: "p_citywall", h: 1.0, over: 0.08 },          // 성벽 그림 높이 = (깊이 + 높이) × h, 타일 겹침
-  gate: { k: "p_n3gate", alt: "p_citygate", h: 1.32, w: 2.4 },             // 성문 그림 높이·폭(성문 폭 배수)
-  gateBroken: { k: "p_n3gate_broken", alt: "p_fortwall_ruin", h: 0.8, w: 2.4 }
+  gate: { k: "p_n3gate", alt: "p_citygate", h: 1.29, w: 3.0 },             // 성문 그림 높이·폭(성문 폭 배수)
+  gateBroken: { k: "p_n3gate_broken", alt: "p_fortwall_ruin", h: 1.29, w: 3.0 }
 };
 class FieldPainter {
   static img(A) { const v = bioImg(A.k); if (v) return v; const r = BIOI[A.k]; return r && r.complete && !r.naturalWidth && A.alt ? bioImg(A.alt) : null; } /* 새 그림이 아직 없으면(불러오기 실패) 기존 그림으로 */
   static draw(c, F) {
     const z = cam.z;
     for (const k of F.height.hills) {
-      const A = FIELD_ART.hill, im = FieldPainter.img(A), [sx, sy] = w2s(k.x, k.y + k.ry * A.base), w = k.rx * A.w * z;
-      if (im) { const h = w * im.height / im.width; c.drawImage(im, sx - w / 2, sy - h, w, h); }
+      const A = FIELD_ART.hill, im = FieldPainter.img(A), [sx, sy] = w2s(k.x, k.y), w = k.rx * A.w * z; /* w2s가 이미 꼭대기 높이만큼 올려 줌 */
+      if (im) { const h = w * im.height / im.width; c.drawImage(im, sx - w / 2, sy - h * A.mid, w, h); }
       else { const [cx, cy] = w2s(k.x, k.y), g = c.createRadialGradient(cx, cy, 0, cx, cy, k.rx * z); g.addColorStop(0, "rgba(150,130,70,.55)"); g.addColorStop(1, "rgba(150,130,70,0)"); c.fillStyle = g; c.beginPath(); c.ellipse(cx, cy, k.rx * z, k.ry * z, 0, 0, 6.283); c.fill(); }
     }
     const L = F.wall; if (!L) return;

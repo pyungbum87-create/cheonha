@@ -30,7 +30,7 @@ class ScenarioBuilder {
     return this;
   }
   ambushMine() { /* 매복 성공: 아군 병력 약 1/4이 오른쪽 언덕 위에 숨어 있다가 4초 뒤 적 옆구리로 */
-    const hy = Math.round(this.T.FH * 0.45); this.T.hills.push({ x: 650, y: hy, rx: 210, ry: 150, h: 34 });
+    const hy = Math.round(this.T.FH * 0.45); this.T.hills.push({ x: 650, y: hy, rx: 230, ry: 120, h: 34 });
     this.lines.push("매복 성공 · 언덕 위 복병이 4초 뒤 적의 옆구리를 친다");
     this.posts.push(d => { const L = d.ally.filter(a => !a.comp && ScenarioBuilder.RUSH.has(a.type)), tot = d.ally.filter(a => !a.comp).reduce((n, a) => n + a.n, 0); let moved = 0, k = 0;
       for (const a of L) { if (moved > tot * 0.27 || k >= 4) break; a.id = "복병" + (++k); a.x = 600 + (k % 2) * 80; a.y = hy - 30 + (k > 2 ? 50 : 0); moved += a.n; } });
@@ -79,8 +79,8 @@ class ExtBattle {
     const siege = q.kind === "siege", weDefend = siege && q.ps === "def", FH = siege ? 1700 : 1800, M = 375;
     const T = { ch: 4, cap: 334, dm, enemyCap: 450, n3: true, ext: true, bio: "field2", FH, camMin: siege ? 2.3 : 2.2, _foeUnits: foeUnits,
       name: q.title || (siege ? (weDefend ? "수성전" : "공성전") : "야전"), hills: [], reward: { food: 0, say: "" }, _my: ExtBattle.mix(q.my.unit) };
-    if (q.terrain === "mountain" || q.terrain === "pass") T.hills.push({ x: M, y: FH - 290, rx: 360, ry: 230, h: 42 }, { x: 120, y: 760, rx: 200, ry: 150, h: 30 });
-    else if (q.terrain === "forest") T.hills.push({ x: 120, y: 900, rx: 200, ry: 150, h: 26 });
+    if (q.terrain === "mountain" || q.terrain === "pass") T.hills.push({ x: M, y: FH - 290, rx: 380, ry: 170, h: 40 }, { x: 120, y: 760, rx: 220, ry: 110, h: 28 });
+    else if (q.terrain === "forest") T.hills.push({ x: 120, y: 900, rx: 220, ry: 110, h: 26 });
     if (siege) T.cityWall = weDefend ? { y: 1180, depth: 130, top: 62, gate: { x: M, w: 84, hp: 320 }, attSide: 1 } : { y: 760, depth: 130, top: 62, gate: { x: M, w: 84, hp: 260 }, attSide: 0 };
     if (siege && weDefend) T.objectives = [{ type: "survive", sec: 240, why: "성을 지켜 냈다" }];
     const sc = new ScenarioBuilder(q, T).build(), fu = foeUnits - (T._foeCut || 0);

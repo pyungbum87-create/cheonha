@@ -31,7 +31,7 @@ python3 -m http.server 8766 --directory /home/claude/cheonha  # 그다음 /samgu
 | strategy/src/game_src.html | 난세2 원본 + 저장 이름 분리 + 전투 화면에 「실시간 전투」 단추 + `RT`(전투 화면 띄우기·결과 반영) |
 
 ## 남은 일
-1. 새 그림 4장(전투 카메라 각도 규격, 아트 브리프): `bg/p_n3wall`(가로로 이어지는 성벽), `p_n3gate`(성문 누각), `p_n3gate_broken`, `p_n3hill`(둔덕). 없으면 천군 그림(`p_citywall`·`p_citygate`·`p_fortwall_ruin`·`p_ridge`)으로 대신 그림.
+1. (2026-12-06 완료) 새 그림 4장: `samguk/battle/bg/p_n3wall`(좌우로 이어지는 성벽, 안쪽에서 본 모습), `p_n3gate`(성문 누각), `p_n3gate_broken`(부서진 성문), `p_n3hill`(둔덕). 지피티 대화 「Generate Battle Image」, 마젠타 배경 빼기. 크기 맞춤은 render.js `FIELD_ART`(성벽 h 1.0, 성문 h 1.29, 언덕 w 2.6·mid 0.42). 그림이 없으면 천군 그림으로 대신 그림.
 2. 성문 누각 근처에서 적 몇 명이 지붕 위로 겹쳐 보임.
 3. 언덕에서 내려와 부딪히는 장면 시간 조정·확인.
 4. 폰 성능 확인(사장님 폰).
