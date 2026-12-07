@@ -22,8 +22,23 @@ function viewTop(){
       ${G.role==='officer' ? `<button class="stat dirb" data-sheet="dirs"><img class="sti" src="art/ui/res_ap.webp" alt="">지침 <b>${(G.dirs||[]).length + (G.mission ? 1 : 0)}${(G.dirOffer||[]).length && dirsOf(0).length < DIR_MAX ? '<i></i>' : ''}</b></button>` : ''}
     </div>
     ${(() => { const o = adOffer(); return o ? `<button class="adoffer" id="adOffer"><span class="adtv">▶</span><span class="grow"><b>${o.t}</b><small>${o.s} · 광고 보기</small></span><span class="adn">오늘 ${adLeftS(o.k)}회</span></button>` : ''; })()}
-    <div class="sub2">훈련 ${G.train}${G.role!=='ronin' ? ` · 공적 ${fmt(G.merit)}` : ''} · 무${SV(p.m)} 용${SV(p.l)} 지${SV(p.i)} 정${SV(p.g||p.i)} 인${SV(p.c)}</div>
+    <button class="hudst" data-person="${p.id}" aria-label="내 능력치 자세히"><span class="hs"><small>훈련</small><b>${G.train}</b><i class="hsb"><i style="width:${Math.min(100, G.train)}%"></i></i></span>${G.role!=='ronin' ? `<span class="hs"><small>공적</small><b>${fmt(G.merit)}</b></span>` : ''}<span class="hsv">${[['무',p.m],['용',p.l],['지',p.i],['정',p.g||p.i],['인',p.c]].map(([k,v]) => `<span><small>${k}</small><b>${SV(v)}</b></span>`).join('')}</span></button>
   </header>`;
+}
+/* 2026-12-07 군령판 (사장님 "난잡 · 내 성 다스리기 작다", 지피티 상의 「UI 개편안 비교 추천」 A안+추천 표시): 엄지 닿는 곳에 이번 달 핵심 행동을 크게 모은다 */
+const cmdOn = () => G.view==='map' && G.phase==='act' && !G.panel && !G.inArmy && !G.jail;
+function viewCmd(){
+  if (!cmdOn()) return '';
+  const h = city(G.city), ap = G.ap > 0, own = h.owner===G.pfac && G.pfac;
+  const Q = G.role==='ruler' ? [['내정', h.dev<10 ? `금 ${devCost(h)}` : '개발 최고', `data-act="develop" data-arg="${h.id}"`, ap && G.gold>=devCost(h) && h.dev<10, false],
+      ['징병', `장정 ${fmt(h.pool||0)}`, `data-act="draft" data-arg="${h.id}"`, ap && (h.pool||0)>=200 && G.gold>=24, false],
+      ['훈련', `훈련 ${G.train}`, 'data-act="train"', ap && G.gold>=60, G.train < 60]]
+    : G.role==='officer' ? [['훈련', `훈련 ${G.train}`, 'data-act="train"', ap, G.train < 60], ['수련', '능력 단련', 'data-sheet="study"', ap, false], ['휴식', `체력 ${Math.round(G.hp)}`, 'data-act="rest"', ap, G.hp < 50]]
+    : [['품팔이', '금 +60', 'data-act="work"', ap, G.gold < 100], ['의병', '금 40', 'data-act="draft"', ap && G.gold>=40, false], ['수련', '능력 단련', 'data-sheet="study"', ap, false]];
+  return `<section class="cmd" aria-label="이번 달 할 일">
+    <button class="cmd-my" data-mycity="1"><span class="cm-seal">◉</span><span class="grow"><b>${esc(h.n)}</b><small>${own ? `병력 ${fmt(h.troops)} · ` : ''}행동력 ${G.ap}/${apMax()}</small></span><span class="cm-go">내 성 다스리기 ›</span></button>
+    <div class="cmd-q">${Q.map(([t, s, at, ok, rec]) => `<button ${at} ${ok ? '' : 'disabled'} class="${rec && ok ? 'rec' : ''}"><b>${t}</b><small>${s}</small>${rec && ok ? '<i>추천</i>' : ''}</button>`).join('')}</div>
+  </section>`;
 }
 function viewNav(){
   const threats = G.armies.filter(a => a.fac!==G.pfac && G.pfac && !allied(G.pfac, a.fac) && city(a.to).owner===G.pfac && a.state!=='return').length;
@@ -181,7 +196,7 @@ function viewMap(){
     const m = G.mission, pr = missionProg();
     const prog = m.t==='capture'||m.t==='defend' ? (pr?'완료':'') : `${fmt(Math.max(0,pr))}/${fmt(m.goal)}`;
     notes.push(`<button class="note" data-sheet="dirs"><span class="lbl">주공의 명 · ${m.months}개월</span><span class="grow"><b>${esc(missionText(m))}</b> <span class="small muted">${prog}</span></span></button>`);
-  } else if (G.role==='ruler' && G.phase==='act' && !G.inArmy && !G.jail){ const h = city(G.city); notes.push(`<div class="hud"><button class="hud-my" data-mycity="1"><span class="mydot">◉</span><b>${h.n}</b><small>행동 ${G.ap}</small><span class="mygo">다스리기</span></button><span class="hud-u">통일 <b>${citiesOf(G.pfac).length}</b>/${UNIFY_N}</span>${frontsOf(G.pfac).length ? `<button class="frsum" id="frList">${frSummary()}</button>` : ''}</div>`); G._hud = 1; }
+  } else if (G.role==='ruler' && G.phase==='act' && !G.inArmy && !G.jail && !cmdOn()){ const h = city(G.city); notes.push(`<div class="hud"><button class="hud-my" data-mycity="1"><span class="mydot">◉</span><b>${h.n}</b><small>행동 ${G.ap}</small><span class="mygo">다스리기</span></button><span class="hud-u">통일 <b>${citiesOf(G.pfac).length}</b>/${UNIFY_N}</span>${frontsOf(G.pfac).length ? `<button class="frsum" id="frList">${frSummary()}</button>` : ''}</div>`); G._hud = 1; }
   else if (G.role==='ruler'){ notes.push(`<div class="note"><span class="lbl">천하통일</span><span class="grow"><b>${citiesOf(G.pfac).length} / ${UNIFY_N}성</b> <span class="small muted">${frontsOf(G.pfac).length ? '' : '성을 눌러 출진·계략'}</span></span>${frontsOf(G.pfac).length ? `<button class="frsum" id="frList">${frSummary()}</button>` : ''}</div>`); }
   else if (G.role==='ronin') notes.push(`<div class="note"><span class="lbl">재야</span><span class="grow"><b>주군을 찾거나 스스로 일어서라</b></span></div>`);
   const legend = aliveFacs().filter(f => citiesOf(f.id).length).sort((a,b)=>citiesOf(b.id).length-citiesOf(a.id).length)
@@ -189,7 +204,7 @@ function viewMap(){
   if (MAPZ==null) MAPZ = ((typeof innerWidth!=='undefined' && innerWidth >= 700) ? 1.3 : 2.2) * MAP_K;
   const hasTh = (G.role==='ruler' || G.role==='officer') && G.pfac && frontsOf(G.pfac).length;
   const seg = hasTh ? `<div class="mseg"><button class="${G.mapMode!=='world' ? 'on' : ''}" data-mm="front">전선</button><button class="${G.mapMode==='world' ? 'on' : ''}" data-mm="world">천하</button><button data-mtribe="1">부족</button></div>` : '';
-  const here = city(G.city), myBar = G.phase==='act' && !G.inArmy && !G.jail ? `<button class="mybar" data-mycity="1"><span class="mydot">◉</span><span class="grow"><b>${here.n}</b>&nbsp; <small>${here.owner===G.pfac && G.pfac ? `병력 ${fmt(here.troops)} · ` : ''}행동력 ${G.ap}</small></span><span class="mygo">내 성 다스리기 ›</span></button>` : '';
+  const here = city(G.city), myBar = G.phase==='act' && !G.inArmy && !G.jail && !cmdOn() ? `<button class="mybar" data-mycity="1"><span class="mydot">◉</span><span class="grow"><b>${here.n}</b>&nbsp; <small>${here.owner===G.pfac && G.pfac ? `병력 ${fmt(here.troops)} · ` : ''}행동력 ${G.ap}</small></span><span class="mygo">내 성 다스리기 ›</span></button>` : '';
   if (hasTh && G.mapMode!=='world') return `<div class="mapview th">${seg}${myBar}${viewTheater()}</div>`;
   if (myBar && !G._hud) notes.unshift(myBar); G._hud = 0;
   return `<div class="mapview">${seg}<div class="mapscroll" id="mapScroll"><div class="mapinner" id="mapInner" style="width:${Math.round(MAPZ*100)}%">${mapSvg()}</div></div>

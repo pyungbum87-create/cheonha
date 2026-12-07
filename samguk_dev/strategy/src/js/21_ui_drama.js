@@ -41,7 +41,8 @@ function render0(){
   if (G.phase==='over') return renderOver();
   if (G.phase==='succession') return renderSuccession();
   const main = G.view==='army' ? viewArmy() : G.view==='people' ? viewPeople() : G.view==='family' ? viewFamily() : viewMap();
-  $app.innerHTML = viewTop() + `<main class="view ${G.view==='map'?'map':''}" id="view">${main}</main>` + viewNav() + (G.view==='map' && G.panel && G.phase==='act' ? viewPanel() : '') + viewModal() + viewTalk();
+  $app.innerHTML = viewTop() + `<main class="view ${G.view==='map'?'map':''}" id="view">${main}</main>` + viewCmd() + viewNav() + (G.view==='map' && G.panel && G.phase==='act' ? viewPanel() : '') + viewModal() + viewTalk();
+  { const t = $app.querySelector('.top'); if (t) document.documentElement.style.setProperty('--hudh', t.offsetHeight + 'px'); } /* 시트·성 창이 맨 위 상태창(능력치·훈련·공적)을 가리지 않게 */
   bind(); bindTalk();
   if (G.view==='map') setupMap();
   if (G.toast && G.toast.t !== lastToastT){ lastToastT = G.toast.t; showToast(G.toast); Snd.sfx(G.toast.bad?'bad':'ok'); }
