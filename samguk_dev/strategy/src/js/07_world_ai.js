@@ -312,11 +312,11 @@ function histTerr(ff){
 
 /* ---------------- AI 전쟁 ---------------- */
 let AI_SEND = .65, AI_THRESH = 1.0, AI_RATE = .10;
-const DIFF = { easy:['쉬움','적이 느긋하고 계략이 잘 통한다', { rate:.55, thr:1.05, grow:.8, inc:1.3, plot:.10, ai:.1, adMul:1.2, adCap:6, pg:1 }],
-  normal:['보통','기본 균형. 적도 가끔 계략을 쓴다', { rate:1, thr:1, grow:1, inc:1, plot:0, ai:.35, adMul:1, adCap:5, pg:.8 }],
-  hard:['어려움','적이 약한 곳을 노리고 동맹을 맺는다', { rate:1.5, thr:.85, grow:1.2, inc:.85, plot:-.05, ai:.6, adMul:.85, adCap:5, pg:.6 }],
-  nanse:['난세','모두가 그대를 노린다. 계략도 잘 안 통한다', { rate:2.2, thr:.7, grow:1.5, inc:.7, plot:-.10, ai:.8, adMul:.7, adCap:4, pg:.45 }],
-  tianming:['천명','천하의 영웅들이 명장처럼 싸운다. 계략·동맹·배신이 쉴 새 없다', { rate:2.6, thr:.62, grow:1.7, inc:.6, plot:-.15, ai:1, adMul:.6, adCap:4, pg:.35 }] };
+const DIFF = { easy:['쉬움','적이 느긋하고 계략이 잘 통한다', { rate:.55, thr:1.05, grow:.8, inc:1.3, plot:.10, ai:.1, adMul:1.2, adCap:40, pg:1 }],
+  normal:['보통','기본 균형. 적도 가끔 계략을 쓴다', { rate:1, thr:1, grow:1, inc:1, plot:0, ai:.35, adMul:1, adCap:35, pg:.8 }],
+  hard:['어려움','적이 약한 곳을 노리고 동맹을 맺는다', { rate:1.5, thr:.85, grow:1.2, inc:.85, plot:-.05, ai:.6, adMul:.85, adCap:35, pg:.6 }],
+  nanse:['난세','모두가 그대를 노린다. 계략도 잘 안 통한다', { rate:2.2, thr:.7, grow:1.5, inc:.7, plot:-.10, ai:.8, adMul:.7, adCap:30, pg:.45 }],
+  tianming:['천명','천하의 영웅들이 명장처럼 싸운다. 계략·동맹·배신이 쉴 새 없다', { rate:2.6, thr:.62, grow:1.7, inc:.6, plot:-.15, ai:1, adMul:.6, adCap:30, pg:.35 }] };
 const dif = () => (DIFF[(G && G.diff) || 'normal'] || DIFF.normal)[2];
 /* 동맹은 내 성이 포위되면 가끔 스스로 원군을 보낸다 */
 function allyAutoAid(ff){

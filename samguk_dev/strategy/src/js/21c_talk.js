@@ -202,7 +202,7 @@ function councilRuler(){
     const th = G.armies.filter(a => a.fac!==G.pfac && city(a.to).owner===G.pfac && a.state!=='return').sort((a,b)=>b.troops-a.troops)[0];
     if (th) props.push([2, [ws.id, `${facName(th.fac)}의 군단 ${fmt(th.troops)}이(가) ${J(city(th.to).n,'을')} 노립니다. 유언비어로 발을 묶으십시오.`], { t:`${ws.n}: 유언비어`, sub:`${Math.round(armyPlotChance(th)*100)}%`, act:'armyPlot', arg:'rumor', arg2:th.id, by:ws.id, again:1, off:G.ap<=0 }]);
     const pc = mineC.flatMap(c => c.adj).map(city).find(t => t.owner && hostile(G.pfac, t.owner) && plotRange(t.id));
-    if (pc) props.push([.9, [ws.id, `${pc.n}에 손을 써 두면, 칠 때 한결 수월할 것입니다.`], { t:`${ws.n}: ${pc.n} 계략`, sub:'계략 고르기', sheet:'plot', arg:pc.id, by:ws.id, off:G.ap<=0 }]);
+    if (pc) props.push([.9, [ws.id, `${pc.n}에 손을 써 두면, 칠 때 한결 수월할 것입니다.`], { t:`${ws.n}: ${pc.n} 계략`, sub:'계략 고르기', sheet:'plot', arg:pc.id, by:ws.id, off:G.ap<=0 || plotUsed() }]);
     const unseen = mineC.flatMap(c => c.adj).map(city).find(t => t.owner && t.owner!==G.pfac && !visible(t.id));
     if (unseen) props.push([.6, [ws.id, `${unseen.n}의 사정을 모릅니다. 첩자를 보내 알아보겠습니다.`], { t:`${ws.n}: ${unseen.n} 정찰`, sub:'6개월', act:'scout', arg:unseen.id, by:ws.id, again:1, off:G.ap<=0 }]);
     const f = aliveFacs().filter(x => x.id!==G.pfac && !allied(G.pfac, x.id) && citiesOf(x.id).length).sort((a,b)=>citiesOf(b.id).length-citiesOf(a.id).length);

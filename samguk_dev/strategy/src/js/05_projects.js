@@ -56,6 +56,9 @@ function visible(cid){
   return c.adj.some(a => city(a).owner===G.pfac) || city(G.city).adj.includes(cid);
 }
 const armyVisible = a => a.fac===G.pfac || (G.pfac && (city(a.to).owner===G.pfac || visible(a.to) || visible(a.from))) || (!G.pfac && (a.to===G.city || a.from===G.city));
+/* 계략은 한 달에 한 번(유언비어·화계·내응·이간·회유 모두) */
+const plotUsed = () => ((G.flags||{}).plotM)===mi();
+function plotMark(){ (G.flags || (G.flags = {})).plotM = mi(); }
 const plotRange = cid => { const c = city(cid); if (!c.owner || c.owner===G.pfac || allied(G.pfac, c.owner)) return false; return G.role==='ruler' ? c.adj.some(a => city(a).owner===G.pfac) : city(G.city).adj.includes(cid) || G.armies.some(a => a.player && a.to===cid); };
 function news(t, major, mine){ t = JF(t); G.mnews.push({ t, mine:!!mine }); if (major) { G.chron.push({ y:G.year, m:G.month, t }); if (G.chron.length > 500) G.chron.splice(0, 150); } }
 

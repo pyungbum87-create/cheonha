@@ -26,6 +26,7 @@ const ACT = {
   study(stat){ if (!spend(0)) return; if (me()[stat]==null) me()[stat] = me().i; const v0 = me()[stat], up = Math.random() < (clamp(.75 - v0/160, .12, .6)*(dif().pg ?? 1) + (G.reg && FOCUS[G.reg.focus] && FOCUS[G.reg.focus][2]===stat ? .15 : 0)), gain = up ? (v0<60 ? ri(1,3) : v0<80 ? ri(1,2) : 1) : 0; if (up) me()[stat] = clamp(v0+gain, 1, 100); PlayerHP.add(-1);
     toast(up ? `${ST[stat]} 수련이 결실을 맺었다. (${v0} → ${me()[stat]})` : `${ST[stat]} 수련에 매진했다. 아직 큰 변화는 없다.`, up ? [[`${ST[stat]} +${gain}`,true]] : []); },
   forge(gid){ Armory.forge(gid); },
+  gift(gid, pid){ Armory.gift(gid, pid); },
   rest(){ if (!spend(0)) return; PlayerHP.add(8); toast('푹 쉬며 몸을 추슬렀다.', [['체력 +8',true]]); },
   repair(cid){
     const c = city(cid||G.city);
@@ -90,8 +91,9 @@ const ACT = {
   },
   plot(kind, cid, gid){
     const c = city(cid); if (!plotRange(cid)) return;
+    if (plotUsed()) return toast('계략은 한 달에 한 번만 꾸밀 수 있다. 다음 달을 기다리자.', [], true);
     if (kind==='cede'){ G.cedeCd = G.cedeCd || {}; if ((G.cedeCd[cid]||0) > mi()) return toast('얼마 전에 밀사를 보냈다. 반년은 기다려야 한다.', [], true); if ((G.cedeAll||0) > mi()) return toast('귀순 소문이 퍼져 적의 태수들이 몸을 사린다. 석 달은 기다려야 한다.', [], true); if (!cedeTarget(cid)) return; }
-    const cost = { rumor:0, arson:80, discord:80, inside:120, cede:250 }[kind]; if (cost===undefined || !spend(cost)) return;
+    const cost = { rumor:0, arson:80, discord:80, inside:120, cede:250 }[kind]; if (cost===undefined || !spend(cost)) return; plotMark();
     const win = (txt, chips, mer) => { G.plotWins = (G.plotWins||0)+1; xpGain(gid, 'i', 15); if (G.role==='officer'){ G.merit += mer; chips.push([`공적 +${mer}`,true]); } toast(txt, chips); news(txt, false, true); };
     const lose = txt => { if (Math.random()<.3 && G.role==='officer'){ trustAdd(-4); toast(txt+' 계략이 들통나 주공의 체면이 깎였다.', [['신뢰 -4',false]], true); } else toast(txt, [], true); };
     const ch = plotChance(kind, cid, gid);
@@ -148,7 +150,7 @@ const ACT = {
     for (const p of plan){
       const c = city(p.from), n = Math.round(c.troops*p.pct); if (n<300) continue;
       c.troops -= n;
-      const gens = (p.gens||[]).filter(g => g===G.pid ? (G.city===p.from && !G.inArmy) : (person(g) && person(g).fac===G.pfac && person(g).city===p.from && !person(g).army)).slice(0,3);
+      const gens = (p.gens||[]).filter(g => g===G.pid ? (G.city===p.from && !G.inArmy) : (person(g) && person(g).fac===G.pfac && person(g).city===p.from && !person(g).army)).slice(0,5);
       const pl = gens.includes(G.pid);
       for (const g of gens) if (c.gov===g) c.gov = null;
       tids.push(createArmy({ fac:G.pfac, gens, troops:n, from:p.from, to:target, kind:'attack', food, train:G.train, player:pl }).id);
@@ -168,7 +170,7 @@ const ACT = {
     const cost = pass ? 0 : foodCost(total, food);
     if (!spend(cost)) return;
     c.troops -= sup;
-    const ds = (deps||[]).filter(id => { const p = person(id); return p && active(p) && !p.army && p.city===G.city && p.fac===G.pfac && (pass || bond(id)>=40); }).slice(0, pass ? G.campaign.deps : 1);
+    const ds = (deps||[]).filter(id => { const p = person(id); return p && active(p) && !p.army && p.city===G.city && p.fac===G.pfac && (pass || bond(id)>=40); }).slice(0, pass ? G.campaign.deps : 2);
     const share = G.troops/total;
     G.troops = 0;
     const na = createArmy({ fac:G.pfac, gens:[G.pid, ...ds], troops:total, from:G.city, to:target, kind:'attack', food: pass ? Math.max(food, 6) : food, train:G.train, player:true, share });
@@ -181,7 +183,7 @@ const ACT = {
   supply(aid){ const a = armyById(aid); if (!a || a.fac!==G.pfac || a.state==='return') return; const cost = foodCost(a.troops, 3); if (!spend(cost)) return; a.food += 3; toast(`${armyName(a)}에 군량 3개월분을 보냈다.`, [[`금 -${cost}`,false]]); },
   requestSupport(target){
     if (G.role!=='officer' || !spend(0)) return;
-    if (roll('c', 55 - Math.round(G.trust/10))){ G.campaign = { target, until:mi()+4, support:supportAmt(), deps:2 }; trustAdd(-2); toast(`주공께서 ${city(target).n} 공략을 허락하셨다. 지원군 ${fmt(supportAmt())}과 부장 2명을 붙여 주신다. 4개월 안에 출진하자.`, [['출진 허가',true]]); }
+    if (roll('c', 55 - Math.round(G.trust/10))){ G.campaign = { target, until:mi()+4, support:supportAmt(), deps:3 }; trustAdd(-2); toast(`주공께서 ${city(target).n} 공략을 허락하셨다. 지원군 ${fmt(supportAmt())}과 부장 2명을 붙여 주신다. 4개월 안에 출진하자.`, [['출진 허가',true]]); }
     else { trustAdd(-4); toast('"아직 때가 아니다." 주공께서 허락하지 않으셨다.', [['신뢰 -4',false]], true); }
   },
   audience(kind){
@@ -194,7 +196,7 @@ const ACT = {
     if (G.role!=='officer' || G.proposed===mi()) return;
     G.proposed = mi(); const t = city(cid), lord = person(fac(G.pfac).ruler);
     if (Math.random() < proposeChance()){
-      G.campaign = { target:cid, until:mi()+6, support:supportAmt(), deps:2 }; G.trust = clamp(G.trust+2);
+      G.campaign = { target:cid, until:mi()+6, support:supportAmt(), deps:3 }; G.trust = clamp(G.trust+2);
       talkQ({ title:'평정', bg:'bg_council', lines:[[lord.id, `좋다. ${t.n} 공략을 그대에게 맡기겠다. 지원군 ${fmt(supportAmt())}을 내주마. 여섯 달 안에 출진하라.`]] });
       toast(`${t.n} 공략 허가! 지원군 ${fmt(supportAmt())}`, [['신뢰 +2',true]]);
     } else {

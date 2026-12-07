@@ -206,7 +206,9 @@ function evBg(id){ const k = EV_BG[id]; if (!k) return ''; if (k==='camp') retur
 function spend(gold){ if (G.ap<=0) return false; if (gold && G.gold<gold) return false; G.ap--; if (gold) G.gold -= gold; return true; }
 function toast(msg, chips=[], bad=false){ msg = JF(msg); G.toast = { msg, chips, bad, t:Date.now() }; }
 /* 2026-12-06 대장간 일반 장비 (사장님 "장비를 얻어서 더 강해지게"): [이름, 칸, 능력(×5), 금]. 이름난 보물(GEAR)보다 약하고 금으로 만든다 */
-const GEAR_FORGE = { f_blade1:["단련한 환도","weapon",{mu:1},280], f_blade2:["명장의 대도","weapon",{mu:2},900], f_horse1:["튼튼한 군마","horse",{yong:1},280], f_horse2:["서량 준마","horse",{yong:2},900], f_book1:["병법 필사본","book",{ji:1},240], f_book2:["태공병법 주해","book",{ji:1,yong:1},800] };
+const GEAR_FORGE = { f_blade1:["단련한 환도","weapon",{mu:1},280], f_blade2:["명장의 대도","weapon",{mu:2},900], f_horse1:["튼튼한 군마","horse",{yong:1},280], f_horse2:["서량 준마","horse",{yong:2},900], f_book1:["병법 필사본","book",{ji:1},240], f_book2:["태공병법 주해","book",{ji:1,yong:1},800],
+  /* 2026-12-07 비싼 명품 (사장님 "무기도 좀 비싼 가격으로 몇 개 더"): 이름난 보물과 겨루거나 넘는다 */
+  f_blade3:["백련강 참마도","weapon",{mu:3},2400], f_spear3:["용린 장창","weapon",{mu:3,yong:1},4200], f_bow3:["패왕궁","weapon",{mu:2,yong:2},5200], f_blade4:["현철 언월도","weapon",{mu:4},7500], f_horse3:["한혈마","horse",{yong:3},3800], f_book3:["음부경 비전","book",{ji:3,yong:1},4800] };
 for (const [k, v] of Object.entries(GEAR_FORGE)) if (!GEAR[k]) GEAR[k] = v.slice(0, 3);
 const GEAR_ID = Object.fromEntries(Object.entries(GEAR).map(([k, v]) => [v[0], k]));
 /** 장비 창고 — 장수 한 명이 가진 장비(p.gear 이름 목록)와 칸마다 장착한 것(p.eqg). 장착한 것만 능력치에 더한다(보물 1점 = 능력 +5, 처음 세상에 있던 보물과 같은 규칙).
@@ -233,6 +235,11 @@ class Armory {
   static fx(gid){ return Object.entries(GEAR[gid][2] || {}).map(([k, v]) => `${ST[Armory.SK[k]]} +${v*5}`).join(' · '); }
   /** 전투 화면으로 보낼 장착 장비: [{ slot, name, p(점수) }] */
   static battle(p){ if (!p) return []; const E = Armory.eq(p); return ['weapon','horse','book'].filter(sl => E[sl] && GEAR[E[sl]]).map(sl => ({ slot: sl, name: GEAR[E[sl]][0], p: Math.round(Armory.score(E[sl])) })); }
+  /** 선물: 내가 가진 장비를 우리 장수에게 준다. 좋은 것일수록 인연·충성이 크게 오른다(행동력 1) */
+  static giftable(){ const m = me(); return Object.values(G.people).filter(q => q.id!==G.pid && q.alive && active(q) && (G.pfac ? q.fac===G.pfac : q.city===m.city)).sort((a, b) => (b.city===m.city) - (a.city===m.city) || (a.loy||0) - (b.loy||0)).slice(0, 14); }
+  static gift(gid, pid){ const m = me(), p = G.people[pid]; if (!p || !GEAR[gid] || !Armory.owns(m, gid)) return; if (Armory.owns(p, gid)) return toast(`${p.n}은(는) 이미 같은 것을 가졌다.`, [], true); if (!spend(0)) return toast('행동력이 필요하다.', [], true);
+    const sc = Armory.score(gid), b = Math.round(5 + sc*4), l = Math.round(4 + sc*3); Armory.take(m, gid); Armory.give(p, gid); addBond(pid, b); p.loy = clamp((p.loy||50) + l, 0, 100);
+    toast(`${p.n}에게 ${J(GEAR[gid][0],'을')} 선물했다. ${p.n}이(가) 크게 기뻐한다.`, [[`인연 +${b}`, true], [`충성 +${l}`, true], [Armory.fx(gid), true]]); }
   static forge(gid){ const F = GEAR_FORGE[gid], m = me(); if (!F || Armory.owns(m, gid)) return; if (!spend(F[3])) return toast(`금 ${F[3]}과 행동력이 필요하다.`, [], true); Armory.give(m, gid); toast(`대장간에서 ${J(F[0],'을')} 만들었다.`, [[Armory.fx(gid), true]]); }
 }
 const hasT = (p, k) => !!(p && p.tr2 && p.tr2.includes(k));

@@ -31,7 +31,7 @@ class MeleeStage {
     const enemy = [guard(D.x - 70, D.y + 40, n(0.12), "shield"), guard(D.x + 80, D.y + 30, n(0.08), "archer"), guard(H1.x, H1.y, n(0.1), "spear"), guard(H2.x, H2.y, n(0.1), "spear"),
       hunt(260, 1150, n(0.12), "spear"), hunt(500, 1050, n(0.1), "shield"), hunt(375, 760, n(0.1), "spear"), hunt(620, 420, n(0.08), "archer")]; /* 합 약 0.9 × 형편 상한 (예전 난전과 같은 수) */
     const sk = DuelSkills.register(Object.assign({}, fg, { m: fm }));
-    enemy.push({ id: fg.name, label: fg.name, skin: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: "spear", n: 1, x: D.x + 40, y: D.y - 50, big: 1, eskKey: sk.keys[0], eskKeys: sk.keys, eskCdMul: sk.cdMul,
+    enemy.push({ id: fg.name, label: fg.name, skin: ExtBattle.look(fg, q.foe.unit) || { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", bsk: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: "spear", n: 1, x: D.x + 40, y: D.y - 50, big: 1, eskKey: sk.keys[0], eskKeys: sk.keys, eskCdMul: sk.cdMul,
       ai: { start: 0, holdPos: true, guard: 200, lastStand: true }, boss: { name: fg.name, hp: Math.round((30 + fm * 0.6) * GearFx.of(fg).hp), dmg: +((0.7 + fm / 70) * dmgK * GearFx.of(fg).dmg).toFixed(2), shock: 25, escape: false } });
     T.enemy = () => JSON.parse(JSON.stringify(enemy));
     /* 사건: 원군 파도(형편별 시각) · 화살비(비 오면 없음) · 산비탈 바위 */

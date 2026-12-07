@@ -73,6 +73,8 @@ class ExtBattle {
     if (main) { for (const k in m) m[k] *= 0.8; m[main] += 0.2; }
     return m;
   }
+  /** 전략 화면이 정한 체형 그림(look). 기병 대장은 말 탄 그림(여장수 제외). 그림이 준비 안 됐으면 null → 예전 그림 */
+  static look(g, unit) { const k = g && g.look; if (!k || !ExtBattle.LOOKS.has(k)) return null; return ExtBattle.unitType(unit) === "cavalry" && k !== "gbaek" ? "gyun" : k; }
   static unitType(unit) { return { cav: "cavalry", bow: "archer", spear: "spear" }[unit] || "spear"; }
   static stage(q) { return ExtBattle.kind(q).build(q); }
   static kind(q) { return ExtBattle.KINDS[q.kind] || FieldKind; }
@@ -85,7 +87,7 @@ class ExtBattle {
     jJump(st); JP.title = "만인장"; /* 주인공 차림 고정(그림 하나만 싣는다) */
     /* 동료 장수 = 난세2 도우미 장수 (기술·그림은 천군 동료 것을 빌리고 이름만 바꿔 보여 준다). 일기토엔 나오지 않음 */
     const POOL = ["강철운", "한태산", "백서린", "윤천익", "진무현"], H = T.duel || T.noComp ? [] : q.my.helpers || []; /* 일기토·난전: 동료 장수 없이 */
-    JP.comp = H.map((h, i) => ({ name: POOL[i], disp: h.name, type: ExtBattle.unitType(q.my.unit), lv: Math.max(1, Math.min(10, Math.round((h.m || 60) / 10))), xp: 0, gid: h.gid })); JP.sel = JP.comp.map((c, i) => i); JP.selManual = true;
+    JP.comp = H.map((h, i) => ({ name: POOL[i], disp: h.name, look: ExtBattle.look(h, q.my.unit), type: ExtBattle.look(h, q.my.unit) === "gbaek" ? "archer" : ExtBattle.unitType(q.my.unit), /* 여장수 그림은 활 쏘는 동작이라 궁수로 */ lv: Math.max(1, Math.min(10, Math.round((h.m || 60) / 10))), xp: 0, gid: h.gid })); JP.sel = JP.comp.map((c, i) => i); JP.selManual = true;
     { const room = T.armyN || (T.duel ? 12 : 334 - JP.comp.length), m = T._my || ExtBattle.mix(q.my.unit); JP.army = { spear: Math.round(room * m.spear), shield: Math.round(room * m.shield), archer: Math.round(room * m.archer), cavalry: 0 }; JP.army.cavalry = room - JP.army.spear - JP.army.shield - JP.army.archer; JP.vet = jZeroV(); for (const k of JTYPES) JP.vet[k] = [JP.army[k], 0, 0, 0, 0, 0]; }
     jStart();
   }
@@ -196,10 +198,10 @@ class FieldKind {
     else { put("shield", Math.round(fu * fm.shield), M - 170, 420, 0); put("spear", Math.round(fu * fm.spear), M + 170, 420, 0); put("archer", Math.round(fu * fm.archer), M, 300, 3); put("cavalry", Math.round(fu * fm.cavalry), M + 230, 560, 0); }
     if (T._ambush) for (const e of enemy) if (TerrainKit.CAV.has(e.type)) { e.x = T._ambush.x; e.y = T._ambush.y; e.ai = { start: 9999 }; } /* 들킬 때까지 숲에서 움직이지 않음 */ /* 산지: 적 기병은 오른쪽 숲에 숨어 기다림 */
     const fg = q.foe.general;
-    if (fg && fg.gid) enemy.push({ id: fg.name, skin: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
+    if (fg && fg.gid) enemy.push({ id: fg.name, skin: ExtBattle.look(fg, q.foe.unit) || { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", bsk: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
       ai: { start: 6 }, boss: { name: fg.name, hp: Math.round((40 + fg.m * 0.8) * GearFx.of(fg).hp), dmg: +((0.7 + fg.m / 70) * GearFx.of(fg).dmg).toFixed(2), shock: 25, escape: true } }); /* 적장 장비(무기·말)도 반영 */
     T.enemy = () => JSON.parse(JSON.stringify(enemy));
-    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [] }; /* 진형 단추 없음 · 명령에 따라 자동 */
+    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [] }; if (siege && weDefend) T.defOver.hero = { x: T.cityWall.gate.x, y: T.cityWall.y + 140 }; /* 2026-12-07 수성: 내 장수는 성문 바로 안쪽에서 시작(예전엔 성 안 맨 끝 빈터라 한참 걸어와야 했다) */ /* 진형 단추 없음 · 명령에 따라 자동 */
     /* 시작 소개(컷인): 장수·병력·상황·목표 */
     const g = q.my.general || { name: q.my.name, m: 70, l: 70 }, f2 = fg || { name: q.foe.name, m: 40, l: 45 };
     T.intro = [`병력 ${(q.my.troops || 0).toLocaleString()} 대 ${(q.foe.troops || 0).toLocaleString()}`, `${g.name} 무력 ${g.m}·통솔 ${g.l}  ·  ${f2.name} 무력 ${f2.m}·통솔 ${f2.l}`, ...[GearFx.line(q.my.general)].filter(Boolean), ...terrLines, ...sc.lines,
@@ -227,7 +229,9 @@ class FieldKind {
   }
   static title(res) { return res.win ? "승 리" : "패 배"; }
 }
+ExtBattle.LOOKS = new Set(["gkang", "ghan", "gcheol", "gmuk", "gwi", "gjin", "gbaek", "gyun"]);
 ExtBattle.KINDS = { duel: DuelStage, melee: MeleeStage };
 ExtBattle.WARM_BG = ["f_fire1", "f_fire2", "f_fire3", "f_fire4", "f_smoke1", "f_smoke2", "f_smoke3", "f_embers", /* 2026-12-07 끊김: 불·연기는 처음 그릴 때 풀리느라 멈칫 → 미리 풀어 둠 */ "t_field2", "x_tent", "x_tent_burnt", "x_flag", "p_n3wall", "p_n3gate", "p_n3gate_broken", "p_ladder", "p_ram_up", "p_ram_down", "t_river", "t_canyon", "p_n3hill", "p_ridge", "p_bush", "p_boulders", "p_n_standard", "p_tree_pine", "p_tree_leaf", "p_reeds", "x_rock1", "x_rock2", "x_rock3", "x_rock4", "f_fire1", "f_fire2", "f_fire3", "f_fire4"];
 ExtBattle.WARM_FX = ["sk_slash", "sk_ring", "sk_thrust", "sk_dust", "sk_circle", "sk_flame"];
-ExtBattle.WARM = ["hero5", "cspear", "cshield", "gkang", "ghan", "gwi", "gcheol", "gmuk", "m_aspear", "m_ashield", "m_aarcher", "m_acav", "m_espear", "m_eshield", "m_earcher", "m_ecav"]; /* 야전·공성·수성 = FieldKind(기본) */
+/* 2026-12-07 장수 체형 그림(g*)은 판마다 쓰는 것만 전투 시작 때 싣는다: 다 미리 실으면 그림 묶음(아틀라스)이 폰 한도 8192px에 닿는다 */
+ExtBattle.WARM = ["hero5", "cspear", "cshield", "m_aspear", "m_ashield", "m_aarcher", "m_acav", "m_espear", "m_eshield", "m_earcher", "m_ecav"]; /* 야전·공성·수성 = FieldKind(기본) */

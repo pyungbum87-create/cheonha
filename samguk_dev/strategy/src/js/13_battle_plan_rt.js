@@ -177,6 +177,9 @@ const DuelAsk = {
     talkQ({ title:'일기토 거절', bg:fieldBg(), lines:[[fp.id, DuelAsk.NO[persOf(fp)] || DuelAsk.NO.sinjung]] }); toast(`${J(foe.name,'이')} 일기토를 거절했다`); return false; }
 };
 /* ---- 삼국지 천하대결: 결전을 실시간 전투 화면(battle/)에서 치른다. 상황을 보내고 결과(손실 비율·승패)를 받아 그대로 반영 ---- */
+/* 체형 그림: gkang 날렵한 창수 · ghan 수염 난 거구(방패) · gcheol 중갑 거한 · gmuk 키 큰 흑갑 · gwi 도포 검객 · gjin 책사 · gbaek 여장수 · gyun 기마(기병 대장일 때 전투 쪽에서) */
+const BODY = { over: { menghuo:'gcheol', xuchu:'ghan', dianwei:'ghan', zhangfei:'ghan', huangzhong:'ghan', guanyu:'gmuk', lvbu:'gmuk', taishici:'gmuk', zhaoyun:'gkang', machao:'gkang', zhugeliang:'gjin', simayi:'gjin', zhouyu:'gwi', luxun:'gwi' },
+  rules: [[p => p.female, 'gbaek'], [p => p.i >= 85 && p.m < 72, 'gjin'], [p => p.m >= 93, 'gcheol'], [p => p.m >= 86 && p.l >= 78, 'gmuk'], [p => p.m >= 80, 'ghan'], [p => p.i >= 78 && p.m < 80, 'gwi']] };
 const RT = {
   open(){
     const B = G.battle; if (!B || B.done) return;
@@ -185,17 +188,19 @@ const RT = {
     const req = { title: B.field ? `${t.n} 성 밖 싸움` : B.relief ? `${t.n} 원군 요격` : isSiege(B) ? `${t.n} ${B.ps==='att' ? '공성전' : '수성전'}` : `${t.n} 전투`, kind: isSiege(B) && t.wall > 0 && !B.field ? 'siege' : 'field', ps: B.ps,
       my: { troops: Math.round(mine.troops), name: mine.name, unit: mine.u }, foe: { troops: Math.round(foe.troops), name: foe.name, unit: foe.u }, terrain: TERRAIN[B.to] || 'plain' };
     /* 장수·도우미·사기·훈련·계책을 함께 보낸다 (전투에서 계책 성공 여부를 다시 판정하지 않음) */
-    const gen = s => ({ gid: s.gid || null, name: s.name, m: s.st.m, i: s.st.i, l: s.st.l, img: RT.img(s.gid), gear: s.gid && G.people[s.gid] ? Armory.battle(G.people[s.gid]) : [] }); /* 2026-12-06 장착 장비 → 전투 효과 */
+    const gen = s => ({ gid: s.gid || null, name: s.name, m: s.st.m, i: s.st.i, l: s.st.l, img: RT.img(s.gid), look: RT.body(s.gid), gear: s.gid && G.people[s.gid] ? Armory.battle(G.people[s.gid]) : [] }); /* 2026-12-06 장착 장비 → 전투 효과 */
     req.v = 2; req.battleId = `${G.year}-${G.month}-${B.to}-${B.round}`; req.season = ['겨울','겨울','봄','봄','봄','여름','여름','여름','가을','가을','가을','겨울'][(G.month||1)-1];
     req.my.general = gen(mine); req.foe.general = B.duelCap && B.duelCap===foe.gid ? null : gen(foe); /* 일기토에서 사로잡은 적장은 전장에 다시 나오지 않음 */ req.my.morale = mine.morale; req.foe.morale = foe.morale; req.my.train = mine.train; req.foe.train = foe.train; req.wall = t.wall || 0;
-    req.my.helpers = (mine.helpers || []).slice(0, 2).map(n => { const p = Object.values(G.people).find(q => q.n===n); return p ? { gid: p.id, name: p.n, m: p.m, i: p.i, l: p.l, img: RT.img(p.id) } : { name: n, m: 60, i: 60, l: 60 }; });
+    req.my.helpers = (mine.helpers || []).slice(0, 4).map(n => { const p = Object.values(G.people).find(q => q.n===n); return p ? { gid: p.id, name: p.n, m: p.m, i: p.i, l: p.l, img: RT.img(p.id), look: RT.body(p.id) } : { name: n, m: 60, i: 60, l: 60 }; });
     req.boost = B.boost && B.boost.tac ? { mine: B.boost.side===B.ps, tac: B.boost.tac, k: B.boost.k || 1 } : null;
     RT.frame(req, res => RT.apply(res));
   },
   /* 전투 화면 미리 불러 두기: 게임 시작 몇 초 뒤 화면 밖에 몰래 띄워 두면(그림·동작까지 준비), 단추를 눌렀을 때 바로 시작한다.
      한 번 싸운 전투 화면은 버리고 새로 준비한다(전투 상태가 남지 않게) */
   fr: null, ready: false,
-  img(id){ const p = id && G.people[id], L = p && lookOf(p); return L && L.img ? L.img : null; }, /* 전략 화면 초상화 파일 이름 (portraits/<img>.webp) */
+  img(id){ const p = id && G.people[id], L = p && lookOf(p); return L && L.img ? L.img : null; },
+  /** 전투 체형 (2026-12-07 사장님 "덩치 큰·수염·키 큰·여성 장수"): 장수마다 그림을 따로 만들 수 없어 8가지 체형 그림을 나눠 쓰고 이름표로 구분한다 */
+  body(id){ const p = id && G.people[id]; if (!p) return null; if (BODY.over[id]) return BODY.over[id]; for (const [ok, k] of BODY.rules) if (ok(p)) return k; return 'gkang'; }, /* 전략 화면 초상화 파일 이름 (portraits/<img>.webp) */
   warm(){
     if (SIM || RT.fr) return;
     const fr = document.createElement('iframe'); fr.src = 'battle/?ext=1'; fr.allow = 'autoplay'; fr.tabIndex = -1; fr.setAttribute('aria-hidden', 'true');
@@ -223,8 +228,8 @@ const RT = {
   duel(){
     const B = G.battle; if (!B || B.done || !B.ds) return; const ds = B.ds, foe = B.ps==='att' ? B.def : B.att, t = city(B.to), m = me();
     const req = { v: 2, kind: 'duel', ps: B.ps, title: `${t.n} 일기토`, battleId: `${G.year}-${G.month}-${B.to}-${B.round}-duel`, terrain: TERRAIN[B.to] || 'plain',
-      my: { troops: Math.round(B[B.ps].troops), name: B[B.ps].name, unit: B[B.ps].u, general: { gid: G.pid || null, name: m.n, m: ds.my, i: ds.mi, l: m.l, img: RT.img(G.pid), gear: Armory.battle(m) }, hp: ds.mh },
-      foe: { troops: Math.round(foe.troops), name: foe.name, unit: foe.u, general: { gid: foe.gid || null, name: foe.name, m: ds.fm, i: ds.fi, l: foe.st.l, img: RT.img(foe.gid), wpn: ds.fw, tr: (foe.gid && G.people[foe.gid] || {}).tr || null, gear: foe.gid && G.people[foe.gid] ? Armory.battle(G.people[foe.gid]) : [] }, hp: ds.fh } };
+      my: { troops: Math.round(B[B.ps].troops), name: B[B.ps].name, unit: B[B.ps].u, general: { gid: G.pid || null, name: m.n, m: ds.my, i: ds.mi, l: m.l, img: RT.img(G.pid), look: RT.body(G.pid), gear: Armory.battle(m) }, hp: ds.mh },
+      foe: { troops: Math.round(foe.troops), name: foe.name, unit: foe.u, general: { gid: foe.gid || null, name: foe.name, m: ds.fm, i: ds.fi, l: foe.st.l, img: RT.img(foe.gid), look: RT.body(foe.gid), wpn: ds.fw, tr: (foe.gid && G.people[foe.gid] || {}).tr || null, gear: foe.gid && G.people[foe.gid] ? Armory.battle(G.people[foe.gid]) : [] }, hp: ds.fh } };
     RT.frame(req, res => RT.duelApply(res));
   },
   /* 결전 전에 바로 일기토 신청 → 실시간 결투 화면 */
@@ -247,7 +252,7 @@ const RT = {
   MELEE: true,
   melee(hid){
     const B = G.battle; if (!B || B.done || (B.melee && B.melee.done)) return; const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att, t = city(B.to), hp_ = person(hid) || me();
-    const TR = meleeTier(B), SC = meleeScene(B), gen = s => s ? ({ gid: s.id || null, name: s.n, m: s.m, i: s.i, l: s.l, img: RT.img(s.id) }) : null, fp = foe.gid && person(foe.gid);
+    const TR = meleeTier(B), SC = meleeScene(B), gen = s => s ? ({ gid: s.id || null, name: s.n, m: s.m, i: s.i, l: s.l, img: RT.img(s.id), look: RT.body(s.id) }) : null, fp = foe.gid && person(foe.gid);
     const req = { v: 2, kind: 'melee', ps: B.ps, title: `${t.n} ${SC.n}`, battleId: `${G.year}-${G.month}-${B.to}-${B.round}-melee`, terrain: TERRAIN[B.to] || 'plain',
       season: ['겨울','겨울','봄','봄','봄','여름','여름','여름','가을','가을','가을','겨울'][(G.month||1)-1],
       melee: { scene: SC.k, wx: SC.wx, wd: SC.wd, tierName: TR.n, tier: { k: TR.k, cap: TR.cap, dmg: TR.dmg, hp: TR.hp, rein: TR.rein, T: TR.T } },

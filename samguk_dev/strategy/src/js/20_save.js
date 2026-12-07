@@ -286,7 +286,7 @@ function applyEff(e){
       case 'ally': { const f = G.ev.fac; fac(G.pfac).ally[f] = v*12; fac(f).ally[G.pfac] = v*12; for (const a of armiesOf(f)) if (city(a.to).owner===G.pfac) sendHome(a); chips.push([`${facName(f)}과 동맹`, true]); break; }
       case 'join': { const p = person(G.ev.npc); p.fac = G.pfac; p.loy = 60; addBond(p.id, 15); chips.push([`${p.n} 합류`, true]); news(`${J(p.n,'이')} ${facName(G.pfac)}에 합류했다.`, true, false); break; }
       case 'joinCity': joinFaction(city(G.city).owner, ''); G.toast = null; chips.push(['출사',true]); break;
-      case 'war': { G.campaign = { target:G.ev.city, until:mi()+2, support:supportAmt(), deps:2 };
+      case 'war': { G.campaign = { target:G.ev.city, until:mi()+2, support:supportAmt(), deps:3 };
         const ds = peopleIn(G.city, G.pfac).sort((a,b)=>(b.m+b.l)-(a.m+a.l)).slice(0,2).map(p=>p.id);
         const ap = G.ap; G.ap = Math.max(1, G.ap); ACT.campaign(G.ev.city, ds, 6); G.ap = ap; G.toast = null; chips.push(['출진', true]); break; }
       case 'ronin': { const old = G.pfac; G.pfac = null; G.role = 'ronin'; me().fac = 'free'; G.rank = 0; if (G.gov){ city(G.gov).gov = null; G.gov = null; } G.mission = null; G.campaign = null;

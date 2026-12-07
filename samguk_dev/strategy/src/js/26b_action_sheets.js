@@ -42,7 +42,7 @@ function warSheet(tid){
         <span class="small muted">${est && est.p ? `군량이 버티는 ${food}개월 안에 함락할 확률 · 평균 ${est.m.toFixed(1)}개월 · ` : vis ? `군량 ${food}개월 안에는 어렵다 · ` : '정찰하면 함락 확률을 볼 수 있다 · '}${arrive}개월 뒤 도착 · 군량 금 ${fmt(cost)} (보유 ${fmt(G.gold)}) · 행동력 1</span><span class="tiny muted">적 원군·계략·전술은 계산에 없다. 내응과 매복, 직접 지휘로 확률을 끌어올릴 수 있다.</span></div>
       <button class="btn fac" id="goWar" ${total>=500 && G.gold>=cost && G.ap>0 ? '' : 'disabled'}>출진</button><button class="btn2" data-close>닫기</button>`;
     box.querySelectorAll('[data-pct]').forEach(b => b.onclick = () => { const p = plan[b.dataset.src]; p.pct = +b.dataset.pct; if (p.pct && !p.gens.length){ const g = avail(city(b.dataset.src)).find(x => x.id!==G.pid) || avail(city(b.dataset.src))[0]; if (g) p.gens = [g.id]; } draw(); });
-    box.querySelectorAll('[data-gen]').forEach(b => b.onclick = () => { const p = plan[b.dataset.src], id = b.dataset.gen, k = p.gens.indexOf(id); if (k>=0) p.gens.splice(k,1); else if (p.gens.length<3){ if (id===G.pid) p.gens.unshift(id); else p.gens.push(id); } draw(); });
+    box.querySelectorAll('[data-gen]').forEach(b => b.onclick = () => { const p = plan[b.dataset.src], id = b.dataset.gen, k = p.gens.indexOf(id); if (k>=0) p.gens.splice(k,1); else if (p.gens.length<5){ if (id===G.pid) p.gens.unshift(id); else p.gens.push(id); } draw(); });
     box.querySelectorAll('[data-food]').forEach(b => b.onclick = () => { food = +b.dataset.food; draw(); });
     box.querySelector('#goWar').onclick = () => { bg.remove(); G.panel = false; doAct('war', tid, srcs.map(s => ({ from:s.id, pct:plan[s.id].pct, gens:plan[s.id].gens })), food); };
     box.querySelectorAll('[data-close]').forEach(x => x.onclick = () => bg.remove());
@@ -54,7 +54,7 @@ function campaignSheet(tid){
   const pass = G.campaign && G.campaign.target===tid && G.campaign.until>=mi() && !G.campaign.used;
   const sup = pass ? Math.min(G.campaign.support, Math.max(0, c.troops-800)) : 0;
   const cands = peopleIn(G.city, G.pfac).filter(p => pass || bond(p.id)>=40);
-  const maxD = pass ? G.campaign.deps : 1;
+  const maxD = pass ? G.campaign.deps : 2;
   let deps = cands.slice(0, maxD).map(p=>p.id), food = 6;
   const bg = sheet(''); const box = bg.querySelector('.sheet');
   const draw = () => {
@@ -63,7 +63,7 @@ function campaignSheet(tid){
     box.innerHTML = `<div class="row between"><h3>${t.n} 공략</h3><span class="chip gold">${TERR_INFO[TERRAIN[tid]][0]}</span></div>
       <div class="kv"><div><span>수비</span><b>${vis?fmt(t.troops):'?'}</b></div><div><span>성벽</span><b>${vis?t.wall:'?'}</b></div><div><span>수비 장수</span><b style="font-size:13px">${dg?esc(dg.n):vis?'없음':'?'}</b></div><div><span>거리</span><b>${travel(G.city,tid)}개월</b></div></div>
       ${pass ? `<div class="card" style="background:#fff6dd"><b>주공의 허가</b><span class="small">지원군 ${fmt(sup)} · 부장 ${maxD}명 · 군량 무상</span></div>`
-        : `<div class="card"><span class="small">주공의 허가 없이 내 병력만으로 칠 수도 있다. 허가를 받으면 지원군 ${fmt(supportAmt())}과 부장 둘이 붙는다.</span><button class="btn2" id="req" ${G.ap>0?'':'disabled'}>주공께 지원 요청 (인망 ${Math.round(check('c', 55 - Math.round(G.trust/10))*100)}%)</button></div>`}
+        : `<div class="card"><span class="small">주공의 허가 없이 내 병력만으로 칠 수도 있다. 허가를 받으면 지원군 ${fmt(supportAmt())}과 부장 셋이 붙는다.</span><button class="btn2" id="req" ${G.ap>0?'':'disabled'}>주공께 지원 요청 (인망 ${Math.round(check('c', 55 - Math.round(G.trust/10))*100)}%)</button></div>`}
       <span class="lbl">부장 (최대 ${maxD}명${pass?'':' · 인연 40 이상'})</span>
       <div class="row wrap" style="gap:5px">${cands.length ? cands.map(p => `<button class="ghost row" style="gap:5px;padding:3px 9px 3px 3px;${deps.includes(p.id)?'background:var(--ink);color:#f6eedc;border-color:var(--ink)':''}" data-dep="${p.id}">${pp(p,22)}${esc(p.n)} <span class="tiny" style="opacity:.7">용${SV(p.l)}</span></button>`).join('') : '<span class="small muted">함께 갈 장수가 없다.</span>'}</div>
       ${pass ? '' : `<div class="row between"><span class="lbl">군량</span><div class="seg" style="width:60%">${[3,6,9].map(v=>`<button data-food="${v}" aria-pressed="${food===v}">${v}개월</button>`).join('')}</div></div>`}
@@ -128,8 +128,18 @@ function openDirs(){
 /* 2026-12-06 대장간: 금으로 일반 장비. 칸마다 가장 좋은 것을 자동 장착 */
 function openForge(){
     const m = me(), E = Armory.eq(m), cur = sl => E[sl] && GEAR[E[sl]] ? `${GEAR[E[sl]][0]} (${Armory.fx(E[sl])})` : '없음';
-    const bg = sheet(`<h3>대장간</h3><p class="small muted">지금 장착 · 무기 ${esc(cur('weapon'))} · 말 ${esc(cur('horse'))} · 병법서 ${esc(cur('book'))}<br>이름난 보물은 일기토에서 이기거나 적장을 쓰러뜨려 빼앗는다. 칸마다 가장 좋은 것을 저절로 낀다. 무기는 실시간 전투에서 내 장수 공격, 말은 이동 속도, 병법서는 군사 사기·공격을 올린다.</p><div class="acts">${Object.entries(GEAR_FORGE).map(([k, F]) => actBtn(F[0], Armory.owns(m, k) ? '이미 가짐' : `금 ${F[3]} · ${Armory.fx(k)}`, `data-fg="${k}"`, !Armory.owns(m, k) && G.gold >= F[3] && G.ap > 0)).join('')}</div><button class="btn2" data-close>닫기</button>`);
+    const bg = sheet(`<h3>대장간</h3><p class="small muted">지금 장착 · 무기 ${esc(cur('weapon'))} · 말 ${esc(cur('horse'))} · 병법서 ${esc(cur('book'))}<br>이름난 보물은 일기토에서 이기거나 적장을 쓰러뜨려 빼앗는다. 칸마다 가장 좋은 것을 저절로 낀다. 무기는 실시간 전투에서 내 장수 공격, 말은 이동 속도, 병법서는 군사 사기·공격을 올린다.</p><div class="acts">${Object.entries(GEAR_FORGE).map(([k, F]) => actBtn(F[0], Armory.owns(m, k) ? '이미 가짐' : `금 ${fmt(F[3])} · ${Armory.fx(k)}`, `data-fg="${k}"`, !Armory.owns(m, k) && G.gold >= F[3] && G.ap > 0)).join('')}</div>
+      ${(() => { const own = (m.gear || []).map(n => GEAR_ID[n]).filter(g => g && GEAR[g]); return own.length ? `<span class="lbl">장수에게 선물 · 행동력 1 · 좋은 것일수록 인연·충성이 크게 오른다</span><div class="acts">${own.map(g => actBtn(GEAR[g][0], `${Armory.fx(g)}${E[GEAR[g][1]]===g ? ' · 장착 중' : ''}`, `data-gift="${g}"`, G.ap > 0)).join('')}</div>` : ''; })()}
+      <button class="btn2" data-close>닫기</button>`);
     bg.querySelectorAll('[data-fg]').forEach(b => b.onclick = () => { bg.remove(); doAct('forge', b.dataset.fg); });
+    bg.querySelectorAll('[data-gift]').forEach(b => b.onclick = () => { bg.remove(); openGiftTo(b.dataset.gift); });
+}
+function openGiftTo(gid){
+    const L = Armory.giftable();
+    const bg = sheet(`<h3>${esc(GEAR[gid][0])} 선물</h3><p class="small muted">${Armory.fx(gid)} · 받을 장수를 고른다. 장수가 끼면 그 장수의 능력이 오른다.</p>
+      ${L.length ? L.map(p => `<div class="prow">${pp(p,32)}<span class="nm">${esc(p.n)}</span><span class="mini">인연 ${bond(p.id)} · 충성 ${p.loy ?? '-'}</span><button class="ghost" data-to="${p.id}" ${Armory.owns(p, gid) ? 'disabled' : ''}>${Armory.owns(p, gid) ? '가짐' : '준다'}</button></div>`).join('') : '<p class="small muted">줄 수 있는 장수가 없다.</p>'}
+      <button class="btn2" data-close>닫기</button>`);
+    bg.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { bg.remove(); doAct('gift', gid, b.dataset.to); });
 }
 /** 아래쪽 시트(행동 창) 종류 → 여는 함수 (2026-12-07 정리: openSheet 안의 if 갈래 → 표) */
 const SHEET_FN = { forge: openForge,
@@ -158,12 +168,12 @@ const SHEET_FN = { forge: openForge,
     const c = city(arg), dg = bestGen(arg, c.owner), vis = visible(arg);
     const opts = [['rumor','유언비어','적 병력 10% 이탈, 사기 저하',0],['arson','화계','적 병력 15%, 성벽 -15',80],['inside','내응','3개월 안에 치면 적 사기 -30',120]];
     const gens = vis ? peopleIn(arg, c.owner).filter(p => !aliveFacs().some(f=>f.ruler===p.id)) : [];
-    const bg = sheet(`<h3>${c.n}에 계략</h3><p class="small muted">상대 ${dg?`${esc(dg.n)} (지략 ${SV(dg.i)})`:'수비대장 (지략 40)'} · 그대의 지략 ${SV(me().i)} · 행동력 1</p>
-      <div class="choices">${opts.map(([k,n,d,g])=>{ const p = Math.round(plotChance(k, arg)*100); return `<button class="choice" data-plot="${k}" ${G.gold>=g?'':'disabled'}><span><b>${n}</b>${g?` · 금 ${g}`:''}<br><span class="small muted">${d}</span></span><span class="p ${p>=60?'hi':p<40?'lo':''}">${p}%</span></button>`; }).join('')}</div>
+    const bg = sheet(`<h3>${c.n}에 계략</h3><p class="small muted">상대 ${dg?`${esc(dg.n)} (지략 ${SV(dg.i)})`:'수비대장 (지략 40)'} · 그대의 지략 ${SV(me().i)} · 행동력 1 · <b>한 달에 한 번</b></p>${plotUsed() ? '<p class="small" style="color:#a3322a">이번 달에는 이미 계략을 썼다. 다음 달에 다시 꾸밀 수 있다.</p>' : ''}
+      <div class="choices">${opts.map(([k,n,d,g])=>{ const p = Math.round(plotChance(k, arg)*100); return `<button class="choice" data-plot="${k}" ${G.gold>=g && !plotUsed()?'':'disabled'}><span><b>${n}</b>${g?` · 금 ${g}`:''}<br><span class="small muted">${d}</span></span><span class="p ${p>=60?'hi':p<40?'lo':''}">${p}%</span></button>`; }).join('')}</div>
       <span class="lbl">이간 · 금 80 · 적장을 빼내 온다 (인연 30 이상이면 우리 편으로)</span>
-      ${gens.map(p=>`<div class="prow">${pp(p,32)}<span class="nm">${esc(p.n)}</span><span class="mini">인연 ${bond(p.id)}</span><button class="ghost" data-dis="${p.id}" ${G.gold>=80?'':'disabled'}>이간 ${Math.round(plotChance('discord', arg, p.id)*100)}%</button></div>`).join('') || `<p class="small muted">${vis?'빼낼 만한 장수가 없다.':'정찰해야 성 안의 장수를 알 수 있다.'}</p>`}
+      ${gens.map(p=>`<div class="prow">${pp(p,32)}<span class="nm">${esc(p.n)}</span><span class="mini">인연 ${bond(p.id)}</span><button class="ghost" data-dis="${p.id}" ${G.gold>=80 && !plotUsed()?'':'disabled'}>이간 ${Math.round(plotChance('discord', arg, p.id)*100)}%</button></div>`).join('') || `<p class="small muted">${vis?'빼낼 만한 장수가 없다.':'정찰해야 성 안의 장수를 알 수 있다.'}</p>`}
       <span class="lbl">회유 · 금 250 · 성을 맡은 장수가 성째로 넘어온다</span>
-      ${(() => { const t = vis ? cedeTarget(arg) : null, cd = ((G.cedeCd||{})[arg]||0) > mi() || (G.cedeAll||0) > mi(); return t ? `<div class="prow">${pp(t,32)}<span class="nm">${esc(t.n)}${c.gov===t.id ? ' <span class="badge">태수</span>' : ''}</span><span class="mini">인연 ${bond(t.id)}</span><button class="ghost" data-cede="1" ${G.gold>=250 && !cd ? '' : 'disabled'}>${cd ? '때를 기다림' : `회유 ${Math.round(cedeChance(arg)*100)}%`}</button></div><p class="tiny muted" style="margin:2px 0 0">내 인덕·지략, 그 장수와의 인연이 높고 충성이 낮을수록 통한다. 우리가 강하고, 그 성이 전선에서 밀리거나 굶주리면 더 잘 통한다. 적의 도읍과 군주의 핏줄에게는 통하지 않는다.</p>` : `<p class="small muted">${vis ? '적의 군주가 이 성에 있거나, 꾈 만한 장수가 없다.' : '정찰해야 성을 맡은 장수를 알 수 있다.'}</p>`; })()}
+      ${(() => { const t = vis ? cedeTarget(arg) : null, cd = ((G.cedeCd||{})[arg]||0) > mi() || (G.cedeAll||0) > mi(); return t ? `<div class="prow">${pp(t,32)}<span class="nm">${esc(t.n)}${c.gov===t.id ? ' <span class="badge">태수</span>' : ''}</span><span class="mini">인연 ${bond(t.id)}</span><button class="ghost" data-cede="1" ${G.gold>=250 && !cd && !plotUsed() ? '' : 'disabled'}>${cd ? '때를 기다림' : `회유 ${Math.round(cedeChance(arg)*100)}%`}</button></div><p class="tiny muted" style="margin:2px 0 0">내 인덕·지략, 그 장수와의 인연이 높고 충성이 낮을수록 통한다. 우리가 강하고, 그 성이 전선에서 밀리거나 굶주리면 더 잘 통한다. 적의 도읍과 군주의 핏줄에게는 통하지 않는다.</p>` : `<p class="small muted">${vis ? '적의 군주가 이 성에 있거나, 꾈 만한 장수가 없다.' : '정찰해야 성을 맡은 장수를 알 수 있다.'}</p>`; })()}
       <button class="btn2" data-close>닫기</button>`);
     { const cb = bg.querySelector('[data-cede]'); if (cb) cb.onclick = () => { bg.remove(); doAct('plot', 'cede', arg); }; }
     bg.querySelectorAll('[data-plot]').forEach(b => b.onclick = () => { bg.remove(); doAct('plot', b.dataset.plot, arg); });

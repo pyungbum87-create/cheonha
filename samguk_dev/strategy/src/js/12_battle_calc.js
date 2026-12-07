@@ -7,8 +7,8 @@ function mkSide(gid, troops, train, fid, isPlayer){
            troops:Math.round(troops), max:Math.max(1,Math.round(troops)), morale:100, train, fid, isPlayer, support:0, helpers:[], duel:false };
 }
 function supportFor(cid, s){
-  const h = peopleIn(cid, G.pfac).filter(p => bond(p.id)>=60).sort((a,b)=>bond(b.id)-bond(a.id)).slice(0,2);
-  s.helpers = h.map(p=>p.n); s.support = h.length*.08 + h.filter(p=>isSworn(p.id) || p.inlaw || isInlawId(p.id)).length*.04;
+  const h4 = peopleIn(cid, G.pfac).filter(p => bond(p.id)>=60).sort((a,b)=>bond(b.id)-bond(a.id)).slice(0,4), h = h4.slice(0,2); /* 전투엔 넷까지 함께, 계산 보너스는 둘까지(균형 유지) */
+  s.helpers = h4.map(p=>p.n); s.support = h.length*.08 + h.filter(p=>isSworn(p.id) || p.inlaw || isInlawId(p.id)).length*.04;
 }
 function mkArmySide(list, fid){
   const gens = list.flatMap(a => a.gens).map(person).filter(p => p && p.alive);

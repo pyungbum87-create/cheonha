@@ -66,7 +66,7 @@ class DuelStage {
     T.defOver.arena = T.arena; T.defOver.ports = Object.assign(ExtBattle.ports(q), { helpers: [] });
     /* 적장: 체력·공격은 상담 변환식(무력 70 = 1배). 기본값은 결투가 20~40초에 끝나도록 잡은 시험값 */
     const sk = DuelSkills.register(Object.assign({}, fg, { m: fm }));
-    const boss = { id: fg.name, label: fg.name, eskKey: sk.keys[0], eskKeys: sk.keys, eskCdMul: sk.cdMul, skin: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: "spear", n: 1, x: A.cx, y: A.y0 + 40, big: 1,
+    const boss = { id: fg.name, label: fg.name, eskKey: sk.keys[0], eskKeys: sk.keys, eskCdMul: sk.cdMul, skin: ExtBattle.look(fg, q.foe.unit) || { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", bsk: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: "spear", n: 1, x: A.cx, y: A.y0 + 40, big: 1,
       ai: { start: 0, hunt: "hero" }, boss: { name: fg.name, hp: Math.round(DuelStage.BOSS_HP * StatMap.heroHp(fm) * (q.foe.hp ?? 100) / 100), dmg: +(DuelStage.BOSS_DMG * StatMap.heroDmg(fm)).toFixed(2), shock: 30, escape: true } };
     const crowd = DuelStage.crowd(1);
     T.enemy = () => JSON.parse(JSON.stringify([boss, ...crowd]));

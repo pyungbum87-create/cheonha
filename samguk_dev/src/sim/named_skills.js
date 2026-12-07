@@ -36,7 +36,7 @@ function namedSkillsTick(W) {
 /* hitUnit에서 부름: 철벽진 안의 아군은 받는 피해 절반, 군신호령 중엔 아군 공격 +25% · 받는 피해 -20% */
 function nskDmgMul(W, S, t) { let m = 1; if (W.jinUntil > W.t) { if (S.side === 0) m *= 1.25; if (W.side[t] === 0) m *= 0.8; }
   const Z = W.hanZone; if (Z && Z.until > W.t && W.side[t] === 0 && Math.hypot(W.x[t] - Z.x, W.y[t] - Z.y) < Z.r) m *= 0.5; return m; }
-function bossSkillName(S) { return BOSS_SK[S.skin] || BOSS_SK[S.name] || BOSS_SK[S.id] || null; }
+function bossSkillName(S) { return BOSS_SK[S.bsk] || BOSS_SK[S.skin] || BOSS_SK[S.name] || BOSS_SK[S.id] || null; }
 
 // ---------------------------------------------------------------------
 // 2026-12-02 적 부장·적장 고유 기술 (예고 0.9초 → 발동). 장이 지날수록 영리해짐:

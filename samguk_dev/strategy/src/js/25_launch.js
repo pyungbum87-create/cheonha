@@ -68,7 +68,7 @@ function adGold(){ // 그때 처지에 맞는 군자금: 군주는 한 달 수�
 function adDay(){ const d = new Date().toISOString().slice(0,10); if (!META.ad || META.ad.d!==d) META.ad = { d, n:0 }; return META.ad; }
 const adLeft = () => Math.max(0, adCapNow() - adDay().n);
 /* 상황 광고: 후원(금)과 따로 센다. 위급할 때 원군, 행동력이 바닥났을 때, 싸움에 졌을 때 */
-const AD_CAPS = { aid:3, ap:3, rally:3 };
+const AD_CAPS = { aid:6, ap:6, rally:6 };
 const adLeftS = k => Math.max(0, AD_CAPS[k] - ((adDay().s||{})[k]||0));
 function adUse(k){ const d = adDay(); d.s = d.s || {}; d.s[k] = (d.s[k]||0) + 1; saveMeta(); }
 const monthIdx = () => G.year*12 + G.month;

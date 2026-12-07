@@ -387,7 +387,7 @@ function newMission(){
   if (m.length){ const q = pick(m); opts.push({ t:'bond', npc:q.id, goal:60 }); }
   const pickM = pick(opts);
   G.mission = { ...pickM, months: pickM.t==='capture' ? 10 : pickM.t==='defend' ? 6 : 8 };
-  if (G.mission.t==='capture') G.campaign = { target:G.mission.target, until:mi()+G.mission.months, support:supportAmt(), deps:2 };
+  if (G.mission.t==='capture') G.campaign = { target:G.mission.target, until:mi()+G.mission.months, support:supportAmt(), deps:3 };
 }
 function missionProg(){
   const m = G.mission; if (!m) return 0;

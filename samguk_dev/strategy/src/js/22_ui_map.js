@@ -243,7 +243,7 @@ function viewPanel(){
   const ambushBtn = () => actBtn('매복','2개월 방어',`data-act="trap" data-arg="${cid}"`,ap && !(G.ambush[cid] >= mi()));
   if (enemy && G.role==='ruler'){ const o = c.adj.some(a => city(a).owner===G.pfac); if (o) b.push(actBtn('출진',`${c.adj.filter(a=>city(a).owner===G.pfac).length}곳에서 · 합동 가능`,`data-sheet="war" data-arg="${cid}"`,ap,'war')); }
   if (enemy && G.role==='officer' && adj && city(G.city).owner===G.pfac){ const pass = G.campaign && G.campaign.target===cid && G.campaign.until>=mi(); b.push(actBtn('출진', pass ? '지원군 허가됨' : `병력 ${fmt(G.troops)}`,`data-sheet="campaign" data-arg="${cid}"`,ap,'war')); }
-  if (G.role!=='ronin' && plotRange(cid)) b.push(actBtn('계략','지략 판정',`data-sheet="plot" data-arg="${cid}"`,ap,'war'));
+  if (G.role!=='ronin' && plotRange(cid)) b.push(actBtn('계략',plotUsed() ? '이번 달 사용함' : '지략 판정 · 달에 1번',`data-sheet="plot" data-arg="${cid}"`,ap && !plotUsed(),'war'));
   if (!vis) b.push(actBtn('정찰','6개월 보기',`data-act="scout" data-arg="${cid}"`,ap));
   if (here){
     if (G.role==='officer'){
