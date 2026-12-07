@@ -1,0 +1,1018 @@
+{
+ "strategy": {
+  "stats": {
+   "runs": 14,
+   "months": 2599,
+   "battles": 201,
+   "events": 650,
+   "deaths": 7,
+   "overs": 5,
+   "tb": 118
+  },
+  "prints": [
+   {
+    "run": 0,
+    "who": "hejin",
+    "sc": 184,
+    "ym": "194.1",
+    "phase": "over",
+    "gold": 46387,
+    "owners": "gsd,gsz,yuan,yuan,kr,kr,yuan,dz,dz,wei,wei,tq,tq,dz,dz,dz,dz,dz,md,wei,wei,lb,dz,lb,lb,dz,lz,lz,lz,lz,lz,lz,lb,lb,lb,wu,lb,wu,wei,wu,wu,wu,wu,-,wu,lz,lz",
+    "facs": {
+     "gsd": [
+      1,
+      25000
+     ],
+     "gsz": [
+      1,
+      25000
+     ],
+     "yuan": [
+      3,
+      39563
+     ],
+     "kr": [
+      2,
+      35735
+     ],
+     "dz": [
+      9,
+      81239
+     ],
+     "wei": [
+      5,
+      60900
+     ],
+     "tq": [
+      2,
+      50000
+     ],
+     "md": [
+      1,
+      5675
+     ],
+     "lb": [
+      7,
+      70138
+     ],
+     "lz": [
+      8,
+      88748
+     ],
+     "wu": [
+      7,
+      70652
+     ],
+     "-": [
+      1,
+      3700
+     ]
+    },
+    "armies": 0,
+    "alive": 242,
+    "over": "{\"kind\":\"end\"}"
+   },
+   {
+    "run": 1,
+    "who": "zhangjiao",
+    "sc": 184,
+    "ym": "200.12",
+    "phase": "report",
+    "gold": 27743,
+    "owners": "gsd,yuan,yuan,yuan,hj,hj,dz,dz,dz,dz,wei,hj,wei,dz,dz,dz,dz,dz,dz,wei,wei,wei,wei,wei,lb,lb,dz,lz,lz,lz,lz,lz,wu,lb,wu,wu,wu,wu,wei,lb,lb,lb,tq,tq,wu,lz,lz",
+    "facs": {
+     "gsd": [
+      1,
+      25000
+     ],
+     "yuan": [
+      3,
+      33058
+     ],
+     "hj": [
+      3,
+      35865
+     ],
+     "dz": [
+      11,
+      132116
+     ],
+     "wei": [
+      8,
+      75159
+     ],
+     "lb": [
+      6,
+      77072
+     ],
+     "lz": [
+      7,
+      140699
+     ],
+     "wu": [
+      6,
+      100337
+     ],
+     "tq": [
+      2,
+      10410
+     ]
+    },
+    "armies": 0,
+    "alive": 187,
+    "over": ""
+   },
+   {
+    "run": 2,
+    "who": "liubei",
+    "sc": 184,
+    "ym": "201.10",
+    "phase": "act",
+    "gold": 42706,
+    "owners": "gsz,dz,dz,dz,gsz,tq,dz,dz,dz,wei,wei,tq,tq,wei,dz,dz,dz,dz,dz,wei,tq,wei,wei,wei,wei,wei,dz,lz,lz,lz,lz,lz,lz,wei,lz,lb,lb,lz,tq,lz,tq,tq,tq,tq,tq,lz,lz",
+    "facs": {
+     "gsz": [
+      2,
+      9730
+     ],
+     "dz": [
+      12,
+      123859
+     ],
+     "tq": [
+      10,
+      106869
+     ],
+     "wei": [
+      10,
+      75416
+     ],
+     "lz": [
+      11,
+      150778
+     ],
+     "lb": [
+      2,
+      18035
+     ]
+    },
+    "armies": 2,
+    "alive": 177,
+    "over": ""
+   },
+   {
+    "run": 3,
+    "who": "guanyu",
+    "sc": 184,
+    "ym": "190.1",
+    "phase": "over",
+    "gold": 5343,
+    "owners": "gsd,gsz,gsz,yuan,-,kr,yuan,-,-,-,wei,tq,tq,dz,dz,dz,dz,dz,md,-,-,-,ys,-,lb,-,zl,lz,lz,lz,-,-,lb,lb,-,wu,-,-,-,-,-,-,-,-,-,-,-",
+    "facs": {
+     "gsd": [
+      1,
+      12000
+     ],
+     "gsz": [
+      2,
+      28500
+     ],
+     "yuan": [
+      2,
+      27000
+     ],
+     "-": [
+      23,
+      49400
+     ],
+     "kr": [
+      1,
+      12000
+     ],
+     "wei": [
+      1,
+      12000
+     ],
+     "tq": [
+      2,
+      22500
+     ],
+     "dz": [
+      5,
+      48000
+     ],
+     "md": [
+      1,
+      10500
+     ],
+     "ys": [
+      1,
+      16500
+     ],
+     "lb": [
+      3,
+      36000
+     ],
+     "zl": [
+      1,
+      13500
+     ],
+     "lz": [
+      3,
+      36000
+     ],
+     "wu": [
+      1,
+      13500
+     ]
+    },
+    "armies": 0,
+    "alive": 244,
+    "over": "{\"kind\":\"end\"}"
+   },
+   {
+    "run": 4,
+    "who": "cao",
+    "sc": 184,
+    "ym": "202.5",
+    "phase": "event",
+    "gold": 9928,
+    "owners": "gsz,gsz,gsz,lb,kr,kr,gsz,zl,kr,gsz,lb,kr,kr,lb,zl,zl,zl,zl,zl,lb,kr,lb,lb,lb,lz,zl,zl,lz,lz,lz,lz,lz,lz,lz,lz,lz,lz,lz,kr,kr,lz,lb,kr,wu,wu,lz,lz",
+    "facs": {
+     "gsz": [
+      5,
+      38671
+     ],
+     "lb": [
+      8,
+      74392
+     ],
+     "kr": [
+      9,
+      73707
+     ],
+     "zl": [
+      8,
+      140340
+     ],
+     "lz": [
+      15,
+      210970
+     ],
+     "wu": [
+      2,
+      16958
+     ]
+    },
+    "armies": 1,
+    "alive": 170,
+    "over": ""
+   },
+   {
+    "run": 5,
+    "who": "zhaoyun",
+    "sc": 184,
+    "ym": "190.11",
+    "phase": "over",
+    "gold": 4559,
+    "owners": "gsd,gsz,gsz,yuan,kr,kr,yuan,-,yuan,kr,wei,tq,tq,dz,dz,dz,dz,dz,md,-,wei,lb,ys,lb,lb,-,zl,lz,lz,lz,-,lz,lb,lb,wu,wu,wu,wu,-,-,-,-,-,-,-,-,-",
+    "facs": {
+     "gsd": [
+      1,
+      6704
+     ],
+     "gsz": [
+      2,
+      13712
+     ],
+     "yuan": [
+      3,
+      22128
+     ],
+     "kr": [
+      3,
+      16538
+     ],
+     "-": [
+      13,
+      28600
+     ],
+     "wei": [
+      2,
+      15022
+     ],
+     "tq": [
+      2,
+      19369
+     ],
+     "dz": [
+      5,
+      53593
+     ],
+     "md": [
+      1,
+      11580
+     ],
+     "lb": [
+      5,
+      39146
+     ],
+     "ys": [
+      1,
+      15060
+     ],
+     "zl": [
+      1,
+      13224
+     ],
+     "lz": [
+      4,
+      37134
+     ],
+     "wu": [
+      4,
+      14435
+     ]
+    },
+    "armies": 2,
+    "alive": 236,
+    "over": "{\"kind\":\"end\"}"
+   },
+   {
+    "run": 6,
+    "who": "ronin",
+    "sc": 184,
+    "ym": "203.2",
+    "phase": "report",
+    "gold": 14500,
+    "owners": "yuan,yuan,yuan,yuan,tq,kr,yuan,yuan,yuan,tq,wei,kr,kr,wei,md,md,md,md,md,wei,lb,lb,wei,lb,lb,dz,lz,lz,lz,lz,dz,lz,lb,lb,lb,lb,wu,lz,lb,lb,wu,kr,kr,kr,kr,lz,lz",
+    "facs": {
+     "yuan": [
+      7,
+      92092
+     ],
+     "tq": [
+      2,
+      8582
+     ],
+     "kr": [
+      7,
+      81267
+     ],
+     "wei": [
+      4,
+      67381
+     ],
+     "md": [
+      5,
+      67455
+     ],
+     "lb": [
+      10,
+      159036
+     ],
+     "dz": [
+      2,
+      42696
+     ],
+     "lz": [
+      8,
+      141391
+     ],
+     "wu": [
+      2,
+      19473
+     ]
+    },
+    "armies": 0,
+    "alive": 301,
+    "over": ""
+   },
+   {
+    "run": 7,
+    "who": "officer",
+    "sc": 184,
+    "ym": "201.10",
+    "phase": "over",
+    "gold": 21824,
+    "owners": "gsd,gsd,wei,wei,wei,lb,wei,wei,wei,wei,dz,dz,lb,dz,dz,dz,dz,dz,dz,dz,dz,lb,dz,dz,wu,dz,dz,dz,lz,lz,lz,lz,wu,wu,wu,wu,wu,wu,lb,lb,wu,lb,lb,lb,lb,wu,wu",
+    "facs": {
+     "gsd": [
+      2,
+      34968
+     ],
+     "wei": [
+      7,
+      64014
+     ],
+     "lb": [
+      9,
+      112949
+     ],
+     "dz": [
+      15,
+      143227
+     ],
+     "wu": [
+      10,
+      96646
+     ],
+     "lz": [
+      4,
+      61352
+     ]
+    },
+    "armies": 1,
+    "alive": 295,
+    "over": "{\"kind\":\"end\"}"
+   },
+   {
+    "run": 8,
+    "who": "dongzhuo",
+    "sc": 190,
+    "ym": "206.12",
+    "phase": "report",
+    "gold": 27777,
+    "owners": "gsz,gsz,gsz,yuan,yuan,yuan,yuan,dz,yuan,yuan,yuan,yuan,wu,lb,dz,dz,dz,dz,dz,yuan,yuan,wei,lb,wei,wu,wu,dz,lz,lz,lz,wu,lz,wu,wu,wu,wu,wu,wu,yuan,wu,wu,wu,wu,wu,wu,wu,lz",
+    "facs": {
+     "gsz": [
+      3,
+      67544
+     ],
+     "yuan": [
+      11,
+      119953
+     ],
+     "dz": [
+      7,
+      125891
+     ],
+     "wu": [
+      17,
+      247888
+     ],
+     "lb": [
+      2,
+      14986
+     ],
+     "wei": [
+      2,
+      7517
+     ],
+     "lz": [
+      5,
+      85652
+     ]
+    },
+    "armies": 0,
+    "alive": 160,
+    "over": ""
+   },
+   {
+    "run": 9,
+    "who": "yuanshao",
+    "sc": 190,
+    "ym": "206.6",
+    "phase": "over",
+    "gold": 7550,
+    "owners": "wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,lz,dz,dz,dz,wei,wei,wei,lb,wei,lb,lb,lz,lz,lz,lz,lz,lz,lb,lb,lb,lb,lb,lb,wei,lb,lb,tq,wei,tq,tq,lz,lz",
+    "facs": {
+     "wei": [
+      21,
+      363760
+     ],
+     "lz": [
+      9,
+      140060
+     ],
+     "dz": [
+      3,
+      21225
+     ],
+     "lb": [
+      11,
+      99145
+     ],
+     "tq": [
+      3,
+      29210
+     ]
+    },
+    "armies": 0,
+    "alive": 163,
+    "over": "{\"kind\":\"end\"}"
+   },
+   {
+    "run": 10,
+    "who": "gongsunzan",
+    "sc": 190,
+    "ym": "208.3",
+    "phase": "act",
+    "gold": 60945,
+    "owners": "gsz,gsz,gsz,gsz,wei,wei,gsz,gsz,gsz,wei,wei,wei,wei,wei,md,md,md,md,md,wei,wei,wei,wei,wei,lb,lb,lz,lz,lz,lz,lb,lz,lb,lb,wu,wu,wu,wu,wei,tq,wu,wu,tq,tq,lb,lz,lz",
+    "facs": {
+     "gsz": [
+      7,
+      123972
+     ],
+     "wei": [
+      13,
+      230779
+     ],
+     "md": [
+      5,
+      70052
+     ],
+     "lb": [
+      6,
+      152611
+     ],
+     "lz": [
+      7,
+      186199
+     ],
+     "wu": [
+      6,
+      142879
+     ],
+     "tq": [
+      3,
+      88164
+     ]
+    },
+    "armies": 0,
+    "alive": 158,
+    "over": ""
+   },
+   {
+    "run": 11,
+    "who": "liubei",
+    "sc": 190,
+    "ym": "207.1",
+    "phase": "act",
+    "gold": 44327,
+    "owners": "wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,tq,wei,wei,yuan,yuan,yuan,yuan,wei,wei,wei,wei,wei,lb,wei,lb,lz,lz,lz,lz,lz,lz,tq,lb,lb,lb,lb,tq,tq,tq,wu,tq,wu,wu,lz,lz",
+    "facs": {
+     "wei": [
+      20,
+      350147
+     ],
+     "tq": [
+      6,
+      88266
+     ],
+     "yuan": [
+      4,
+      66794
+     ],
+     "lb": [
+      6,
+      79384
+     ],
+     "lz": [
+      8,
+      137053
+     ],
+     "wu": [
+      3,
+      35984
+     ]
+    },
+    "armies": 1,
+    "alive": 157,
+    "over": ""
+   },
+   {
+    "run": 12,
+    "who": "guanyu",
+    "sc": 190,
+    "ym": "207.3",
+    "phase": "act",
+    "gold": 24644,
+    "owners": "gsz,gsz,gsz,gsz,tq,tq,wei,wei,wei,wei,wei,wei,wei,wei,dz,dz,dz,dz,dz,wei,wei,wei,wei,wei,wu,dz,dz,lz,lz,lz,lz,lz,wu,wu,wu,wu,wu,wu,wei,wu,wu,tq,tq,tq,tq,wu,wu",
+    "facs": {
+     "gsz": [
+      4,
+      71241
+     ],
+     "tq": [
+      6,
+      90900
+     ],
+     "wei": [
+      14,
+      108649
+     ],
+     "dz": [
+      7,
+      130305
+     ],
+     "wu": [
+      11,
+      125051
+     ],
+     "lz": [
+      5,
+      102896
+     ]
+    },
+    "armies": 0,
+    "alive": 162,
+    "over": ""
+   },
+   {
+    "run": 13,
+    "who": "zhaoyun",
+    "sc": 190,
+    "ym": "208.4",
+    "phase": "act",
+    "gold": 11934,
+    "owners": "gsz,gsz,wei,wei,wei,wei,wei,lz,wei,wei,wei,wei,wei,wei,wei,lz,lz,lz,lz,wei,wei,wei,wei,wei,wei,wei,lz,lz,lz,lz,wu,lz,wu,wei,wu,wu,wu,wu,wei,wei,wei,wei,wei,wei,wei,wu,lz",
+    "facs": {
+     "gsz": [
+      2,
+      19210
+     ],
+     "wei": [
+      27,
+      356253
+     ],
+     "lz": [
+      11,
+      207092
+     ],
+     "wu": [
+      7,
+      140890
+     ]
+    },
+    "armies": 2,
+    "alive": 150,
+    "over": ""
+   }
+  ],
+  "ok": true
+ },
+ "battles": {
+  "야전 평지": {
+   "hash": "acdf0567",
+   "win": false,
+   "why": "아군 전멸",
+   "t": 111.4,
+   "lost": [
+    335,
+    247
+   ],
+   "left": [
+    0,
+    135
+   ],
+   "pts": ""
+  },
+  "야전 숲": {
+   "hash": "8bafde10",
+   "win": false,
+   "why": "아군 전멸",
+   "t": 140.8,
+   "lost": [
+    335,
+    293
+   ],
+   "left": [
+    0,
+    89
+   ],
+   "pts": ""
+  },
+  "야전 강": {
+   "hash": "e5b219b2",
+   "win": false,
+   "why": "아군 전멸",
+   "t": 107.1,
+   "lost": [
+    335,
+    256
+   ],
+   "left": [
+    0,
+    126
+   ],
+   "pts": ""
+  },
+  "야전 산": {
+   "hash": "83aa0eac",
+   "win": true,
+   "why": "적 전군 붕괴",
+   "t": 145.3,
+   "lost": [
+    334,
+    355
+   ],
+   "left": [
+    1,
+    27
+   ],
+   "pts": ""
+  },
+  "야전 수비": {
+   "hash": "acdf0567",
+   "win": false,
+   "why": "아군 전멸",
+   "t": 111.4,
+   "lost": [
+    335,
+    247
+   ],
+   "left": [
+    0,
+    135
+   ],
+   "pts": ""
+  },
+  "야전 기병vs궁": {
+   "hash": "2cf426aa",
+   "win": true,
+   "why": "적 전군 붕괴",
+   "t": 194.3,
+   "lost": [
+    334,
+    354
+   ],
+   "left": [
+    1,
+    28
+   ],
+   "pts": ""
+  },
+  "야전 화공": {
+   "hash": "10db9aca",
+   "win": true,
+   "why": "적 전군 붕괴",
+   "t": 68.7,
+   "lost": [
+    162,
+    367
+   ],
+   "left": [
+    173,
+    15
+   ],
+   "pts": ""
+  },
+  "야전 소수": {
+   "hash": "653fb44",
+   "win": false,
+   "why": "아군 전멸",
+   "t": 84.3,
+   "lost": [
+    335,
+    173
+   ],
+   "left": [
+    0,
+    391
+   ],
+   "pts": ""
+  },
+  "공성 토성": {
+   "hash": "32b52ad2",
+   "win": true,
+   "why": "관아를 점령해 성을 함락했다",
+   "t": 81.8,
+   "lost": [
+    126,
+    232
+   ],
+   "left": [
+    209,
+    20
+   ],
+   "pts": ""
+  },
+  "공성 평성": {
+   "hash": "31d652e5",
+   "win": true,
+   "why": "관아를 점령해 성을 함락했다",
+   "t": 81.1,
+   "lost": [
+    86,
+    186
+   ],
+   "left": [
+    249,
+    66
+   ],
+   "pts": ""
+  },
+  "공성 대성": {
+   "hash": null,
+   "win": false,
+   "why": "",
+   "t": 300.00000000003394,
+   "lost": [
+    325,
+    196
+   ],
+   "left": [
+    10,
+    35
+   ],
+   "pts": ""
+  },
+  "공성 산성": {
+   "hash": "21102851",
+   "win": true,
+   "why": "적 전군 붕괴",
+   "t": 90.2,
+   "lost": [
+    158,
+    228
+   ],
+   "left": [
+    177,
+    24
+   ],
+   "pts": ""
+  },
+  "공성 관문": {
+   "hash": "9a63ac87",
+   "win": true,
+   "why": "관아를 점령해 성을 함락했다",
+   "t": 107.9,
+   "lost": [
+    144,
+    233
+   ],
+   "left": [
+    191,
+    19
+   ],
+   "pts": ""
+  },
+  "공성 강성": {
+   "hash": "2117abd2",
+   "win": true,
+   "why": "관아를 점령해 성을 함락했다",
+   "t": 128.3,
+   "lost": [
+    148,
+    227
+   ],
+   "left": [
+    187,
+    25
+   ],
+   "pts": ""
+  },
+  "수성 평성": {
+   "hash": "ffbdda95",
+   "win": true,
+   "why": "성을 지켜 냈다",
+   "t": 240,
+   "lost": [
+    216,
+    263
+   ],
+   "left": [
+    119,
+    301
+   ],
+   "pts": ""
+  },
+  "수성 산성": {
+   "hash": "aa1422ec",
+   "win": true,
+   "why": "성을 지켜 냈다",
+   "t": 240,
+   "lost": [
+    21,
+    58
+   ],
+   "left": [
+    314,
+    506
+   ],
+   "pts": ""
+  },
+  "수성 대성": {
+   "hash": "8305a03",
+   "win": true,
+   "why": "성을 지켜 냈다",
+   "t": 240,
+   "lost": [
+    193,
+    81
+   ],
+   "left": [
+    142,
+    483
+   ],
+   "pts": ""
+  },
+  "일기토 관우": {
+   "hash": "f7352799",
+   "win": true,
+   "why": "적장 관우를 쓰러뜨렸다",
+   "t": 32.9,
+   "lost": [
+    0,
+    1
+   ],
+   "left": [
+    37,
+    45
+   ],
+   "pts": ""
+  },
+  "일기토 문추": {
+   "hash": "813ad854",
+   "win": true,
+   "why": "적장 문추를 쓰러뜨렸다",
+   "t": 31.6,
+   "lost": [
+    0,
+    1
+   ],
+   "left": [
+    37,
+    45
+   ],
+   "pts": ""
+  },
+  "난전 야전": {
+   "hash": "78c874cc",
+   "win": false,
+   "why": "내 장수가 쓰러졌다",
+   "t": 63.2,
+   "lost": [
+    41,
+    109
+   ],
+   "left": [
+    0,
+    2
+   ],
+   "pts": "111"
+  },
+  "난전 공성": {
+   "hash": "78c874cc",
+   "win": false,
+   "why": "내 장수가 쓰러졌다",
+   "t": 63.2,
+   "lost": [
+    41,
+    109
+   ],
+   "left": [
+    0,
+    2
+   ],
+   "pts": "111"
+  },
+  "난전 수성 바위": {
+   "hash": "f3820a38",
+   "win": false,
+   "why": "내 장수가 쓰러졌다",
+   "t": 62.2,
+   "lost": [
+    41,
+    97
+   ],
+   "left": [
+    0,
+    14
+   ],
+   "pts": "111"
+  },
+  "난전 사지 눈": {
+   "hash": "eeddfb78",
+   "win": false,
+   "why": "내 장수가 쓰러졌다",
+   "t": 55.4,
+   "lost": [
+    40,
+    115
+   ],
+   "left": [
+    1,
+    86
+   ],
+   "pts": "101"
+  },
+  "난전 유리 비": {
+   "hash": "91d83f08",
+   "win": true,
+   "why": "난전이 끝났다",
+   "t": 80,
+   "lost": [
+    9,
+    81
+   ],
+   "left": [
+    32,
+    1
+   ],
+   "pts": "100"
+  }
+ }
+}
