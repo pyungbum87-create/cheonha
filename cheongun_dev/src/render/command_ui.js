@@ -196,7 +196,7 @@ const BOSSUI = [], CORPSE = { list: [], last: null, wid: null };
 function DN(n, w) { const ww = w || (typeof W !== "undefined" ? W : null); return Math.round(n * ((ww && ww.def && ww.def.dm) || 1)); } /* 화면 1명 = 표시 dm명 (3장부터) */
 function memberCenter(W, S) { let x = 0, y = 0, n = 0; for (const m of S.members) { if (!W.alive[m] || W.die[m] > 0) continue; x += W.x[m]; y += W.y[m]; if (++n >= 40) break; } return n ? [x / n, y / n] : [S.cx, S.cy]; }
 function drawOverlay(W) {
-  const c = ov; c.setTransform(BD, 0, 0, BD, 0, 0); c.clearRect(0, 0, SW, SH);
+  const c = ov; c.setTransform(OD, 0, 0, OD, 0, 0); c.clearRect(0, 0, SW, SH);
   const selSet = new Set(UI.sel), now = performance.now();
   drawWeather(c, W, now); // 시간·날씨 (render/weather.js)
   drawPxFx(c, now); // 큰 타격 효과 (render/pixel_fx.js)

@@ -8,15 +8,17 @@ for (const g of [bg, ov]) { const ft = g.fillText.bind(g);
   g.fillText = function (t, x, y, mw) { const f = this.font, m = f.match(/(\d+(?:\.\d+)?)px/); if (m && +m[1] < 12) this.font = f.replace(m[0], "12px");
     if (!this.noStroke) { const lw = this.lineWidth, ss = this.strokeStyle, lj = this.lineJoin, sb = this.shadowBlur; this.shadowBlur = 0; this.lineJoin = "round"; this.lineWidth = Math.max(3, (parseFloat(this.font.match(/(\d+(?:\.\d+)?)px/)?.[1]) || 12) / 4); this.strokeStyle = "rgba(0,0,0,.85)"; mw ? this.strokeText(t, x, y, mw) : this.strokeText(t, x, y); this.lineWidth = lw; this.strokeStyle = ss; this.lineJoin = lj; this.shadowBlur = sb; }
     mw ? ft(t, x, y, mw) : ft(t, x, y); this.font = f; }; }
-let SW, SH, DPR, BD, quality = "auto", qLevel = 2, liteFx = false; /* liteFx: 버벅일 때 먼저 끄는 잔효과(구름·낙엽) */
+let SW, SH, DPR, BD, OD = 2, quality = "auto", qLevel = 2, liteFx = false; /* liteFx: 버벅일 때 먼저 끄는 잔효과(구름·낙엽) */
 const cam = { x: 375, y: 1300, z: 1, zf: 1, tz: 1, follow: true, followAt: 0, level: -1 };
 let topH = 64, botH = 130;
 function resize() {
   SW = innerWidth; SH = innerHeight;
   const dev = Math.min(3, devicePixelRatio || 1);
-  DPR = quality === "high" ? dev : quality === "low" ? 1 : Math.min(qLevel, dev); BD = Math.min(2, DPR);
-  glC.width = Math.round(SW * DPR); glC.height = Math.round(SH * DPR);
-  for (const c of [bgC, ovC]) { c.width = Math.round(SW * BD); c.height = Math.round(SH * BD); }
+  DPR = quality === "high" ? dev : quality === "low" ? 1 : Math.min(qLevel, dev); BD = Math.min(1.25, DPR); OD = Math.min(2, DPR);
+  /* 2026-12-07 끊김(삼국 쪽 원인 분석을 읽고 천군에 맞게 적용): ① 바닥 층(bg)은 매 화면 통째로 다시 칠하는 층이라 1.25배까지만(점 수 61%↓), 병사(gl)·글씨(ov)는 선명하게.
+     ② 폰 주소창이 들어가고 나올 때마다 resize가 오는데, 크기가 같아도 캔버스 크기를 다시 넣으면 통째로 새로 만들어져 크게 멈춤 → 바뀐 것만 */
+  const fit = (cv, w, h) => { w = Math.round(w); h = Math.round(h); if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h; };
+  fit(glC, SW * DPR, SH * DPR); fit(bgC, SW * BD, SH * BD); fit(ovC, SW * OD, SH * OD);
   topH = $("#top").getBoundingClientRect().bottom + 12; /* 2026-12-04: 위 유리판이 떠 있고 단추 글자가 아래로 나옴 */ botH = $("#bot").style.visibility === "hidden" ? 0 : $("#bot").getBoundingClientRect().height;
 }
 const baseZ = () => Math.min(SW, SH * 0.62) / 760;
@@ -112,7 +114,7 @@ function propsDraw(c, W) { const z = cam.z, fl = bioImg("x_flag"), cart = bioImg
   if (W.hazards) for (let k = 0; k < W.hazards.length; k++) { const Z = W.hazards[k]; if (Z.burn) continue; const R = Z.rk || (Z.rk = [1, 2, 3].map(q => [((k * 7 + q * 13) % 9) / 9 - 0.5, ((k * 5 + q * 11) % 7) / 7 - 0.5, "x_rock" + (1 + ((k + q) % 4)), 0.6 + ((k + q) % 3) * 0.2]));
     const pre = Z.at - W.t; for (const [ox, oy, key, sc] of R) { const im = bioImg(key); if (!im) continue; const [x, y] = w2s(Z.x + ox * Z.r, Z.y + oy * Z.r * 0.6), h = 34 * sc * z, w = h * im.width / im.height;
       if (pre > 0) { if (pre > 1.2) continue; const dy = pre / 1.2 * 420 * z; c.globalAlpha = 0.95; c.drawImage(im, x - w / 2, y - h * 0.8 - dy, w, h); c.globalAlpha = 1; } else c.drawImage(im, x - w / 2, y - h * 0.8, w, h); } } }
-function bioImg(k) { const v = BIOI[k]; if (v) return v.complete && v.naturalWidth ? v : null; const i = new Image(); i.src = "bg/" + k + ".webp"; BIOI[k] = i; return null; }
+function bioImg(k) { const v = BIOI[k]; if (v) return v.complete && v.naturalWidth ? v : null; const i = new Image(); i.src = "bg/" + k + ".webp"; BIOI[k] = i; if (i.decode) i.decode().catch(() => {}); return null; } /* 2026-12-07 끊김: 처음 그릴 때 그림을 푸느라 멈칫 → 받자마자 미리 풀어 둠 */
 function bioPat(c, k) { const im = bioImg(k); if (!im) return null; let P = BIOP.get(k); if (!P) { P = c.createPattern(im, "repeat"); BIOP.set(k, P); } return P; }
 function bioOf(W) { return W.def.bio && BIO[W.def.bio] ? BIO[W.def.bio] : null; }
 // G1.3 UI 틀 64~71 (지피티 승인, 글자는 코드 · 틀은 9-slice)
@@ -516,8 +518,9 @@ function render(W, alpha) {
     const [sx, sy] = w2s(S.cx, S.cy), r = Math.max(30, fwidth(S)[0]) * z; if (aN < 6000) put(addB, aN++, sx, sy, r * 1.3, r * 0.8, "dot", 0, 0, 0.22 + 0.08 * Math.sin(now / 120), 1, 0.78, 0.3); }
   // 입자
   const dtv = 1 / 60;
-  for (let k = P.length - 1; k >= 0; k--) { const p = P[k]; p.l -= dtv; if (p.l <= 0) { P.splice(k, 1); continue; } p.x += p.vx * dtv; p.y += p.vy * dtv; const [sx, sy] = w2s(p.x, p.y), a = p.l / p.l0;
+  let pDead = 0; for (let k = P.length - 1; k >= 0; k--) { const p = P[k]; p.l -= dtv; if (p.l <= 0) { pDead++; continue; } p.x += p.vx * dtv; p.y += p.vy * dtv; const [sx, sy] = w2s(p.x, p.y), a = p.l / p.l0;
     if (p.add) { if (aN < 6000) put(addB, aN++, sx, sy, p.s * z, p.s * z, "dot", 0, 0, a, ...p.c); } else { keyA[sN] = sy; put(stage, sN++, sx, sy, p.s * z * (1.5 - a * 0.5), p.s * z * (1.5 - a * 0.5), "dot", 0, 0, a * 0.5, ...p.c); } }
+  if (pDead) { let j = 0; for (let k = 0; k < P.length; k++) if (P[k].l > 0) P[j++] = P[k]; P.length = j; } /* 2026-12-07 끊김: 다 탄 알갱이를 하나씩 splice(배열 당기기 수백 번) → 한 번에 앞으로 모음 */
   sortStage();
   gl.viewport(0, 0, glC.width, glC.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(prog); gl.uniform2f(U.uRes, SW, SH);
   gl.bindTexture(gl.TEXTURE_2D, texA); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); drawBuf(up, sN);
@@ -645,8 +648,12 @@ function drawStanding(c, W) { const z = cam.z, FH = W.FH, B = bioOf(W);
 // 배경 음악 (픽사베이, 사장님 선곡 9곡): 장면이 바뀌면 1초 교차 전환, 승리·패배는 한 번만
 const BGM = { cur: null, el: null, on: (() => { try { return Save.get("cg_bgm") !== "0"; } catch (e) { return true; } })(), vol: 0.36, unlocked: false,
   NAMES: { title: "타이틀", village: "마을·진영", march: "행군(0장 전투)", battle: "전쟁(1장 전투)", raid: "기습", naval: "해상전", boss: "적장", victory: "승리·승급", defeat: "패배" },
-  want(k) { if (k === this.cur) return; this.cur = k; if (!this.on || !this.unlocked) return; this.start(k); },
-  start(k) { const old = this.el, once = k === "victory" || k === "defeat"; let a = null; if (k) { a = new Audio("music/" + k + ".mp3"); a.loop = !once; a.volume = 0; a.play().then(() => { this.err = null; }).catch(e => { this.err = (e && e.name) || "err"; this.cur = null; this.want0 = k; try { if (!this.warned) { this.warned = 1; showBanner("소리가 막혔어요 · 화면을 한 번 눌러 주세요"); } } catch (e2) {} }); }
+  /* 2026-12-07 끊김: 곡마다 소리 장치를 한 번만 만들어 다시 씀(장면이 바뀔 때마다 새로 받아 풀던 것), 전투 ↔ 적장 곡은 6초 안에 다시 바뀌지 않게 */
+  pool: {}, at: 0, ONCE: new Set(["victory", "defeat"]), FLIP: new Set(["battle", "boss", "march", "raid", "naval"]),
+  get(k) { let a = this.pool[k]; if (!a) { a = this.pool[k] = new Audio("music/" + k + ".mp3"); a.preload = "auto"; } return a; },
+  prime(list) { for (const k of list) if (k) this.get(k); },
+  want(k) { if (k === this.cur) return; const now = performance.now(); if (this.FLIP.has(k) && this.FLIP.has(this.cur) && now - this.at < 6000) return; this.cur = k; this.at = now; if (!this.on || !this.unlocked) return; this.start(k); },
+  start(k) { const old = this.el, once = this.ONCE.has(k); let a = null; if (k) { a = this.get(k); if (a === old) return; a.loop = !once; a.volume = 0; if (once) a.currentTime = 0; a.play().then(() => { this.err = null; }).catch(e => { this.err = (e && e.name) || "err"; this.cur = null; this.want0 = k; try { if (!this.warned) { this.warned = 1; showBanner("소리가 막혔어요 · 화면을 한 번 눌러 주세요"); } } catch (e2) {} }); }
     this.el = a; const t0 = performance.now(), f = () => { const p = Math.min(1, (performance.now() - t0) / 1000); if (a) a.volume = this.vol * p; if (old) old.volume = this.vol * (1 - p); if (p < 1) requestAnimationFrame(f); else if (old) old.pause(); }; requestAnimationFrame(f); },
   toggle() { this.on = !this.on; try { Save.set("cg_bgm", this.on ? "1" : "0"); } catch (e) {} if (this.on) { const k = this.cur; this.cur = null; this.want(k); } else { if (this.el) this.el.pause(); this.el = null; } } };
 addEventListener("pointerdown", () => { try { if (SFX.ac && SFX.ac.state !== "running") SFX.ac.resume(); } catch (e) {} if (BGM.unlocked && !BGM.err) return; BGM.unlocked = true; const k = BGM.err ? BGM.want0 : BGM.cur; BGM.err = null; BGM.cur = null; BGM.want(k); }, true); /* 소리 막힘 → 다음 터치 때 다시 시도 */

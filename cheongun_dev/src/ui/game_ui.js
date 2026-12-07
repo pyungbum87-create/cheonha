@@ -3,7 +3,7 @@
 // =====================================================================
 let W = null, running = false, paused = false, acc = 0, lastT = 0, curId = null, adPre = false, perfMode = null;
 const ft = []; let simMs = 0, drawMs = 0;
-function startBattle(id, opts = {}) { autoQ.next = 5; autoQ.down = 0; if (quality === "auto" && qLevel < 2) { qLevel = 2; resize(); } pxPreload(); loadHold = performance.now() + 2500; try { const d0 = opts.def || {}; animLoad([heroSkin(d0.rank).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))).then(() => { loadHold = 0; }, () => { loadHold = 0; }); } catch (e) { loadHold = 0; } /* 2026-12-05 끊김: 그림을 다 불러 아틀라스에 넣을 때까지(최대 2.5초) 전투 시간을 멈춤 — 싸우는 도중에 아틀라스를 다시 만들며 멈칫하던 것 */
+function startBattle(id, opts = {}) { autoQ.next = 5; autoQ.down = 0; if (quality === "auto") { const learned = +(Save.get("cg_qlv") || 2), want = Math.max(1.25, Math.min(2, learned || 2)); if (qLevel !== want) { qLevel = want; resize(); } } /* 2026-12-07 끊김: 이 폰에서 지난번에 낮춘 화질로 바로 시작(판마다 2배로 시작했다가 낮추며 멈칫하던 것) */ try { BGM.prime(["battle", "boss", bgmScene({ def: opts.def || {}, squads: [] })]); } catch (e) {} pxPreload(); loadHold = performance.now() + 2500; try { const d0 = opts.def || {}; animLoad([heroSkin(d0.rank).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))).then(() => { loadHold = 0; }, () => { loadHold = 0; }); } catch (e) { loadHold = 0; } /* 2026-12-05 끊김: 그림을 다 불러 아틀라스에 넣을 때까지(최대 2.5초) 전투 시간을 멈춤 — 싸우는 도중에 아틀라스를 다시 만들며 멈칫하던 것 */
   if (OPT.match !== "data") applyMatch();
   const def = Object.assign({ id }, opts.def || SCN[id]);
   const so = { adReserve: adPre && !opts.perf, allyAI: !!opts.allyAI, script: opts.script, autoReserve: !!opts.autoReserve || (!opts.perf && OPT.reserveMode === "auto") };
@@ -82,7 +82,7 @@ function frame(now) {
   if (!running || !W) return;
   const dtMs = Math.min(100, now - lastT); lastT = now; const dt = dtMs / 1000;
   ft.push(dtMs); if (ft.length > 240) ft.shift();
-  if (W && !paused && !W.over && running) { const R = PREC.wid === W ? PREC : resetPrec(); R.n++; R.sum += dtMs; if (dtMs > 20) R.slow++; if (dtMs > 50) R.hitch++; R.sec += dtMs; R.secN++;
+  if (W && !paused && !W.over && running) { const R = PREC.wid === W ? PREC : resetPrec(); R.n++; R.sum += dtMs; if (dtMs > 20) R.slow++; if (dtMs > 50) { R.hitch++; const js = (frame.lastSim || 0) + (frame.lastDraw || 0); if (js > dtMs * 0.5) { if (frame.lastSim >= frame.lastDraw) R.hSim++; else R.hDraw++; } else R.hEtc++; } /* 2026-12-07: 끊김 원인 나누기 — 바로 앞 화면의 계산·그리기가 절반을 넘으면 그쪽, 아니면 기타(GPU·메모리 정리·브라우저) */ R.sec += dtMs; R.secN++;
     if (R.sec >= 1000) { const f = R.secN * 1000 / R.sec; if (f < R.minFps) R.minFps = f; R.sec = 0; R.secN = 0; } const c = W.counts[0] + W.counts[1]; if (c > R.peak) R.peak = c; }
   const slow = UI.slow || UI.tutSlow || performance.now() < (UI.capSlow || 0) || (OPT.slowMode === "radial" && !!UI.radial), ts = slow ? 0.35 : UI.formOpen ? 0.5 : 1; /* 진형 고르는 동안 0.5배 */
   UI.slowNow = slow; if (slow && !paused && !W.over) { CTL.slowSec += dt; if (OPT.stratView !== "off") CTL.stratSec += dt; }
@@ -95,7 +95,7 @@ function frame(now) {
   spawnFx(W); updateCamera(dt);
   BGM.want(bgmScene(W)); drawBg(W); render(W, W.over ? 1 : Math.min(1, acc / W.dt)); drawOverlay(W);
   if (UI.fbT) { const l = performance.now() - UI.fbT; if (l >= 0 && l < 3000) CTL.lat.push(l); UI.fbT = 0; }
-  const a2 = performance.now(); simMs = simMs * 0.9 + (a1 - a0) * 0.1; drawMs = drawMs * 0.9 + (a2 - a1) * 0.1;
+  const a2 = performance.now(); simMs = simMs * 0.9 + (a1 - a0) * 0.1; drawMs = drawMs * 0.9 + (a2 - a1) * 0.1; frame.lastSim = a1 - a0; frame.lastDraw = a2 - a1;
   if (now - (frame.uiT || 0) > 200) { frame.uiT = now; updateUI(false); genBarRender(); perfTick(); autoQuality(); hintTick(); }
   if (W.over && !W.shown) { W.shown = true; UI.radial = null; UI.g = null; UI.preview = null;
     if (W.result && W.result.win) { W.finale = performance.now(); W.finStep = 0; setTimeout(() => { W.finale = 0; showResult(); }, 3800); } else setTimeout(() => showResult(), 900); }
@@ -124,7 +124,7 @@ function autoQuality() {
   if (s.fps < 40) { if (!liteFx) liteFx = true; else if (qLevel > 1.5 && s.fps < 30) { qLevel = 1.5; autoQ.down = (autoQ.down || 0) + 1; resize(); } else return; }
   else if (s.fps > 56) { if (qLevel < 2 && !autoQ.down) { qLevel = 2; resize(); } else if (liteFx && s.fps > 58) liteFx = false; else return; } /* 2026-12-05 끊김: 해상도를 내렸다 올렸다 반복하면 그때마다 화면을 다시 만들어 멈칫 → 한 판에서 한 번 내리면 다시 올리지 않음 */
   else return;
-  QHIST.push({ at: perfMode && perfMode.long ? ((performance.now() - perfMode.start) / 60000).toFixed(1) + "분" : W.t.toFixed(0) + "초", from, to: qLevel - (liteFx ? 0.25 : 0), fps: +s.fps.toFixed(0) }); (DEV && showBanner("화질 자동 조정"));
+  QHIST.push({ at: perfMode && perfMode.long ? ((performance.now() - perfMode.start) / 60000).toFixed(1) + "분" : W.t.toFixed(0) + "초", from, to: qLevel - (liteFx ? 0.25 : 0), fps: +s.fps.toFixed(0) }); (DEV && showBanner("화질 자동 조정")); try { Save.set("cg_qlv", String(qLevel)); } catch (e) {} /* 이 폰에 맞는 화질 기억 */
 }
 function perfTick() {
   const s = fpsStats(ft), el = $("#perf");
@@ -150,8 +150,12 @@ function updateUI(force) { if (W && W.heroI !== undefined && W.heroDown && !UI.h
     const tl = Object.entries(types).sort((a, b) => b[1] - a[1]).map(([t]) => TNAME[t]).join(""), mor = corpsMorale(C);
     info.push({ C, n, tl, mor, st: L.routed ? "붕괴" : ORDER_NAME[L.order.kind] || "", sel: UI.sel.includes(C.id), lock: tacticLocked(corpsSquads(C.id)) > 0 }); }
   const rein = av > 0 ? `+${av}` : left > 0 ? (nextTr ? (nextTr.by === "time" ? `t${Math.max(0, Math.ceil(nextTr.at - W.t))}` : "p") : "w") : "-";
-  const sig = JSON.stringify(info.map(i => i && (i.dead ? "d" : [i.n, Math.round(i.mor / 5), i.st, i.sel, i.lock, i.tl]))) + rein + UI.sel.length + "/" + aliveCorps().length;
-  if (sig !== cardSig || force) {
+  /* 2026-12-07 끊김: 병사 수·사기·증원 초읽기는 싸우는 내내 바뀌어 0.2초마다 군단 막대를 통째로 다시 만들었다(폰에서 그때마다 화면 배치 다시 계산) → 모양이 같으면 숫자·사기 막대·초읽기만 고친다 */
+  const sig = JSON.stringify(info.map(i => i && (i.dead ? "d" : [i.st, i.sel, i.lock, i.tl]))) + rein.replace(/[0-9]/g, "") + UI.sel.length + "/" + aliveCorps().length;
+  if (sig === cardSig && !force) { const box = $("#cards"); info.forEach((i, k) => { if (!i || i.dead) return; const el = box.querySelector(`.card[data-c="${k}"]`); if (!el) return; const b = el.querySelector("b"), m = el.querySelector(".mor i"), t = DN(i.n) >= 10000 ? (DN(i.n) / 1000).toFixed(1) + "k" : DN(i.n).toLocaleString(), w = i.mor + "%"; if (b && b.textContent !== t) b.textContent = t; if (m && m.style.width !== w) { m.style.width = w; m.style.background = i.mor < 15 ? "#ff6b5b" : i.mor < 30 ? "#ffd36b" : "#7fd38a"; } });
+    const rs = box.querySelector(".card.rein.off .st"); if (rs && nextTr && nextTr.by === "time") { const tt = `${Math.max(0, Math.ceil(nextTr.at - W.t))}초 후`; if (rs.textContent !== tt) rs.textContent = tt; }
+    const rb = box.querySelector(".card.rein b"); if (rb) { const tb = av > 0 ? `+${av >= 1000 ? (av / 1000).toFixed(1) + "k" : av}` : `${left >= 1000 ? (left / 1000).toFixed(1) + "k" : left}`; if (rb.textContent !== tb) rb.textContent = tb; } }
+  else {
     cardSig = sig;
     $("#cards").innerHTML = info.map((i, k) => !i ? `<div class="card empty" data-c="${k}"><b>-</b><div class="st">빈 칸</div></div>` : i.dead ? `<div class="card empty" data-c="${k}"><b>${i.C.name}</b><div class="st">전멸</div></div>` :
       `<div class="card${i.sel ? " sel" : ""}" data-c="${k}"><div class="nm">${i.C.name} <span>${i.tl}</span></div><b>${DN(i.n) >= 10000 ? (DN(i.n) / 1000).toFixed(1) + "k" : DN(i.n).toLocaleString()}</b><div class="st">${i.st}${i.lock ? " ·⏳" : ""}</div><div class="mor"><i style="width:${i.mor}%;background:${i.mor < 15 ? "#ff6b5b" : i.mor < 30 ? "#ffd36b" : "#7fd38a"}"></i></div></div>`).join("") +
@@ -484,8 +488,8 @@ let curOpts = {};
 // 결과 화면 + 모의 광고
 const ALL_LOGS = [];
 // 실기기 성능 기록: 평균·최저 FPS, 느린 프레임 비율, 최대 동시 병력 → 결과창에 표시 + 복사
-const PREC = {}; function resetPrec() { Object.assign(PREC, { wid: W, n: 0, sum: 0, slow: 0, hitch: 0, sec: 0, secN: 0, minFps: 999, peak: 0 }); return PREC; }
-function precText() { const R = PREC; if (!R.n) return ""; const avg = 1000 / (R.sum / R.n); return `[천군 성능] ${W.def.name || W.def.id} · ${navigator.userAgent.match(/iPhone|iPad|Android|Mac|Windows/)?.[0] || "?"} · 평균 ${avg.toFixed(0)}fps · 최저(1초) ${R.minFps === 999 ? "-" : R.minFps.toFixed(0)}fps · 느린 프레임(20ms↑) ${(R.slow / R.n * 100).toFixed(1)}% · 끊김(50ms↑) ${R.hitch}회 · 최대 동시 ${R.peak}명 · 화질 ${qLevel} · ${Math.round(R.sum / 1000)}초`; }
+const PREC = {}; function resetPrec() { Object.assign(PREC, { wid: W, n: 0, sum: 0, slow: 0, hitch: 0, hSim: 0, hDraw: 0, hEtc: 0, sec: 0, secN: 0, minFps: 999, peak: 0 }); return PREC; }
+function precText() { const R = PREC; if (!R.n) return ""; const avg = 1000 / (R.sum / R.n); return `[천군 성능] ${W.def.name || W.def.id} · ${navigator.userAgent.match(/iPhone|iPad|Android|Mac|Windows/)?.[0] || "?"} · 평균 ${avg.toFixed(0)}fps · 최저(1초) ${R.minFps === 999 ? "-" : R.minFps.toFixed(0)}fps · 느린 프레임(20ms↑) ${(R.slow / R.n * 100).toFixed(1)}% · 끊김(50ms↑) ${R.hitch}회(계산 ${R.hSim}·그리기 ${R.hDraw}·기타 ${R.hEtc}) · 최대 동시 ${R.peak}명 · 화질 ${qLevel} · ${Math.round(R.sum / 1000)}초`; }
 function precHtml() { const t = precText(); if (!t) return ""; return `<div style="margin-top:8px;font-size:12px;color:var(--sub);text-align:left;background:#0004;border-radius:8px;padding:8px">${t.replace("[천군 성능] ", "")}</div><div class="row"><button class="btn" id="precCopy">성능 기록 복사</button></div>`; }
 function precBind() { const b = $("#precCopy"); if (!b) return; b.onclick = () => { const t = precText(); const done = () => { b.textContent = "복사됨 — 채팅에 붙여넣기"; };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => { fb(); }); else fb();
