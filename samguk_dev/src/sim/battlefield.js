@@ -144,7 +144,7 @@ class SiegeAssist {
   lastStand(W) {
     const o = (W.def.objectives || []).find(q => q.points), p = o ? o.points[0] : { x: this.L.gate.x, y: 430 }; let k = 0;
     for (const S of W.squads) { if (S.side !== 1 || !S.alive || S.routed || S.onWall || S.hero || S.npc) continue;
-      const a = (k++ * 2.4) % 6.28, r = 40 + (k % 3) * 28; S.post = [p.x + Math.cos(a) * r, p.y + Math.sin(a) * r * 0.7]; S.ai = Object.assign({}, S.ai, { holdPos: true, guard: 150, lastStand: true }); S.active = true; issue(W, S, { kind: "move", tx: S.post[0], ty: S.post[1] }, "ai"); }
+      const a = (k++ * 2.4) % 6.28, r = 40 + (k % 3) * 28, fwd = this.L.defSide === 1 ? 40 : 0; S.post = [p.x + Math.cos(a) * r, p.y + fwd + Math.abs(Math.sin(a)) * r * 0.6]; S.ai = Object.assign({}, S.ai, { holdPos: true, guard: S.boss ? 300 : 240, lastStand: true }); /* 2026-12-07 관아 앞(성문 쪽)에 진을 치고, 들어오는 적을 넓게 맞받아 싸움 */ S.active = true; issue(W, S, { kind: "move", tx: S.post[0], ty: S.post[1] }, "ai"); }
     W.fxq.push({ k: "banner", text: "성문이 뚫렸다! 적이 관아 앞에 마지막 방어선을 친다" });
   }
   /* 성문이 열린 뒤: 멈춰 있는 우리 부대는 성 안 목표(관아)로 쏟아져 들어간다 */

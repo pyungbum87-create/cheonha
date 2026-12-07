@@ -37,7 +37,7 @@ function heroArc(W, i, S, R, arc, mul, kb, maxN = 99) {
 function heroTN(W) { const d = W.def; if (d.heroTN) return d.heroTN; const r = d.rank || ""; // HIT-1 계급별 대상 수 [1·2타, 3타] (지피티 승인 시험값)
   return /만인장|장군/.test(r) ? [3, 4] : /천인장/.test(r) ? [2, 3] : /백인장/.test(r) ? [1, 2] : /말단|십인장/.test(r) ? [1, 1] : [4, 6]; }
 function heroStep(W, i, S, U, dt) {
-  if (W.hit[i] > 0) W.hit[i] -= dt; W.hpT = (W.hpT === undefined ? 0 : W.hpT); if (W.hp[i] < W.hpPrev) W.hpT = 0; else W.hpT += dt; W.hpPrev = W.hp[i]; if (W.hpT > 3) W.hp[i] = Math.min(U.hp, W.hp[i] + U.hp * 0.04 * dt);
+  if (W.hit[i] > 0) W.hit[i] -= dt; W.hpT = (W.hpT === undefined ? 0 : W.hpT); if (W.hp[i] < W.hpPrev) W.hpT = 0; else W.hpT += dt; W.hpPrev = W.hp[i]; if (W.heroCap === undefined) W.heroCap = Math.max(U.hp, W.hp[i]); /* 2026-12-07 무력·말·난전 배수로 늘어난 최대 체력. 예전엔 3초 뒤 회복이 기본 200으로 깎아 '시작하자마자 움찔하며 피가 깎이는' 원인 */ if (W.hpT > 3) W.hp[i] = Math.min(W.heroCap, W.hp[i] + W.heroCap * 0.04 * dt);
   if (W.heroBot) { let tx = W.x[i], ty = W.y[i];
     if (W.pro && W.pro.st >= 6) { W.hin = [0, 1]; } else {
     if (W.heroBot === "rush" || W.heroBot === "nododge") { const p = W.def.raid && W.points.find(q => q.owner !== 0); const t = nearestEnemy(W, i, p ? 60 : 400); if (t >= 0) { tx = W.x[t]; ty = W.y[t]; } else if (p) { tx = p.x; ty = p.y; } }

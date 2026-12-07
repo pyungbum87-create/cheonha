@@ -117,7 +117,7 @@ function finaleTick(W, t) {
 const WG = [{ k: "narrow", t: "간신히 승리", banner: "간신히 이겼다 — 피해가 크다" }, { k: "win", t: "승리", banner: "승리!" }, { k: "great", t: "대승", banner: "대승!" }];
 const WG0 = [{ k: "narrow", t: "가까스로 생존", banner: "겨우 살아남았다" }, { k: "win", t: "승리", banner: "적을 물리쳤다!" }, { k: "great", t: "완승", banner: "홀로 적을 제압했다!" }]; /* 0장: 병사 혼자 싸우는 판 */
 function winGrade(W) { const r = W && W.result; if (!r || !r.win) return null; const n = (r.lost[0] || 0) + (r.left[0] || 0), loss = n ? (r.lost[0] || 0) / n : 0;
-  const h = W.heroI !== undefined ? Math.min(1, Math.max(0, W.hp[W.heroI]) / CFG.units.hero.hp) : 1;
+  const h = W.heroI !== undefined ? Math.min(1, Math.max(0, W.hp[W.heroI]) / (W.heroCap || CFG.units.hero.hp)) : 1;
   const g = n <= 6 ? (h >= 0.85 && loss === 0 ? 2 : h >= 0.3 ? 1 : 0) : (loss <= 0.1 && h >= 0.6 ? 2 : loss <= 0.55 && h >= 0.2 ? 1 : 0);
   if (W.def && W.def.prologue) return WG0[0]; /* 프롤로그: 본진이 무너지고 혼자 빠져나옴 = 언제나 "겨우 살아남았다" */
   return (W.def && W.def.journey && !W.def.ch ? WG0 : WG)[g]; }

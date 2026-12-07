@@ -211,13 +211,13 @@ class FieldKind {
     const sc = new ScenarioBuilder(q, T).build(), fu = foeUnits - (T._foeCut || 0);
     /* 적군: 병종 비율대로 부대 + 적장(이름 있는 대장) */
     const fm = ExtBattle.mix(q.foe.unit), fl = StatMap.troop((q.foe.general || {}).l || 50) * StatMap.train(q.foe.train), enemy = [];
-    const put = (type, n, x, y, st) => { if (n > 0) enemy.push({ type, n, x, y, ai: { start: st }, dmgMul: +fl.toFixed(3), morale: q.foe.morale }); };
-    if (siege && !weDefend) { const gx = T.cityWall.gate.x, inY = T.cityWall.y - T.cityWall.depth - T.cityWall.top - 70; put("archer", Math.round(fu * 0.3), M, inY, 0); /* 성벽 바로 안쪽 (예전 560은 높은 성벽 속이었다) */ put("spear", Math.round(fu * 0.3), gx, 330, 0); put("shield", Math.round(fu * 0.25), M, 250, 0); put("cavalry", Math.round(fu * 0.15), gx, 450, 0); } /* 기병 = 출격 부대 */
+    const put = (type, n, x, y, st, hold) => { if (n > 0) enemy.push({ type, n, x, y, ai: hold ? { start: st, holdPos: true, guard: hold } : { start: st }, dmgMul: +fl.toFixed(3), morale: q.foe.morale }); };
+    if (siege && !weDefend) { const gx = T.cityWall.gate.x, inY = T.cityWall.y - T.cityWall.depth - T.cityWall.top - 70; put("archer", Math.round(fu * 0.3), M, inY, 0); /* 성벽 바로 안쪽 (예전 560은 높은 성벽 속이었다) */ put("spear", Math.round(fu * 0.3), gx + 110, 440, 0, 170); put("shield", Math.round(fu * 0.25), gx - 110, 440, 0, 170); /* 성문이 뚫릴 때까지 관아 앞을 지킴(성 밖으로 나가지 않음) */ put("cavalry", Math.round(fu * 0.15), gx, 490, 0); } /* 2026-12-07 사장님 "적이 관아 뒤에서 머뭇거림": 관아(밑동 y 360) 뒤였던 수비대를 관아 앞마당(성문 쪽)에 주둔 */ /* 기병 = 출격 부대 */
     else { put("shield", Math.round(fu * fm.shield), M - 170, 420, 0); put("spear", Math.round(fu * fm.spear), M + 170, 420, 0); put("archer", Math.round(fu * fm.archer), M, 300, 3); put("cavalry", Math.round(fu * fm.cavalry), M + 230, 560, 0); }
     if (T._ambush) for (const e of enemy) if (TerrainKit.CAV.has(e.type)) { e.x = T._ambush.x; e.y = T._ambush.y; e.ai = { start: 9999 }; } /* 들킬 때까지 숲에서 움직이지 않음 */ /* 산지: 적 기병은 오른쪽 숲에 숨어 기다림 */
     const fg = q.foe.general;
-    if (fg && fg.gid) enemy.push({ id: fg.name, skin: ExtBattle.look(fg, q.foe.unit) || { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", bsk: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
-      ai: { start: 6 }, boss: { name: fg.name, hp: Math.round((40 + fg.m * 0.8) * GearFx.of(fg).hp), dmg: +((0.7 + fg.m / 70) * GearFx.of(fg).dmg).toFixed(2), shock: 25, escape: true } }); /* 적장 장비(무기·말)도 반영 */
+    if (fg && fg.gid) enemy.push({ id: fg.name, skin: ExtBattle.look(fg, q.foe.unit) || { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", bsk: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: siege && !weDefend ? T.cityWall.gate.x : M, y: siege && !weDefend ? 420 : 360, big: 1, label: fg.name, /* 공성: 적장은 관아 바로 앞 */
+      ai: siege && !weDefend ? { start: 6, holdPos: true, guard: 200 } : { start: 6 }, boss: { name: fg.name, hp: Math.round((40 + fg.m * 0.8) * GearFx.of(fg).hp), dmg: +((0.7 + fg.m / 70) * GearFx.of(fg).dmg).toFixed(2), shock: 25, escape: true } }); /* 적장 장비(무기·말)도 반영 */
     T.enemy = () => JSON.parse(JSON.stringify(enemy));
     T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; { const P = TerrainKit.pack(q, siege); T.defOver = Object.assign(T.defOver || {}, { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [], propPack: P.pack, propSeed: P.seed }); } /* 성 안 건물(city)은 CastleKind.apply에서 먼저 넣음 */ if (siege && weDefend) T.defOver.hero = { x: T.cityWall.gate.x, y: T.cityWall.y + 140 }; /* 2026-12-07 수성: 내 장수는 성문 바로 안쪽에서 시작(예전엔 성 안 맨 끝 빈터라 한참 걸어와야 했다) */ /* 진형 단추 없음 · 명령에 따라 자동 */
     /* 시작 소개(컷인): 장수·병력·상황·목표 */
@@ -230,6 +230,7 @@ class FieldKind {
   /* 첫 틱: 내 장수 능력치·아군 통솔·훈련·사기 반영 */
   static init(W, q) {
     const g = q.my.general || { m: 70, l: 70 };
+    W.def.heroName = g.name || null; /* 2026-12-07 내 장수 이름표 */
     const gx = GearFx.of(g); const H = W.squads[W.heroS]; if (H) { H.dmgMul = (H.dmgMul || 1) * StatMap.heroDmg(g.m) * gx.dmg; for (const m of H.members) W.hp[m] *= Math.min(1.2, StatMap.heroHp(g.m)) * gx.hp; } W.def.heroMul = (W.def.heroMul || 1) * gx.dmg; /* 2026-12-06 무기 → 장수 공격·무쌍·강타, 말 → 체력 조금 */
     const k = StatMap.troop(g.l) * StatMap.train(q.my.train) * gx.troop;
     for (const S of W.squads) if (S.side === 0 && !S.hero) { S.dmgMul = (S.dmgMul || 1) * k; if (q.my.morale !== undefined) S.morale = Math.min(S.morale, q.my.morale); S.morale = Math.min(130, S.morale + gx.mor); } /* 병법서 → 군사 공격·사기 */
