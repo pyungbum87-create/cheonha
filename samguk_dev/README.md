@@ -112,6 +112,8 @@ python3 -m http.server 8766 --directory /home/claude/cheonha  # 그다음 /samgu
 - 다듬기(사장님 "언덕이 하늘에 · 건물이 억지로 붙인 느낌"): 언덕 띠(ridge)의 둥근 검은 그림자 제거(공중에 뜬 듯 보이던 원인), 맵 위·아래 끝 밖 언덕 제거, 시작 줌인이 맵 밖(검은 곳)을 보이지 않게.
   성 안 바닥 = 들판 그림을 다져진 흙빛으로 바꾼 t_town(붓 터치가 같아 이어짐, 성벽 반대쪽은 서서히 섞임), 길 = x_road(밟힌 흙, 가장자리 흐림).
   건물 그림은 채도 -15%·대비 -10%·따뜻한 빛·밑동 흙먼지로 들판 색에 맞춤, 밑동 둘레 흙 자국 + 오른쪽 아래 그림자.
+- 지형 소품 12종 추가(사장님 "똑같은 언덕만 쓰지 말고 스테이지별로 나누고 섞어서"): ChatGPT 「Generate Terrain Props Image」 2장(기존 들판·언덕 그림을 첨부해 같은 그림체) → 마젠타 배경 풀어내기(색 분리 + 분홍 번짐 → 마른 풀빛) + 가장자리 부드럽게.
+  bg/p_rockridge·gully·outcrop·deadtree·scrub·fence·knoll·reedbed·mossrock·bamboo·hedge·debris. 묶음 `TerrainKit.PACKS`(dry·rocky·ruin·green·river), 지형별 후보 `PACK_BY`, 판마다 battleId로 주 묶음 하나 + 다른 묶음 조금 섞음(`TerrainKit.pack`). 같은 전투는 늘 같은 모습. 그림만 바뀌고 전투 결과는 그대로(회귀 지문 차이 0).
 
 ## 남은 일
 1. (2026-12-06 완료) 새 그림 4장: `samguk/battle/bg/p_n3wall`(좌우로 이어지는 성벽, 안쪽에서 본 모습), `p_n3gate`(성문 누각), `p_n3gate_broken`(부서진 성문), `p_n3hill`(둔덕). 지피티 대화 「Generate Battle Image」, 마젠타 배경 빼기. 크기 맞춤은 render.js `FIELD_ART`(성벽 h 1.0, 성문 h 1.29, 언덕 w 2.6·mid 0.42). 그림이 없으면 천군 그림으로 대신 그림.

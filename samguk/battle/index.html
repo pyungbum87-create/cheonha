@@ -2516,12 +2516,12 @@ function drawStanding(c, W) { const z = cam.z, FH = W.FH, B = bioOf(W);
     if (fl) { c.save(); c.translate(sx, 0); c.scale(-1, 1); c.drawImage(im, -ww / 2, sy - hh, ww, hh); c.restore(); } else c.drawImage(im, sx - ww / 2, sy - hh, ww, hh); }
     return; }
   // 소품: 3~7개 무리로 묶어 가장자리 쪽에 불규칙 배치 (병사 이동·시야 방해 없음)
-  if (B && !W._bprops) { let r = 9137; const rnd = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, out = [], pick = L => { let t = 0; for (const e of L) t += e[2]; let v = rnd() * t; for (const e of L) if ((v -= e[2]) <= 0) return e; return L[0]; };
-    for (const side of [0, 1]) for (let y = -20; y < FH + 60; y += 48 + rnd() * 52) { const e = pick(B.edge), big = e[1] >= 75, dx = big ? -40 + rnd() * 70 : 10 + rnd() * 85; out.push({ k: e[0], x: side ? 750 - dx : dx, y: y + rnd() * 20, h: e[1] * (0.85 + rnd() * 0.3), fl: rnd() < 0.5, sh: 1 });
-      if (rnd() < 0.45) { const m = pick(B.mid); out.push({ k: m[0], x: side ? 750 - 70 - rnd() * 70 : 70 + rnd() * 70, y: y + rnd() * 40, h: m[1] * (0.8 + rnd() * 0.4), fl: rnd() < 0.5, sh: 1 }); } }
+  if (B && !W._bprops) { const P0 = W.def.propPack || B; /* 2026-12-07 판마다 다른 지형 소품 묶음(TerrainKit.pack) */ let r = W.def.propSeed || 9137; const rnd = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, out = [], pick = L => { let t = 0; for (const e of L) t += e[2]; let v = rnd() * t; for (const e of L) if ((v -= e[2]) <= 0) return e; return L[0]; };
+    for (const side of [0, 1]) for (let y = -20; y < FH + 60; y += 48 + rnd() * 52) { const e = pick(P0.edge), big = e[1] >= 75, dx = big ? -40 + rnd() * 70 : 10 + rnd() * 85; out.push({ k: e[0], x: side ? 750 - dx : dx, y: y + rnd() * 20, h: e[1] * (0.85 + rnd() * 0.3), fl: rnd() < 0.5, sh: 1 });
+      if (rnd() < 0.45) { const m = pick(P0.mid); out.push({ k: m[0], x: side ? 750 - 70 - rnd() * 70 : 70 + rnd() * 70, y: y + rnd() * 40, h: m[1] * (0.8 + rnd() * 0.4), fl: rnd() < 0.5, sh: 1 }); } }
     for (let k = 0; k < FH / 105; k++) { const side = rnd() < 0.5, gx = side ? 475 + rnd() * 150 : 125 + rnd() * 150, gy = 80 + rnd() * (FH - 200), n = 2 + ((rnd() * 3) | 0); // 옆쪽: 중간 크기 무리
-      for (let q = 0; q < n; q++) { const e = q ? pick(B.mid) : pick(B.fl), a = rnd() * 6.3, d = q ? 18 + rnd() * 30 : 0; out.push({ k: e[0], x: gx + Math.cos(a) * d, y: gy + Math.sin(a) * d * 0.7, h: e[1] * 1.2 * (q ? 0.8 + rnd() * 0.3 : 0.9 + rnd() * 0.25), fl: rnd() < 0.5, sh: 1 }); } }
-    for (let k = 0; k < FH / 280; k++) { const m = pick(B.mid); out.push({ k: m[0], x: 250 + rnd() * 250, y: 120 + rnd() * (FH - 300), h: m[1] * 0.75, fl: rnd() < 0.5, sh: 1 }); } // 가운데: 작은 것 몇 개
+      for (let q = 0; q < n; q++) { const e = q ? pick(P0.mid) : pick(P0.fl), a = rnd() * 6.3, d = q ? 18 + rnd() * 30 : 0; out.push({ k: e[0], x: gx + Math.cos(a) * d, y: gy + Math.sin(a) * d * 0.7, h: e[1] * 1.2 * (q ? 0.8 + rnd() * 0.3 : 0.9 + rnd() * 0.25), fl: rnd() < 0.5, sh: 1 }); } }
+    for (let k = 0; k < FH / 280; k++) { const m = pick(P0.mid); out.push({ k: m[0], x: 250 + rnd() * 250, y: 120 + rnd() * (FH - 300), h: m[1] * 0.75, fl: rnd() < 0.5, sh: 1 }); } // 가운데: 작은 것 몇 개
     if (B.top) { const [wk, tk] = B.top; for (let x = -300; x < 1060; x += 58) out.push({ k: wk, x, y: -24, h: 88, sh: 0 }); if (tk === "citygate") out.push({ k: tk, x: 375, y: 2, h: 96, sh: 0 }); else for (const x of [-30, 780]) out.push({ k: tk, x, y: 0, h: 104, sh: 0 }); }
     out.sort((a, b) => a.y - b.y); { const C = W.def.city, ok = p => p.y > 30 && p.y < FH - 10; /* 맵 위·아래 끝 밖에 걸친 언덕은 허공에 뜬 듯 보여 뺌 */ W._bprops = C ? out.filter(p => ok(p) && (p.y < Math.min(C.inY0, C.inY1) - 10 || p.y > Math.max(C.inY0, C.inY1) + 60)) : out.filter(ok); } } /* 성 안(시가지)에는 들판 소품(풀더미·바위)을 두지 않음 */
   if (B && W._bprops) { for (const p of W._bprops) { const im = bioImg("p_" + p.k); if (!im) continue; const [sx, sy] = w2s(p.x, p.y), h = p.h * z, w = h * im.width / im.height; if (sy < -10 || sy - h > SH + 10 || sx + w < -10 || sx - w > SW + 10) continue;
@@ -2648,7 +2648,7 @@ function drawBg(W) {
     const [ox, oy] = w2s(W.x[m], W.y[m]), z = cam.z, rr = 13 * z, pul = tr === 2 ? 0.75 + 0.25 * Math.sin(performance.now() / 260) : 0.8; c.save(); c.lineWidth = Math.max(1.5, (tr === 2 ? 2.6 : 2) * z); c.strokeStyle = tr === 2 ? `rgba(255,215,90,${pul})` : "rgba(196,128,62,.85)";
     if (tr === 2) { c.shadowColor = "rgba(255,210,80,.9)"; c.shadowBlur = 8 * z; } c.beginPath(); c.ellipse(ox, oy, rr, rr * 0.42, 0, 0, 6.283); c.stroke(); c.restore(); }
 }
-const GROUND_PROPS = new Set(["ridge"]); /* 그림 자체가 땅인 소품(그림자 없음) */
+const GROUND_PROPS = new Set(["ridge", "rockridge", "gully", "outcrop", "deadtree", "scrub", "fence", "knoll", "reedbed", "mossrock", "bamboo", "hedge", "debris"]); /* 그림 자체가 땅인 소품(그림자 없음) */
 const FIELD_WALL_TAGS = new Set(["city", "gate", "ring", "bld"]); /* bld = 성 안 건물 밑동(그림은 FieldPainter.city) */ /* 그림이 따로 있거나(성벽·성문) 보이지 않는 벽(결투장) */
 // 삼국지 천하대결 · 언덕과 성벽 그리기 (바닥 위, 병사 아래)
 // 그림 규격(art brief): 위에서 약 55도로 내려다본 각도, 왼쪽 위 빛. 그림 쪽 비율은 FIELD_ART에서 맞춘다.
@@ -4457,11 +4457,11 @@ function showMenu() {
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (ExtBattle.on) { $("#menu").style.display = "none"; $("#g2").innerHTML = ""; if (!ExtBattle.lis) { ExtBattle.lis = 1; ExtBattle.listen(); } return; } /* 전략 화면이 띄운 전투 화면: 메뉴 없이 상황을 기다린다 */
   if (!DEV) { /* 삼국지 천하대결 전투 시험판: 첫 화면 = 시험 판 2개 (여정·프롤로그는 개발 메뉴에서만) */
-    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-07 15:09 (한국 시각)</p></div>`;
+    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-07 15:25 (한국 시각)</p></div>`;
     $("#menu").style.display = "block"; $("#panel").style.display = "none"; $("#scnList").innerHTML = "";
     const go = k => { jJump(JST.length - k); jStart(); }; $("#t3Siege").onclick = () => go(2); $("#t3Hill").onclick = () => go(1); return; }
   if (!DEV && !jLoad() && !Save.get("sgtd_m1_pro_seen")) { Save.set("sgtd_m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-07 15:09 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-07 15:25 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });
@@ -5235,6 +5235,20 @@ class TerrainKit {
   static CAV = new Set(["cavalry"]);
   static OPEN = { field: 1 }; /* 기병 보너스가 붙는 판 종류 */
   static apply(T, q) { const f = TerrainKit.LAYOUT[TerrainKit.ALIAS[q.terrain] || q.terrain]; return f ? f(T) : []; }
+  /* 2026-12-07 지형 소품 묶음 (사장님 "똑같은 언덕만 쓰지 말고 스테이지별로 나누고 섞어서"): [그림, 월드 높이, 비중]. 모두 같은 들판 바닥 위에 그린 그림(ChatGPT 「Generate Terrain Props Image」) */
+  static PACKS = {
+    dry: { edge: [["ridge", 150, 2], ["rockridge", 140, 2], ["scrub", 120, 2], ["gully", 130, 1], ["boulders", 46, 1], ["bush", 32, 1]], mid: [["boulders", 26, 1], ["bush", 28, 1]], fl: [["scrub", 70, 1], ["boulders", 34, 1], ["bush", 30, 1]] },
+    rocky: { edge: [["rockridge", 150, 3], ["outcrop", 130, 2], ["ridge", 150, 1], ["boulders", 50, 2]], mid: [["boulders", 28, 2], ["bush", 26, 1]], fl: [["outcrop", 70, 1], ["boulders", 36, 2]] },
+    ruin: { edge: [["fence", 120, 2], ["deadtree", 150, 2], ["gully", 130, 1], ["ridge", 150, 1], ["debris", 90, 1]], mid: [["boulders", 26, 1], ["bush", 28, 1]], fl: [["debris", 60, 1], ["scrub", 64, 1], ["boulders", 34, 1]] },
+    green: { edge: [["knoll", 140, 3], ["hedge", 110, 2], ["mossrock", 120, 1], ["bamboo", 150, 1], ["ridge", 150, 1]], mid: [["bush", 28, 2], ["boulders", 26, 1]], fl: [["hedge", 64, 1], ["mossrock", 60, 1], ["bush", 30, 1]] },
+    river: { edge: [["reedbed", 120, 3], ["knoll", 140, 2], ["mossrock", 120, 1], ["hedge", 110, 1]], mid: [["bush", 28, 1], ["boulders", 26, 1]], fl: [["reedbed", 64, 1], ["mossrock", 56, 1]] }
+  };
+  static PACK_BY = { plain: ["dry", "ruin", "green"], mountain: ["rocky", "dry"], pass: ["rocky", "ruin"], forest: ["green", "rocky"], river: ["river", "green"], siege: ["dry", "ruin", "rocky"] };
+  /** 판마다: 지형에 맞는 묶음 하나를 주로, 다른 묶음 하나를 조금 섞는다(같은 전투는 같은 모습 = battleId로 정함) */
+  static pack(q, siege) { let h = 7; for (const ch of String(q.battleId || q.title || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const L = TerrainKit.PACK_BY[siege ? "siege" : q.terrain] || TerrainKit.PACK_BY.plain, a = TerrainKit.PACKS[L[h % L.length]], b = TerrainKit.PACKS[L[(h >>> 3) % L.length]] || a;
+    const mix = k => a[k].concat(b === a ? [] : b[k].map(e => [e[0], e[1], e[2] * 0.4]));
+    return { pack: { edge: mix("edge"), mid: mix("mid"), fl: mix("fl") }, seed: 1000 + (h % 90000) }; }
 }
 /** 2026-12-06 장비 효과 (사장님 "장비를 얻어서 더 강해지게"): 전략 화면에서 장착한 장비(general.gear = [{slot, name, p}]) → 전투 배율.
  *  무기 = 장수 공격·기술 +8%/점, 말 = 장수 이동 +6%/점, 병법서 = 군사 공격 +3%/점·사기 +5/점. 적장의 무기·말도 적장에게 같은 식으로 */
@@ -5270,7 +5284,7 @@ class FieldKind {
     if (fg && fg.gid) enemy.push({ id: fg.name, skin: ExtBattle.look(fg, q.foe.unit) || { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", bsk: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
       ai: { start: 6 }, boss: { name: fg.name, hp: Math.round((40 + fg.m * 0.8) * GearFx.of(fg).hp), dmg: +((0.7 + fg.m / 70) * GearFx.of(fg).dmg).toFixed(2), shock: 25, escape: true } }); /* 적장 장비(무기·말)도 반영 */
     T.enemy = () => JSON.parse(JSON.stringify(enemy));
-    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = Object.assign(T.defOver || {}, { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [] }); /* 성 안 건물(city)은 CastleKind.apply에서 먼저 넣음 */ if (siege && weDefend) T.defOver.hero = { x: T.cityWall.gate.x, y: T.cityWall.y + 140 }; /* 2026-12-07 수성: 내 장수는 성문 바로 안쪽에서 시작(예전엔 성 안 맨 끝 빈터라 한참 걸어와야 했다) */ /* 진형 단추 없음 · 명령에 따라 자동 */
+    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; { const P = TerrainKit.pack(q, siege); T.defOver = Object.assign(T.defOver || {}, { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [], propPack: P.pack, propSeed: P.seed }); } /* 성 안 건물(city)은 CastleKind.apply에서 먼저 넣음 */ if (siege && weDefend) T.defOver.hero = { x: T.cityWall.gate.x, y: T.cityWall.y + 140 }; /* 2026-12-07 수성: 내 장수는 성문 바로 안쪽에서 시작(예전엔 성 안 맨 끝 빈터라 한참 걸어와야 했다) */ /* 진형 단추 없음 · 명령에 따라 자동 */
     /* 시작 소개(컷인): 장수·병력·상황·목표 */
     const g = q.my.general || { name: q.my.name, m: 70, l: 70 }, f2 = fg || { name: q.foe.name, m: 40, l: 45 };
     T.intro = [`병력 ${(q.my.troops || 0).toLocaleString()} 대 ${(q.foe.troops || 0).toLocaleString()}`, `${g.name} 무력 ${g.m}·통솔 ${g.l}  ·  ${f2.name} 무력 ${f2.m}·통솔 ${f2.l}`, ...[GearFx.line(q.my.general)].filter(Boolean), ...terrLines, ...sc.lines,

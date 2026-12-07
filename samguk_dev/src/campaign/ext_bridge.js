@@ -166,6 +166,20 @@ class TerrainKit {
   static CAV = new Set(["cavalry"]);
   static OPEN = { field: 1 }; /* 기병 보너스가 붙는 판 종류 */
   static apply(T, q) { const f = TerrainKit.LAYOUT[TerrainKit.ALIAS[q.terrain] || q.terrain]; return f ? f(T) : []; }
+  /* 2026-12-07 지형 소품 묶음 (사장님 "똑같은 언덕만 쓰지 말고 스테이지별로 나누고 섞어서"): [그림, 월드 높이, 비중]. 모두 같은 들판 바닥 위에 그린 그림(ChatGPT 「Generate Terrain Props Image」) */
+  static PACKS = {
+    dry: { edge: [["ridge", 150, 2], ["rockridge", 140, 2], ["scrub", 120, 2], ["gully", 130, 1], ["boulders", 46, 1], ["bush", 32, 1]], mid: [["boulders", 26, 1], ["bush", 28, 1]], fl: [["scrub", 70, 1], ["boulders", 34, 1], ["bush", 30, 1]] },
+    rocky: { edge: [["rockridge", 150, 3], ["outcrop", 130, 2], ["ridge", 150, 1], ["boulders", 50, 2]], mid: [["boulders", 28, 2], ["bush", 26, 1]], fl: [["outcrop", 70, 1], ["boulders", 36, 2]] },
+    ruin: { edge: [["fence", 120, 2], ["deadtree", 150, 2], ["gully", 130, 1], ["ridge", 150, 1], ["debris", 90, 1]], mid: [["boulders", 26, 1], ["bush", 28, 1]], fl: [["debris", 60, 1], ["scrub", 64, 1], ["boulders", 34, 1]] },
+    green: { edge: [["knoll", 140, 3], ["hedge", 110, 2], ["mossrock", 120, 1], ["bamboo", 150, 1], ["ridge", 150, 1]], mid: [["bush", 28, 2], ["boulders", 26, 1]], fl: [["hedge", 64, 1], ["mossrock", 60, 1], ["bush", 30, 1]] },
+    river: { edge: [["reedbed", 120, 3], ["knoll", 140, 2], ["mossrock", 120, 1], ["hedge", 110, 1]], mid: [["bush", 28, 1], ["boulders", 26, 1]], fl: [["reedbed", 64, 1], ["mossrock", 56, 1]] }
+  };
+  static PACK_BY = { plain: ["dry", "ruin", "green"], mountain: ["rocky", "dry"], pass: ["rocky", "ruin"], forest: ["green", "rocky"], river: ["river", "green"], siege: ["dry", "ruin", "rocky"] };
+  /** 판마다: 지형에 맞는 묶음 하나를 주로, 다른 묶음 하나를 조금 섞는다(같은 전투는 같은 모습 = battleId로 정함) */
+  static pack(q, siege) { let h = 7; for (const ch of String(q.battleId || q.title || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const L = TerrainKit.PACK_BY[siege ? "siege" : q.terrain] || TerrainKit.PACK_BY.plain, a = TerrainKit.PACKS[L[h % L.length]], b = TerrainKit.PACKS[L[(h >>> 3) % L.length]] || a;
+    const mix = k => a[k].concat(b === a ? [] : b[k].map(e => [e[0], e[1], e[2] * 0.4]));
+    return { pack: { edge: mix("edge"), mid: mix("mid"), fl: mix("fl") }, seed: 1000 + (h % 90000) }; }
 }
 /** 2026-12-06 장비 효과 (사장님 "장비를 얻어서 더 강해지게"): 전략 화면에서 장착한 장비(general.gear = [{slot, name, p}]) → 전투 배율.
  *  무기 = 장수 공격·기술 +8%/점, 말 = 장수 이동 +6%/점, 병법서 = 군사 공격 +3%/점·사기 +5/점. 적장의 무기·말도 적장에게 같은 식으로 */
@@ -201,7 +215,7 @@ class FieldKind {
     if (fg && fg.gid) enemy.push({ id: fg.name, skin: ExtBattle.look(fg, q.foe.unit) || { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", bsk: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
       ai: { start: 6 }, boss: { name: fg.name, hp: Math.round((40 + fg.m * 0.8) * GearFx.of(fg).hp), dmg: +((0.7 + fg.m / 70) * GearFx.of(fg).dmg).toFixed(2), shock: 25, escape: true } }); /* 적장 장비(무기·말)도 반영 */
     T.enemy = () => JSON.parse(JSON.stringify(enemy));
-    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = Object.assign(T.defOver || {}, { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [] }); /* 성 안 건물(city)은 CastleKind.apply에서 먼저 넣음 */ if (siege && weDefend) T.defOver.hero = { x: T.cityWall.gate.x, y: T.cityWall.y + 140 }; /* 2026-12-07 수성: 내 장수는 성문 바로 안쪽에서 시작(예전엔 성 안 맨 끝 빈터라 한참 걸어와야 했다) */ /* 진형 단추 없음 · 명령에 따라 자동 */
+    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; { const P = TerrainKit.pack(q, siege); T.defOver = Object.assign(T.defOver || {}, { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [], propPack: P.pack, propSeed: P.seed }); } /* 성 안 건물(city)은 CastleKind.apply에서 먼저 넣음 */ if (siege && weDefend) T.defOver.hero = { x: T.cityWall.gate.x, y: T.cityWall.y + 140 }; /* 2026-12-07 수성: 내 장수는 성문 바로 안쪽에서 시작(예전엔 성 안 맨 끝 빈터라 한참 걸어와야 했다) */ /* 진형 단추 없음 · 명령에 따라 자동 */
     /* 시작 소개(컷인): 장수·병력·상황·목표 */
     const g = q.my.general || { name: q.my.name, m: 70, l: 70 }, f2 = fg || { name: q.foe.name, m: 40, l: 45 };
     T.intro = [`병력 ${(q.my.troops || 0).toLocaleString()} 대 ${(q.foe.troops || 0).toLocaleString()}`, `${g.name} 무력 ${g.m}·통솔 ${g.l}  ·  ${f2.name} 무력 ${f2.m}·통솔 ${f2.l}`, ...[GearFx.line(q.my.general)].filter(Boolean), ...terrLines, ...sc.lines,
