@@ -3,7 +3,7 @@
 // =====================================================================
 let W = null, running = false, paused = false, acc = 0, lastT = 0, curId = null, adPre = false, perfMode = null;
 const ft = []; let simMs = 0, drawMs = 0;
-function startBattle(id, opts = {}) { UI.spk = null; document.body.classList.toggle("duel", !!(opts.def && opts.def.duel)); /* 일기토: 군대 지휘 화면 숨김 */ autoQ.next = 5; autoQ.down = 0; if (quality === "auto" && qLevel < 2) { qLevel = 2; resize(); } pxPreload(); loadHold = performance.now() + 2500; try { const d0 = opts.def || {}; animLoad([heroSkin(d0.rank).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))).then(() => { loadHold = 0; }, () => { loadHold = 0; }); } catch (e) { loadHold = 0; } /* 2026-12-05 끊김: 그림을 다 불러 아틀라스에 넣을 때까지(최대 2.5초) 전투 시간을 멈춤 — 싸우는 도중에 아틀라스를 다시 만들며 멈칫하던 것 */
+function startBattle(id, opts = {}) { UI.spk = null; document.body.classList.toggle("duel", !!(opts.def && opts.def.duel)); /* 일기토: 군대 지휘 화면 숨김 */ autoQ.next = 5; autoQ.down = 0; if (quality === "auto") { const learned = +(Save.get("sgtd_cg_qlv") || 2); const want = Math.max(1.25, Math.min(2, learned || 2)); if (qLevel !== want) { qLevel = want; resize(); } } /* 2026-12-07 끊김: 이 폰에서 지난번에 낮춘 화질로 바로 시작(판마다 2배로 시작했다가 낮추며 멈칫하던 것) */ pxPreload(); loadHold = performance.now() + 2500; try { const d0 = opts.def || {}; animLoad([heroSkin(d0.rank).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))).then(() => { loadHold = 0; }, () => { loadHold = 0; }); } catch (e) { loadHold = 0; } /* 2026-12-05 끊김: 그림을 다 불러 아틀라스에 넣을 때까지(최대 2.5초) 전투 시간을 멈춤 — 싸우는 도중에 아틀라스를 다시 만들며 멈칫하던 것 */
   if (OPT.match !== "data") applyMatch();
   const def = Object.assign({ id }, opts.def || SCN[id]);
   const so = { adReserve: adPre && !opts.perf, allyAI: !!opts.allyAI, script: opts.script, autoReserve: !!opts.autoReserve || (!opts.perf && OPT.reserveMode === "auto") };
@@ -81,7 +81,8 @@ const PERF_OFF = new Set(); let stepMs = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   if (!running || !W) return;
-  const rawMs = now - lastT; { if (rawMs > 120 && rawMs < 5000 && W.t > 3) { const k = UI.spk || (UI.spk = { n: 0, max: 0 }); k.n++; k.max = Math.max(k.max, rawMs); } } /* 끊김 기록(0.12초 넘게 멈춘 화면): 결과 화면에 표시 */
+  const rawMs = now - lastT; { if (rawMs > 120 && rawMs < 5000 && W.t > 3) { const k = UI.spk || (UI.spk = { n: 0, max: 0, sim: 0, draw: 0, etc: 0 }); k.n++; k.max = Math.max(k.max, rawMs); const js = frame.lastSim + frame.lastDraw; /* 2026-12-07: 끊김 원인 나누기 — 바로 앞 화면의 계산·그리기 시간이 끊김의 절반을 넘으면 그쪽, 아니면 기타(GPU·메모리 정리·브라우저) */
+    if (js > rawMs * 0.5) { if (frame.lastSim >= frame.lastDraw) k.sim++; else k.draw++; } else k.etc++; } } /* 끊김 기록(0.12초 넘게 멈춘 화면): 결과 화면에 표시 */
   const dtMs = Math.min(100, rawMs); lastT = now; const dt = dtMs / 1000;
   ft.push(Math.min(1000, rawMs)); /* 2026-12-06: 성능 표시는 100ms로 자르지 않은 실제 간격(1초까지) — 0.3초 멈춤도 그대로 보이게. 전투 계산용 dt는 그대로 100ms 상한 */ if (ft.length > 240) ft.shift();
   if (W && !paused && !W.over && running) { const R = PREC.wid === W ? PREC : resetPrec(); R.n++; R.sum += dtMs; if (dtMs > 20) R.slow++; if (dtMs > 50) R.hitch++; R.sec += dtMs; R.secN++;
@@ -97,7 +98,7 @@ function frame(now) {
   spawnFx(W); updateCamera(dt);
   BGM.want(bgmScene(W)); if (!PERF_OFF.has("bg")) drawBg(W); if (!PERF_OFF.has("gl")) render(W, W.over ? 1 : Math.min(1, acc / W.dt)); if (!PERF_OFF.has("ov")) drawOverlay(W); /* PERF_OFF: 개발 시험용(층별 끄기로 끊김 원인 재기), 평소엔 비어 있음 */
   if (UI.fbT) { const l = performance.now() - UI.fbT; if (l >= 0 && l < 3000) CTL.lat.push(l); UI.fbT = 0; }
-  const a2 = performance.now(); simMs = simMs * 0.9 + (a1 - a0) * 0.1; drawMs = drawMs * 0.9 + (a2 - a1) * 0.1;
+  const a2 = performance.now(); simMs = simMs * 0.9 + (a1 - a0) * 0.1; drawMs = drawMs * 0.9 + (a2 - a1) * 0.1; frame.lastSim = a1 - a0; frame.lastDraw = a2 - a1;
   if (now - (frame.uiT || 0) > 200) { frame.uiT = now; updateUI(false); genBarRender(); perfTick(); autoQuality(); hintTick(); }
   if (W.over && !W.shown) { W.shown = true; UI.radial = null; UI.g = null; UI.preview = null;
     if (W.result && W.result.win) { W.finale = performance.now(); W.finStep = 0; setTimeout(() => { W.finale = 0; safeResult(); }, 3800); } else setTimeout(() => safeResult(), 900); }
@@ -126,6 +127,7 @@ function autoQuality() {
   if (s.fps < 40) { if (s.fps < 30 && qLevel > 1.5) { liteFx = true; qLevel = 1.5; autoQ.down = (autoQ.down || 0) + 1; resize(); } else if (!liteFx) liteFx = true; else if (qLevel > 1.25 && s.fps < 26) { qLevel = 1.25; autoQ.down++; resize(); } else return; } /* 30fps 아래면 잔효과·해상도를 한 번에 내림, 그래도 26 아래면 1.25배 */
   else if (s.fps > 56) { if (qLevel < 2 && !autoQ.down) { qLevel = 2; resize(); } else if (liteFx && s.fps > 58) liteFx = false; else return; } /* 2026-12-05 끊김: 해상도를 내렸다 올렸다 반복하면 그때마다 화면을 다시 만들어 멈칫 → 한 판에서 한 번 내리면 다시 올리지 않음 */
   else return;
+  try { Save.set("sgtd_cg_qlv", String(qLevel)); } catch (e) {}
   QHIST.push({ at: perfMode && perfMode.long ? ((performance.now() - perfMode.start) / 60000).toFixed(1) + "분" : W.t.toFixed(0) + "초", from, to: qLevel - (liteFx ? 0.25 : 0), fps: +s.fps.toFixed(0) }); (DEV && showBanner("화질 자동 조정"));
 }
 function perfTick() {

@@ -32,9 +32,10 @@ let topH = 64, botH = 130;
 function resize() {
   SW = innerWidth; SH = innerHeight;
   const dev = Math.min(3, devicePixelRatio || 1);
-  DPR = quality === "high" ? dev : quality === "low" ? 1 : Math.min(qLevel, dev); BD = Math.min(1.5, DPR); OD = Math.min(2, DPR); /* 2026-12-06 끊김: 바닥·성벽 층(bg)만 1.5배까지(그리는 점 44% 줄임), 병사(gl)·글씨(ov)는 선명하게 그대로 */
-  glC.width = Math.round(SW * DPR); glC.height = Math.round(SH * DPR);
-  bgC.width = Math.round(SW * BD); bgC.height = Math.round(SH * BD); ovC.width = Math.round(SW * OD); ovC.height = Math.round(SH * OD);
+  DPR = quality === "high" ? dev : quality === "low" ? 1 : Math.min(qLevel, dev); BD = Math.min(1.25, DPR); OD = Math.min(2, DPR); /* 2026-12-07 끊김: 바닥·성벽 층(bg)은 1.25배까지(매 화면 통째로 다시 칠하는 층이라 점 수가 곧 부담), 병사(gl)·글씨(ov)는 선명하게 */
+  /* 2026-12-07 끊김: 폰은 주소창이 들어가고 나올 때마다 resize가 오는데, 캔버스 크기를 다시 넣으면 크기가 같아도 통째로 새로 만들어져 한 번 크게 멈춘다 → 바뀐 것만 */
+  const fit = (cv, w, h) => { w = Math.round(w); h = Math.round(h); if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h; };
+  fit(glC, SW * DPR, SH * DPR); fit(bgC, SW * BD, SH * BD); fit(ovC, SW * OD, SH * OD);
   topH = $("#top").getBoundingClientRect().bottom + 12; /* 2026-12-04: 위 유리판이 떠 있고 단추 글자가 아래로 나옴 */ botH = $("#bot").style.visibility === "hidden" ? 0 : $("#bot").getBoundingClientRect().height; document.documentElement.style.setProperty("--botH", Math.round(botH) + "px"); /* 2026-12-06: 단추 높이를 실제 부대 막대 높이에 맞춤(전엔 130 고정이라 단추가 붕 떠 있었음) */
 }
 const baseZ = () => Math.min(SW, SH * 0.62) / 760;

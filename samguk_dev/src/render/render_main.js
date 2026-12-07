@@ -146,8 +146,9 @@ function render(W, alpha) {
     const [sx, sy] = w2s(S.cx, S.cy), r = Math.max(30, fwidth(S)[0]) * z; if (aN < 6000) put(addB, aN++, sx, sy, r * 1.3, r * 0.8, "dot", 0, 0, 0.22 + 0.08 * Math.sin(now / 120), 1, 0.78, 0.3); }
   // 입자
   const dtv = 1 / 60;
-  for (let k = P.length - 1; k >= 0; k--) { const p = P[k]; p.l -= dtv; if (p.l <= 0) { P.splice(k, 1); continue; } p.x += p.vx * dtv; p.y += p.vy * dtv; const [sx, sy] = w2s(p.x, p.y), a = p.l / p.l0;
+  let pDead = 0; for (let k = P.length - 1; k >= 0; k--) { const p = P[k]; p.l -= dtv; if (p.l <= 0) { pDead++; continue; } p.x += p.vx * dtv; p.y += p.vy * dtv; const [sx, sy] = w2s(p.x, p.y), a = p.l / p.l0;
     if (p.add) { if (aN < 6000) put(addB, aN++, sx, sy, p.s * z, p.s * z, "dot", 0, 0, a, ...p.c); } else { keyA[sN] = sy; put(stage, sN++, sx, sy, p.s * z * (1.5 - a * 0.5), p.s * z * (1.5 - a * 0.5), "dot", 0, 0, a * 0.5, ...p.c); } }
+  if (pDead) { let j = 0; for (let k = 0; k < P.length; k++) if (P[k].l > 0) P[j++] = P[k]; P.length = j; } /* 2026-12-07 끊김: 다 탄 알갱이를 하나씩 splice(배열 당기기 수백 번) → 한 번에 앞으로 모음 */
   sortStage();
   gl.viewport(0, 0, glC.width, glC.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(prog); gl.uniform2f(U.uRes, SW, SH);
   gl.bindTexture(gl.TEXTURE_2D, texA); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); drawBuf(up, sN);

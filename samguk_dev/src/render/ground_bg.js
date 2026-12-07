@@ -99,8 +99,13 @@ function drawStanding(c, W) { const z = cam.z, FH = W.FH, B = bioOf(W);
 // 배경 음악 (픽사베이, 사장님 선곡 9곡): 장면이 바뀌면 1초 교차 전환, 승리·패배는 한 번만
 const BGM = { cur: null, el: null, on: (() => { try { return Save.get("sgtd_cg_bgm") !== "0"; } catch (e) { return true; } })(), vol: 0.36, unlocked: false,
   NAMES: { title: "타이틀", village: "마을·진영", march: "행군(0장 전투)", battle: "전쟁(1장 전투)", raid: "기습", naval: "해상전", boss: "적장", victory: "승리·승급", defeat: "패배" },
-  want(k) { if (k === this.cur) return; this.cur = k; if (!this.on || !this.unlocked) return; this.start(k); },
-  start(k) { const old = this.el, once = k === "victory" || k === "defeat"; let a = null; if (k) { a = new Audio("music/" + k + ".mp3"); a.loop = !once; a.volume = 0; a.play().then(() => { this.err = null; }).catch(e => { this.err = (e && e.name) || "err"; this.cur = null; this.want0 = k; try { if (!this.warned) { this.warned = 1; showBanner("소리가 막혔어요 · 화면을 한 번 눌러 주세요"); } } catch (e2) {} }); }
+  /* 2026-12-07 끊김: 곡을 32초 반복(승리·패배 9초)으로 줄이고, 곡마다 소리 장치를 한 번만 만들어 다시 씀(장면이 바뀔 때마다 새로 받아 풀던 것 없앰).
+     전투 ↔ 적장 곡은 6초 안에 다시 바뀌지 않게(적장이 나왔다 숨었다 할 때 곡이 계속 새로 시작되던 것) */
+  pool: {}, at: 0, ONCE: new Set(["victory", "defeat"]), FLIP: new Set(["battle", "boss"]),
+  get(k) { let a = this.pool[k]; if (!a) { a = this.pool[k] = new Audio("music/" + k + ".mp3"); a.preload = "auto"; } return a; },
+  prime(list) { for (const k of list) this.get(k); },
+  want(k) { if (k === this.cur) return; const now = performance.now(); if (this.FLIP.has(k) && this.FLIP.has(this.cur) && now - this.at < 6000) return; this.cur = k; this.at = now; if (!this.on || !this.unlocked) return; this.start(k); },
+  start(k) { const old = this.el, once = this.ONCE.has(k); let a = null; if (k) { a = this.get(k); if (a === old) return; a.loop = !once; a.volume = 0; if (once) a.currentTime = 0; a.play().then(() => { this.err = null; }).catch(e => { this.err = (e && e.name) || "err"; this.cur = null; this.want0 = k; try { if (!this.warned) { this.warned = 1; showBanner("소리가 막혔어요 · 화면을 한 번 눌러 주세요"); } } catch (e2) {} }); }
     this.el = a; const t0 = performance.now(), f = () => { const p = Math.min(1, (performance.now() - t0) / 1000); if (a) a.volume = this.vol * p; if (old) old.volume = this.vol * (1 - p); if (p < 1) requestAnimationFrame(f); else if (old) old.pause(); }; requestAnimationFrame(f); },
   toggle() { this.on = !this.on; try { Save.set("sgtd_cg_bgm", this.on ? "1" : "0"); } catch (e) {} if (this.on) { const k = this.cur; this.cur = null; this.want(k); } else { if (this.el) this.el.pause(); this.el = null; } } };
 addEventListener("pointerdown", () => { try { if (SFX.ac && SFX.ac.state !== "running") SFX.ac.resume(); } catch (e) {} if (BGM.unlocked && !BGM.err) return; BGM.unlocked = true; const k = BGM.err ? BGM.want0 : BGM.cur; BGM.err = null; BGM.cur = null; BGM.want(k); }, true); /* 소리 막힘 → 다음 터치 때 다시 시도 */

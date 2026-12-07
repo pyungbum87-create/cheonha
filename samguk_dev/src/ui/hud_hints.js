@@ -18,8 +18,10 @@ function updateUI(force) { if (W && W.heroI !== undefined && W.heroDown && !UI.h
     const tl = Object.entries(types).sort((a, b) => b[1] - a[1]).map(([t]) => TNAME[t]).join(""), mor = corpsMorale(C);
     info.push({ C, n, tl, mor, st: L.routed ? "붕괴" : ORDER_NAME[L.order.kind] || "", sel: UI.sel.includes(C.id), lock: tacticLocked(corpsSquads(C.id)) > 0 }); }
   const rein = av > 0 ? `+${av}` : left > 0 ? (nextTr ? (nextTr.by === "time" ? `t${Math.max(0, Math.ceil(nextTr.at - W.t))}` : "p") : "w") : "-";
-  const sig = JSON.stringify(info.map(i => i && (i.dead ? "d" : [i.n, Math.round(i.mor / 5), i.st, i.sel, i.lock, i.tl]))) + rein + UI.sel.length + "/" + aliveCorps().length;
-  if (sig !== cardSig || force) {
+  /* 2026-12-07 끊김: 병사 수·사기는 싸우는 내내 바뀌어 0.2초마다 군단 막대를 통째로 다시 만들었다(폰에서 그때마다 화면 배치 다시 계산) → 모양이 같으면 숫자·사기 막대만 고친다 */
+  const sig = JSON.stringify(info.map(i => i && (i.dead ? "d" : [i.st, i.sel, i.lock, i.tl]))) + rein + UI.sel.length + "/" + aliveCorps().length;
+  if (sig === cardSig && !force) { const box = $("#cards"); info.forEach((i, k) => { if (!i || i.dead) return; const el = box.querySelector(`.card[data-c="${k}"]`); if (!el) return; const b = el.querySelector("b"), m = el.querySelector(".mor i"), t = DN(i.n) >= 10000 ? (DN(i.n) / 1000).toFixed(1) + "k" : DN(i.n).toLocaleString(), w = i.mor + "%"; if (b && b.textContent !== t) b.textContent = t; if (m && m.style.width !== w) { m.style.width = w; m.style.background = i.mor < 15 ? "#ff6b5b" : i.mor < 30 ? "#ffd36b" : "#7fd38a"; } }); }
+  else {
     cardSig = sig;
     $("#cards").innerHTML = info.map((i, k) => !i ? `<div class="card empty" data-c="${k}"><b>-</b><div class="st">빈 칸</div></div>` : i.dead ? `<div class="card empty" data-c="${k}"><b>${i.C.name}</b><div class="st">전멸</div></div>` :
       `<div class="card${i.sel ? " sel" : ""}" data-c="${k}"><div class="nm">${i.C.name} <span>${i.tl}</span></div><b>${DN(i.n) >= 10000 ? (DN(i.n) / 1000).toFixed(1) + "k" : DN(i.n).toLocaleString()}</b><div class="st">${i.st}${i.lock ? " ·⏳" : ""}</div><div class="mor"><i style="width:${i.mor}%;background:${i.mor < 15 ? "#ff6b5b" : i.mor < 30 ? "#ffd36b" : "#7fd38a"}"></i></div></div>`).join("") +
