@@ -11,7 +11,7 @@ const WIND = [[0,-1,'↑'],[1,0,'→'],[0,1,'↓'],[-1,0,'←']];
 const tbU = (tb, x, y) => tb.units.find(u => !u.out && u.x===x && u.y===y);
 const tbT = (tb, x, y) => (x<0 || y<0 || x>=TBW || y>=TBH) ? null : tb.g[y][x];
 const tbDist = (a, b) => Math.abs(a.x-b.x) + Math.abs(a.y-b.y);
-const tbRange = (tb, u, x, y) => u.type==='bow' ? (tbT(tb, x??u.x, y??u.y)==='w' ? 3 : 2) : 1;
+const tbRange = (tb, u, x, y) => TG_RANGED.has(u.type) ? (tbT(tb, x??u.x, y??u.y)==='w' ? 3 : 2) : 1;
 const tbById = (tb, id) => tb.units.find(u => u.id===id);
 let rndFix = 0;
 /* 장수 전법: 기력이 70 이상 모이면 쓸 수 있다. 장수의 능력·특성으로 정해진다. */
@@ -25,15 +25,15 @@ const TB_SK = {
 };
 const TB_SP_COST = 70;
 function tbSkillOf(p, type){
-  if (!p) return type==='cav' ? 'charge' : type==='bow' ? 'volley' : 'wall';
+  if (!p) return TG_MOUNTED.has(type) ? 'charge' : TG_RANGED.has(type) ? 'volley' : 'wall';
   const t = p.tr2 || [], c = [];
   if (t.includes('hwagye') || p.i >= 90) c.push(['blaze', p.i]);
   if (t.includes('gangye') || t.includes('ganpa') || p.i >= 85) c.push(['confuse', p.i - 2]);
   if (t.includes('dukmang') || p.c >= 90) c.push(['rally', p.c - 4]);
-  if (t.includes('ilgi') || t.includes('yongmaeng') || type==='cav' && p.m >= 80) c.push(['charge', p.m]);
-  if (type==='bow' || t.includes('gung')) c.push(['volley', (p.l + p.m)/2]);
+  if (t.includes('ilgi') || t.includes('yongmaeng') || TG_MOUNTED.has(type) && p.m >= 80) c.push(['charge', p.m]);
+  if (TG_RANGED.has(type) || t.includes('gung')) c.push(['volley', (p.l + p.m)/2]);
   if (t.includes('susung') || type==='spear' && p.l >= 75) c.push(['wall', p.l - 3]);
-  if (!c.length) return type==='cav' ? 'charge' : type==='bow' ? 'volley' : 'wall';
+  if (!c.length) return TG_MOUNTED.has(type) ? 'charge' : TG_RANGED.has(type) ? 'volley' : 'wall';
   return c.sort((a,b) => b[1]-a[1])[0][0];
 }
 function tbFx(tb, u, txt, cls){ (tb.fx = tb.fx || []).push({ x:u.x, y:u.y, txt, cls, t:Date.now() }); if (tb.fx.length > 12) tb.fx = tb.fx.slice(-12); }
@@ -73,7 +73,7 @@ function tbSkill(B, u, x, y){
 function tbForecast(tb, a, d){
   const melee = tbDist(a, d)===1, avg = (x, y, m) => { rndFix = 1; const v = tbPow(tb, x, y, m); rndFix = 0; return v; };
   const dmg = Math.min(d.troops, Math.round(avg(a, d, melee)*(a.hidden ? 1.5 : 1)));
-  const back = melee && !a.hidden ? Math.min(a.troops, Math.round(avg(d, Object.assign({}, a), true)*(d.type==='bow' ? .45 : .6)*((d.troops-dmg)/Math.max(1, d.troops)))) : 0;
+  const back = melee && !a.hidden ? Math.min(a.troops, Math.round(avg(d, Object.assign({}, a), true)*(TG_RANGED.has(d.type) ? .45 : .6)*((d.troops-dmg)/Math.max(1, d.troops)))) : 0;
   const adv = UBEATS[a.type]===d.type ? 1 : UBEATS[d.type]===a.type ? -1 : 0;
   return { dmg, back, adv, rout: d.troops - dmg <= d.max*.15 };
 }
@@ -85,7 +85,7 @@ function tbStars(B, w){
 
 function tbStart(){
   const B = G.battle; if (!B || B.done || B.tb || B.kind==='hduel') return;
-  const t = city(B.to), terr = TERRAIN[B.to] || 'plain', siege = B.kind==='siege' && t.wall > 0 && !B.field;
+  const t = city(B.to), terr = TERRAIN[B.to] || 'plain', siege = isSiege(B) && t.wall > 0 && !B.field;
   const g = []; for (let y=0;y<TBH;y++) g.push(Array(TBW).fill('p'));
   const sprinkle = (ch, n, y0, y1) => { for (let i=0;i<n;i++){ const x = ri(0,TBW-1), y = ri(y0,y1); if (g[y][x]==='p') g[y][x] = ch; } };
   if (terr==='mountain'){ sprinkle('m',6,3,6); sprinkle('f',5,3,6); }
@@ -125,7 +125,7 @@ function tbReach(tb, u){
   while (q.length){ q.sort((a,b) => a[2]-b[2]); const [x,y,c] = q.shift();
     for (const [dx,dy] of WIND){ const nx = x+dx, ny = y+dy; if (!tbPass(tb, u, nx, ny)) continue;
       const o = tbU(tb, nx, ny); if (o && o.side!==u.side) continue;
-      const tt = tbT(tb, nx, ny); let cost = TB_COST[tt]; if (u.type==='cav' && (tt==='m' || tt==='f')) cost++;
+      const tt = tbT(tb, nx, ny); let cost = TB_COST[tt]; if (TG_MOUNTED.has(u.type) && (tt==='m' || tt==='f')) cost++;
       let nc = c + cost; if (nc > mp){ if (c!==0) continue; nc = mp; }
       const k = nx+','+ny; if (best[k]===undefined || best[k] > nc){ best[k] = nc; q.push([nx,ny,nc]); } } }
   for (const k of Object.keys(best)){ const [x,y] = k.split(',').map(Number); const o = tbU(tb, x, y); if (o && o!==u) delete best[k]; }
@@ -135,13 +135,13 @@ function tbPow(tb, a, d, melee){
   let k = .10 + a.l/900 + a.m/1500;
   const cti = TI[TERRAIN[G.battle.to] || 'plain'] || 0; if (a.corps && CORPS[a.corps]) k *= 1 + (CORPS[a.corps].p[cti] - 1)*.6; if (d.corps && CORPS[d.corps]) k *= .5 + CORPS[d.corps].h*.5;
   if (UBEATS[a.type]===d.type) k *= 1.25; else if (UBEATS[d.type]===a.type) k *= .8;
-  if (a.type==='bow' && melee) k *= .7;
+  if (TG_RANGED.has(a.type) && melee) k *= .7;
   k *= TB_DEF[tbT(tb, d.x, d.y)] || 1;
-  if (a.type==='cav' && melee && tbT(tb, a.x, a.y)==='p') k *= 1.1;
+  if (TG_MOUNTED.has(a.type) && melee && tbT(tb, a.x, a.y)==='p') k *= 1.1;
   k *= (.6 + a.morale/250) * (.7 + a.train/300);
   if (melee && a.t2.includes('yongmaeng')) k *= 1.1;
-  if (a.type==='bow' && a.t2.includes('gung')) k *= 1.15;
-  if (a.type==='cav' && a.t2.includes('gima')) k *= 1.1;
+  if (TG_RANGED.has(a.type) && a.t2.includes('gung')) k *= 1.15;
+  if (TG_MOUNTED.has(a.type) && a.t2.includes('gima')) k *= 1.1;
   if (d.t2.includes('susung') && 'wk'.includes(tbT(tb, d.x, d.y))) k *= .85;
   const flank = tb.units.filter(o => !o.out && o.side===a.side && o!==a && tbDist(o, d)===1).length;
   if (d.wallT >= tb.turn) k *= .6;
@@ -158,7 +158,7 @@ function tbAttack(B, a, d){
   const dm = tbHit(tb, d, tbPow(tb, a, d, melee)*amb); let line = `${amb>1 ? '매복! ' : ''}${a.name} → ${d.name} -${fmt(dm)}`;
   Snd.sfx(melee ? (amb > 1 ? 'slash' : 'clash') : 'arrow');
   tbFx(tb, d, '-'+fmt(dm), amb>1 ? 'big' : ''); a.sp = Math.min(100, (a.sp||0) + 10); d.sp = Math.min(100, (d.sp||0) + 10);
-  if (melee && d.troops>0 && amb===1){ const cm = tbHit(tb, a, tbPow(tb, d, a, true)*(d.type==='bow' ? .45 : .6)); line += ` · 반격 -${fmt(cm)}`; tbFx(tb, a, '-'+fmt(cm), 'back'); }
+  if (melee && d.troops>0 && amb===1){ const cm = tbHit(tb, a, tbPow(tb, d, a, true)*(TG_RANGED.has(d.type) ? .45 : .6)); line += ` · 반격 -${fmt(cm)}`; tbFx(tb, a, '-'+fmt(cm), 'back'); }
   a.morale = clamp(a.morale+3, 0, 130); tb.log.push(line); tbCheckRout(B, d); tbCheckRout(B, a);
 }
 function tbGate(B, a){
@@ -257,14 +257,14 @@ function tbAiUnit(B, u){
     if (hold && y>2) continue;
     let sc = tb.fire[k] ? -40 : 0, tgt = null; const r = tbRange(tb, u, x, y);
     for (const f of foes){ const d = tbDist(pos, f); if (d>r) continue;
-      const v = 50 + (1 - f.troops/f.max)*20 + (UBEATS[u.type]===f.type ? 15 : UBEATS[f.type]===u.type ? -10*ai : 0) + (f.cmd ? 8 : 0) - (u.type==='bow' && d===1 ? 20 : 0); if (!tgt || v>tgt.v) tgt = { f, v }; }
+      const v = 50 + (1 - f.troops/f.max)*20 + (UBEATS[u.type]===f.type ? 15 : UBEATS[f.type]===u.type ? -10*ai : 0) + (f.cmd ? 8 : 0) - (TG_RANGED.has(u.type) && d===1 ? 20 : 0); if (!tgt || v>tgt.v) tgt = { f, v }; }
     if (tgt) sc += tgt.v;
     sc += (1 - TB_DEF[tbT(tb, x, y)])*30*ai;
     const nf = near(pos);
     const goal = u.side==='att' ? (tb.siege && tb.gate>0 ? { x:3, y:3 } : tb.siege || !nf ? { x:3, y:0 } : nf) : (hold ? pos : nf || pos);
     sc -= tbDist(pos, goal)*3;
     if (u.side==='att' && tbT(tb, x, y)==='k') sc += 200;
-    if (u.side==='att' && tb.siege && tb.gate>0 && u.type!=='bow' && Math.abs(x-3)+Math.abs(y-2)===1) sc += 45;
+    if (u.side==='att' && tb.siege && tb.gate>0 && !TG_RANGED.has(u.type) && Math.abs(x-3)+Math.abs(y-2)===1) sc += 45;
     if (!best || sc>best.sc) best = { x, y, sc, tgt: tgt && tgt.f };
   }
   if (!best){ u.done = true; return; }

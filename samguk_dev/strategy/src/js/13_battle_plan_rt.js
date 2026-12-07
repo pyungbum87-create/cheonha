@@ -8,7 +8,7 @@ function meleeCands(B){ const mine = B[B.ps], ids = new Set(); if (mine.gid) ids
 function meleeTier(B){ const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att, r = (mine.troops*(mine.morale/100))/(foe.troops*(foe.morale/100) || 1);
   return r >= 1.5 ? { k:0, n:'유리', cls:'up', cap:58, dmg:2, hp:120, rein:[40], T:80, rew:1, d:'아군이 많다. 적이 드문드문하다.' } : r >= .8 ? { k:1, n:'호각', cls:'', cap:84, dmg:2.5, hp:100, rein:[28], T:80, rew:1.2, d:'양쪽이 팽팽하다.' } : r >= .5 ? { k:2, n:'불리', cls:'down', cap:100, dmg:2.9, hp:105, rein:[22, 50], T:80, rew:1.6, d:'적이 많다. 원군이 두 번 온다. 대신 전과의 효과가 크다.' } : { k:3, n:'사지', cls:'down', cap:116, dmg:3.3, hp:105, rein:[18, 40, 60], T:72, rew:2.2, d:'적이 구름 같다. 살아 돌아오는 것만으로도 이름이 남는다. 전과의 효과가 두 배가 넘는다.' }; }
 function meleeScene(B){ const sea = frSeason().k, t = TERRAIN[B.to] || 'plain';
-  const base = B.kind==='siege' && !B.field ? (B.ps==='att' ? { k:'att', n:'공성 난전', depot:'성문', hill:'망루', dd:'성문을 부수면 성벽이 절반만 힘을 쓴다. 망루를 차지하면 화살비가 멎는다.' } : { k:'def', n:'수성 난전', depot:'충차', hill:'사다리 거점', dd:'다가오는 충차를 부숴야 한다. 남겨 두면 성문이 흔들린다.' }) : { k:'field', n:'야전 난전', depot:'식량고', hill:'고지', dd:'식량고를 태우고 고지를 차지한다.' };
+  const base = isSiege(B) && !B.field ? (B.ps==='att' ? { k:'att', n:'공성 난전', depot:'성문', hill:'망루', dd:'성문을 부수면 성벽이 절반만 힘을 쓴다. 망루를 차지하면 화살비가 멎는다.' } : { k:'def', n:'수성 난전', depot:'충차', hill:'사다리 거점', dd:'다가오는 충차를 부숴야 한다. 남겨 두면 성문이 흔들린다.' }) : { k:'field', n:'야전 난전', depot:'식량고', hill:'고지', dd:'식량고를 태우고 고지를 차지한다.' };
   base.wx = sea==='winter' ? 'snow' : sea==='summer' ? 'rain' : t==='mountain' ? 'rock' : ''; base.wd = base.wx==='snow' ? '눈밭이라 말이 느리다.' : base.wx==='rain' ? '비가 와서 화살비가 없다. 대신 불이 잘 안 붙는다.' : base.wx==='rock' ? '산비탈에서 바위가 굴러 온다.' : ''; return base; }
 /* 난전 정산 (실시간 난전·예전 난전 공통): 벤 수 → 적 병력, 목표 → 사기·성벽·적장 통솔 */
 function meleeApply(B, res, hp_){
@@ -71,7 +71,7 @@ for (const P of Object.values(PLANS)) P.gl = ({ '고사 작전':'굶', '땅굴':
 let B_ = null;
 function planOffers(B){
   B_ = B;
-  const t = city(B.to), m = B[B.ps], f = B.ps==='att' ? B.def : B.att, siege = B.kind==='siege';
+  const t = city(B.to), m = B[B.ps], f = B.ps==='att' ? B.def : B.att, siege = isSiege(B);
   const ks = Object.keys(PLANS).filter(k => { const P = PLANS[k]; if (P.siege && !siege) return false; if (!P.siege && siege) return false; if (P.side!=='any' && P.side!==B.ps) return false; try { return P.ok(B, t, f, m); } catch(e) { return false; } });
   const prio = k => (k==='starve' || k==='flood' || k==='empty' || k==='ambushF') ? 0 : 1;
   const R = seeded(hashStr(B.to + G.year + G.month));
@@ -95,7 +95,7 @@ function planHtml(B){
   const ks = B.planKs || (B.planKs = planOffers(B));
   const S = strategistFor(B), t = city(B.to), f = B.ps==='att' ? B.def : B.att, mi = Math.max(me().i, S.i);
   B_ = B;
-  const intel = `<div class="intel"><span>적 병력 <b>${fmt(f.troops)}</b></span>${B.kind==='siege' ? `<span>성벽 <b>${t.wall}</b></span><span>성 안 군량 <b class="${grainOf(t) <= 2 ? 'bad' : ''}">${grainOf(t)}개월</b></span>` : ''}<span>적장 지략 <b>${SV(f.st.i)}</b></span></div>`;
+  const intel = `<div class="intel"><span>적 병력 <b>${fmt(f.troops)}</b></span>${isSiege(B) ? `<span>성벽 <b>${t.wall}</b></span><span>성 안 군량 <b class="${grainOf(t) <= 2 ? 'bad' : ''}">${grainOf(t)}개월</b></span>` : ''}<span>적장 지략 <b>${SV(f.st.i)}</b></span></div>`;
   const card = k => { const P = PLANS[k], c0 = P.ch(B, mi, f.st.i, B[B.ps], f), ch = c0 >= 1 ? 1 : Math.min(.95, c0 + (B.intel||0)); return `<button class="tac" data-plan="${k}"><b><span class="gl">${P.gl}</span>${P.n}${ch >= 1 ? ' <span class="chip up">확실</span>' : ` <span class="chip ${ch >= .6 ? 'up' : ch < .35 ? 'down' : ''}">성공 ${Math.round(ch*100)}%</span>`}</b><small>${esc(P.d(B, t, f))}</small></button>`; };
   return `<div class="plan"><div class="mhead"><span class="seal w2">작전</span><b>작전 회의</b></div>
     <div class="row" style="gap:8px;align-items:flex-start">${pp(S, 44)}<p class="small" style="margin:0"><b>${esc(S.n)}</b>: ${S.id===G.pid ? '(스스로 계책을 짠다)' : ks.length ? `"${pick(['적의 약점이 보입니다.', '정면으로 부딪치기 전에 쓸 수가 있습니다.', '이렇게 해 보시지요.'])}"` : '"뾰족한 수가 보이지 않습니다. 정면으로 맞서시지요."'}</p></div>
@@ -113,9 +113,9 @@ const MOMENTS = {
     c:[['별동대로 우회한다', '성공하면 적 사기 -18·병력 감소, 실패하면 아군 손실'], ['진형을 지킨다', '']] },
   rally: { ok:(B,m) => m.morale < 60, t:() => '아군의 기세가 흔들린다. 병사들이 뒤를 돌아본다.',
     c:[['직접 선두에 선다', '사기 +22, 체력 감소 위험'], ['북을 울려 다독인다', '사기 +8']] },
-  gate: { ok:B => B.kind==='siege' && B.ps==='att' && city(B.to).wall < 50, t:() => '무너진 성벽 틈으로 성문이 잠시 열렸다!',
+  gate: { ok:B => isSiege(B) && B.ps==='att' && city(B.to).wall < 50, t:() => '무너진 성벽 틈으로 성문이 잠시 열렸다!',
     c:[['결사대를 밀어 넣는다', '성공하면 수비군 큰 타격'], ['기다린다', '']] },
-  sally: { ok:B => B.kind==='siege' && B.ps==='def', t:(B,m,f) => `${f.name}의 진영이 밤이 되자 느슨해졌다.`,
+  sally: { ok:B => isSiege(B) && B.ps==='def', t:(B,m,f) => `${f.name}의 진영이 밤이 되자 느슨해졌다.`,
     c:[['야습을 나간다', '성공하면 적 사기 -20, 실패하면 아군 손실'], ['성문을 굳게 닫는다', '아군 사기 +5']] }
 };
 function pickMoment(B){
@@ -145,7 +145,7 @@ function momentDo(i){
   if (B.done) finishBattle();
 }
 function blockade(){
-  const B = G.battle; if (!B || B.done || B.kind!=='siege' || B.ps!=='att') return;
+  const B = G.battle; if (!B || B.done || !isSiege(B) || B.ps!=='att') return;
   const t = city(B.to);
   t.wall = Math.max(0, t.wall - 5); t.morale = Math.max(0, (t.morale??100) - 6);
   B.done = true; B.blockade = true;
@@ -182,7 +182,7 @@ const RT = {
     const B = G.battle; if (!B || B.done) return;
     if (B.stage==='unit'){ const mine = B[B.ps]; setUnit(mine, aiUnit(mine, B.to, (B.ps==='att'?B.def:B.att).u)); B.stage = null; }
     const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att, t = city(B.to);
-    const req = { title: B.field ? `${t.n} 성 밖 싸움` : B.relief ? `${t.n} 원군 요격` : B.kind==='siege' ? `${t.n} ${B.ps==='att' ? '공성전' : '수성전'}` : `${t.n} 전투`, kind: B.kind==='siege' && t.wall > 0 && !B.field ? 'siege' : 'field', ps: B.ps,
+    const req = { title: B.field ? `${t.n} 성 밖 싸움` : B.relief ? `${t.n} 원군 요격` : isSiege(B) ? `${t.n} ${B.ps==='att' ? '공성전' : '수성전'}` : `${t.n} 전투`, kind: isSiege(B) && t.wall > 0 && !B.field ? 'siege' : 'field', ps: B.ps,
       my: { troops: Math.round(mine.troops), name: mine.name, unit: mine.u }, foe: { troops: Math.round(foe.troops), name: foe.name, unit: foe.u }, terrain: TERRAIN[B.to] || 'plain' };
     /* 장수·도우미·사기·훈련·계책을 함께 보낸다 (전투에서 계책 성공 여부를 다시 판정하지 않음) */
     const gen = s => ({ gid: s.gid || null, name: s.name, m: s.st.m, i: s.st.i, l: s.st.l, img: RT.img(s.gid), gear: s.gid && G.people[s.gid] ? Armory.battle(G.people[s.gid]) : [] }); /* 2026-12-06 장착 장비 → 전투 효과 */

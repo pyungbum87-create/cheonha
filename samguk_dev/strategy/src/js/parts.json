@@ -1,5 +1,6 @@
 [
  "01_data.js",
+ "01a_kinds.js",
  "02_ink_portraits.js",
  "03_looks.js",
  "04_engine.js",

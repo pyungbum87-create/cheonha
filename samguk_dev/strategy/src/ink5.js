@@ -190,7 +190,7 @@ function runMelee(){
       if (e.boss){ const Bo = M.boss, x = Bo.x - cam; if (x < -60 || x > VW_ + 60) continue; drawHorseman(ctx, x, Bo.y + 6, .64, H.x < Bo.x, foCol, { t: tt + 2, g: tt*.4, run: true, wa: -1.0 + Math.sin(tt*2)*.5, weapon: frd ? frd.weapon : 'blade', horse: frd ? frd.horse : '#2c2420', look: frd, hurt: Bo.hurt > 0 });
         ctx.fillStyle = '#3a1410'; ctx.fillRect(x - 24, Bo.y - 62, 48, 5); ctx.fillStyle = '#c2452f'; ctx.fillRect(x - 24, Bo.y - 62, 48*Math.max(0, Bo.hp)/Bo.max, 5); ctx.font = '700 11px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2a1410'; ctx.lineWidth = 3; ctx.strokeText(foe.name, x, Bo.y - 66); ctx.fillText(foe.name, x, Bo.y - 66); continue; }
       const x = e.x - cam, col = e.side ? foCol : myCol;
-      const cav = e.type==='cav', SS = .76, ax = cav ? 28 : 12, ay = cav ? 38 : 37, hv = e.k==='heavy' ? shade(col, .7) : col;
+      const cav = TG_MOUNTED.has(e.type), SS = .76, ax = cav ? 28 : 12, ay = cav ? 38 : 37, hv = e.k==='heavy' ? shade(col, .7) : col;
       if (e.k==='eleph'){ if (e.dead){ ctx.globalAlpha = Math.max(0, 1 - e.dead/.6); drawElephant(ctx, x, e.y + 4, .62, !!e.side, col, 0); ctx.globalAlpha = 1; } else drawElephant(ctx, x, e.y + 4, .62, !!e.side, col, tt*.8 + e.ph); continue; }
       if (e.dead){ const pd = paFigDie(e.type, hv, Math.min(1, e.dead/.35)); if (pd){ blitFig(ctx, pd, x, e.y, SS, !!e.side, ax, ay, 1 - Math.max(0, e.dead - .35)/.25); continue; } }
       if (e.dead){ const k = Math.min(1, e.dead/.25); ctx.save(); ctx.translate(x, e.y); ctx.rotate((e.side ? 1 : -1)*1.4*k); ctx.translate(-x, -e.y); blitFig(ctx, figSprite(e.type, hv, 'idle'), x, e.y, SS, !!e.side, ax, ay, 1 - e.dead/.6); ctx.restore(); continue; }

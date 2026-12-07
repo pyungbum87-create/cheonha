@@ -72,7 +72,7 @@ function duelHtml(B, foe){
 function viewBattle(){
   const B = G.battle, t = city(B.to);
   const title = B.title ? B.title : B.kind==='raise' ? `${t.n} 거병` : B.ps==='def' ? `${t.n} 수성전` : `${t.n} 공성전`;
-  const sub = `<span class="chip gold">${TERR_INFO[TERRAIN[B.to]][0]}</span>${B.kind==='siege'?`<span class="chip">성벽 ${t.wall}</span>`:''}`;
+  const sub = `<span class="chip gold">${TERR_INFO[TERRAIN[B.to]][0]}</span>${isSiege(B)?`<span class="chip">성벽 ${t.wall}</span>`:''}`;
   if (B.anim) return `<div class="modal"><div class="row between"><h3>${title}</h3><span class="row">${sub}<span class="chip">${B.anim.kind==='duel'?'일기토':Math.min(B.round-1,3)+'합'}</span></span></div>
     <div class="stage px"><canvas id="bcv" width="${VW}" height="${VH}" aria-label="전투 장면"></canvas><div class="pxcap" id="pxCap"></div><div class="pxcut none" id="pxCut"></div><div class="pxbig" id="pxBig"></div>
     <div class="pxbtns"><button class="pxb" id="pxFast" aria-pressed="${!!(META.prefs||{}).fast}">2배속</button><button class="pxb" id="skipAnim">건너뛰기</button></div></div></div>`;
@@ -97,8 +97,8 @@ function viewBattle(){
     ctrl = `${Sortie.ui(B)}<button class="btn tbgo" id="rtB"><b>${B.field ? '실시간 전투 · 성 밖 싸움' : '실시간 전투'}</b><small>장수를 직접 움직이며 군단을 지휘한다</small></button>${foe.gid && !mine.duel ? `<button class="btn tbgo" id="duelNow"><b>일기토 신청 · ${esc(foe.name)}</b><small>무력 ${SV(me().m)} 대 ${SV(foe.st.m)} · ${DuelAsk.hard(B)} · 적장이 ${DuelAsk.label(B)} · 이기면 적 사기가 크게 꺾인다</small></button>` : ''}
       <details class="quick"><summary>빠른 결판 · 병종을 골라 3합 승부</summary><p class="small">${foe.u ? `적은 <b>${J(UNITS[foe.u][0],'을')}</b> 앞세웠다.` : '적의 병종은 아직 알 수 없다.'} 어떤 병종으로 싸울까?</p>
       <div class="tacs">${Object.keys(UNITS).map(card).join('')}</div></details>
-      <div class="row wrap"><button class="btn2 grow" id="autoB">장수들에게 맡긴다</button>${B.kind==='siege' && B.ps==='att' ? '<button class="btn2 grow" id="blockade">포위만 유지</button>' : ''}<button class="btn2" id="retreat">${B.ps==='def'?'성을 버린다':'퇴각'}</button></div>
-      ${B.kind==='siege' && B.ps==='att' ? `<p class="tiny muted">포위만 유지하면 이번 달은 싸우지 않고 성벽과 수비 사기를 깎는다. 군량 ${Math.min(...B.armies.map(armyById).filter(Boolean).map(a=>a.food))}개월 남음.</p>` : ''}`;
+      <div class="row wrap"><button class="btn2 grow" id="autoB">장수들에게 맡긴다</button>${isSiege(B) && B.ps==='att' ? '<button class="btn2 grow" id="blockade">포위만 유지</button>' : ''}<button class="btn2" id="retreat">${B.ps==='def'?'성을 버린다':'퇴각'}</button></div>
+      ${isSiege(B) && B.ps==='att' ? `<p class="tiny muted">포위만 유지하면 이번 달은 싸우지 않고 성벽과 수비 사기를 깎는다. 군량 ${Math.min(...B.armies.map(armyById).filter(Boolean).map(a=>a.food))}개월 남음.</p>` : ''}`;
   } else if (G.phase==='battle' && B.moment && MOMENTS[B.moment]){
     const M = MOMENTS[B.moment];
     ctrl = `<div class="moment"><div class="mhead"><span class="seal w2">승부</span><b>결정적 순간</b></div><p>${esc(M.t(B, mine, foe))}</p>

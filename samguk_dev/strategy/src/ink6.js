@@ -87,7 +87,7 @@ const PA_FOOT = { spear:'s', shield:'w', bow:'a' };
 function paFig(type, col, pose){
   if (!paReady()) return null;
   const now = performance.now()/1000, hk = type + '|' + col;
-  if (type === 'cav'){
+  if (TG_MOUNTED.has(type)){
     if (!paAll(['c_gal1', 'c_gal2'])) return null;
     const cf = pose === 'idle' ? ['c_gal1', 0] : paLoop(['c_gal1', 'c_gal2'], now*1.5);
     return paProxy(cf, col, PA_SZ.cav);
@@ -117,7 +117,7 @@ function paBlit(ctx, p, x, y, sc, flip, alpha){
 const PA_DIE = { spear:'s_die', shield:'w_die', cav:'c_fall' };
 function paFigDie(type, col, k){
   const c = PA_DIE[type]; if (!c || !paReady() || !paOk(c)) return null;
-  return paProxy(paAt(c, k), col, type === 'cav' ? PA_SZ.cav : PA_SZ.foot);
+  return paProxy(paAt(c, k), col, TG_MOUNTED.has(type) ? PA_SZ.cav : PA_SZ.foot);
 }
 /* 코끼리 */
 function paEleph(c, x, y, sc, flip, col, t){

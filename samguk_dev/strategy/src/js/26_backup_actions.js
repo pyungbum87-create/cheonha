@@ -334,28 +334,30 @@ function openForge(){
     const bg = sheet(`<h3>대장간</h3><p class="small muted">지금 장착 · 무기 ${esc(cur('weapon'))} · 말 ${esc(cur('horse'))} · 병법서 ${esc(cur('book'))}<br>이름난 보물은 일기토에서 이기거나 적장을 쓰러뜨려 빼앗는다. 칸마다 가장 좋은 것을 저절로 낀다. 무기는 실시간 전투에서 내 장수 공격, 말은 이동 속도, 병법서는 군사 사기·공격을 올린다.</p><div class="acts">${Object.entries(GEAR_FORGE).map(([k, F]) => actBtn(F[0], Armory.owns(m, k) ? '이미 가짐' : `금 ${F[3]} · ${Armory.fx(k)}`, `data-fg="${k}"`, !Armory.owns(m, k) && G.gold >= F[3] && G.ap > 0)).join('')}</div><button class="btn2" data-close>닫기</button>`);
     bg.querySelectorAll('[data-fg]').forEach(b => b.onclick = () => { bg.remove(); doAct('forge', b.dataset.fg); });
 }
-const SHEET_FN = { forge: openForge };
-function openSheet(kind, arg){
-  if (kind==='facinfo') return openFacInfo(arg);
-  if (kind==='dirs') return openDirs();
-  if (kind==='policy') return openPolicy();
-  if (kind==='kidmarry') return openKidMarry(arg);
-  if (kind==='divorce') return openDivorce(arg);
-  if (kind==='war') return warSheet(arg);
-  if (kind==='campaign') return campaignSheet(arg);
-  if (SHEET_FN[kind]) return SHEET_FN[kind](arg);
-  if (kind==='study'){
+/** 아래쪽 시트(행동 창) 종류 → 여는 함수 (2026-12-07 정리: openSheet 안의 if 갈래 → 표) */
+const SHEET_FN = { forge: openForge,
+  facinfo: arg => openFacInfo(arg),
+  dirs: arg => openDirs(),
+  policy: arg => openPolicy(),
+  kidmarry: arg => openKidMarry(arg),
+  divorce: arg => openDivorce(arg),
+  war: arg => warSheet(arg),
+  campaign: arg => campaignSheet(arg),
+  study: arg => {
     const bg = sheet(`<h3>무엇을 수련할까</h3><p class="small muted">모든 장수와 같은 100점 척도다. 50은 보통 장수, 80은 이름난 장수, 90 이상은 천하에 손꼽히는 수준. 낮을수록 빨리 오르고 높을수록 더디다.</p><div class="acts">${['m','l','i','g','c'].map(s=>actBtn(ST[s],`현재 ${Math.round(me()[s] ?? me().i)}`,`data-s="${s}"`,true)).join('')}</div><button class="btn2" data-close>닫기</button>`);
     bg.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { bg.remove(); doAct('study', b.dataset.s); });
-  } else if (kind==='audience'){
+  },
+  audience: arg => {
     const opts = [['report','공을 아뢴다',`인망 ${Math.round(check('c',55)*100)}%`],['troops','증원을 청한다',`인망 ${Math.round(check('c',62)*100)}%`],['advise','간언한다',`지략 ${Math.round(check('i',65)*100)}%`]];
     const bg = sheet(`<h3>주공 ${esc(lordName())}을(를) 뵙다</h3><div class="choices">${opts.map(([k,t,p])=>`<button class="choice" data-k="${k}"><span>${t}</span><span class="p">${p}</span></button>`).join('')}</div><p class="tiny muted">성 공략 허가는 적 성을 눌러 출진 화면에서 요청한다.</p><button class="btn2" data-close>닫기</button>`);
     bg.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { bg.remove(); doAct('audience', b.dataset.k); });
-  } else if (kind==='raise'){
+  },
+  raise: arg => {
     const t = city(arg), dg = bestGen(arg, t.owner);
     const bg = sheet(`<h3>${t.n} 거병</h3><p class="small">수비: ${esc(facName(t.owner))} · 병력 ${fmt(t.troops)} · ${dg?`수비 장수 ${esc(dg.n)}`:'장수 없음'}</p><p>그대의 의병 <b>${fmt(G.troops)}</b> · 훈련 ${G.train}. 이기면 그 성의 주인이 된다.</p><button class="btn fac" id="go">거병한다</button><button class="btn2" data-close>닫기</button>`);
     bg.querySelector('#go').onclick = () => { bg.remove(); G.panel = false; doAct('raise', arg); };
-  } else if (kind==='plot'){
+  },
+  plot: arg => {
     const c = city(arg), dg = bestGen(arg, c.owner), vis = visible(arg);
     const opts = [['rumor','유언비어','적 병력 10% 이탈, 사기 저하',0],['arson','화계','적 병력 15%, 성벽 -15',80],['inside','내응','3개월 안에 치면 적 사기 -30',120]];
     const gens = vis ? peopleIn(arg, c.owner).filter(p => !aliveFacs().some(f=>f.ruler===p.id)) : [];
@@ -369,20 +371,23 @@ function openSheet(kind, arg){
     { const cb = bg.querySelector('[data-cede]'); if (cb) cb.onclick = () => { bg.remove(); doAct('plot', 'cede', arg); }; }
     bg.querySelectorAll('[data-plot]').forEach(b => b.onclick = () => { bg.remove(); doAct('plot', b.dataset.plot, arg); });
     bg.querySelectorAll('[data-dis]').forEach(b => b.onclick = () => { bg.remove(); doAct('plot', 'discord', arg, b.dataset.dis); });
-  } else if (kind==='assign'){
+  },
+  assign: arg => {
     const c = city(arg), gens = npcs().filter(p => p.fac===G.pfac && !p.army && p.city!==arg).sort((a,b)=>(b.m+b.l)-(a.m+a.l));
     const bg = sheet(`<h3>${c.n}에 장수 배치</h3><p class="small muted">행동력이 들지 않는다. 성에 있는 장수가 출진을 지휘하고 수비를 맡는다.</p>
       ${gens.length > 3 ? sortBarHtml('assign', ['tot','m','l','i','g','c','loy'], true) : ''}<div data-slist="assign">${gens.map(p=>`<div class="prow" ${srowAttrs(p)}>${pp(p,34)}<span class="nm">${esc(p.n)}</span><span class="mini">무${SV(p.m)} 지${SV(p.i)} 용${SV(p.l)} 정${SV(p.g||p.i)} · ${aptLine(p)}<br>지금 ${esc(city(p.city).n)}${city(p.city).gov===p.id?' 태수':''}</span><button class="ghost" data-to="${p.id}">이리로</button></div>`).join('') || '<p class="small muted">보낼 장수가 없다.</p>'}</div>
       <button class="btn2" data-close>닫기</button>`);
     sortWire(bg);
     bg.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { doAct('assign', b.dataset.to, arg); b.closest('.prow').remove(); });
-  } else if (kind==='appoint'){
+  },
+  appoint: arg => {
     const c = city(arg), gens = peopleIn(arg, G.pfac).sort((a,b)=>(b.i+b.l)-(a.i+a.l));
     const bg = sheet(`<h3>${c.n} 태수 임명</h3><p class="small muted">태수는 달마다 용병에 따라 병력을, 정무에 따라 개발도를 늘린다.</p>
       ${gens.map(p=>`<div class="prow">${pp(p,34)}<span class="nm">${esc(p.n)}</span><span class="mini">지${SV(p.i)} 용${SV(p.l)}</span>${c.gov===p.id?'<span class="badge">현재 태수</span>':`<button class="ghost" data-gov="${p.id}">임명</button>`}</div>`).join('')}
       <button class="btn2" data-close>닫기</button>`);
     bg.querySelectorAll('[data-gov]').forEach(b => b.onclick = () => { bg.remove(); doAct('appoint', b.dataset.gov); });
-  } else if (kind==='court'){
+  },
+  court: arg => {
     if (G.role!=='ruler') return; const C = court(); courtClean();
     const slot = (k, i, id) => { const p = courtP(id); return `<button class="cslot ${p ? 'on' : ''}" data-cs="${k}" data-ci="${i}">${p ? pp(p, 40) : '<span class="cempty">+</span>'}<span class="grow"><b>${k==='elite' ? esc(C.eName) : OFFICES[k][0]}</b><small>${p ? `${esc(p.n)} · ${ST[OFFICES[k][2]]} ${SV(OFFICES[k][2]==='g' ? (p.g||p.i) : p[OFFICES[k][2]])}` : '비어 있음 · 눌러서 임명'}</small></span>${p ? `<span class="cx" data-co="${k}" data-ci="${i}">해임</span>` : ''}</button>`; };
     const fs = frontsOf(G.pfac);
@@ -404,7 +409,8 @@ function openSheet(kind, arg){
     bg.querySelectorAll('[data-cf]').forEach(b => b.onclick = () => { const C2 = court(); C2.fr[b.dataset.cf] = C2.fr[b.dataset.cf]===b.dataset.fid ? undefined : b.dataset.fid; if (!C2.fr[b.dataset.cf]) delete C2.fr[b.dataset.cf]; for (const [k, v] of Object.entries(C2.fr)) if (k!==b.dataset.cf && v===b.dataset.fid) delete C2.fr[k]; save(); bg.remove(); openSheet('court'); });
     bg.querySelector('#cAuto').onclick = () => { G.frAuto = !G.frAuto; save(); bg.remove(); openSheet('court'); render(); };
     bg.querySelector('#eSave').onclick = () => { const v = (bg.querySelector('#eName').value || '').trim().slice(0, 8); if (v){ court().eName = v; save(); toast(`직속 친위군의 이름을 「${v}」(으)로 정했다.`, [['친위군', true]]); } bg.remove(); openSheet('court'); render(); };
-  } else if (kind==='courtPick'){
+  },
+  courtPick: arg => {
     const [k, i] = String(arg).split(':'), stat = OFFICES[k][2], C = court();
     const val = p => stat==='i' ? SV(p.i)*2 + SV(p.l)*.3 : stat==='g' ? SV(p.g||p.i)*2 + SV(p.i)*.3 : SV(p.m)*1.5 + SV(p.l);
     const pool = npcs().filter(p => p.fac===G.pfac && active(p)).sort((a,b) => val(b) - val(a));
@@ -412,20 +418,23 @@ function openSheet(kind, arg){
       ${sortBarHtml('court', ['tot','m','l','i','g','c','loy'], false)}<div data-slist="court">${pool.map(p => `<div class="prow" ${srowAttrs(p)}>${pp(p,34)}<span class="nm">${esc(p.n)}<br><small class="tiny muted">${NRANKS[rkOf(p)]}${officeOf(p.id) ? ' · ' + officeOf(p.id) : ''}</small></span><span class="mini">무${SV(p.m)} 용${SV(p.l)} 지${SV(p.i)} 정${SV(p.g||p.i)}</span><button class="ghost" data-pk="${p.id}">임명</button></div>`).join('')}</div>`);
     const pr = prefs(); pr.srt = pr.srt || {}; pr.srt.court = stat==='i' ? 'i' : stat==='g' ? 'g' : 'm'; sortWire(bg);
     bg.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { bg.remove(); doAct('courtSet', k, i, b.dataset.pk); openSheet('court'); });
-  } else if (kind==='aidReq'){
+  },
+  aidReq: arg => {
     const tg = mostThreatened(), al = aliveFacs().filter(f => f.id!==G.pfac && allied(G.pfac, f.id) && citiesOf(f.id).length);
     const bg = sheet(`<h3>동맹에 원군 청하기</h3><p class="small muted">${tg ? `가장 위태로운 성: <b>${tg.n}</b> (병력 ${fmt(tg.troops)}${etaLine(tg) ? ' · ' + etaLine(tg) : ''})` : '지금 위태로운 성이 없다.'}<br>행동력 1 · 금 150. 동맹이 제 앞가림에 바쁘면 거절할 수 있다. 같은 동맹에는 석 달에 한 번.</p>
       ${al.map(f => { const src = tg && allyAidSrc(f.id, tg), cd = (G.flags['aid_' + f.id]||0) > mi();
         return `<div class="prow"><span class="nm">${esc(facName(f.id))}</span><span class="mini">${src ? `${src.n}에서 약 ${fmt(Math.round(src.troops*.3/100)*100)} · ${travel(src.id, tg.id)}개월` : '보낼 병력 없음'}${cd ? ' · 대기 중' : ''}</span><button class="ghost" data-af="${f.id}" ${src && !cd && G.ap>0 && G.gold>=150 ? '' : 'disabled'}>요청</button></div>`; }).join('')}
       <button class="btn2" data-close>닫기</button>`);
     bg.querySelectorAll('[data-af]').forEach(b => b.onclick = () => { bg.remove(); doAct('askAid', b.dataset.af); });
-  } else if (kind==='works'){
+  },
+  works: arg => {
     const c = city(arg), ap = G.ap > 0;
     const row = k => { const W = WORKS[k], why = workWhyNot(c, k), cost = W.cost(c), done = hasW(c, k), on = c.work && c.work.k===k;
       return `<button class="mrow" data-bw="${k}" ${!why && ap && G.gold >= cost ? '' : 'disabled'}><span class="mg" style="--c:#a8822a">${W.gl}</span><span class="grow"><b>${W.n} ${done ? '<span class="chip up">완공</span>' : on ? `<span class="chip">공사 중 · ${Math.max(0, c.work.at - mi())}달</span>` : ''}</b><small>${W.d}<br>공사 ${W.mo}달 · ${W.up ? `유지비 월 ${W.up}` : '유지비 없음'}${why && !done && !on ? ` · <b style="color:#a33">${why}</b>` : ''}</small></span><b class="pv">${done || on ? '—' : fmt(cost)}</b></button>`; };
     const bg = sheet(`<h3>${c.n} · 대형 사업</h3><p class="small muted">성마다 한 번에 하나씩 짓는다. 시작할 때 금을 모두 내고 행동력 1을 쓴다. 지은 시설은 성에 남아, 성을 빼앗기면 적의 것이 된다. 가진 금 <b>${fmt(G.gold)}</b>${ap ? '' : ' · 이번 달 행동력이 없다'}</p><div class="mlist">${Object.keys(WORKS).map(row).join('')}</div><button class="btn2" data-close>닫기</button>`);
     bg.querySelectorAll('[data-bw]').forEach(b => b.onclick = () => { bg.remove(); doAct('build', arg, b.dataset.bw); });
-  } else if (kind==='transport'){
+  },
+  transport: arg => {
     const c = city(arg), srcs = c.adj.map(city).filter(o => o.owner===G.pfac && o.troops>=1000);
     const far = citiesOf(G.pfac).filter(o => o.id!==c.id && !c.adj.includes(o.id) && o.troops>=1500 && !besieged(o.id)).sort((a,b) => travel(a.id, c.id) - travel(b.id, c.id)).slice(0, 6);
     const bg = sheet(`<h3>${J(c.n,'으로')} 원군 보내기</h3><p class="small muted">${etaLine(c) || ''}</p>
@@ -434,7 +443,8 @@ function openSheet(kind, arg){
       <button class="btn2" data-close>닫기</button>`);
     bg.querySelectorAll('[data-far]').forEach(b => b.onclick = () => { bg.remove(); doAct('sendAid', arg, b.dataset.far, b.dataset.p); });
     bg.querySelectorAll('[data-src]').forEach(b => b.onclick = () => { bg.remove(); doAct('transport', arg, b.dataset.src, b.dataset.p); });
-  } else if (kind==='abdicate'){
+  },
+  abdicate: arg => {
     const cands = npcs().filter(p => p.fac===G.pfac && active(p)).sort((a,b) => (b.fam?1000:0)+(b.m+b.i+b.l+b.c) - ((a.fam?1000:0)+(a.m+a.i+a.l+a.c))).slice(0,6);
     const bg = sheet(`<h3>하야 · 나라를 넘긴다</h3><p class="small">뒤를 이을 사람을 고른다. 나라는 그 사람이 다스리고, 그대는 원로로 남아 보좌하거나 재야로 떠날 수 있다. 군자금의 7할은 나라에 남긴다.</p>
       ${cands.length ? cands.map(p => `<div class="prow"><span class="nm">${esc(p.n)}${p.fam?' <span class="badge">자식</span>':''}</span><span class="mini">무${SV(p.m)} 지${SV(p.i)} 용${SV(p.l)} 정${SV(p.g||p.i)} 인${SV(p.c)}</span><button class="ghost" data-ab="${p.id}">고른다</button></div>`).join('') : '<p class="small muted">넘길 장수가 없다.</p>'}
@@ -444,20 +454,24 @@ function openSheet(kind, arg){
         <button class="btn fac" id="abStay">원로로 남는다</button><button class="btn2" id="abLeave">재야로 떠난다</button><button class="btn2" data-close>취소</button>`);
       b2.querySelector('#abStay').onclick = () => { b2.remove(); doAct('abdicate', p.id, 'stay'); };
       b2.querySelector('#abLeave').onclick = () => { b2.remove(); doAct('abdicate', p.id, 'leave'); }; });
-  } else if (kind==='resign'){
+  },
+  resign: arg => {
     const fl = npcs().filter(p => p.fac===G.pfac && p.city===G.city && !p.army && !p.gov && (isSworn(p.id) || bond(p.id)>=75 || p.fam));
     const bg = sheet(`<h3>하야</h3><p class="small">${esc(person(fac(G.pfac).ruler).n)}의 곁을 떠나 재야가 된다. 계급과 관직은 사라지고, 사병은 1,000명까지만 데려간다. 재야가 되면 어느 나라 땅이든 이동할 수 있고, 마음에 드는 군주를 찾아가 다시 출사할 수 있다.</p>
       <p class="small muted">옛 주군과의 인연 -15, 2년 동안은 옛 주군이 다시 받아주지 않는다.${fl.length ? ` 함께 떠날 수 있는 이: ${fl.map(p=>esc(p.n)).join(', ')} (의형제·자식·인연 75 이상, 새 주군에게 함께 출사)` : ''}</p>
       <button class="btn fac" id="go">하야한다</button><button class="btn2" data-close>닫기</button>`);
     bg.querySelector('#go').onclick = () => { bg.remove(); doAct('resign'); };
-  } else if (kind==='defect'){
+  },
+  defect: arg => {
     const bg = sheet(`<h3>${esc(facName(arg))}(으)로 망명</h3><p class="small">성공 확률 인망 ${Math.round(check('c',50)*100)}%. 성공하면 계급이 한 단계 내려가고, 인연 70 이상인 같은 성의 동료가 따라올 수 있다.</p><button class="btn fac" id="go">망명한다</button><button class="btn2" data-close>닫기</button>`);
     bg.querySelector('#go').onclick = () => { bg.remove(); doAct('defect', arg); };
-  } else if (kind==='indep'){
+  },
+  indep: arg => {
     const n = npcs().filter(p => p.fac===G.pfac && (isSworn(p.id)||bond(p.id)>=60)).length;
     const bg = sheet(`<h3>${city(G.gov).n}에서 독립</h3><p class="small">이 성과 그대의 병력으로 새 세력을 세운다. 인연 60 이상인 동료 ${n}명 중 일부가 따라올 수 있다. 옛 주군과는 적이 된다.</p><button class="btn fac" id="go">독립을 선언한다</button><button class="btn2" data-close>닫기</button>`);
     bg.querySelector('#go').onclick = () => { bg.remove(); doAct('independence'); };
-  } else if (kind==='person'){
+  },
+  person: arg => {
     const p = person(arg), isMe = arg===G.pid, sameFac = G.pfac && p.fac===G.pfac;
     const canTalk = !isMe && !p.army && !p.cell && (sameFac || p.city===G.city) && G.phase==='act';
     const modes = [['drink','술자리','c'],['talk','담론','i'],['spar','무예 겨루기','m'],['gift','선물 (금 60)',null]];
@@ -490,12 +504,14 @@ function openSheet(kind, arg){
     const on = (id, fn) => { const el = bg.querySelector(id); if (el) el.onclick = () => { bg.remove(); fn(); }; };
     on('#reward', () => doAct('reward', arg)); on('#promoteP', () => doAct('promote', arg)); on('#jailP', () => doAct('jail', arg)); on('#releaseP', () => doAct('release', arg)); on('#execP', () => doAct('execute', arg)); on('#recruit', () => doAct('recruit', arg)); on('#marryP', () => doAct('marry', arg)); on('#appointP', () => doAct('appoint', arg));
     bg.querySelectorAll('[data-send]').forEach(b => b.onclick = () => { bg.remove(); doAct('assign', arg, b.dataset.send); });
-  } else if (kind==='army'){
+  },
+  army: arg => {
     const a = armyById(arg); if (!a) return;
     const bg = sheet(armyCard(a) + '<button class="btn2" data-close>닫기</button>');
     bg.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { bg.remove(); doAct(b.dataset.act, b.dataset.arg, b.dataset.arg2); });
-  }
-}
+  },
+};
+function openSheet(kind, arg){ const f = SHEET_FN[kind]; if (f) return f(arg); }
 
 function bind(){
   const on = (sel, fn) => $app.querySelectorAll(sel).forEach(el => el.onclick = e => fn(el, e));
@@ -581,7 +597,7 @@ function bind(){
   on('[data-tale]', b => { taleChoose(b.dataset.tale); render(); });
   on('#taleClose', () => { taleClose(); save(); render(); });
   on('[data-jail]', b => { const r = jailAct(b.dataset.jail); if (G.dead && G.phase==='act'){ G.phase = 'succession'; G.deadAt = 'act'; } else if (r==='month'){ G.panel = false; endMonth(); } save(); render(); });
-  on('#bNext', () => { const B = G.battle; if (B && (B.kind==='raise' || B.kind==='hduel')){ G.battle = null; G.phase = G.dead ? 'succession' : 'act'; if (G.pfac) dataClean(); save(); render(); return; } afterBattle(); render(); });
+  on('#bNext', () => { const B = G.battle; if (B && (SOLO_K.has(B.kind))){ G.battle = null; G.phase = G.dead ? 'succession' : 'act'; if (G.pfac) dataClean(); save(); render(); return; } afterBattle(); render(); });
   on('#skipAnim', () => { if (anim && anim.finish) anim.finish(); });
   on('#reportNext', () => { afterReport(); render(); });
 }
@@ -596,8 +612,8 @@ function makeAnim(kind, B, before){
   const A = { kind, myName:mine.name, foeName:foe.name, myCol:facColor(mine.fid), foeCol:facColor(foe.fid),
     myLook: lookOf(me()), foeLook: fp ? lookOf(fp) : DEFAULT_LOOK, myRider: riderOf(me()), foeRider: fp ? riderOf(fp) : null, myAge: ageOf(me()), foeAge: fp ? ageOf(fp) : 35,
     myFemale: !!me().female, foeFemale: !!(fp && fp.female), terr: TERRAIN[B.to] || 'plain',
-    castle: B.kind==='siege' ? (B.ps==='def' ? 'L' : 'R') : null, wall: B.kind==='siege' ? city(B.to).wall : 0,
-    view: B.kind==='siege' ? (B.ps==='def' ? 'wall' : 'assault') : null, plan: B.plan && B.round===2 ? B.plan.k : (B.plan && ['rams','rain','oil','starve'].includes(B.plan.k) ? B.plan.k : ''), ok: B.plan ? B.plan.ok : null, grainLow: B.kind==='siege' && grainOf(city(B.to)) <= 1, myU: mine.u, foeU: foe.u, seed: (B.round||1) + B.to };
+    castle: isSiege(B) ? (B.ps==='def' ? 'L' : 'R') : null, wall: isSiege(B) ? city(B.to).wall : 0,
+    view: isSiege(B) ? (B.ps==='def' ? 'wall' : 'assault') : null, plan: B.plan && B.round===2 ? B.plan.k : (B.plan && ['rams','rain','oil','starve'].includes(B.plan.k) ? B.plan.k : ''), ok: B.plan ? B.plan.ok : null, grainLow: isSiege(B) && grainOf(city(B.to)) <= 1, myU: mine.u, foeU: foe.u, seed: (B.round||1) + B.to };
   A.myCorps = B.tale ? null : battleCorps(B, mine.fid); A.foeCorps = B.tale ? null : battleCorps(B, foe.fid);
   if (kind==='fight'){
     if (A.myCorps){ A.myName += ` · ${CORPS[A.myCorps].n}`; if (CORPS_V[A.myCorps]==='cav' && !A.view) A.myU = 'cav'; } if (A.foeCorps){ A.foeName += ` · ${CORPS[A.foeCorps].n}`; if (CORPS_V[A.foeCorps]==='cav' && !A.view) A.foeU = 'cav'; }

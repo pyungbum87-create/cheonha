@@ -15,7 +15,7 @@ function pxFight(ctx, A){
     for (let c=0;c<S.cols;c++) for (let r=0;r<S.rows;r++){
       if (S.men.length >= S.n) break;
       let type = S.cav ? 'cav' : (S.u==='bow' ? (c<2 ? 'spear' : 'bow') : (S.cols>3 && c>=S.cols-2 ? 'bow' : 'spear'));
-      if (S.tac==='wall' && c<2 && type!=='cav') type = 'shield';
+      if (S.tac==='wall' && c<2 && !TG_MOUNTED.has(type)) type = 'shield';
       const y = laneY(r, S.rows) + (R()-.5)*6 + (c%2 ? 3 : 0);
       S.men.push({ S, c, r, type, ph: R()*6.28, y, s: .85 + .6*(y-GY0)/(GY1-GY0), fallT:null });
     }
@@ -45,7 +45,7 @@ function pxFight(ctx, A){
   };
   const arrows = [], zones = [];
   for (const S of sides) if (S.tac==='fire'){
-    const O = sides.find(z => z!==S), shooters = S.men.filter(m => m.type==='bow'), pool = shooters.length ? shooters : S.men;
+    const O = sides.find(z => z!==S), shooters = S.men.filter(m => TG_RANGED.has(m.type)), pool = shooters.length ? shooters : S.men;
     [.15, .205, .26, .315].forEach(t0 => { for (let i=0;i<9;i++) arrows.push({ S, sh: pool[(R()*pool.length)|0], tg: O.men[(R()*Math.min(O.men.length, 30))|0], t0: t0 + R()*.02, dur:.07 + R()*.02 }); });
     const burn = S.bf ? S : O, cand = burn.men.filter(m => m.c < 6);
     for (let i=0;i<Math.min(12, cand.length);i++) zones.push({ fig: cand[(R()*cand.length)|0], tl: S.bf ? .44 + i*.02 : .20 + i*.022 + R()*.02, sz: .8 + R()*.5 });
@@ -85,10 +85,10 @@ function pxFight(ctx, A){
         continue;
       }
       const [x, y] = posOf(m, t), flip = !S.isMe, s = m.s;
-      const ft = m.type==='cav', mv = Math.abs(posOf(m, t + .012)[0] - x) > .25;
+      const ft = TG_MOUNTED.has(m.type), mv = Math.abs(posOf(m, t + .012)[0] - x) > .25;
       let pose = 'idle';
       if (ft) pose = mv ? (Math.sin(tt*16 + m.ph) > 0 ? 'a' : 'b') : 'idle';
-      else if (m.type==='bow') pose = (S.tac==='fire' && t > .14 && t < .36) ? 'charge' : 'idle';
+      else if (TG_RANGED.has(m.type)) pose = (S.tac==='fire' && t > .14 && t < .36) ? 'charge' : 'idle';
       else if (m.type==='shield') pose = 'wall';
       else if (melee && m.c < 4) pose = Math.sin(tt*9 + m.ph) > 0 ? 'charge' : 'idle';
       else if (mv && (S.tac==='charge' || t > .4)) pose = 'charge';

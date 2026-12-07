@@ -122,7 +122,7 @@ function nextQueue(){
   dataClean();
   while (G.queue.length){
     const q = G.queue.shift();
-    if (q.kind==='siege'){
+    if (isSiege(q)){
       const list = G.armies.filter(a => a.state==='siege' && a.to===q.to && a.fac===q.fac);
       const t = city(q.to);
       if (!list.length || t.owner===q.fac) continue;

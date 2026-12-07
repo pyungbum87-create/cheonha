@@ -189,7 +189,7 @@ function retreat(){
 }
 function finishBattle(){
   const B = G.battle;
-  if (B.kind==='siege'){
+  if (isSiege(B)){
     resolveSiege(B, false);
     if (B.playerRetreat) for (const id of B.armies){ const a = armyById(id); if (a && a.state==='siege') sendHome(a, '명을 받고'); }
   } else if (B.kind==='raise') finishRaise(B);

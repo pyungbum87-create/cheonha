@@ -58,16 +58,16 @@ function fight(B, tA, tD){
   const boA = bo && bo.side==='att' && bo.tac===tA, boD = bo && bo.side==='def' && bo.tac===tD;
   if (boA) ka *= bo.k; if (boD) kd *= bo.k;
   if (boA || boD) lines.push('기다리던 때가 왔다! 준비한 계책이 들어맞는다.');
-  if (tA==='fire'){ if (!boA && Math.random()<.12){ ka *= .3; selfA = A.troops*.08; bfA = true; lines.push('바람이 바뀌어 불길이 공격군 쪽으로 번졌다!'); } else { ka *= 1 + (A.st.i-D.st.i)/120; if (B.kind==='siege') city(B.to).wall = Math.max(0, city(B.to).wall - 6); } }
+  if (tA==='fire'){ if (!boA && Math.random()<.12){ ka *= .3; selfA = A.troops*.08; bfA = true; lines.push('바람이 바뀌어 불길이 공격군 쪽으로 번졌다!'); } else { ka *= 1 + (A.st.i-D.st.i)/120; if (isSiege(B)) city(B.to).wall = Math.max(0, city(B.to).wall - 6); } }
   if (tD==='fire'){ if (!boD && Math.random()<.12){ kd *= .3; selfD = D.troops*.08; bfD = true; lines.push('바람이 바뀌어 불길이 수비군 쪽으로 번졌다!'); } else kd *= 1 + (D.st.i-A.st.i)/120; }
   let pa = sidePow(A, tA, false, B.to, D), pd = sidePow(D, tD, true, B.to, A);
-  if (B.kind==='siege' && !B.field && (B.wallK != null || (B.lure && B.round===1))){ const w = city(B.to).wall, wk = B.lure && B.round===1 ? 0 : B.wallK; pd = pd/(1 + w/300)*(1 + w*wk/300); }
+  if (isSiege(B) && !B.field && (B.wallK != null || (B.lure && B.round===1))){ const w = city(B.to).wall, wk = B.lure && B.round===1 ? 0 : B.wallK; pd = pd/(1 + w/300)*(1 + w*wk/300); }
   if (!B.tale){ const ti = TI[TERRAIN[B.to] || 'plain'] || 0, cA = battleCorps(B, A.fid), cD = battleCorps(B, D.fid);
     if (cA) pa *= (1 + (CORPS[cA].p[ti] - 1)*.5)*(A.fid===G.pfac ? 1 + .02*((G.corpsLv||{})[cA]||0) : 1); if (cD) pd *= (1 + (CORPS[cD].p[ti] - 1)*.5)*(D.fid===G.pfac ? 1 + .02*((G.corpsLv||{})[cD]||0) : 1);
     if (B.to && city(B.to) && hasW(city(B.to), 'gwan') && city(B.to).owner===D.fid) pd *= 1.08;
     if (B.round===1 && (cA || cD)) lines.push(`${cA ? `${A.name}군의 ${CORPS[cA].n}` : ''}${cA && cD ? '과(와) ' : ''}${cD ? `${D.name}군의 ${CORPS[cD].n}` : ''}이(가) 싸움터에 나섰다.`); }
   if (B.per){ if (B.per.def) D.morale = clamp(D.morale + B.per.def, 0, 130); if (B.per.att) A.morale = clamp(A.morale + B.per.att, 0, 130); }
-  const K = B.kind==='siege' && !B.field ? .12 : .17; /* 성 밖 싸움(출성 요격)은 들판 싸움 비율 */
+  const K = isSiege(B) && !B.field ? .12 : .17; /* 성 밖 싸움(출성 요격)은 들판 싸움 비율 */
   let toD = Math.round(pa*Math.max(.2,ka)*K*rnd(.85,1.15) + selfD), toA = Math.round(pd*Math.max(.2,kd)*K*rnd(.85,1.15) + selfA);
   if (B.oil && B.round===1 && !B.field){ toA = Math.round(toA*1.35); lines.push('끓는 기름과 바위가 성벽을 오르던 적을 덮쳤다!'); }
 
@@ -95,7 +95,6 @@ const endB = (B, w) => { B.done = true; B.winner = w; };
      · 적이 진군을 알아챘으면(기습 −) 수비군이 매복까지 깔고 나온다 (수비 쪽 기습 계책 1.3배)
      · 유인 계책이 먹히면 같은 성 밖 싸움이 된다 · 플레이어가 수비면 나갈지 직접 고른다
      · 성 밖 한 합이 끝나면 수비군은 성 안으로 물러나고 다음 합부터 공성전 */
-const SIEGE_K = new Set(['siege']), REINF_K = new Set(['reinforce']); /* 종류 비교는 표로 (설계 검사) */
 class Sortie {
   static surprise(list){ let v = 0; for (const a of list || []) if (a.bonus && a.bonus.surprise && Math.abs(a.bonus.surprise) > Math.abs(v)) v = a.bonus.surprise; return v; }
   static decide(B, list, interactive){

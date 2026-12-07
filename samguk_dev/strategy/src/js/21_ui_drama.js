@@ -158,7 +158,7 @@ function battleIntro(B){
   const lines = [[null, `${city(B.to).n}. ${foe.name}의 군세 ${fmt(foe.troops)}이(가) 진을 쳤다.`]];
   if (fp) lines.push([fp.id, lnP(B.ps==='att' ? 'def' : 'cry', fp)]);
   if (mp) lines.push([mp.id===G.pid ? 'me' : mp.id, lnP(B.ps==='att' ? 'cry' : 'def', mp)]);
-  talkQ({ title: B.relief ? `${city(B.to).n} 원군 요격` : B.field ? `${city(B.to).n} 성 밖 싸움` : B.kind==='siege' ? `${city(B.to).n} ${B.ps==='att' ? '공성전' : '수성전'}` : `${city(B.to).n} 전투`, bg:battleBg(B), lines });
+  talkQ({ title: B.relief ? `${city(B.to).n} 원군 요격` : B.field ? `${city(B.to).n} 성 밖 싸움` : isSiege(B) ? `${city(B.to).n} ${B.ps==='att' ? '공성전' : '수성전'}` : `${city(B.to).n} 전투`, bg:battleBg(B), lines });
 }
 function duelIntro(B, fp){
   if (SIM || !fp) return;

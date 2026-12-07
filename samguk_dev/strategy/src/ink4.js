@@ -67,7 +67,7 @@ function pxAssault(ctx, A){
       if (paL && m.lad != null && climb > 0 && climb < 1 && !(m.fallT != null && t > m.fallT)) continue;
       if (m.lad != null && climb > 0 && m.fallT == null && !meWin && t > .66 && m.climbIdx===0){}
       if (m.fallT != null && t > m.fallT){ const k = cl01((t - m.fallT)/.08); const fy = m.lad != null && climb > 0 ? lerp(y, baseY + 8, ease(k)) : y; ctx.save(); ctx.translate(x, fy); ctx.rotate(-1.4*k); ctx.translate(-x, -fy); blitFig(ctx, figSprite(m.type, A.myCol, 'idle'), x, fy, .62, false, 12, 37, 1 - cl01((t - m.fallT - .1)/.2)*.8); ctx.restore(); continue; }
-      const pose = climb > 0 ? 'charge' : mv ? (Math.sin(tt*14 + m.ph) > 0 ? 'charge' : 'idle') : (m.type==='bow' ? 'charge' : Math.sin(tt*8 + m.ph) > .3 ? 'charge' : 'idle');
+      const pose = climb > 0 ? 'charge' : mv ? (Math.sin(tt*14 + m.ph) > 0 ? 'charge' : 'idle') : (TG_RANGED.has(m.type) ? 'charge' : Math.sin(tt*8 + m.ph) > .3 ? 'charge' : 'idle');
       blitFig(ctx, figSprite(m.type, A.myCol, pose), x, y - (mv ? Math.abs(Math.sin(tt*14 + m.ph))*1.5 : 0), climb > 0 ? .55 : .62 + (y - 240)/400, false, 12, 37);
     }
     // 수비병 (성벽 위)

@@ -3,10 +3,10 @@ const FIGS = new Map();
 function figSprite(type, col, pose){
   if (typeof paFig === 'function'){ const pf = paFig(type, col, pose); if (pf) return pf; }
   const key = type+'|'+col+'|'+pose; let c = FIGS.get(key); if (c) return c;
-  const S = 2, W = type==='cav' ? 56 : 36, H = 40;
+  const S = 2, W = TG_MOUNTED.has(type) ? 56 : 36, H = 40;
   c = document.createElement('canvas'); c.width = W*S; c.height = H*S;
   const x = c.getContext('2d'); x.scale(S, S); x.lineCap = 'round'; x.lineJoin = 'round';
-  if (type==='cav') drawCavFig(x, col, pose); else drawFootFig(x, type, col, pose);
+  if (TG_MOUNTED.has(type)) drawCavFig(x, col, pose); else drawFootFig(x, type, col, pose);
   FIGS.set(key, c); return c;
 }
 function drawFootFig(x, type, col, pose){
@@ -22,7 +22,7 @@ function drawFootFig(x, type, col, pose){
   x.fillStyle = '#dcb88e'; x.beginPath(); x.arc(12, 10, 3.7, 0, TWO_PI); x.fill(); x.lineWidth = 1.2; x.stroke();
   x.fillStyle = '#3b352e'; x.beginPath(); x.arc(12, 9.2, 4.2, Math.PI, 0); x.closePath(); x.fill();
   x.fillStyle = col; x.beginPath(); x.arc(12, 4.6, 1.5, 0, TWO_PI); x.fill();
-  if (type==='bow'){
+  if (TG_RANGED.has(type)){
     x.strokeStyle = '#5a3a1c'; x.lineWidth = 1.8; x.beginPath(); x.arc(20, 19, 9, -1.25, 1.25); x.stroke();
     x.strokeStyle = 'rgba(240,240,230,.9)'; x.lineWidth = .7; x.beginPath(); x.moveTo(20+9*Math.cos(-1.25), 19+9*Math.sin(-1.25)); x.lineTo(charge ? 15 : 19.5, 19); x.lineTo(20+9*Math.cos(1.25), 19+9*Math.sin(1.25)); x.stroke();
     if (charge){ x.strokeStyle = '#4a3220'; x.lineWidth = 1; x.beginPath(); x.moveTo(15, 19); x.lineTo(30, 19); x.stroke(); x.fillStyle = '#e8ecf0'; x.fillRect(30, 18.2, 2.4, 1.6); }
