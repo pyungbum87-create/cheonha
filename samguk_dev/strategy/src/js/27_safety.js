@@ -11,6 +11,7 @@ class SaveCheck {
   static repair(G){
     const fixed = [], C = G.cities || {}, cid = Object.keys(C)[0];
     for (const c of Object.values(C)){ const t = SaveCheck.num(c.troops, 0); if (t !== c.troops || t < 0){ c.troops = Math.max(0, t); fixed.push('성 병력 ' + c.id); } }
+    for (const p of Object.values(G.people || {})) if (p && /\)\s*$/.test(p.n || '')) p.n = baseName(p.n); /* 예전 저장: 이름 뒤 괄호 지움(조용히) */
     if (!Number.isFinite(G.gold)){ G.gold = 0; fixed.push('금'); }
     if (G.hp !== undefined && !Number.isFinite(G.hp)){ G.hp = 100; fixed.push('체력'); }
     if (Array.isArray(G.armies)){ const before = G.armies.length;

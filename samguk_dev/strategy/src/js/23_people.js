@@ -311,9 +311,9 @@ function viewFamily(){
     ${(G.creeds||[]).length ? `<div class="row" style="flex-wrap:wrap;gap:4px"><span class="small muted">가훈</span>${G.creeds.map(id => { const c = CREED.find(x=>x[0]===id); return `<span class="chip">${c[1]} ${c[2]}</span>`; }).join('')}</div>` : ''}
     ${spList().length ? spList().map((sp,i) => `<div class="row between"><div class="row">${ptHTML(spLook(sp), Math.max(16, ageOf(me())-3), true, facColor(G.pfac), 40)}<span>${i===0?'정실':'부인'} <b>${esc(sp.n)}</b> <span class="small muted">(${sp.y}년 혼인${sp.from&&person(sp.from)?' · '+esc(person(sp.from).n)+'의 딸':''})</span></span></div><span class="row" style="gap:5px"><button class="ghost" data-fam="sp" data-arg="${sp.id}" ${(G.flags.famT||{})[sp.id]===mi() ? 'disabled' : ''}>함께 시간 보내기</button><button class="ghost" data-sheet="divorce" data-arg="${sp.id}">이혼</button></span></div>`).join('') : '<div class="row"><span class="small">배우자 없음</span></div>'}
     ${canWed && ageOf(me())>=15 ? `<div class="acts">${actBtn('명문가 혼담','금 300','data-act="marry" data-arg="noble"',G.ap>0&&G.gold>=300)}
-      ${matches.map(p=>actBtn(`${p.n}의 딸`,`인연 ${bond(p.id)}`,`data-act="marry" data-arg="${p.id}"`,G.ap>0)).join('')}
+      ${matches.map(p=>actBtn(brideOf(p),`인연 ${bond(p.id)}`,`data-act="marry" data-arg="${p.id}"`,G.ap>0)).join('')}
       ${namedBrides().map(p=>actBtn(`${p.n}에게 청혼`,`인연 ${bond(p.id)}${bond(p.id)<50?' · 50부터':''}`,`data-act="wedNamed" data-arg="${p.id}"`,G.ap>0&&bond(p.id)>=50)).join('')}
-      ${allyFacs.map(f=>actBtn(`${person(f.ruler).n}의 딸`,'혼인 동맹 · 금 400',`data-act="marry" data-arg="fac:${f.id}"`,G.ap>0&&G.gold>=400)).join('')}</div>` : ''}
+      ${allyFacs.map(f=>actBtn(brideOf(person(f.ruler)),'혼인 동맹 · 금 400',`data-act="marry" data-arg="fac:${f.id}"`,G.ap>0&&G.gold>=400)).join('')}</div>` : ''}
   </div>
   <div class="card"><h3>자녀</h3>${kids || '<p class="small muted">아직 자녀가 없다. 혼인하면 아이가 태어날 수 있다.</p>'}
     ${histKids.length ? `<span class="lbl">역사 속 자녀</span>${histKids.map(prowHtml).join('')}` : ''}</div>

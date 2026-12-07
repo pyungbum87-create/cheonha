@@ -303,7 +303,7 @@ const SHEET_FN = { forge: openForge,
       }
       if (G.role==='ruler' && p.fac==='free' && !p.army && city(p.city).owner===G.pfac && G.phase==='act') body += `<button class="btn fac" id="recruit" ${G.ap>0?'':'disabled'}>등용한다 (${Math.round(clamp(.45+(me().c-60)/80+bond(p.id)/200,.05,.95)*100)}%)</button>`;
       if (G.role==='ruler' && p.fac!=='free' && p.fac!==G.pfac && !p.army && city(p.city).adj.some(a=>city(a).owner===G.pfac) && G.phase==='act') body += `<button class="btn2" id="recruit" ${G.ap>0&&G.gold>=100?'':'disabled'}>빼내 오기 (금 100 · ${Math.round(clamp(.1+(me().c-60)/100+bond(p.id)/150-p.loy/300,.03,.7)*100)}%)</button>`;
-      if (spList().length<MAXSP() && !isInlawId(p.id) && bond(p.id)>=50 && sameFac && !p.fam && ageOf(me())>=15 && G.phase==='act') body += `<button class="btn2" id="marryP" ${G.ap>0?'':'disabled'}>${esc(p.n)}의 딸과 혼인을 청한다</button>`;
+      if (spList().length<MAXSP() && !isInlawId(p.id) && bond(p.id)>=50 && sameFac && !p.fam && ageOf(me())>=15 && G.phase==='act') body += `<button class="btn2" id="marryP" ${G.ap>0?'':'disabled'}>${esc(brideOf(p))}와(과) 혼인을 청한다</button>`;
     }
     body += '<button class="btn2" data-close>닫기</button>';
     const bg = sheet(body);

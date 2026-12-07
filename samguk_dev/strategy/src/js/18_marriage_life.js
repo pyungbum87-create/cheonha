@@ -1,3 +1,33 @@
+/* 2026-12-07 명문가 혼담 (사장님 "영향력 있는 가문과의 결혼은 최소 20~30%는 권유"): 실제 후한 말 명문 가문. 지역은 전략 지도 RT.region 기준.
+   혼담은 자격이 되면(부인 자리 남음·17~50세) 4~8달마다 한 번 들어온다(1년에 약 두 번). 받아들이면 그 가문 장수들과 인연이 깊어진다 */
+const CLANS = [
+  { s:'원', at:'여남', rg:['central','north'], kin:['yuanshao','yuanshu'], d:'사세삼공의 원씨' },
+  { s:'양', at:'홍농', rg:['central','west'], kin:['yangbiao'], d:'사세태위의 양씨' },
+  { s:'순', at:'영천', rg:['central'], kin:['xunyu','xunyou'], d:'영천 순씨' },
+  { s:'진', at:'영천', rg:['central'], kin:['chenqun'], d:'영천 진씨' },
+  { s:'사마', at:'하내', rg:['central','north'], kin:['simayi','simalang'], d:'하내 사마씨' },
+  { s:'견', at:'중산', rg:['north'], kin:[], d:'중산 견씨' },
+  { s:'제갈', at:'낭야', rg:['east','central','south'], kin:['zhugejin','zhugeliang'], d:'낭야 제갈씨' },
+  { s:'미', at:'동해', rg:['east','central'], kin:['mizhu','mifang'], d:'동해의 거상 미씨' },
+  { s:'채', at:'양양', rg:['south','central'], kin:['caimao'], d:'양양 채씨' },
+  { s:'괴', at:'양양', rg:['south'], kin:['kuaiyue','kuailiang'], d:'양양 괴씨' },
+  { s:'육', at:'오군', rg:['east','south'], kin:['luxun'], d:'오군 육씨' },
+  { s:'고', at:'오군', rg:['east'], kin:['guyong'], d:'오군 고씨' },
+  { s:'주', at:'오군', rg:['east'], kin:['zhuhuan'], d:'오군 주씨' },
+  { s:'마', at:'부풍', rg:['west','southwest'], kin:['machao'], d:'부풍 마씨' }
+];
+/* 딸이 사서에 남은 장수만 "OO의 딸"(관우·장비·조조·손견·손책·손권·유비·원술·여포·비의·동승·복완), 나머지는 "O씨 집안 규수"(누이·조카딸 등 집안 여인) */
+const KNOWN_DAUGHTER = new Set(['guanyu','zhangfei','caocao','sunjian','sunce','sunquan','liubei','yuanshu','lvbu','feiyi','dongcheng','fuwan']);
+const brideOf = p => p ? (KNOWN_DAUGHTER.has(p.id) ? `${p.n}의 딸` : `${surnameOf(p.n)}씨 집안 규수`) : '';
+class Clan {
+  static eligible(){ return G.phase && spList().length < MAXSP() && ageOf(me()) >= 17 && ageOf(me()) <= 50; }
+  /** 이번 달 혼담이 들어올 차례인가 (한 달에 여러 번 불려도 같은 답) */
+  static due(){ if (!Clan.eligible()) return false; if (G.nobleNext == null) G.nobleNext = mi() + 2 + (G.year % 3); return mi() >= G.nobleNext; }
+  /** 내 성 지역 가문 우선, 아직 혼인 안 한 가문 */
+  static pick(){ const rg = typeof RT !== 'undefined' && RT.region ? RT.region(G.city) : 'central', used = new Set(spList().map(x => x.n));
+    const L = CLANS.filter(c => !used.has(c.s + '씨')), near = L.filter(c => c.rg.includes(rg)); return pick(near.length ? near : L.length ? L : CLANS); }
+  static kin(c){ return c.kin.map(id => G.people[id]).filter(p => p && p.alive); }
+}
 /* ---------------- 이름 있는 여인과의 혼인 ---------------- */
 const HUSBAND = { bianshi:['cao',179], dingshi:['cao',175], mishi:['liubei',196], ganshi:['liubei',194], wushi:['sunjian',175], yanshi:['lvbu',180], fushou:['xiandi',195], dongguiren:['xiandi',195],
   zhenshi:['yuanxi',196], daqiao:['sunce',199], xiaoqiao:['zhouyu',199], diaochan:['lvbu',192], huangshi_zg:['zhugeliang',200], zoushi:['zhangji',190], sunfuren:['liubei',209], caiyan:['xiandi',999] };
@@ -293,7 +323,7 @@ const ACT = {
       if (isInlawId(r.id)) return;
       if (Math.random() < clamp(.35 + (me().c-60)/100, .1, .85)){ const s = surnameOf(r.n); addSpouse({ n:`${s}씨`, st:{ m:ri(30,60), i:ri(50,80), l:ri(30,60), c:ri(60,90) }, from:r.id, y:G.year, look:spouseLook() });
         fac(G.pfac).ally[fid] = 60; fac(fid).ally[G.pfac] = 60; addBond(r.id, 30);
-        toast(`${r.n}의 딸과 혼인했다. 두 세력이 5년 동맹을 맺는다.`, [['혼인',true],['동맹 5년',true]]); news(`${J(facName(G.pfac),'과')} ${facName(fid)}이(가) 혼인 동맹을 맺었다.`, true, true); }
+        toast(`${brideOf(r)}와(과) 혼인했다. 두 세력이 5년 동맹을 맺는다.`, [['혼인',true],['동맹 5년',true]]); news(`${J(facName(G.pfac),'과')} ${facName(fid)}이(가) 혼인 동맹을 맺었다.`, true, true); }
       else toast(`${J(r.n,'이')} 혼담을 거절했다.`, [['금 -400',false]], true);
       return;
     }
@@ -301,7 +331,7 @@ const ACT = {
     const s = surnameOf(p.n);
     addSpouse({ n:`${s}씨`, st:{ m:Math.round(p.m*.7), i:Math.round(p.i*.8), l:Math.round(p.l*.7), c:Math.round(p.c*.85) }, from:p.id, y:G.year, look:spouseLook() });
     if (G.pfac && p.fac===G.pfac) p.inlaw = 1;
-    addBond(target, 25); toast(`${p.n}의 딸과 혼인했다. 이제 한 가족이다.`, [['혼인',true],[`${p.n} 인연 +25`,true]]); news(`${J(me().n,'이')} ${p.n}의 딸과 혼인했다.`, true, true);
+    addBond(target, 25); toast(`${brideOf(p)}와(과) 혼인했다. 이제 한 가족이다.`, [['혼인',true],[`${p.n} 인연 +25`,true]]); news(`${J(me().n,'이')} ${p.n}의 딸과 혼인했다.`, true, true);
   },
   enlist(kidId){
     if (G.kids.filter(k=>k.pid).length>=1) G.flags.kidGen = 1;

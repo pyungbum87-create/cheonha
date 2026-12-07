@@ -83,10 +83,10 @@ const EVENTS = [
     { t:'공을 양보한다', ok:{ bondN:15, mer:-5, msg:`${J(N(),'이')} 머쓱해하며 고마워했다.` } },
     { t:'무예로 결판을 낸다', chk:['m',70], ok:{ mer:8, bondN:-5, msg:'단칼에 승부가 났다. 아무도 이의를 달지 못했다.' }, no:{ hp:-15, bondN:-5, msg:'망신만 당했다.' } },
     { t:'술 한 잔으로 푼다', chk:['c',60], ok:{ bondN:12, msg:'술잔이 몇 번 돌자 언제 다퉜냐는 듯 웃었다.' }, no:{ bondN:-8, msg:'술자리에서 오히려 싸움이 커졌다.' } }] },
-  { id:'marry', s:'혼', t:'혼담', cond:()=>spList().length<MAXSP() && ageOf(me())>=17 && ageOf(me())<=50 && (spList().length===0 || Math.random()<.3), x:()=>'명문가에서 딸을 시집보내겠다는 혼담이 들어왔다.', c:()=>[
+  { id:'marry', s:'혼', t:'명문가의 혼담', rep:1, forced:()=>Clan.due(), cond:()=>Clan.eligible(), x:()=>{ const c = G.ev.clan || CLANS[0], k = Clan.kin(c); return `${c.at}의 ${c.d} 가문에서 딸을 시집보내겠다는 혼담이 들어왔다.${k.length ? ` ${k.map(p=>p.n).join('·')}의 집안이다.` : ''}`; }, c:()=>[
     { t:'받아들인다', ok:{ marry:1, gold:200, c:1, msg:'성대한 혼례가 열렸다. 이제 가문을 이을 수 있다.' } },
     { t:'아직은 때가 아니다', ok:{ mer:2, msg:'그대의 눈은 오직 전장을 향한다.' } }] },
-  { id:'marryOff', s:'혼', t:'장수의 혼담', w:.6, npc:selMarryOff, cond:()=>spList().length<MAXSP() && ageOf(me())>=17 && ageOf(me())<=55, x:()=>`${J(N(),'이')} 조심스레 청한다. "제 딸을 곁에 두어 주십시오. 한 집안이 되고 싶습니다."`, c:()=>[
+  { id:'marryOff', s:'혼', t:'장수의 혼담', w:.6, npc:selMarryOff, cond:()=>spList().length<MAXSP() && ageOf(me())>=17 && ageOf(me())<=55, x:()=>`${J(N(),'이')} 조심스레 청한다. "${KNOWN_DAUGHTER.has(G.ev.npc) ? '제 딸을' : '저희 집안 누이를'} 곁에 두어 주십시오. 한 집안이 되고 싶습니다."`, c:()=>[
     { t:'혼인을 받아들인다', ok:{ marryP:1, mer:2, msg:'혼례가 치러졌다. 두 사람은 이제 한 집안이다.' } },
     { t:'정중히 사양한다', ok:{ bondN:-3, msg:'서운한 기색이었으나 예를 갖춰 물러났다.' } }] },
   { id:'kid', s:'자', t:'아이의 재능', npc:null, cond:()=>!!selKid(), kid:selKid, x:()=>`${kidById(G.ev.kid).n}이(가) 남다른 재능을 보인다.`, c:()=>[
@@ -220,6 +220,7 @@ function pickEvent(){
   if (ev.id==='newlord') G.flags.lordDied = 0;
   G.recent.push(ev.id); if (G.recent.length>6) G.recent.shift();
   G.ev = { id:ev.id, ...ctx };
+  if (ev.id==='marry'){ G.ev.clan = Clan.pick(); G.nobleNext = mi() + ri(4, 8); } /* 다음 혼담은 4~8달 뒤 */
   G.ev.text = ev.x();
   G.ev.res = null;
   G.phase = 'event';
@@ -282,7 +283,7 @@ function applyEff(e){
       case 'kidSt': { const kd = kidById(G.ev.kid); kd.st[v[0]] = clamp(kd.st[v[0]]+v[1], 1, 100); chips.push([`${kd.n} ${ST[v[0]]} +${v[1]}`, true]); break; }
       case 'sworn': if (!isSworn(G.ev.npc)){ G.sworn.push(G.ev.npc); addBond(G.ev.npc, 100); G.flags.swornNew = 1; chips.push(['의형제',true]); news(`${J(me().n,'이')} ${J(N(),'과')} 의형제를 맺었다.`, true, false); } break;
       case 'marryP': { const p = person(G.ev.npc); if (!p || spList().length>=MAXSP()) break; const sn = surnameOf(p.n); addSpouse({ n:`${sn}씨`, st:{ m:Math.round(p.m*.7), i:Math.round(p.i*.8), l:Math.round(p.l*.7), c:Math.round(p.c*.85) }, from:p.id, y:G.year, look:spouseLook() }); if (p.fac===G.pfac){ p.inlaw = 1; p.loy = 100; } addBond(p.id, 25); chips.push(['혼인',true],[`${p.n} 인연 +25`,true]); news(`${J(me().n,'이')} ${p.n}의 딸과 혼인했다.`, true, false); break; }
-      case 'marry': { if (spList().length>=MAXSP()) break; const s = pick(NOBLE); addSpouse({ n:`${s}씨`, st:{ m:ri(30,60), i:ri(45,80), l:ri(30,60), c:ri(55,85) }, from:null, y:G.year, look:spouseLook() }); chips.push(['혼인',true]); news(`${J(me().n,'이')} ${s}씨와 혼인했다.`, true, false); break; }
+      case 'marry': { if (spList().length>=MAXSP()) break; const cl = G.ev.clan, s = cl ? cl.s : pick(NOBLE); if (cl) for (const p of Clan.kin(cl)){ addBond(p.id, 20); chips.push([`${p.n} 인연 +20`, true]); } addSpouse({ n:`${s}씨`, st:{ m:ri(30,60), i:ri(cl?55:45,cl?88:80), l:ri(30,60), c:ri(cl?60:55,cl?90:85) }, from:null, y:G.year, look:spouseLook() }); chips.push(['혼인',true]); news(`${J(me().n,'이')} ${s}씨와 혼인했다.`, true, false); break; }
       case 'ally': { const f = G.ev.fac; fac(G.pfac).ally[f] = v*12; fac(f).ally[G.pfac] = v*12; for (const a of armiesOf(f)) if (city(a.to).owner===G.pfac) sendHome(a); chips.push([`${facName(f)}과 동맹`, true]); break; }
       case 'join': { const p = person(G.ev.npc); p.fac = G.pfac; p.loy = 60; addBond(p.id, 15); chips.push([`${p.n} 합류`, true]); news(`${J(p.n,'이')} ${facName(G.pfac)}에 합류했다.`, true, false); break; }
       case 'joinCity': joinFaction(city(G.city).owner, ''); G.toast = null; chips.push(['출사',true]); break;

@@ -62,6 +62,8 @@ function plotMark(){ (G.flags || (G.flags = {})).plotM = mi(); }
 const plotRange = cid => { const c = city(cid); if (!c.owner || c.owner===G.pfac || allied(G.pfac, c.owner)) return false; return G.role==='ruler' ? c.adj.some(a => city(a).owner===G.pfac) : city(G.city).adj.includes(cid) || G.armies.some(a => a.player && a.to===cid); };
 function news(t, major, mine){ t = JF(t); G.mnews.push({ t, mine:!!mine }); if (major) { G.chron.push({ y:G.year, m:G.month, t }); if (G.chron.length > 500) G.chron.splice(0, 150); } }
 
+/* 2026-12-07 이름 뒤 괄호(동명이인 구분용 '한복(낙양 태수)')는 화면에 안 보이게: 등용해도 '(어디 태수)'가 남던 문제 */
+const baseName = n => String(n).replace(/\s*\([^)]*\)\s*$/, '');
 function initWorld(sc){
   const S = SCEN[sc], ownerOf = {};
   for (const [f, cs] of Object.entries(S.own)) for (const c of cs) ownerOf[c] = f;
@@ -73,7 +75,7 @@ function initWorld(sc){
     const [id,n,b,d,m,i,l,c,tr,,ap0] = r;
     const e = careerAt(id, sc); let f = e[1];
     if (f!=='free' && !S.rulers[f]) f = 'free';
-    G.people[id] = { id, n, fac:f, city:e[2], b, d, m, i, l, c, g:JEONG[id]||Math.round((i+c)/2), tr, tr2:TRAITS2[id]||[], female:FEMALE.includes(id), wtype:WPN[id]||'geom', gear:[], ap: ap0 || b+16, alive: d >= sc, active:false, loy:ri(60,85), army:null };
+    G.people[id] = { id, n: baseName(n), fac:f, city:e[2], b, d, m, i, l, c, g:JEONG[id]||Math.round((i+c)/2), tr, tr2:TRAITS2[id]||[], female:FEMALE.includes(id), wtype:WPN[id]||'geom', gear:[], ap: ap0 || b+16, alive: d >= sc, active:false, loy:ri(60,85), army:null };
   }
   const SK = { mu:'m', ji:'i', yong:'l', in:'c', jeong:'g' };
   for (const [pid, eq] of Object.entries(EQUIP0)){ const p = G.people[pid]; if (!p) continue;
