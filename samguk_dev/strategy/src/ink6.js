@@ -26,7 +26,7 @@ function paReady(){
   return (PA_READY = true);
 }
 /* 미리 받기는 페이지가 다 뜬 뒤, 브라우저가 한가할 때(requestIdleCallback) 시작한다. 게임 화면에 들어가면 바로 시작 */
-function paIdle(f, d){ const go = () => setTimeout(() => (globalThis.requestIdleCallback ? requestIdleCallback(f, { timeout:4000 }) : f()), 1200 + (d||0));
+function paIdle(f, d){ const go = () => globalThis.SG_PLAYING ? setTimeout(() => (globalThis.requestIdleCallback ? requestIdleCallback(f, { timeout:4000 }) : f()), 8000 + (d||0)) : setTimeout(go, 2000); /* 게임에 들어간 뒤(전투 화면 준비 다음)에만 미리 받기 */
   if (typeof document==='undefined' || typeof addEventListener==='undefined') return setTimeout(f, d||0);
   if (document.readyState==='complete') go(); else addEventListener('load', go, { once:true }); }
 const PA_CORE = ['s_walk1', 's_walk2', 'w_atk', 'w_ret', 'a_draw', 'a_shot', 'c_gal1', 'c_gal2', 'r_gal1', 'r_gal2', 'q_gal1', 'q_gal2'];

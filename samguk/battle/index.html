@@ -2523,7 +2523,7 @@ function drawStanding(c, W) { const z = cam.z, FH = W.FH, B = bioOf(W);
       for (let q = 0; q < n; q++) { const e = q ? pick(B.mid) : pick(B.fl), a = rnd() * 6.3, d = q ? 18 + rnd() * 30 : 0; out.push({ k: e[0], x: gx + Math.cos(a) * d, y: gy + Math.sin(a) * d * 0.7, h: e[1] * 1.2 * (q ? 0.8 + rnd() * 0.3 : 0.9 + rnd() * 0.25), fl: rnd() < 0.5, sh: 1 }); } }
     for (let k = 0; k < FH / 280; k++) { const m = pick(B.mid); out.push({ k: m[0], x: 250 + rnd() * 250, y: 120 + rnd() * (FH - 300), h: m[1] * 0.75, fl: rnd() < 0.5, sh: 1 }); } // 가운데: 작은 것 몇 개
     if (B.top) { const [wk, tk] = B.top; for (let x = -300; x < 1060; x += 58) out.push({ k: wk, x, y: -24, h: 88, sh: 0 }); if (tk === "citygate") out.push({ k: tk, x: 375, y: 2, h: 96, sh: 0 }); else for (const x of [-30, 780]) out.push({ k: tk, x, y: 0, h: 104, sh: 0 }); }
-    out.sort((a, b) => a.y - b.y); W._bprops = out; }
+    out.sort((a, b) => a.y - b.y); { const C = W.def.city; W._bprops = C ? out.filter(p => p.y < Math.min(C.inY0, C.inY1) - 10 || p.y > Math.max(C.inY0, C.inY1) + 60) : out; } } /* 성 안(시가지)에는 들판 소품(풀더미·바위)을 두지 않음 */
   if (B && W._bprops) { for (const p of W._bprops) { const im = bioImg("p_" + p.k); if (!im) continue; const [sx, sy] = w2s(p.x, p.y), h = p.h * z, w = h * im.width / im.height; if (sy < -10 || sy - h > SH + 10 || sx + w < -10 || sx - w > SW + 10) continue;
       if (p.sh) { c.fillStyle = "rgba(10,12,8,.28)"; c.beginPath(); c.ellipse(sx, sy - h * 0.04, w * 0.42, w * 0.12, 0, 0, 6.283); c.fill(); }
       if (p.fl) { c.save(); c.translate(sx, 0); c.scale(-1, 1); c.drawImage(im, -w / 2, sy - h, w, h); c.restore(); } else c.drawImage(im, sx - w / 2, sy - h, w, h); } }
@@ -2533,7 +2533,7 @@ function drawStanding(c, W) { const z = cam.z, FH = W.FH, B = bioOf(W);
       for (let k = 0; k < n; k++) { const main = k === 0, kk = main ? kind : rnd() < 0.6 ? "grass" : kind, L = K[kk], key = main ? L[0] : L[(rnd() * L.length) | 0], a = rnd() * 6.3, d = main ? 0 : 10 + rnd() * 34;
         const base = kk === "bush" ? (key === "bush_1" ? 22 : 16) : kk === "stump" ? 30 : kk === "rock" ? (key.endsWith("L") ? 30 : key.endsWith("M") ? 20 : 13) : 13; out.push({ k: key, x: gx + Math.cos(a) * d, y: gy + Math.sin(a) * d * 0.7, h: base * (main ? 1.1 : 0.6 + rnd() * 0.5), fl: rnd() < 0.5 }); } }
     for (let k = 0; k < FH / 25; k++) { const side = rnd() < 0.5; out.push({ k: ["grass_S", "grass_M"][(rnd() * 2) | 0], x: side ? 750 - 5 - rnd() * 140 : 5 + rnd() * 140, y: rnd() * FH, h: 8 + rnd() * 6, fl: rnd() < 0.5 }); } // 잔풀
-    out.sort((a, b) => a.y - b.y); W._props = out; }
+    out.sort((a, b) => a.y - b.y); { const C = W.def.city; W._props = C ? out.filter(p => p.y < Math.min(C.inY0, C.inY1) - 10 || p.y > Math.max(C.inY0, C.inY1) + 60) : out; } }
   if (W._props && (!B || B.grass)) for (const p of W._props) { if (B && !p.k.startsWith("grass")) continue; const im = ENVI.props[p.k]; if (!im) continue; const [sx, sy] = w2s(p.x, p.y), h = p.h * z, w = h * im.width / im.height; if (sy < -h || sy > SH + h) continue; c.globalAlpha = 0.85;
     if (p.fl) { c.save(); c.translate(sx, 0); c.scale(-1, 1); c.drawImage(im, -w / 2, sy - h, w, h); c.restore(); } else c.drawImage(im, sx - w / 2, sy - h, w, h); }
   c.globalAlpha = 1;
@@ -2608,6 +2608,7 @@ function drawBg(W) {
   const WB = bioOf(W), WP = WB && WB.wall ? bioPat(c, "t_canyon") : null, WR = WP ? bioImg("p_boulders") : null;
   if (W.def.arena) FieldPainter.arena(c, W.def.arena); /* 일기토 결투장 */
   if (W.def.bridges) FieldPainter.bridges(c, W.def.bridges); /* 하천성 다리 */
+  if (W.def.city) FieldPainter.city(c, W.def.city); /* 성 안 길·건물 (성벽보다 먼저: 공성 땐 성벽이 건물 앞) */
   if (W.field) FieldPainter.draw(c, W.field); /* 삼국지 천하대결: 언덕·성벽 그림 */
   if (W.def.theme !== "village") for (const w of W.walls) { if (FIELD_WALL_TAGS.has(w[4])) continue; const [a, b] = w2s(w[0], w[1]), [d, e] = w2s(w[0] + w[2], w[1] + w[3]);
     if (w[4] === "water" && bioImg("t_river")) { const RP = bioPat(c, "t_river"), z = cam.z, s2 = TILE_W * z / 512, [ox, oy] = w2s(0, 0), fl = (performance.now() / 1000 * 10 * z) % (TILE_W * z); /* 강물 그림(천천히 흐름) + 흙 둑 */
@@ -2647,7 +2648,7 @@ function drawBg(W) {
     const [ox, oy] = w2s(W.x[m], W.y[m]), z = cam.z, rr = 13 * z, pul = tr === 2 ? 0.75 + 0.25 * Math.sin(performance.now() / 260) : 0.8; c.save(); c.lineWidth = Math.max(1.5, (tr === 2 ? 2.6 : 2) * z); c.strokeStyle = tr === 2 ? `rgba(255,215,90,${pul})` : "rgba(196,128,62,.85)";
     if (tr === 2) { c.shadowColor = "rgba(255,210,80,.9)"; c.shadowBlur = 8 * z; } c.beginPath(); c.ellipse(ox, oy, rr, rr * 0.42, 0, 0, 6.283); c.stroke(); c.restore(); }
 }
-const FIELD_WALL_TAGS = new Set(["city", "gate", "ring"]); /* 그림이 따로 있거나(성벽·성문) 보이지 않는 벽(결투장) */
+const FIELD_WALL_TAGS = new Set(["city", "gate", "ring", "bld"]); /* bld = 성 안 건물 밑동(그림은 FieldPainter.city) */ /* 그림이 따로 있거나(성벽·성문) 보이지 않는 벽(결투장) */
 // 삼국지 천하대결 · 언덕과 성벽 그리기 (바닥 위, 병사 아래)
 // 그림 규격(art brief): 위에서 약 55도로 내려다본 각도, 왼쪽 위 빛. 그림 쪽 비율은 FIELD_ART에서 맞춘다.
 // [field_painter.js] 전장 그림 장식(성벽·사다리·충차·강·다리 등)과 장수 기술 효과 그림 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
@@ -2682,6 +2683,13 @@ class FieldPainter {
       if (L.gate.open && !L.gate.breached) { const dw = L.gate.w * 0.8 * z, dh = h * G.door; c.fillStyle = "rgba(18,12,8,.88)"; c.fillRect(gx - dw / 2, by - dh, dw, dh); c.fillStyle = "rgba(90,60,30,.9)"; c.fillRect(gx - dw / 2 - 5 * z, by - dh, 5 * z, dh); c.fillRect(gx + dw / 2, by - dh, 5 * z, dh); } } /* 출격으로 연 성문: 문짝이 열려 어두운 문길 */
     FieldPainter.ladders(c, L, H, by); if (!L.attSide) { FieldPainter.ram(c, L); FieldPainter.goal(c, L); }
   }
+  /* 2026-12-07 성 안: 바닥을 조금 어둡게(다져진 흙) + 성문→관아 돌길 + 건물 그림(밑동 = 가운데 아래). 그림이 아직 없으면 그 건물만 건너뜀 */
+  static city(c, C) { const z = cam.z, [, a] = w2s(0, C.inY0), [, b] = w2s(0, C.inY1); c.fillStyle = "rgba(60,44,28,.18)"; c.fillRect(0, Math.min(a, b), SW, Math.abs(b - a));
+    const R = C.road, [rx] = w2s(R.x, 0), [, r0] = w2s(0, Math.min(R.y0, R.y1)), [, r1] = w2s(0, Math.max(R.y0, R.y1)), rw = R.w * z, P = bioPat(c, "x_road");
+    if (P) { P.setTransform(new DOMMatrix([z * 0.25, 0, 0, z * 0.25, rx - rw / 2, r0])); c.fillStyle = P; } else c.fillStyle = "rgba(120,112,100,.55)";
+    c.fillRect(rx - rw / 2, r0, rw, r1 - r0); c.fillStyle = "rgba(40,32,24,.35)"; c.fillRect(rx - rw / 2 - 3 * z, r0, 3 * z, r1 - r0); c.fillRect(rx + rw / 2, r0, 3 * z, r1 - r0);
+    for (const p of C.props) { const im = bioImg(p.k); if (!im) continue; const [sx, sy] = w2s(p.x, p.y), h = p.h * z, w = h * im.width / im.height; if (sy < -10 || sy - h > SH + 10 || sx + w / 2 < -10 || sx - w / 2 > SW + 10) continue;
+      c.fillStyle = "rgba(10,12,8,.3)"; c.beginPath(); c.ellipse(sx, sy - h * 0.03, w * 0.46, w * 0.1, 0, 0, 6.283); c.fill(); c.drawImage(im, sx - w / 2, sy - h, w, h); } }
   /* 2026-12-06 지형 구역: 여울목(얕은 물 + 갈대) · 숲(어두운 풀밭 + 나무). 나무 자리는 구역마다 한 번만 정함 */
   static zones(c, Z) { const z = cam.z;
     for (const q of Z.list) { const [x0, y0] = w2s(q.x, q.y), [x1, y1] = w2s(q.x + q.w, q.y + q.h); if (x1 < -80 || x0 > SW + 80 || y1 < -120 || y0 > SH + 80) continue; (FieldPainter.ZONE[q.k] || (() => {}))(c, q, x0, y0, x1, y1, z); } }
@@ -3292,8 +3300,11 @@ function showBrief(def) {
   panel(`<div class="resbox brief"><h1>${def.name}</h1>${def.story ? storyBox(def) : ""}${def.journey ? portRow(def) : ""}${def.brief.map(t => `<p class="bline">${t}</p>`).join("")}</div>
   <details class="ctrl"${seen ? "" : " open"}><summary>조작 방법</summary>${ctrl}</details>
   <div class="row"><button class="btn main" id="bGo" style="min-height:54px;font-size:18px">전투 시작</button></div>`);
-  $("#bGo").onclick = () => { try { Save.set("sgtd_m1_ctrl_" + (army ? "a" : "h"), "1"); } catch (e) {} $("#panel").style.display = "none"; paused = false; lastT = performance.now(); acc = 0; if (!UI.tut && LEARN.drag < 1) firstCoach(); if (UI.tut) tutor(); };
+  $("#bGo").onclick = () => { try { Save.set("sgtd_m1_ctrl_" + (army ? "a" : "h"), "1"); } catch (e) {} $("#panel").style.display = "none"; paused = false; lastT = performance.now(); acc = 0; if (!UI.tut && LEARN.drag < 1) firstCoach(); if (UI.tut) tutor(); if (W && W.def.city) cityIntro(); };
 }
+/* 2026-12-07 공성·수성 시작 연출 (지피티 상의 B안): 성 전체를 멀리서 보여 준 뒤 0.7초 머물고 1.8초 동안 내 장수에게 다가간다. 같은 맵에서 카메라만 움직임 */
+function cityIntro() { const C = W.def.city, L = W.def.cityWall, cy = L ? (L.y + (C.inY0 + C.inY1) / 2) / 2 : W.FH / 2, z0 = Math.max(0.3, Math.min(SH * 0.85 / (1050 * baseZ()), SW / (780 * baseZ())));
+  UI.camAnim = { x0: 375, y0: cy, z0, x1: cam.x, y1: cam.y, z1: cam.zf, t0: performance.now() + 700, d: 1800 }; cam.x = 375; cam.y = cy; cam.zf = z0; cam.z = z0 * baseZ(); }
 const ZOOMS = [[20, 4.3], [45, 4.0], [90, 3.2], [150, 2.5], [400, 1.75], [1200, 1.1], [4000, 0.85], [1e9, 0.68]]; /* 2026-12-04: 47명 판이 2.8배로 너무 멀다(사장님) → 원래 표의 약 1.5배를 90명까지 유지하고 천천히 줄임 */ /* 2026-12-02 오후: 병력 적을 때 1.3~1.5배 더 크게(20명 이하 4.3) → 1200명부터 전과 같음 */
 const busy = () => UI.sel.length > 0 || !!UI.g || !!UI.radial || !!UI.pick || !!UI.ov;
 function zoomOf(lv) { return Math.max(W && W.def.prologue ? Math.max(ZOOMS[lv][1], 1.75) : ZOOMS[lv][1], (W && W.def.camMin) || 0); } /* 삼국지 천하대결: 판마다 최소 확대(병사가 너무 작아지지 않게) */ /* 2026-12-05 프롤로그: 병사가 너무 작다(사장님) → 조금 가까이 (화면 안 병사 수가 줄어 가벼워짐) */
@@ -3308,7 +3319,7 @@ function zoomForCount(force) {
 let bannerT = 0;
 function showBanner(t, big) { const b = $("#banner"); b.textContent = t; b.style.fontSize = big ? "36px" : "22px"; b.style.opacity = 1; clearTimeout(bannerT); bannerT = setTimeout(() => b.style.opacity = 0, big ? 1600 : Math.min(3400, 1300 + 55 * String(t).length)); } /* 2026-12-05 대사는 길이만큼 오래 (최대 3.4초) */
 function updateCamera(dt) {
-  if (UI.camAnim) { const A = UI.camAnim, p = Math.min(1, (performance.now() - A.t0) / A.d), e = 1 - (1 - p) ** 3; cam.zf = A.z0 + (A.z1 - A.z0) * e; cam.z = cam.zf * baseZ(); cam.x = A.x0 + (A.x1 - A.x0) * e; cam.y = A.y0 + (A.y1 - A.y0) * e; if (p >= 1) { UI.camAnim = null; clampCam(); } return; }
+  if (UI.camAnim) { const A = UI.camAnim, p = Math.max(0, Math.min(1, (performance.now() - A.t0) / A.d)), e = 1 - (1 - p) ** 3; cam.zf = A.z0 + (A.z1 - A.z0) * e; cam.z = cam.zf * baseZ(); cam.x = A.x0 + (A.x1 - A.x0) * e; cam.y = A.y0 + (A.y1 - A.y0) * e; if (p >= 1) { UI.camAnim = null; clampCam(); } return; }
   if (!UI.pinching) { cam.zf += (cam.tz - cam.zf) * Math.min(1, dt * 1.6); }
   cam.z = cam.zf * baseZ();
   // G1.1: 선택·명령 입력 중에는 자동 추적하지 않음. 손으로 옮긴 뒤 6초간도 멈춤
@@ -4441,11 +4452,11 @@ function showMenu() {
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (ExtBattle.on) { $("#menu").style.display = "none"; $("#g2").innerHTML = ""; if (!ExtBattle.lis) { ExtBattle.lis = 1; ExtBattle.listen(); } return; } /* 전략 화면이 띄운 전투 화면: 메뉴 없이 상황을 기다린다 */
   if (!DEV) { /* 삼국지 천하대결 전투 시험판: 첫 화면 = 시험 판 2개 (여정·프롤로그는 개발 메뉴에서만) */
-    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-07 13:46 (한국 시각)</p></div>`;
+    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-07 14:32 (한국 시각)</p></div>`;
     $("#menu").style.display = "block"; $("#panel").style.display = "none"; $("#scnList").innerHTML = "";
     const go = k => { jJump(JST.length - k); jStart(); }; $("#t3Siege").onclick = () => go(2); $("#t3Hill").onclick = () => go(1); return; }
   if (!DEV && !jLoad() && !Save.get("sgtd_m1_pro_seen")) { Save.set("sgtd_m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-07 13:46 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-07 14:32 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });
@@ -5016,6 +5027,41 @@ class MeleeRun extends Objective {
 }
 OBJECTIVE_TYPES.melee = MeleeRun;
 
+// [city_interior.js] 2026-12-07 성 안 시가지 (사장님 "성 안이 작고 어색 · 관아나 집을 성 안에", 지피티 상의 「성 표현 개선안」: 같은 맵 안에 건물 배치 + 시작 줌인)
+// 성 안쪽(공성 = 성벽 위쪽, 수성 = 성벽 아래쪽)에 관아·민가·창고·우물을 놓는다. 건물 밑동은 지나갈 수 없는 벽("bld", 그림은 따로 그림).
+// 가운데 길(성문 → 관아)은 비워 두고 양옆 가장자리에만 놓는다(병사 이동·시야 방해 최소). 그림 높이는 병사 키 26 기준 월드 단위.
+class CityInterior {
+  /* 건물 종류: 그림 이름, 월드 높이, 밑동(지나갈 수 없는 곳) 폭·깊이 비율 */
+  static KIND = {
+    gwana: { k: "x_gwana", h: 150, bw: 0.82, bd: 0.5 },
+    house1: { k: "x_house1", h: 90, bw: 0.8, bd: 0.55 },
+    house2: { k: "x_house2", h: 78, bw: 0.86, bd: 0.55 },
+    store: { k: "x_store", h: 86, bw: 0.86, bd: 0.55 },
+    well: { k: "x_well", h: 42, bw: 0.6, bd: 0.5 },
+    crates: { k: "x_crates", h: 34, bw: 0.7, bd: 0.5 }
+  };
+  /* 그림 폭/높이 비율(그림 받기 전 밑동 계산용, 그림이 오면 그림 비율을 씀) */
+  static ASPECT = { x_gwana: 1.5, x_house1: 1.12, x_house2: 2.1, x_store: 1.59, x_well: 0.98, x_crates: 1.34 }; /* 받은 그림 비율 */
+  static PLAN = [["house1", 0.12], ["store", 0.4], ["house2", 0.72], ["crates", 0.92]]; /* 왼쪽 줄(깊이 비율) */
+  static PLAN_R = [["house2", 0.14], ["well", 0.42], ["house1", 0.62], ["house1", 0.9]];
+  /** T(판 데이터)에 성 안 건물·벽을 붙인다. gwanaY = 관아 밑동 y(공성은 점령 지점) */
+  static apply(T, weDefend) {
+    const L = T.cityWall; if (!L) return;
+    const front = L.y - L.depth - L.top, gx = L.gate.x;
+    const y0 = weDefend ? L.y + 160 : 70, y1 = weDefend ? T.FH - 40 : front - 40; /* 성 안 구역(벽에서 조금 떨어져서) */
+    const out = [], walls = [], add = (kind, x, y) => { const K = CityInterior.KIND[kind], w = K.h * (CityInterior.ASPECT[K.k] || 1.3);
+      out.push({ k: K.k, x, y, h: K.h, w }); walls.push([Math.round(x - w * K.bw / 2), Math.round(y - K.h * K.bd), Math.round(w * K.bw), Math.round(K.h * K.bd), "bld"]); };
+    const side = (plan, x) => { for (const [kind, r] of plan) { const y = y0 + (y1 - y0) * r; if (Math.abs(x - gx) < 190 && Math.abs(y - L.y) < 260) continue; if (Math.abs(x - gx) < 150) continue; add(kind, x, Math.round(y)); } };
+    side(CityInterior.PLAN, 92); side(CityInterior.PLAN_R, 658);
+    const gy = weDefend ? T.FH - 30 : Math.max(150, (T._gwanaY || 430) - 70); /* 관아: 공성은 점령 지점 바로 뒤, 수성은 성 안 맨 끝 */
+    out.push({ k: "x_gwana", x: gx, y: gy, h: CityInterior.KIND.gwana.h, w: CityInterior.KIND.gwana.h * 1.5, main: 1 });
+    if (weDefend) walls.push([gx - 90, gy - 70, 180, 70, "bld"]); else walls.push([gx - 90, gy - 64, 180, 64, "bld"]);
+    out.sort((a, b) => a.y - b.y);
+    T.walls = (T.walls || []).concat(walls);
+    T.defOver = Object.assign(T.defOver || {}, { city: { props: out, road: { x: gx, y0: weDefend ? L.y : gy, y1: weDefend ? gy : front, w: 120 }, inY0: weDefend ? L.y : 0, inY1: weDefend ? T.FH : front } });
+  }
+}
+
 // =====================================================================
 // 삼국지 천하대결 · 전략 화면(난세2)과 전투 화면을 잇는 다리 (2026-12-06, v2)
 // 전략 화면이 battle/?ext=1 을 띄우고 postMessage로 "싸울 상황(BattleRequest)"을 보낸다.
@@ -5164,7 +5210,7 @@ class CastleKind {
       for (const b of bridges) { if (b - 38 > x) T.walls.push([x, ry0, b - 38 - x, 70, "water"]); x = b + 38; } T.walls.push([x, ry0, 870 - x, 70, "water"]);
       T._bridges = bridges.map(b => ({ x: b, y: ry0, w: 76, h: 70 })); } /* 다리 그림(지나갈 수 있는 곳) */
     if (C.canyon) { T.walls = (T.walls || []).concat([[-60, 0, 210, T.FH], [600, 0, 210, T.FH]]); }
-    T._castle = C; return C;
+    T._castle = C; CityInterior.apply(T, weDefend); return C;
   }
 }
 
@@ -5219,7 +5265,7 @@ class FieldKind {
     if (fg && fg.gid) enemy.push({ id: fg.name, skin: ExtBattle.look(fg, q.foe.unit) || { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", bsk: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
       ai: { start: 6 }, boss: { name: fg.name, hp: Math.round((40 + fg.m * 0.8) * GearFx.of(fg).hp), dmg: +((0.7 + fg.m / 70) * GearFx.of(fg).dmg).toFixed(2), shock: 25, escape: true } }); /* 적장 장비(무기·말)도 반영 */
     T.enemy = () => JSON.parse(JSON.stringify(enemy));
-    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [] }; if (siege && weDefend) T.defOver.hero = { x: T.cityWall.gate.x, y: T.cityWall.y + 140 }; /* 2026-12-07 수성: 내 장수는 성문 바로 안쪽에서 시작(예전엔 성 안 맨 끝 빈터라 한참 걸어와야 했다) */ /* 진형 단추 없음 · 명령에 따라 자동 */
+    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = Object.assign(T.defOver || {}, { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [] }); /* 성 안 건물(city)은 CastleKind.apply에서 먼저 넣음 */ if (siege && weDefend) T.defOver.hero = { x: T.cityWall.gate.x, y: T.cityWall.y + 140 }; /* 2026-12-07 수성: 내 장수는 성문 바로 안쪽에서 시작(예전엔 성 안 맨 끝 빈터라 한참 걸어와야 했다) */ /* 진형 단추 없음 · 명령에 따라 자동 */
     /* 시작 소개(컷인): 장수·병력·상황·목표 */
     const g = q.my.general || { name: q.my.name, m: 70, l: 70 }, f2 = fg || { name: q.foe.name, m: 40, l: 45 };
     T.intro = [`병력 ${(q.my.troops || 0).toLocaleString()} 대 ${(q.foe.troops || 0).toLocaleString()}`, `${g.name} 무력 ${g.m}·통솔 ${g.l}  ·  ${f2.name} 무력 ${f2.m}·통솔 ${f2.l}`, ...[GearFx.line(q.my.general)].filter(Boolean), ...terrLines, ...sc.lines,

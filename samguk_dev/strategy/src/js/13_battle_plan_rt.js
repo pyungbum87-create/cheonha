@@ -273,4 +273,6 @@ const RT = {
     endB(B, res.win ? B.ps : (B.ps==='att' ? 'def' : 'att')); finishBattle(); save(); render();
   }
 };
-if (typeof window!=='undefined' && !SIM){ window.addEventListener('message', RT.onReady); setTimeout(() => RT.warm(), 4000); } /* 게임이 뜨고 4초 뒤 전투 화면을 몰래 준비 */
+if (typeof window!=='undefined' && !SIM){ window.addEventListener('message', RT.onReady); (function wait(){ if (G && G.pid && G.phase && G.phase!=='title'){ globalThis.SG_PLAYING = 1; setTimeout(() => RT.warm(), 6000); } else setTimeout(wait, 1500); })(); }
+/* 2026-12-07 시작 느림(사장님, 중국 접속): 예전엔 첫 화면 4초 뒤 전투 화면(약 8MB)과 옛 동작 그림(약 5MB)을 함께 받아 첫 화면·시작 단추와 회선을 다퉜다.
+   이제 실제로 게임에 들어간 뒤(SG_PLAYING) 6초 뒤에 준비한다 */

@@ -71,7 +71,7 @@ function drawStanding(c, W) { const z = cam.z, FH = W.FH, B = bioOf(W);
       for (let q = 0; q < n; q++) { const e = q ? pick(B.mid) : pick(B.fl), a = rnd() * 6.3, d = q ? 18 + rnd() * 30 : 0; out.push({ k: e[0], x: gx + Math.cos(a) * d, y: gy + Math.sin(a) * d * 0.7, h: e[1] * 1.2 * (q ? 0.8 + rnd() * 0.3 : 0.9 + rnd() * 0.25), fl: rnd() < 0.5, sh: 1 }); } }
     for (let k = 0; k < FH / 280; k++) { const m = pick(B.mid); out.push({ k: m[0], x: 250 + rnd() * 250, y: 120 + rnd() * (FH - 300), h: m[1] * 0.75, fl: rnd() < 0.5, sh: 1 }); } // 가운데: 작은 것 몇 개
     if (B.top) { const [wk, tk] = B.top; for (let x = -300; x < 1060; x += 58) out.push({ k: wk, x, y: -24, h: 88, sh: 0 }); if (tk === "citygate") out.push({ k: tk, x: 375, y: 2, h: 96, sh: 0 }); else for (const x of [-30, 780]) out.push({ k: tk, x, y: 0, h: 104, sh: 0 }); }
-    out.sort((a, b) => a.y - b.y); W._bprops = out; }
+    out.sort((a, b) => a.y - b.y); { const C = W.def.city; W._bprops = C ? out.filter(p => p.y < Math.min(C.inY0, C.inY1) - 10 || p.y > Math.max(C.inY0, C.inY1) + 60) : out; } } /* 성 안(시가지)에는 들판 소품(풀더미·바위)을 두지 않음 */
   if (B && W._bprops) { for (const p of W._bprops) { const im = bioImg("p_" + p.k); if (!im) continue; const [sx, sy] = w2s(p.x, p.y), h = p.h * z, w = h * im.width / im.height; if (sy < -10 || sy - h > SH + 10 || sx + w < -10 || sx - w > SW + 10) continue;
       if (p.sh) { c.fillStyle = "rgba(10,12,8,.28)"; c.beginPath(); c.ellipse(sx, sy - h * 0.04, w * 0.42, w * 0.12, 0, 0, 6.283); c.fill(); }
       if (p.fl) { c.save(); c.translate(sx, 0); c.scale(-1, 1); c.drawImage(im, -w / 2, sy - h, w, h); c.restore(); } else c.drawImage(im, sx - w / 2, sy - h, w, h); } }
@@ -81,7 +81,7 @@ function drawStanding(c, W) { const z = cam.z, FH = W.FH, B = bioOf(W);
       for (let k = 0; k < n; k++) { const main = k === 0, kk = main ? kind : rnd() < 0.6 ? "grass" : kind, L = K[kk], key = main ? L[0] : L[(rnd() * L.length) | 0], a = rnd() * 6.3, d = main ? 0 : 10 + rnd() * 34;
         const base = kk === "bush" ? (key === "bush_1" ? 22 : 16) : kk === "stump" ? 30 : kk === "rock" ? (key.endsWith("L") ? 30 : key.endsWith("M") ? 20 : 13) : 13; out.push({ k: key, x: gx + Math.cos(a) * d, y: gy + Math.sin(a) * d * 0.7, h: base * (main ? 1.1 : 0.6 + rnd() * 0.5), fl: rnd() < 0.5 }); } }
     for (let k = 0; k < FH / 25; k++) { const side = rnd() < 0.5; out.push({ k: ["grass_S", "grass_M"][(rnd() * 2) | 0], x: side ? 750 - 5 - rnd() * 140 : 5 + rnd() * 140, y: rnd() * FH, h: 8 + rnd() * 6, fl: rnd() < 0.5 }); } // 잔풀
-    out.sort((a, b) => a.y - b.y); W._props = out; }
+    out.sort((a, b) => a.y - b.y); { const C = W.def.city; W._props = C ? out.filter(p => p.y < Math.min(C.inY0, C.inY1) - 10 || p.y > Math.max(C.inY0, C.inY1) + 60) : out; } }
   if (W._props && (!B || B.grass)) for (const p of W._props) { if (B && !p.k.startsWith("grass")) continue; const im = ENVI.props[p.k]; if (!im) continue; const [sx, sy] = w2s(p.x, p.y), h = p.h * z, w = h * im.width / im.height; if (sy < -h || sy > SH + h) continue; c.globalAlpha = 0.85;
     if (p.fl) { c.save(); c.translate(sx, 0); c.scale(-1, 1); c.drawImage(im, -w / 2, sy - h, w, h); c.restore(); } else c.drawImage(im, sx - w / 2, sy - h, w, h); }
   c.globalAlpha = 1;
@@ -156,6 +156,7 @@ function drawBg(W) {
   const WB = bioOf(W), WP = WB && WB.wall ? bioPat(c, "t_canyon") : null, WR = WP ? bioImg("p_boulders") : null;
   if (W.def.arena) FieldPainter.arena(c, W.def.arena); /* 일기토 결투장 */
   if (W.def.bridges) FieldPainter.bridges(c, W.def.bridges); /* 하천성 다리 */
+  if (W.def.city) FieldPainter.city(c, W.def.city); /* 성 안 길·건물 (성벽보다 먼저: 공성 땐 성벽이 건물 앞) */
   if (W.field) FieldPainter.draw(c, W.field); /* 삼국지 천하대결: 언덕·성벽 그림 */
   if (W.def.theme !== "village") for (const w of W.walls) { if (FIELD_WALL_TAGS.has(w[4])) continue; const [a, b] = w2s(w[0], w[1]), [d, e] = w2s(w[0] + w[2], w[1] + w[3]);
     if (w[4] === "water" && bioImg("t_river")) { const RP = bioPat(c, "t_river"), z = cam.z, s2 = TILE_W * z / 512, [ox, oy] = w2s(0, 0), fl = (performance.now() / 1000 * 10 * z) % (TILE_W * z); /* 강물 그림(천천히 흐름) + 흙 둑 */
@@ -195,6 +196,6 @@ function drawBg(W) {
     const [ox, oy] = w2s(W.x[m], W.y[m]), z = cam.z, rr = 13 * z, pul = tr === 2 ? 0.75 + 0.25 * Math.sin(performance.now() / 260) : 0.8; c.save(); c.lineWidth = Math.max(1.5, (tr === 2 ? 2.6 : 2) * z); c.strokeStyle = tr === 2 ? `rgba(255,215,90,${pul})` : "rgba(196,128,62,.85)";
     if (tr === 2) { c.shadowColor = "rgba(255,210,80,.9)"; c.shadowBlur = 8 * z; } c.beginPath(); c.ellipse(ox, oy, rr, rr * 0.42, 0, 0, 6.283); c.stroke(); c.restore(); }
 }
-const FIELD_WALL_TAGS = new Set(["city", "gate", "ring"]); /* 그림이 따로 있거나(성벽·성문) 보이지 않는 벽(결투장) */
+const FIELD_WALL_TAGS = new Set(["city", "gate", "ring", "bld"]); /* bld = 성 안 건물 밑동(그림은 FieldPainter.city) */ /* 그림이 따로 있거나(성벽·성문) 보이지 않는 벽(결투장) */
 // 삼국지 천하대결 · 언덕과 성벽 그리기 (바닥 위, 병사 아래)
 // 그림 규격(art brief): 위에서 약 55도로 내려다본 각도, 왼쪽 위 빛. 그림 쪽 비율은 FIELD_ART에서 맞춘다.

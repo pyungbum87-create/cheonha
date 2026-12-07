@@ -30,6 +30,13 @@ class FieldPainter {
       if (L.gate.open && !L.gate.breached) { const dw = L.gate.w * 0.8 * z, dh = h * G.door; c.fillStyle = "rgba(18,12,8,.88)"; c.fillRect(gx - dw / 2, by - dh, dw, dh); c.fillStyle = "rgba(90,60,30,.9)"; c.fillRect(gx - dw / 2 - 5 * z, by - dh, 5 * z, dh); c.fillRect(gx + dw / 2, by - dh, 5 * z, dh); } } /* 출격으로 연 성문: 문짝이 열려 어두운 문길 */
     FieldPainter.ladders(c, L, H, by); if (!L.attSide) { FieldPainter.ram(c, L); FieldPainter.goal(c, L); }
   }
+  /* 2026-12-07 성 안: 바닥을 조금 어둡게(다져진 흙) + 성문→관아 돌길 + 건물 그림(밑동 = 가운데 아래). 그림이 아직 없으면 그 건물만 건너뜀 */
+  static city(c, C) { const z = cam.z, [, a] = w2s(0, C.inY0), [, b] = w2s(0, C.inY1); c.fillStyle = "rgba(60,44,28,.18)"; c.fillRect(0, Math.min(a, b), SW, Math.abs(b - a));
+    const R = C.road, [rx] = w2s(R.x, 0), [, r0] = w2s(0, Math.min(R.y0, R.y1)), [, r1] = w2s(0, Math.max(R.y0, R.y1)), rw = R.w * z, P = bioPat(c, "x_road");
+    if (P) { P.setTransform(new DOMMatrix([z * 0.25, 0, 0, z * 0.25, rx - rw / 2, r0])); c.fillStyle = P; } else c.fillStyle = "rgba(120,112,100,.55)";
+    c.fillRect(rx - rw / 2, r0, rw, r1 - r0); c.fillStyle = "rgba(40,32,24,.35)"; c.fillRect(rx - rw / 2 - 3 * z, r0, 3 * z, r1 - r0); c.fillRect(rx + rw / 2, r0, 3 * z, r1 - r0);
+    for (const p of C.props) { const im = bioImg(p.k); if (!im) continue; const [sx, sy] = w2s(p.x, p.y), h = p.h * z, w = h * im.width / im.height; if (sy < -10 || sy - h > SH + 10 || sx + w / 2 < -10 || sx - w / 2 > SW + 10) continue;
+      c.fillStyle = "rgba(10,12,8,.3)"; c.beginPath(); c.ellipse(sx, sy - h * 0.03, w * 0.46, w * 0.1, 0, 0, 6.283); c.fill(); c.drawImage(im, sx - w / 2, sy - h, w, h); } }
   /* 2026-12-06 지형 구역: 여울목(얕은 물 + 갈대) · 숲(어두운 풀밭 + 나무). 나무 자리는 구역마다 한 번만 정함 */
   static zones(c, Z) { const z = cam.z;
     for (const q of Z.list) { const [x0, y0] = w2s(q.x, q.y), [x1, y1] = w2s(q.x + q.w, q.y + q.h); if (x1 < -80 || x0 > SW + 80 || y1 < -120 || y0 > SH + 80) continue; (FieldPainter.ZONE[q.k] || (() => {}))(c, q, x0, y0, x1, y1, z); } }

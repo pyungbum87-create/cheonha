@@ -40,7 +40,7 @@
     "rich40": {"이름": "마흔, 부자되기 (게임2 40대 부자되기 타이쿤)", "paths": ["rich40/"], "storage": ["rich40_"], "caches": ["rich40-"]},
     "fireshow": {"이름": "폭죽·드론 이벤트 회사 (게임1) — 공연 시험판", "paths": ["fireshow/"], "storage": ["fireshow_"], "caches": ["fireshow-"]},
     "dreamcloset": {"이름": "꿈의 드레스룸 (게임그림_11종 G08) — 정리 퍼즐 시험판", "paths": ["dreamcloset/"], "storage": ["dreamcloset_"], "caches": []},
-    "samguk": {"이름": "삼국지 천하대결 (난세2 전략 + 천군 방식 전투, 전투 엔진은 천군에서 갈라져 나옴)", "paths": ["samguk/", "samguk_dev/"], "storage": ["sgtd_"], "idb": ["sgtd_nanse"], "caches": []},
+    "samguk": {"이름": "삼국지 천하대결 (난세2 전략 + 천군 방식 전투, 전투 엔진은 천군에서 갈라져 나옴)", "paths": ["samguk/", "samguk_dev/"], "storage": ["sgtd_"], "idb": ["sgtd_nanse"], "caches": ["sgtd-"]},
     "lingua": {"이름": "링구아 시티 (중국어 HSK 1~9급 생활 대화 학습 게임)", "paths": ["lingua/"], "storage": ["lingua_"], "caches": ["lingua-"]}
   }
 }

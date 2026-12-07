@@ -146,7 +146,7 @@ class CastleKind {
       for (const b of bridges) { if (b - 38 > x) T.walls.push([x, ry0, b - 38 - x, 70, "water"]); x = b + 38; } T.walls.push([x, ry0, 870 - x, 70, "water"]);
       T._bridges = bridges.map(b => ({ x: b, y: ry0, w: 76, h: 70 })); } /* 다리 그림(지나갈 수 있는 곳) */
     if (C.canyon) { T.walls = (T.walls || []).concat([[-60, 0, 210, T.FH], [600, 0, 210, T.FH]]); }
-    T._castle = C; return C;
+    T._castle = C; CityInterior.apply(T, weDefend); return C;
   }
 }
 
@@ -201,7 +201,7 @@ class FieldKind {
     if (fg && fg.gid) enemy.push({ id: fg.name, skin: ExtBattle.look(fg, q.foe.unit) || { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", bsk: { cav: "gwi", bow: "gmuk" }[q.foe.unit] || "gcheol", type: ExtBattle.unitType(q.foe.unit) === "archer" ? "spear" : ExtBattle.unitType(q.foe.unit), n: 1, x: M, y: siege && !weDefend ? 300 : 360, big: 1, label: fg.name,
       ai: { start: 6 }, boss: { name: fg.name, hp: Math.round((40 + fg.m * 0.8) * GearFx.of(fg).hp), dmg: +((0.7 + fg.m / 70) * GearFx.of(fg).dmg).toFixed(2), shock: 25, escape: true } }); /* 적장 장비(무기·말)도 반영 */
     T.enemy = () => JSON.parse(JSON.stringify(enemy));
-    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [] }; if (siege && weDefend) T.defOver.hero = { x: T.cityWall.gate.x, y: T.cityWall.y + 140 }; /* 2026-12-07 수성: 내 장수는 성문 바로 안쪽에서 시작(예전엔 성 안 맨 끝 빈터라 한참 걸어와야 했다) */ /* 진형 단추 없음 · 명령에 따라 자동 */
+    T.events = sc.events; T.post = d => { for (const f of sc.posts) f(d); }; T.defOver = Object.assign(T.defOver || {}, { ports: ExtBattle.ports(q), bridges: T._bridges || null, autoForm: true, forms: [] }); /* 성 안 건물(city)은 CastleKind.apply에서 먼저 넣음 */ if (siege && weDefend) T.defOver.hero = { x: T.cityWall.gate.x, y: T.cityWall.y + 140 }; /* 2026-12-07 수성: 내 장수는 성문 바로 안쪽에서 시작(예전엔 성 안 맨 끝 빈터라 한참 걸어와야 했다) */ /* 진형 단추 없음 · 명령에 따라 자동 */
     /* 시작 소개(컷인): 장수·병력·상황·목표 */
     const g = q.my.general || { name: q.my.name, m: 70, l: 70 }, f2 = fg || { name: q.foe.name, m: 40, l: 45 };
     T.intro = [`병력 ${(q.my.troops || 0).toLocaleString()} 대 ${(q.foe.troops || 0).toLocaleString()}`, `${g.name} 무력 ${g.m}·통솔 ${g.l}  ·  ${f2.name} 무력 ${f2.m}·통솔 ${f2.l}`, ...[GearFx.line(q.my.general)].filter(Boolean), ...terrLines, ...sc.lines,

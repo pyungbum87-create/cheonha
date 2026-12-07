@@ -364,3 +364,6 @@ function openSummon(){
     ${rows || '<p class="small muted">만든 장수가 없다. 처음 화면의 <b>내 장수</b>에서 만들 수 있다.</p>'}<button class="btn2" data-close>닫기</button>`);
   bg.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { const c = L.find(x => x.id===b.dataset.sm); if (cuSummon(c)){ bg.remove(); toast(`${c.n}이(가) 함께한다.`, [['내 장수',true]]); save(); render(); } });
 }
+/* 2026-12-07 시작 속도: 그림·글꼴을 폰에 저장해 두고 두 번째 실행부터 다시 받지 않는다(이 게임 폴더·sgtd- 캐시만) */
+if (!SIM && typeof navigator!=='undefined' && 'serviceWorker' in navigator && /^(https:|http:\/\/localhost)/.test(location.href))
+  addEventListener('load', () => { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch(e) {} }, { once:true });

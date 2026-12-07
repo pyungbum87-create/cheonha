@@ -8,3 +8,5 @@ out = '\n'.join(open(S + f).read() for f in order).replace('__BUILD__', ver)
 dst = sys.argv[1] if len(sys.argv) > 1 else os.path.join(D, '..', 'samguk', 'battle', 'index.html')
 open(dst, 'w').write(out)
 print('built', len(out), 'bytes from', len(order), 'modules ->', os.path.normpath(dst))
+if len(sys.argv) <= 1:  # 기본 빌드면 저장 장치(sw.js) 버전도 갱신
+    import subprocess; subprocess.run([sys.executable, os.path.join(D, 'stamp_sw.py')])
