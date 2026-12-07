@@ -189,7 +189,7 @@ const RT = {
       my: { troops: Math.round(mine.troops), name: mine.name, unit: mine.u }, foe: { troops: Math.round(foe.troops), name: foe.name, unit: foe.u }, terrain: TERRAIN[B.to] || 'plain' };
     /* 장수·도우미·사기·훈련·계책을 함께 보낸다 (전투에서 계책 성공 여부를 다시 판정하지 않음) */
     const gen = s => ({ gid: s.gid || null, name: s.name, m: s.st.m, i: s.st.i, l: s.st.l, img: RT.img(s.gid), look: RT.body(s.gid), gear: s.gid && G.people[s.gid] ? Armory.battle(G.people[s.gid]) : [] }); /* 2026-12-06 장착 장비 → 전투 효과 */
-    req.v = 2; req.battleId = `${G.year}-${G.month}-${B.to}-${B.round}`; req.season = ['겨울','겨울','봄','봄','봄','여름','여름','여름','가을','가을','가을','겨울'][(G.month||1)-1];
+    req.v = 2; req.battleId = `${G.year}-${G.month}-${B.to}-${B.round}`; req.city = B.to; req.region = RT.region(B.to); /* 2026-12-07 지역별 지형 소품 */ req.season = ['겨울','겨울','봄','봄','봄','여름','여름','여름','가을','가을','가을','겨울'][(G.month||1)-1];
     req.my.general = gen(mine); req.foe.general = B.duelCap && B.duelCap===foe.gid ? null : gen(foe); /* 일기토에서 사로잡은 적장은 전장에 다시 나오지 않음 */ req.my.morale = mine.morale; req.foe.morale = foe.morale; req.my.train = mine.train; req.foe.train = foe.train; req.wall = t.wall || 0;
     req.my.helpers = (mine.helpers || []).slice(0, 4).map(n => { const p = Object.values(G.people).find(q => q.n===n); return p ? { gid: p.id, name: p.n, m: p.m, i: p.i, l: p.l, img: RT.img(p.id), look: RT.body(p.id) } : { name: n, m: 60, i: 60, l: 60 }; });
     req.boost = B.boost && B.boost.tac ? { mine: B.boost.side===B.ps, tac: B.boost.tac, k: B.boost.k || 1 } : null;
@@ -198,6 +198,8 @@ const RT = {
   /* 전투 화면 미리 불러 두기: 게임 시작 몇 초 뒤 화면 밖에 몰래 띄워 두면(그림·동작까지 준비), 단추를 눌렀을 때 바로 시작한다.
      한 번 싸운 전투 화면은 버리고 새로 준비한다(전투 상태가 남지 않게) */
   fr: null, ready: false,
+  /** 전략 지도 위치 → 지역(전투 지형 소품 고르기용). 지도 x 17~160, y 13~153 */
+  region(cid){ const c = city(cid); if (!c) return 'central'; const { x, y } = c; return y < 45 ? 'north' : x < 60 ? (y > 80 ? 'southwest' : 'west') : y >= 95 ? 'south' : x >= 100 && y >= 70 ? 'east' : 'central'; },
   img(id){ const p = id && G.people[id], L = p && lookOf(p); return L && L.img ? L.img : null; },
   /** 전투 체형 (2026-12-07 사장님 "덩치 큰·수염·키 큰·여성 장수"): 장수마다 그림을 따로 만들 수 없어 8가지 체형 그림을 나눠 쓰고 이름표로 구분한다 */
   body(id){ const p = id && G.people[id]; if (!p) return null; if (BODY.over[id]) return BODY.over[id]; for (const [ok, k] of BODY.rules) if (ok(p)) return k; return 'gkang'; }, /* 전략 화면 초상화 파일 이름 (portraits/<img>.webp) */

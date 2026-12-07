@@ -167,19 +167,23 @@ class TerrainKit {
   static OPEN = { field: 1 }; /* 기병 보너스가 붙는 판 종류 */
   static apply(T, q) { const f = TerrainKit.LAYOUT[TerrainKit.ALIAS[q.terrain] || q.terrain]; return f ? f(T) : []; }
   /* 2026-12-07 지형 소품 묶음 (사장님 "똑같은 언덕만 쓰지 말고 스테이지별로 나누고 섞어서"): [그림, 월드 높이, 비중]. 모두 같은 들판 바닥 위에 그린 그림(ChatGPT 「Generate Terrain Props Image」) */
-  static PACKS = {
-    dry: { edge: [["ridge", 150, 2], ["rockridge", 140, 2], ["scrub", 120, 2], ["gully", 130, 1], ["boulders", 46, 1], ["bush", 32, 1]], mid: [["boulders", 26, 1], ["bush", 28, 1]], fl: [["scrub", 70, 1], ["boulders", 34, 1], ["bush", 30, 1]] },
-    rocky: { edge: [["rockridge", 150, 3], ["outcrop", 130, 2], ["ridge", 150, 1], ["boulders", 50, 2]], mid: [["boulders", 28, 2], ["bush", 26, 1]], fl: [["outcrop", 70, 1], ["boulders", 36, 2]] },
-    ruin: { edge: [["fence", 120, 2], ["deadtree", 150, 2], ["gully", 130, 1], ["ridge", 150, 1], ["debris", 90, 1]], mid: [["boulders", 26, 1], ["bush", 28, 1]], fl: [["debris", 60, 1], ["scrub", 64, 1], ["boulders", 34, 1]] },
-    green: { edge: [["knoll", 140, 3], ["hedge", 110, 2], ["mossrock", 120, 1], ["bamboo", 150, 1], ["ridge", 150, 1]], mid: [["bush", 28, 2], ["boulders", 26, 1]], fl: [["hedge", 64, 1], ["mossrock", 60, 1], ["bush", 30, 1]] },
-    river: { edge: [["reedbed", 120, 3], ["knoll", 140, 2], ["mossrock", 120, 1], ["hedge", 110, 1]], mid: [["bush", 28, 1], ["boulders", 26, 1]], fl: [["reedbed", 64, 1], ["mossrock", 56, 1]] }
+  static PACKS = { /* 큰 땅 조각(edge)은 맵 양옆 가장자리에만, 싸우는 가운데엔 작은 돌·덤불(mid·fl)만 */
+    dry: { edge: [["ridge", 150, 3], ["rockridge", 140, 2], ["scrub", 120, 2], ["gully", 130, 1], ["boulders", 46, 2], ["bush", 32, 2]], mid: [["boulders", 26, 1], ["bush", 28, 1]], fl: [["boulders", 30, 1], ["bush", 28, 1]] },
+    rocky: { edge: [["rockridge", 150, 3], ["outcrop", 130, 2], ["ridge", 150, 1], ["boulders", 50, 3]], mid: [["boulders", 28, 2], ["bush", 26, 1]], fl: [["boulders", 34, 2], ["bush", 26, 1]] },
+    ruin: { edge: [["fence", 120, 2], ["deadtree", 150, 2], ["gully", 130, 1], ["ridge", 150, 2], ["debris", 90, 1], ["bush", 32, 2]], mid: [["boulders", 26, 1], ["bush", 28, 1]], fl: [["boulders", 30, 1], ["bush", 28, 1]] },
+    green: { edge: [["knoll", 140, 3], ["hedge", 110, 2], ["mossrock", 120, 1], ["bamboo", 150, 1], ["bush", 32, 2]], mid: [["bush", 28, 2], ["boulders", 26, 1]], fl: [["bush", 30, 2], ["boulders", 28, 1]] },
+    river: { edge: [["reedbed", 120, 3], ["knoll", 140, 2], ["mossrock", 120, 1], ["hedge", 110, 1], ["bush", 32, 1]], mid: [["bush", 28, 1], ["boulders", 26, 1]], fl: [["bush", 28, 1], ["boulders", 28, 1]] }
   };
-  static PACK_BY = { plain: ["dry", "ruin", "green"], mountain: ["rocky", "dry"], pass: ["rocky", "ruin"], forest: ["green", "rocky"], river: ["river", "green"], siege: ["dry", "ruin", "rocky"] };
-  /** 판마다: 지형에 맞는 묶음 하나를 주로, 다른 묶음 하나를 조금 섞는다(같은 전투는 같은 모습 = battleId로 정함) */
-  static pack(q, siege) { let h = 7; for (const ch of String(q.battleId || q.title || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    const L = TerrainKit.PACK_BY[siege ? "siege" : q.terrain] || TerrainKit.PACK_BY.plain, a = TerrainKit.PACKS[L[h % L.length]], b = TerrainKit.PACKS[L[(h >>> 3) % L.length]] || a;
-    const mix = k => a[k].concat(b === a ? [] : b[k].map(e => [e[0], e[1], e[2] * 0.4]));
-    return { pack: { edge: mix("edge"), mid: mix("mid"), fl: mix("fl") }, seed: 1000 + (h % 90000) }; }
+  /* 지역(전략 지도 동서남북, 전략 화면이 req.region으로 보냄): 하북(북) 메마른 땅 · 중원 전란의 흔적 · 서쪽 산악 · 강동(동남) 물가 · 남쪽 푸른 땅. 지형(산·강)이 있으면 그쪽을 조금 더 */
+  static REGION = { north: { dry: 3, rocky: 2 }, central: { dry: 2, ruin: 2, green: 1 }, west: { rocky: 3, dry: 1 }, southwest: { green: 2, rocky: 2 }, east: { river: 3, green: 2 }, south: { green: 3, river: 1 } };
+  static TERR = { mountain: { rocky: 3 }, pass: { rocky: 3 }, forest: { green: 2 }, river: { river: 3 } };
+  /** 판마다: 지역·지형 비중으로 주 묶음 하나 + 버금 묶음 조금(같은 성은 늘 같은 모습, 지역을 옮기면 조금씩 바뀜) */
+  static pack(q, siege) { let h = 7; for (const ch of String(q.city || q.battleId || q.title || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const W = Object.assign({}, TerrainKit.REGION[q.region] || TerrainKit.REGION.central); for (const [k, v] of Object.entries(TerrainKit.TERR[q.terrain] || {})) W[k] = (W[k] || 0) + v; if (siege) W.ruin = (W.ruin || 0) + 1;
+    const ks = Object.keys(W).sort((a, b) => W[b] - W[a]), tot = ks.reduce((s, k) => s + W[k], 0); let v = (h % 1000) / 1000 * tot, main = ks[0]; for (const k of ks) { if ((v -= W[k]) < 0) { main = k; break; } }
+    const second = ks.find(k => k !== main) || main, a = TerrainKit.PACKS[main], b = TerrainKit.PACKS[second];
+    const mix = k => a[k].concat(b === a ? [] : b[k].map(e => [e[0], e[1], e[2] * 0.3]));
+    return { pack: { edge: mix("edge"), mid: mix("mid"), fl: mix("fl") }, seed: 1000 + (h % 90000), main }; }
 }
 /** 2026-12-06 장비 효과 (사장님 "장비를 얻어서 더 강해지게"): 전략 화면에서 장착한 장비(general.gear = [{slot, name, p}]) → 전투 배율.
  *  무기 = 장수 공격·기술 +8%/점, 말 = 장수 이동 +6%/점, 병법서 = 군사 공격 +3%/점·사기 +5/점. 적장의 무기·말도 적장에게 같은 식으로 */

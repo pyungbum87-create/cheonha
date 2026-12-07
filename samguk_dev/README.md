@@ -114,6 +114,8 @@ python3 -m http.server 8766 --directory /home/claude/cheonha  # 그다음 /samgu
   건물 그림은 채도 -15%·대비 -10%·따뜻한 빛·밑동 흙먼지로 들판 색에 맞춤, 밑동 둘레 흙 자국 + 오른쪽 아래 그림자.
 - 지형 소품 12종 추가(사장님 "똑같은 언덕만 쓰지 말고 스테이지별로 나누고 섞어서"): ChatGPT 「Generate Terrain Props Image」 2장(기존 들판·언덕 그림을 첨부해 같은 그림체) → 마젠타 배경 풀어내기(색 분리 + 분홍 번짐 → 마른 풀빛) + 가장자리 부드럽게.
   bg/p_rockridge·gully·outcrop·deadtree·scrub·fence·knoll·reedbed·mossrock·bamboo·hedge·debris. 묶음 `TerrainKit.PACKS`(dry·rocky·ruin·green·river), 지형별 후보 `PACK_BY`, 판마다 battleId로 주 묶음 하나 + 다른 묶음 조금 섞음(`TerrainKit.pack`). 같은 전투는 늘 같은 모습. 그림만 바뀌고 전투 결과는 그대로(회귀 지문 차이 0).
+- 소품 양 줄이고 지역별로(사장님 "디펜스 게임처럼 많다 · 동서남북 이동할 때마다 조금씩 변화"): 삼국지 판은 소품 약 절반 이하(가장자리 간격 2배, 가운데 무리 1/4), 큰 땅 조각은 양옆 가장자리에만.
+  전략 `RT.region(cid)`(지도 위치 → north·central·west·southwest·east·south) + `req.city` → `TerrainKit.REGION/TERR` 비중으로 주 묶음 결정. 같은 성은 늘 같은 모습. 날씨(눈·비)는 품질 문제로 이번엔 넣지 않음.
 
 ## 남은 일
 1. (2026-12-06 완료) 새 그림 4장: `samguk/battle/bg/p_n3wall`(좌우로 이어지는 성벽, 안쪽에서 본 모습), `p_n3gate`(성문 누각), `p_n3gate_broken`(부서진 성문), `p_n3hill`(둔덕). 지피티 대화 「Generate Battle Image」, 마젠타 배경 빼기. 크기 맞춤은 render.js `FIELD_ART`(성벽 h 1.0, 성문 h 1.29, 언덕 w 2.6·mid 0.42). 그림이 없으면 천군 그림으로 대신 그림.
