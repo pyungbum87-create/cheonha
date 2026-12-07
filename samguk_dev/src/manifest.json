@@ -4,6 +4,7 @@
  "vendor/plinkfx.js",
  "core/services.js",
  "core/config.js",
+ "core/kinds.js",
  "core/rng.js",
  "assets/unit_art.js",
  "assets/terrain_art.js",

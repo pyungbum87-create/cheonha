@@ -5,7 +5,7 @@ function jStep(W) {
     if (W.tick % 6 !== S.id % 6) continue;
     if (S.pOrd) { const o = S.order, T = o.target !== undefined ? W.squads[o.target] : null; // 직접 명령: 공격은 대상이 살아 있는 동안, 이동은 도착할 때까지 유지
       if ((o.kind === "attack" || o.kind === "charge") && T && T.alive && !T.routed) continue;
-      if ((o.kind === "move" || o.kind === "charge") && !T && Math.hypot(S.cx - o.tx, S.cy - o.ty) > 16) continue;
+      if ((ORD.RUSH.has(o.kind)) && !T && Math.hypot(S.cx - o.tx, S.cy - o.ty) > 16) continue;
       S.pOrd = 0; }
     if (mode !== "charge" && !(W.recallT > W.t)) { let b = null, bd = 80; for (const E of W.squads) if (E.side === 1 && E.alive && !E.routed) { const d = Math.hypot(E.cx - W.x[h], E.cy - W.y[h]); if (d < bd) { bd = d; b = E; } } // 호위 중: 주인공 곁 80 안에 온 적만 맞받아 벤다 (멀리 쫓아가지 않음)
       if (b) { if (!(S.order.kind === "attack" && S.order.target === b.id)) S.order = { kind: "attack", target: b.id, tx: b.cx, ty: b.cy }; continue; } }
@@ -42,7 +42,7 @@ function heroStep(W, i, S, U, dt) {
     if (W.pro && W.pro.st >= 6) { W.hin = [0, 1]; } else {
     if (W.heroBot === "rush" || W.heroBot === "nododge") { const p = W.def.raid && W.points.find(q => q.owner !== 0); const t = nearestEnemy(W, i, p ? 60 : 400); if (t >= 0) { tx = W.x[t]; ty = W.y[t]; } else if (p) { tx = p.x; ty = p.y; } }
     else if (W.heroBot === "guard" && W.points.length) { const p = W.points[0]; tx = p.x; ty = p.y; let bd = 120; for (let j = 0; j < W.hi; j++) if (W.alive[j] && W.die[j] <= 0 && W.side[j] === 1) { const d = Math.hypot(W.x[j] - p.x, W.y[j] - p.y); if (d < bd) { bd = d; tx = W.x[j]; ty = W.y[j]; } } } // 시험용: 우물 지키기
-    else if (W.heroBot === "support") { let sx = 0, sy = 0, n = 0; for (const Q of W.squads) if (Q.side === 0 && !Q.hero && Q.alive && Q.type !== "archer") { sx += Q.cx * Q.alive; sy += Q.cy * Q.alive; n += Q.alive; } if (n) { tx = sx / n; ty = sy / n - 10; } const t = nearestEnemy(W, i, 60); if (t >= 0 && Math.hypot(W.x[t] - tx, W.y[t] - ty) < 90) { tx = W.x[t]; ty = W.y[t]; } }
+    else if (W.heroBot === "support") { let sx = 0, sy = 0, n = 0; for (const Q of W.squads) if (Q.side === 0 && !Q.hero && Q.alive && !RANGED.has(Q.type)) { sx += Q.cx * Q.alive; sy += Q.cy * Q.alive; n += Q.alive; } if (n) { tx = sx / n; ty = sy / n - 10; } const t = nearestEnemy(W, i, 60); if (t >= 0 && Math.hypot(W.x[t] - tx, W.y[t] - ty) < 90) { tx = W.x[t]; ty = W.y[t]; } }
     const dx = tx - W.x[i], dy = ty - W.y[i], d = Math.hypot(dx, dy); W.hin = d > 14 ? [dx / d, dy / d] : [0, 0];
     for (const B of W.squads) if (B.bwT > 0 && B.bwT < 0.28 && Math.hypot(W.x[i] - B.bx, W.y[i] - B.by) < (B.bR || 34) + 2 && W.heroBot !== "nododge") { const ex = W.x[i] - B.bx, ey = W.y[i] - B.by, ed = Math.hypot(ex, ey) || 1; W.hin = [ex / ed, ey / ed]; heroDodge(W); } if (W.musou >= 100 && nearestEnemy(W, i, 40) >= 0) heroMusou(W); } }
   if (W.def.duel) { W.heavyCd = Math.max(0, (W.heavyCd || 0) - dt); W.musou = Math.min(100, (W.musou || 0) + 2.2 * dt); } /* 일기토: 강타 대기, 무쌍이 저절로 조금씩 참(약 45초에 한 번) */
@@ -279,8 +279,8 @@ function runAI(W, S) {
     if (Math.hypot(S.cx - P[0], S.cy - P[1]) > 30) { if (S.order.tx !== P[0] || S.order.ty !== P[1]) issue(W, S, { kind: "move", tx: P[0], ty: P[1] }, "ai"); return; }
     S.order = { kind: "hold" }; return; } /* 같은 명령을 다시 내리지 않도록 대상·목적지로 비교 */
   if (ai.holdPos) { if (S.order.kind !== "hold") S.order = { kind: "hold" }; return; }
-  if (S.type === "archer" || ai.hold) {
-    if (S.type === "archer") { if (nd > CFG.units.archer.range * 0.85) issue(W, S, { kind: "move", tx: S.cx + (near.cx - S.cx) * 0.35, ty: S.cy + (near.cy - S.cy) * 0.35 }, "ai"); else if (S.order.kind !== "hold") S.order = { kind: "hold" }; return; }
+  if (RANGED.has(S.type) || ai.hold) {
+    if (RANGED.has(S.type)) { if (nd > CFG.units.archer.range * 0.85) issue(W, S, { kind: "move", tx: S.cx + (near.cx - S.cx) * 0.35, ty: S.cy + (near.cy - S.cy) * 0.35 }, "ai"); else if (S.order.kind !== "hold") S.order = { kind: "hold" }; return; }
     if (nd > 260) return;
   }
   let target = near;
@@ -288,7 +288,7 @@ function runAI(W, S) {
   if (hot && !ai.hunt && (S.engaged || 0) < S.alive * 0.2) { let b = null, bd2 = 1e9; for (const q of foes) { const d2 = Math.hypot(q.cx - hot.cx, q.cy - hot.cy); if (d2 < bd2) { bd2 = d2; b = q; } } if (b) target = b; }
   if (ai.hunt) { const h = foes.filter(q => q.type === ai.hunt); if (h.length) { target = h.reduce((a, b) => Math.hypot(a.cx - S.cx, a.cy - S.cy) < Math.hypot(b.cx - S.cx, b.cy - S.cy) ? a : b); } }
   /* 2026-12-02 적 협공: 적 보병 부대마다 역할(정면·왼쪽 우회·오른쪽 우회·장수 사냥). 정면이 붙잡는 동안 양옆이 돌아 들어와 협공 */
-  if (S.side === 1 && W.def.journey && W.def.smart !== false && !(typeof window !== "undefined" && window.__noSmart) && S.type !== "archer" && !S.boss && !ai.hunt) {
+  if (S.side === 1 && W.def.journey && W.def.smart !== false && !(typeof window !== "undefined" && window.__noSmart) && !RANGED.has(S.type) && !S.boss && !ai.hunt) {
     if (S.role === undefined) { W._roleN = (W._roleN || 0) + 1; S.role = ["front", "left", "right", "hero", "front", "left", "right"][(W._roleN - 1) % 7]; }
     const H = W.squads.find(q => q.hero && q.alive);
     if (S.role === "hero" && H && Math.hypot(H.cx - S.cx, H.cy - S.cy) < 520) target = H;
@@ -297,6 +297,6 @@ function runAI(W, S) {
       if (dd > 110 && Math.hypot(px - S.cx, py - S.cy) > 55) { issue(W, S, { kind: "move", tx: px, ty: py }, "ai"); return; } S.flankDone = true; issue(W, S, { kind: "charge", tx: target.cx, ty: target.cy }, "ai"); return; }
   }
   const d = Math.hypot(target.cx - S.cx, target.cy - S.cy);
-  if (S.type === "cavalry" && d < 220 && !S.charging) issue(W, S, { kind: "charge", tx: target.cx, ty: target.cy }, "ai");
+  if (MOUNTED.has(S.type) && d < 220 && !S.charging) issue(W, S, { kind: "charge", tx: target.cx, ty: target.cy }, "ai");
   else if (!S.charging && (S.engaged < S.alive * 0.3)) issue(W, S, { kind: "move", tx: target.cx, ty: target.cy }, "ai");
 }

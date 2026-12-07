@@ -3,7 +3,7 @@ function render(W, alpha) {
   sN = 0; aN = 0; culled = 0; drawnU = 0;
   const z = cam.z, uscale = z * 1.0, now = performance.now(), fdt = Math.min(0.1, (now - (render.lt || now)) / 1000) || 1 / 60; render.lt = now;
   // 기병 대장 = 기병 부대마다 첫 번째 생존 병사 (등 깃발로 부대 식별)
-  if (ARTI.ok) { ANIM.capt.fill(0, 0, W.hi); for (const S of W.squads) if (S.type === "cavalry") for (const m of S.members) if (W.alive[m] && !W.die[m]) { ANIM.capt[m] = 1; break; } }
+  if (ARTI.ok) { ANIM.capt.fill(0, 0, W.hi); for (const S of W.squads) if (MOUNTED.has(S.type)) for (const m of S.members) if (W.alive[m] && !W.die[m]) { ANIM.capt[m] = 1; break; } }
   // 겹침 생략용 칸 (화면 기준)
   const cs = Math.max(5, 9 * z), gw = Math.ceil(SW / cs) + 2, gh = Math.ceil(SH / cs) + 2;
   if (!render.cnt || render.cnt.length < gw * gh) render.cnt = new Uint8Array(gw * gh); else render.cnt.fill(0, 0, gw * gh);
@@ -142,7 +142,7 @@ function render(W, alpha) {
   for (let k = FXS.spark.length - 1; k >= 0; k--) { const f = FXS.spark[k], fr = ((now - f.t0) / 60) | 0; if (fr > 3) { FXS.spark.splice(k, 1); continue; } const R = REG["spark" + fr]; if (!R) continue; const [sx, sy] = w2s(f.x, f.y - 12), hh = 30 * z; if (aN < 6000) put(addB, aN++, sx, sy, hh * R.w / R.h, hh, "spark" + fr, 0, 0, 1, 1, 1, 1); }
   for (let k = FXS.dust.length - 1; k >= 0; k--) { const f = FXS.dust[k], fr = ((now - f.t0) / 125) | 0; if (fr > 3) { FXS.dust.splice(k, 1); continue; } const R = REG["dust" + fr]; if (!R) continue; const hh = 26 * z, [sx, sy] = w2s(f.x, f.y); keyA[sN] = sy - 1; put(stage, sN++, sx, sy - hh * 0.28, hh * R.w / R.h, hh, "dust" + fr, 0, 0, 0.75, 1, 1, 1); }
   // G2 장군 발동 중: 해당 부대 발밑 금빛
-  if (W.g2gen) for (const S of W.squads) { if (S.side !== 0 || !S.alive) continue; const on = g2On(W, "jin") || g2On(W, "gang") || g2On(W, "han") || (g2On(W, "baek") && S.type !== "cavalry") || (g2On(W, "yun") && S.type === "cavalry"); if (!on) continue;
+  if (W.g2gen) for (const S of W.squads) { if (S.side !== 0 || !S.alive) continue; const on = g2On(W, "jin") || g2On(W, "gang") || g2On(W, "han") || (g2On(W, "baek") && !MOUNTED.has(S.type)) || (g2On(W, "yun") && MOUNTED.has(S.type)); if (!on) continue;
     const [sx, sy] = w2s(S.cx, S.cy), r = Math.max(30, fwidth(S)[0]) * z; if (aN < 6000) put(addB, aN++, sx, sy, r * 1.3, r * 0.8, "dot", 0, 0, 0.22 + 0.08 * Math.sin(now / 120), 1, 0.78, 0.3); }
   // 입자
   const dtv = 1 / 60;

@@ -38,7 +38,7 @@ function g2Activate(W, k) {
 function g2ChargeMul(W, S) { let m = 1; const g = g2Gen(W, "gang"); if (!g) return 1; if (S.type === "spear") { m += GEN2.INFO.gang.pv * genLvMul(g.p); W.g2stat.pas.gang = (W.g2stat.pas.gang || 0) + 1; } if (g2On(W, "gang")) m += GEN2.INFO.gang.av * genLvMul(g.a); return m; }
 function g2HitMul(W, S, T) {
   let m = 1;
-  if (S.side === 0) { const jg = g2Gen(W, "jin"); if (jg && g2On(W, "jin")) m *= 1 + GEN2.INFO.jin.dmg * genLvMul(jg.a); const yg = g2Gen(W, "yun"); if (yg && S.type === "cavalry" && g2On(W, "yun")) m *= 1 + GEN2.INFO.yun.dmg * genLvMul(yg.a); }
+  if (S.side === 0) { const jg = g2Gen(W, "jin"); if (jg && g2On(W, "jin")) m *= 1 + GEN2.INFO.jin.dmg * genLvMul(jg.a); const yg = g2Gen(W, "yun"); if (yg && MOUNTED.has(S.type) && g2On(W, "yun")) m *= 1 + GEN2.INFO.yun.dmg * genLvMul(yg.a); }
   if (S.side === 0) { const b = g2Gen(W, "baek"); if (b && T.flankUntil > W.t && T.flankBy.includes(S.id)) { m *= 1 + GEN2.INFO.baek.pv * genLvMul(b.p); W.g2stat.pas.baek = (W.g2stat.pas.baek || 0) + 1; } }
   if (T.side === 0) { const h = g2Gen(W, "han"); if (h) { if (T.type === "shield" && T.order.kind === "defend") { m *= 1 - GEN2.INFO.han.pv * genLvMul(h.p); W.g2stat.pas.han = (W.g2stat.pas.han || 0) + 1; } if (g2On(W, "han")) m *= 1 - GEN2.INFO.han.av * genLvMul(h.a); } }
   return m;
@@ -47,8 +47,8 @@ function g2SpdTick(W) { // 틱마다 아군 부대 속도 배율 갱신
   if (!W.g2gen) return; const y = g2Gen(W, "yun"), b = g2Gen(W, "baek"), j = g2Gen(W, "jin");
   if (j) for (const S of W.squads) if (S.side === 0 && S.alive && !S.jinDone) { S.jinDone = 1; S.morale = Math.min(100, S.morale + GEN2.INFO.jin.pv * genLvMul(j.p)); W.g2stat.pas.jin = (W.g2stat.pas.jin || 0) + 1; } // 지원군에도 한 번씩 (중복 없음)
   for (const S of W.squads) { if (S.side !== 0) continue; let m = 1;
-    if (S.type === "cavalry" && y) { m += GEN2.INFO.yun.pv * genLvMul(y.p); if (g2On(W, "yun")) m += GEN2.INFO.yun.av * genLvMul(y.a); }
-    if (S.type !== "cavalry" && b && g2On(W, "baek")) m += GEN2.INFO.baek.av * genLvMul(b.a);
+    if (MOUNTED.has(S.type) && y) { m += GEN2.INFO.yun.pv * genLvMul(y.p); if (g2On(W, "yun")) m += GEN2.INFO.yun.av * genLvMul(y.a); }
+    if (!MOUNTED.has(S.type) && b && g2On(W, "baek")) m += GEN2.INFO.baek.av * genLvMul(b.a);
     S.spdMul = m; }
 }
 

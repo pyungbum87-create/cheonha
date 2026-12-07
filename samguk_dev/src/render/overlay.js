@@ -76,7 +76,7 @@ function drawOverlay(W) {
     const sq = C.squads.map(i => W.squads[i]).filter(q => q.alive); if (!sq.length) { C._flag = null; continue; }
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, n = 0, mx = 0, my = 0, tx = 0, ty = 0, tn = 0;
     for (const q of sq) { const h = Math.max(...fwidth(q)) / 2; x0 = Math.min(x0, q.cx - h); x1 = Math.max(x1, q.cx + h); y0 = Math.min(y0, q.cy - h); y1 = Math.max(y1, q.cy + h); mx += q.cx * q.alive; my += q.cy * q.alive; n += q.alive;
-      const o = q.order; if (o.tx !== undefined && (o.kind === "move" || o.kind === "charge" || o.kind === "attack" || o.kind === "flank" || o.kind === "retreat")) { tx += o.tx; ty += o.ty; tn++; } }
+      const o = q.order; if (o.tx !== undefined && (ORD.RUSH.has(o.kind) || o.kind === "attack" || o.kind === "flank" || o.kind === "retreat")) { tx += o.tx; ty += o.ty; tn++; } }
     const L = corpsLeader(W, C), [ax, ay] = w2s(x0, y0), [bx, by] = w2s(x1, y1);
     CI.push({ C, sq, n, L, box: [ax, ay, bx, by], c: w2s(mx / n, my / n), tgt: tn ? w2s(tx / tn, ty / tn) : null, kind: L.order.kind });
   }
@@ -101,7 +101,7 @@ function drawOverlay(W) {
     const [sx, sy] = w2s(S.cx, S.cy), [fw, fh] = fwidth(S);
     if (UI.selN <= 4) { c.save(); c.translate(sx, sy); c.rotate(Math.atan2(S.fx, -S.fy)); c.strokeStyle = "#e3b653"; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, Math.max(16, fw * cam.z / 2 + 7), Math.max(12, fh * cam.z / 2 + 7), 0, 0, 6.3); c.stroke(); c.restore(); }
     const o = S.order;
-    if (o.tx !== undefined && (o.kind === "move" || o.kind === "charge" || o.kind === "attack" || o.kind === "flank" || o.kind === "retreat")) { const [tx, ty] = w2s(o.tx, o.ty); c.strokeStyle = o.kind === "attack" || o.kind === "charge" ? "rgba(255,150,110,.55)" : "rgba(143,185,234,.55)"; c.setLineDash([4, 6]); c.lineWidth = 2; c.beginPath(); c.moveTo(sx, sy); c.lineTo(tx, ty); c.stroke(); c.setLineDash([]); }
+    if (o.tx !== undefined && (ORD.RUSH.has(o.kind) || o.kind === "attack" || o.kind === "flank" || o.kind === "retreat")) { const [tx, ty] = w2s(o.tx, o.ty); c.strokeStyle = o.kind === "attack" || o.kind === "charge" ? "rgba(255,150,110,.55)" : "rgba(143,185,234,.55)"; c.setLineDash([4, 6]); c.lineWidth = 2; c.beginPath(); c.moveTo(sx, sy); c.lineTo(tx, ty); c.stroke(); c.setLineDash([]); }
   }
   // 깃발
   const drawFlag = (sx, sy, big, col, label, n, mor, extra, key, side) => {

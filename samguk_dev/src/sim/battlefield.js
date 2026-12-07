@@ -243,7 +243,7 @@ class BattleField {
     if (!this.wall) return;
     W.walls = W.walls.filter(w => w[4] !== "city" && w[4] !== "gate").concat(this.wall.rects());
     /* 성을 지키는 쪽 궁병 부대를 성벽 위 통로에 한 줄로 세운다 */
-    const defSide = 1 - this.wall.attSide, archers = W.squads.filter(S => S.side === defSide && S.type === "archer" && S.alive && !S.guard && !S.boss);
+    const defSide = 1 - this.wall.attSide, archers = W.squads.filter(S => S.side === defSide && RANGED.has(S.type) && S.alive && !S.guard && !S.boss);
     const spots = []; for (let x = 40; x < 730; x += 16) if (Math.abs(x - this.wall.gate.x) > this.wall.gate.w / 2 + 14) spots.push(x);
     let k = 0;
     for (const S of archers) for (const i of S.members) {

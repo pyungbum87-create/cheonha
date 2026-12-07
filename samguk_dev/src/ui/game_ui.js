@@ -105,7 +105,7 @@ function frame(now) {
 // 승리 연출: 적 진형 붕괴(짧은 슬로우) → 도주·추격 → 아군 환호 → 승리 문구
 function finaleTick(W, t) {
   if (W.finStep === 0) { W.finStep = 1; showBanner(W.result.why === "본진 점령" ? "적 본진 함락!" : "적 진형 붕괴!", true);
-    for (const S of W.squads) if (S.side === 0 && S.alive && !S.routed) { const T = W.squads.filter(q => q.side === 1 && q.alive).sort((a, b) => Math.hypot(a.cx - S.cx, a.cy - S.cy) - Math.hypot(b.cx - S.cx, b.cy - S.cy))[0]; if (T) issue(W, S, S.type === "archer" ? { kind: "attack", target: T.id } : { kind: "charge", tx: T.cx, ty: T.cy, target: T.id }, "ai"); } }
+    for (const S of W.squads) if (S.side === 0 && S.alive && !S.routed) { const T = W.squads.filter(q => q.side === 1 && q.alive).sort((a, b) => Math.hypot(a.cx - S.cx, a.cy - S.cy) - Math.hypot(b.cx - S.cx, b.cy - S.cy))[0]; if (T) issue(W, S, RANGED.has(S.type) ? { kind: "attack", target: T.id } : { kind: "charge", tx: T.cx, ty: T.cy, target: T.id }, "ai"); } }
   if (W.finStep === 1 && t > 1.4) { W.finStep = 2; for (const S of W.squads) if (S.side === 0 && S.alive) burst(S.cx, S.cy - 20, [1, 0.85, 0.35], 18); }
   if (W.finStep === 2 && t > 2.0) { W.finStep = 3; const G = winGrade(W) || WG[1]; showBanner(G.banner, true); if (G.k !== "narrow") for (const S of W.squads) if (S.side === 0 && S.alive) burst(S.cx, S.cy - 30, [1, 0.95, 0.6], G.k === "great" ? 26 : 12); }
 }

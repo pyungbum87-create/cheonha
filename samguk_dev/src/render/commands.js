@@ -28,7 +28,7 @@ function groupTargets(list, tx, ty, anchor, layout) {
 // 전투 대형: 방패 앞줄 → 창 → 궁 뒷줄, 기병은 양 날개
 function battleLine(list, tx, ty, fx, fy) {
   const rx = -fy, ry = fx, rows = { shield: [], spear: [], archer: [] }, cav = [];
-  for (const q of list) (q.type === "cavalry" ? cav : rows[q.type]).push(q);
+  for (const q of list) (MOUNTED.has(q.type) ? cav : rows[q.type]).push(q);
   const lat = q => (q.cx - tx) * rx + (q.cy - ty) * ry, out = []; let back = 0, frontW = 0;
   for (const t of ["shield", "spear", "archer"]) {
     const r = rows[t].sort((a, b) => lat(a) - lat(b)); if (!r.length) continue;
@@ -74,10 +74,10 @@ function flankPlan(list, aim) {
   const E = autoTarget(list, aim); if (!E) return null;
   const selCorps = [...new Set(list.map(q => q.corps))];
   let A, B;
-  if (selCorps.length >= 2) { A = list.filter(q => q.corps === selCorps[0] && q.type !== "archer"); B = list.filter(q => q.corps !== selCorps[0] && q.type !== "archer"); }
+  if (selCorps.length >= 2) { A = list.filter(q => q.corps === selCorps[0] && !RANGED.has(q.type)); B = list.filter(q => q.corps !== selCorps[0] && !RANGED.has(q.type)); }
   else {
-    A = list.filter(q => q.type !== "archer"); const [gx, gy] = centroid(A.length ? A : list);
-    let bc = null, bd = 1e9; for (const C of aliveCorps()) { if (C.id === selCorps[0]) continue; const sq = corpsSquads(C.id).filter(q => q.type !== "archer" && !q.routed); if (!sq.length) continue; const [cx, cy] = centroid(sq), d = Math.hypot(cx - gx, cy - gy); if (d < bd) { bd = d; bc = sq; } }
+    A = list.filter(q => !RANGED.has(q.type)); const [gx, gy] = centroid(A.length ? A : list);
+    let bc = null, bd = 1e9; for (const C of aliveCorps()) { if (C.id === selCorps[0]) continue; const sq = corpsSquads(C.id).filter(q => !RANGED.has(q.type) && !q.routed); if (!sq.length) continue; const [cx, cy] = centroid(sq), d = Math.hypot(cx - gx, cy - gy); if (d < bd) { bd = d; bc = sq; } }
     B = bc || [];
   }
   if (!A.length || !B.length) return null;
@@ -114,7 +114,7 @@ function cmdTactic(kind, list, method, aim, pt) {
     if (E) { tx = E.cx; ty = E.cy; }
     if (tx === undefined) return false;
     // 궁병은 돌격 대신 사거리까지 가서 사격. 돌격이 끝나면 목표 부대를 계속 공격
-    enqueue({ k: "orders", list: list.map(q => [q.id, q.type === "archer" && E ? { kind: "attack", target: E.id } : { kind: "charge", tx, ty, target: E ? E.id : undefined }]) });
+    enqueue({ k: "orders", list: list.map(q => [q.id, RANGED.has(q.type) && E ? { kind: "attack", target: E.id } : { kind: "charge", tx, ty, target: E ? E.id : undefined }]) });
     UI.pings.push({ x: tx, y: ty, t: performance.now(), c: "#ffb35c", r: 1.6 });
   }
   else if (kind === "flank") { const pl = flankPlan(list, aim); if (!pl) { showBanner("포위할 짝 군단이 없습니다"); return false; } enqueue({ k: "flank", a: pl.A.map(q => q.id), b: pl.B.map(q => q.id), e: pl.E.id }); UI.pings.push({ x: pl.E.cx, y: pl.E.cy, t: performance.now(), c: "#e3b653", r: 2 }); }

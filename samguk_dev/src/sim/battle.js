@@ -91,7 +91,7 @@ function addMembers(W, S, n, enterFromEdge) {
   }
 }
 function formation(S) {
-  const n = Math.max(1, S.alive), sp = CFG.spacing * (S.order.kind === "defend" ? CFG.orders.defendSpacing : 1) * (S.type === "cavalry" ? 1.35 : 1);
+  const n = Math.max(1, S.alive), sp = CFG.spacing * (S.order.kind === "defend" ? CFG.orders.defendSpacing : 1) * (MOUNTED.has(S.type) ? 1.35 : 1);
   const cols = Math.max(1, Math.round(Math.sqrt(n * (S.fAsp || aspectFor(n))))), rows = Math.ceil(n / cols); /* S.fAsp: 진형(sim/formations.js) */
   return { sp, cols, rows };
 }
@@ -135,7 +135,7 @@ function nearestEnemy(W, i, R) {
     if (best >= 0 && bd <= (k * CELL) * (k * CELL)) break; }
   return best;
 }
-function squadSpeed(S) { const U = CFG.units[S.type]; let v = (S.grpCap && (S.order.kind === "move" || S.order.kind === "charge")) ? Math.min(U.speed, S.grpCap) : U.speed; if (S.order.kind === "charge") v *= CFG.orders.chargeSpeed; if (S.morale < CFG.morale.waver) v *= 0.8; if (S.order.kind === "retreat") v *= 1.1; return v * (S.spdMul || 1); }
+function squadSpeed(S) { const U = CFG.units[S.type]; let v = (S.grpCap && (ORD.RUSH.has(S.order.kind))) ? Math.min(U.speed, S.grpCap) : U.speed; if (S.order.kind === "charge") v *= CFG.orders.chargeSpeed; if (S.morale < CFG.morale.waver) v *= 0.8; if (S.order.kind === "retreat") v *= 1.1; return v * (S.spdMul || 1); }
 function eff(S) { return CFG.morale.effBase + CFG.morale.effPer * S.morale; }
 function addMorale(W, S, d, why) { const m0 = S.morale; S.morale = Math.max(0, Math.min(100, S.morale + d)); if (Math.abs(d) >= 5) W.stats.morale.push({ t: +W.t.toFixed(1), sq: S.name, d, why }); if (S.side === 0 && d > 0 && m0 < 75 && S.morale >= 75) present(W, "morale_rise", { why }); }
 // G1.2 연출 이벤트: 전투 계산과 분리된 이름표. 화면(ON_EVENT)이 그림·소리·카메라를 붙임. 같은 틱 같은 종류는 한 번만
@@ -177,7 +177,7 @@ function issue(W, S, o, src = "player") {
 // 큐에 쌓인 플레이어 명령 실행 (재생 시에도 같은 함수)
 function applyCmd(W, c) {
   if (c.k === "orders") { for (const [id, o] of c.list) issue(W, W.squads[id], o, c.src || "player");
-    { const L = c.list.map(([id]) => W.squads[id]).filter(q => q && q.alive && (q.order.kind === "move" || q.order.kind === "charge")); const cap = L.length > 1 ? Math.min(...L.map(q => CFG.units[q.type].speed)) : 0; for (const q of L) q.grpCap = cap; } /* G2: 함께 움직이는 부대는 대열 유지 */ if (c.tag) present(W, "formation_change", { tag: c.tag, n: c.list.length }); }
+    { const L = c.list.map(([id]) => W.squads[id]).filter(q => q && q.alive && (ORD.RUSH.has(q.order.kind))); const cap = L.length > 1 ? Math.min(...L.map(q => CFG.units[q.type].speed)) : 0; for (const q of L) q.grpCap = cap; } /* G2: 함께 움직이는 부대는 대열 유지 */ if (c.tag) present(W, "formation_change", { tag: c.tag, n: c.list.length }); }
   else if (c.k === "reserve") deployReserve(W);
   else if (c.k === "gen") g2Activate(W, c.g);
   else if (c.k === "hmove") W.hin = [c.x, c.y];
@@ -235,8 +235,8 @@ function step(W) {
     const o = S.order;
     if (o.kind === "attack") { const E = W.squads[o.target]; if (!E || !E.alive) { S.order = { kind: "hold" }; } else { o.tx = E.cx; o.ty = E.cy; } }
     S.inRange = false;
-    if (S.order.kind === "attack" && S.type === "archer") { const E = W.squads[S.order.target]; if (Math.hypot(E.cx - S.cx, E.cy - S.cy) < CFG.units.archer.range * 0.75) S.inRange = true; }
-    if (o.kind === "move" || o.kind === "charge" || o.kind === "retreat" || o.kind === "flank" || (S.order.kind === "attack" && !S.inRange)) {
+    if (S.order.kind === "attack" && RANGED.has(S.type)) { const E = W.squads[S.order.target]; if (Math.hypot(E.cx - S.cx, E.cy - S.cy) < CFG.units.archer.range * 0.75) S.inRange = true; }
+    if (ORD.TRAVEL.has(o.kind) || (S.order.kind === "attack" && !S.inRange)) {
       let tx = o.tx, ty = o.ty;
       if (o.kind === "flank") { const E = W.squads[o.target]; if (E && E.alive) { if (!o.arrived) { const pl = flankSlots(E), f = formation(E), sg = o.side === 0 ? -1 : 1, lx = -E.fy * sg, ly = E.fx * sg, wide = (f.cols * f.sp) / 2 + 85, fr = (f.rows * f.sp) / 2 + 30;
           const wp = [E.cx + lx * wide + E.fx * fr, E.cy + ly * wide + E.fy * fr]; // 먼저 적 옆으로 크게 돌아서
@@ -259,7 +259,7 @@ function step(W) {
       }
     } else if (o.kind === "hold" && S.side === 0 && S.engaged > S.alive * 0.3) { /* 교전 중에는 자리 유지 */ }
     // 전투 중이면 부대 중심이 병사 무리를 따라가게
-    if (S.engaged > S.alive * 0.5 && o.kind !== "retreat" && o.kind !== "defend") { S.cx += ((S.mx || S.cx) - S.cx) * 0.05; S.cy += ((S.my || S.cy) - S.cy) * 0.05; }
+    if (S.engaged > S.alive * 0.5 && !ORD.FIRM.has(o.kind)) { S.cx += ((S.mx || S.cx) - S.cx) * 0.05; S.cy += ((S.my || S.cy) - S.cy) * 0.05; }
     S.engPrev = S.engaged; S.engaged = 0; S.lagSum = 0; S.lagN = 0; S.sx = 0; S.sy = 0;
   }
   // 병사 단위
@@ -279,7 +279,7 @@ function step(W) {
     // 목표 찾기 (4틱마다 나눠서)
     if (((i & 3) === tk) && !noAttack) {
       if (isArcher) {
-        const moving = (S.order.kind === "move" || S.order.kind === "charge" || (S.order.kind === "attack" && !S.inRange));
+        const moving = (ORD.RUSH.has(S.order.kind) || (S.order.kind === "attack" && !S.inRange));
         let t = nearestEnemy(W, i, 22);
         if (t < 0 && !moving) t = archerTarget(W, S, i);
         W.tgt[i] = t;
@@ -289,7 +289,7 @@ function step(W) {
       }
     }
     let t = W.tgt[i]; if (t >= 0 && (!W.alive[t] || W.die[t] > 0)) { t = -1; W.tgt[i] = -1; }
-    let vx = 0, vy = 0, sp2 = ((S.grpCap && (S.order.kind === "move" || S.order.kind === "charge")) ? Math.min(U.speed, S.grpCap) : U.speed) * (S.spdMul || 1) * (S.fSpd || 1) * (S.order.kind === "charge" ? CFG.orders.chargeSpeed : 1) * (S.morale < CFG.morale.waver ? 0.8 : 1);
+    let vx = 0, vy = 0, sp2 = ((S.grpCap && (ORD.RUSH.has(S.order.kind))) ? Math.min(U.speed, S.grpCap) : U.speed) * (S.spdMul || 1) * (S.fSpd || 1) * (S.order.kind === "charge" ? CFG.orders.chargeSpeed : 1) * (S.morale < CFG.morale.waver ? 0.8 : 1);
     if (t >= 0 && !noAttack) {
       const dx = W.x[t] - W.x[i], dy = W.y[t] - W.y[i], d = Math.hypot(dx, dy) || 1;
       // 근접 사거리는 몸이 닿은 뒤부터 잰다 (몸 반지름 합 + 무기 길이)
@@ -309,7 +309,7 @@ function step(W) {
         S.engaged++; S.sx += W.x[i]; S.sy += W.y[i];
         if (W.cd[i] <= 0) {
           W.cd[i] = U.cd * (0.9 + W.R() * 0.2);
-          if (ranged) { const mv = S.order.kind === "move" || S.order.kind === "charge"; if (mv) S._mvT = W.t; if (mv || W.t - (S._mvT === undefined ? -9 : S._mvT) < 0.8) W.cd[i] = 0.15; else shootArrow(W, i, t, S); } /* 궁병: 움직이는 중엔 못 쏘고, 멈춘 뒤 0.8초 조준 (도망치며 쏘기 방지) */
+          if (ranged) { const mv = ORD.RUSH.has(S.order.kind); if (mv) S._mvT = W.t; if (mv || W.t - (S._mvT === undefined ? -9 : S._mvT) < 0.8) W.cd[i] = 0.15; else shootArrow(W, i, t, S); } /* 궁병: 움직이는 중엔 못 쏘고, 멈춘 뒤 0.8초 조준 (도망치며 쏘기 방지) */
           else hitUnit(W, i, t, S, isArcher ? U.melee : 1);
         }
         vx = (W.x[i] - W.x[t]) * 0.1; vy = (W.y[i] - W.y[t]) * 0.1;
