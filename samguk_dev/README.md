@@ -16,6 +16,13 @@ python3 -m http.server 8766 --directory /home/claude/cheonha  # 그다음 /samgu
 - 문법: index.html의 가장 긴 <script>를 /tmp/chk.js로 빼서 `node --check`. 한 줄 코드 끝에 `//` 주석 금지(`/* */`만).
 - 시험 훅: `__j.jJump(n)`, `__j.jStart()`, `__api.W`, `__api.step(W)`, `window.__rg()`(cam 등). 시험 판 2개는 JST 맨 끝(`__j.JST.length-2` 수성, `-1` 언덕).
 
+## 코드 정리 (2026-12-07, 사장님 "파일별로 수정이 편하게, 오류 방지")
+- **회귀 시험(정리 전후 결과가 같은지)**: `python3 samguk_dev/qa/regress.py` (약 4분) · `--quick`(전략만 16초) · `--no-e2e` · 규칙을 일부러 바꿨을 때만 `--update`로 기준(qa/golden.json) 갱신.
+  - ① 실시간 전투 24판(야전·공성 6종·수성·일기토·난전) 결과 해시 — 시드 고정, 화면 갱신 멈추고 계산만 ② 전략 자동 진행 14판(난수 고정, tools/regress_strategy.js) ③ 화면 흐름 3종(e2e_multi·sortie_t·mel_e2e) 오류 0
+- **전략 코드**: `strategy/src/game_src.html`은 겉(CSS·HTML)만, 코드는 `strategy/src/js/` 26개 파일(01_data … 26_backup_actions, 순서 = js/parts.json). rebuild.sh와 도구(tools/assemble.js)가 순서대로 이어 붙임 → 쪼개기 전과 한 글자도 같음. DATA 구간(gen_data.js)은 js/01_data.js.
+- **전투 코드**: render.js → render·cmd_menu·assets·gl_anim·draw_units·input_sound·fx_spawn·render_main·ground_bg·field_painter, game_ui.js → game_ui·hud_hints·touch_input·result_panels, command_ui.js → command_ui·commands·overlay (순서 = src/manifest.json, 각 파일 첫 줄에 설명).
+- 다음: 3단계 설계 빚(종류별 분기 913·남의 값 직접 수정 104) 줄이기 → 4단계 오류 방지 장치(저장 데이터 검사·화면별 안전장치).
+
 ## 천군에서 바뀐 것 (2026-12-06)
 | 파일 | 내용 |
 |---|---|

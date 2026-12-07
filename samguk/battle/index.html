@@ -1932,6 +1932,7 @@ const GMODE_NEXT = { follow: "charge", charge: "follow" }, GMODE_SAY = { follow:
 const FORM_VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, FM = { on: false, sticky: false, dir: null, timer: 0 };
 const FORM_ICON = { round: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.8" class="f"/>', wedge: '<path d="M12 3.5l8.5 15.5h-17z"/><circle cx="12" cy="13" r="1.6" class="f"/>', wing: '<path d="M2.5 6.5c3 9 16 9 19 0"/><circle cx="12" cy="10" r="1.8" class="f"/>', column: '<path d="M12 2.5v19"/><circle cx="12" cy="6.5" r="1.7" class="f"/><circle cx="12" cy="12" r="1.7" class="f"/><circle cx="12" cy="17.5" r="1.7" class="f"/>' },
   FORM_BASE = '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>', LOCK_ICON = '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
+// [cmd_menu.js] 진형·명령 펼침 메뉴(마킹 메뉴)와 군단 명령 연결 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function formDir(dx, dy) { if (Math.hypot(dx, dy) < 26) return null; return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"); }
 function formHi(d) { for (const o of document.querySelectorAll("#formMenu [data-fd]")) o.classList.toggle("hi", o.dataset.fd === d); const t = document.getElementById("formTip"), F = d && FORMS[FORM_DIR[d]]; if (t) t.textContent = F && W && (W.def.forms || []).includes(FORM_DIR[d]) ? F.tip : "밀어서 고르기 · 가운데로 돌아오면 취소"; }
 function formMenuOpen(on) { UI.formOpen = on; const m = document.getElementById("formMenu"); document.body.classList.toggle("formopen", !!on); if (!on) { m.style.display = "none"; FM.sticky = false; return; } const r = document.getElementById("formBtn").getBoundingClientRect(), fs = (W && W.def.forms) || [];
@@ -1978,6 +1979,7 @@ class MarkMenu {
 function setGModeBtn(b, m) { if (!b) return; const ic = CMD_UI[m] ? CMD_UI[m][1] : CMD_UI.follow[1]; b.innerHTML = `<span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></span><span class="gl">지휘</span>`; b.classList.toggle("on", m === "charge"); }
 const FXH = { sfx: f => SFX.play(f.s), /* 2026-12-05 판 규칙 쪽에서 소리만 낼 때 */ eskcast: f => { const T = ESK_TIER[f.tier] || ESK_TIER[1]; if (T.slow) UI.capSlow = Math.max(UI.capSlow || 0, performance.now() + T.slow); if (T.shake) shake(160 + f.tier * 60, T.shake); if (f.tier >= 5) SFX.play("boss"); if (f.tier >= 2) { SFX.play("slam"); buzz(20 * f.tier); HSL.push({ x: f.x, y: f.y, a: 0, big: f.tier >= 3, wave: true, t0: performance.now() }); } }, /* 2026-12-04 적 기술: 강한 적일수록 시전 때 흔들림·슬로·충격파 */ form: f => { const F = FORMS[f.f]; if (!F) return; SFX.play("form"); showBanner(F.say + " · " + F.tip); setFormBtn(); }, cry: f => { SFX.play("cry"); shake(90, 2); for (let q = 0; q < 28; q++) { const an = q / 28 * 6.283; P.push({ x: f.x, y: f.y - 8, vx: Math.cos(an) * f.r * 1.6, vy: Math.sin(an) * f.r * 0.8, l: 0.55, l0: 0.55, s: 10, c: [1, 0.82, 0.35], add: true }); } showBanner("함성! 주변 아군 공격 강화"); } };
 const OFX = [], GDEC = [], DUST = [], GHO = [], DASHF = [2, 3, 4, 4, 5], SIDEF = [2, 3, 3, 3, 4]; // GDEC = 땅에 남는 자국 (금간 땅 등) // 그림 효과 목록 (화면 전용): {k, x, y, t0, dur, w0, w1, rot, a}
+// [assets.js] 그림 불러오기: 장식·효과·소품·바탕 그림, 아틀라스(묶음 그림) 만들기 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function decDraw(c, k, sx, sy, w, a) { const im = FXI[k]; if (!im || a <= 0.01) return; const h = w * im.height / im.width; c.globalAlpha = Math.min(1, a); c.drawImage(im, sx - w / 2, sy - h / 2, w, h); c.globalAlpha = 1; }
 function fxDraw(c, k, sx, sy, w, rot, a, hk) { const im = FXI[k]; if (!im || a <= 0.01) return; const h = (hk || 1) * w * im.height / im.width; c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = Math.min(1, a); c.translate(sx, sy); if (rot) c.rotate(rot); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); }
 const TWR = { ok: null, burnt: null, gr: null, grb: null, gt: null, gtb: null }; // 망루 그림 (온전 / 불탄, 지피티 생성) — 탄 망루는 실제 높이 비율 0.76
@@ -2040,6 +2042,7 @@ const TCOL = [[1.0, 0.24, 0.18], [0.30, 0.36, 0.72]]; // 진영 색: 아군 붉�
 let gl, ext, prog, U = {}, A = {}, ibuf, texA, texM;
 const FL = 16, MAXI = 30000, stage = new Float32Array(MAXI * FL), keyA = new Float32Array(MAXI), up = new Float32Array(MAXI * FL), addB = new Float32Array(6000 * FL);
 let sN = 0, aN = 0;
+// [gl_anim.js] WebGL 준비와 병사 동작(애니메이션) 시트 불러오기·고르기 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function initGL() {
   gl = glC.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true }); if (!gl) return false;
   ext = gl.getExtension("ANGLE_instanced_arrays"); if (!ext) return false;
@@ -2101,6 +2104,7 @@ function animPick(i, ac, suf, moving, dn, dist, HW, now, dyingP) { const A = ANM
   if (moving) { const cyc = HW * (dn === "E" ? 1.3 : dn === "SE" || dn === "NE" ? 1.08 : 0.84); return fp("w" + dn, ((dist / cyc) % 1 + 1) % 1); } /* 옆걸음은 보폭이 길어 한 주기에 더 많이 나아감 (경보처럼 보이던 문제) */
   if (dn === "SE" && C.idle) return fp("idle", ((now / 1000 + i * 0.37) % 2) / 2);
   return fp("w" + dn, 0); }
+// [draw_units.js] 병사·장수 그림 한 장씩 그리기 묶음(put)과 그리는 순서 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function put(B, k, x, y, w, h, reg, rot, flash, alpha, r, g, b) { const o = k * FL, R = REG[reg]; B[o] = x; B[o + 1] = y; B[o + 2] = w; B[o + 3] = h; B[o + 4] = R.u0; B[o + 5] = R.v0; B[o + 6] = R.u1; B[o + 7] = R.v1; B[o + 8] = rot; B[o + 9] = flash; B[o + 10] = alpha; B[o + 11] = 0; B[o + 12] = r; B[o + 13] = g; B[o + 14] = b; B[o + 15] = 0; }
 function putS(B, k, x, y, w, h, u0, v0, u1, v1, rot, flash, alpha, mode, r, g, b) { const o = k * FL; B[o] = x; B[o + 1] = y; B[o + 2] = w; B[o + 3] = h; B[o + 4] = u0; B[o + 5] = v0; B[o + 6] = u1; B[o + 7] = v1; B[o + 8] = rot; B[o + 9] = flash; B[o + 10] = alpha; B[o + 11] = mode; B[o + 12] = r; B[o + 13] = g; B[o + 14] = b; B[o + 15] = 0; }
 // 병사 동작 고르기 (화면 전용 — 전투 계산은 읽기만 함, 승패·재현 해시 영향 없음)
@@ -2144,6 +2148,7 @@ const P = []; let culled = 0, drawnU = 0; const SHOT = new WeakSet(); // 화살 
 const JOY = { on: false, id: -1, ox: 0, oy: 0, x: 0, y: 0, last: "" };
 /* 조이스틱·돌격·따르라를 누르면 부대 선택을 풀고 바로 내 장수 조작으로 (전군을 다시 누를 필요 없음) */
 function heroMode() { if (typeof UI === "undefined" || UI.g) return; const had = UI.sel.length || UI.pick || UI.radial; UI.sel = []; UI.pick = null; UI.radial = null; cam.followAt = 0; if (had && typeof updateUI === "function") updateUI(true); }
+// [input_sound.js] 조이스틱 입력 보내기, 효과음(SFX), 화면 흔들림·진동 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function joySend() { if (!W || W.heroI === undefined) return; let x = 0, y = 0; if (JOY.on) { const dx = JOY.x - JOY.ox, dy = JOY.y - JOY.oy, d = Math.hypot(dx, dy); if (d > 6) { const m = Math.min(1, d / 50); x = Math.round(dx / d * m * 10) / 10; y = Math.round(dy / d * m * 10) / 10; } }
   const key = x + "," + y; if (key !== JOY.last) { JOY.last = key; enqueue({ k: "hmove", x, y }); } }
 (() => { const z = document.getElementById("joyZone");
@@ -2227,6 +2232,7 @@ function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e
 /* 2026-12-06 사장님 "병력이 한번에 몰리면 멈춘다": 난전에서 불꽃·먼지 알갱이가 1,300개까지 쌓여 화면(GPU)이 3배 느려짐(측정: 55ms → 155ms, 알갱이 층만 끄면 17ms).
    알갱이가 350개를 넘으면 타격·쓰러짐 알갱이를 줄여 뿌리고, 전체는 700개에서 오래된 것부터 지운다(전엔 5,000개) */
 const P_BUSY = 350, P_CAP = 700;
+// [fx_spawn.js] 판 규칙이 낸 사건(fxq) → 화면 효과·소리로 바꾸기 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function spawnFx(W) {
   for (const f of W.fxq) { if (FXH[f.k]) { FXH[f.k](f); continue; }
     if (f.k === "die") { SFX.play("die"); for (let k = 0, n = P.length > P_BUSY ? 1 : 3; k < n; k++) P.push({ x: f.x, y: f.y, vx: (Math.random() - 0.5) * 30, vy: -10 - Math.random() * 20, l: 0.6, l0: 0.6, s: 7, c: [0.55, 0.5, 0.42], add: false }); }
@@ -2268,6 +2274,7 @@ const ON_EVENT = {
   captain_slain: d => { showBanner(d.escape ? `적장 ${jo(d.name, "이/가")} 패해 달아난다!` : `적장 ${jo(d.name, "을/를")} 베었다!`, true); UI.capSlow = performance.now() + 1100; burst(d.x, d.y, [1, 0.5, 0.3], 34); burst(d.x, d.y, [1, 0.9, 0.5], 28);
     for (let k = 0; k < 28; k++) { const an = k / 28 * 6.283; P.push({ x: d.x, y: d.y, vx: Math.cos(an) * 220, vy: Math.sin(an) * 220, l: 0.55, l0: 0.55, s: 16, c: [1, 0.78, 0.4], add: true }); } },
 };
+// [render_main.js] 한 화면 그리기(render): 땅 위 병사·효과를 WebGL로 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function render(W, alpha) {
   sN = 0; aN = 0; culled = 0; drawnU = 0;
   const z = cam.z, uscale = z * 1.0, now = performance.now(), fdt = Math.min(0.1, (now - (render.lt || now)) / 1000) || 1 / 60; render.lt = now;
@@ -2428,6 +2435,7 @@ const TILE_W = 150; // 타일 한 장 = 월드 150 (병사 키 26)
 const VIL = {}; for (const k in VILA) { const im = new Image(); im.src = VILA[k]; VIL[k] = im; }
 const VPROPS = [["house0", 120, 380, 110, 0], ["fence", 215, 395, 28, 0], ["house1", 640, 600, 96, 1], ["cart", 545, 690, 42, 1], ["hay", 690, 760, 38, 0], ["house1", 105, 1300, 96, 0], ["fence", 200, 1320, 28, 1], ["house0", 650, 1320, 110, 1], ["hay", 560, 1360, 36, 1], ["well", 560, 900, 54, 0], ["cart", 150, 760, 42, 0], ["fence", 640, 380, 28, 1]]; // [그림, x, y(발밑), 높이, 좌우반전]
 const JCMP = { k: 0.55, cx: 375, cy: 1080 }; /* 0장 전장 줄이기: 장수 시작점 쪽으로 좌표를 0.55배로 모음 (journey.js jCompact와 같은 값) */
+// [ground_bg.js] 바닥·마을·경계·서 있는 지형지물·배경음악·초상·구름·바탕 그리기 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function jcx(x, on) { return on ? JCMP.cx + (x - JCMP.cx) * JCMP.k : x; } function jcy(y, on) { return on ? JCMP.cy + (y - JCMP.cy) * JCMP.k : y; }
 function vilWalls(on) { const out = []; for (const [k, x0, y0, h0] of VPROPS) { const x = jcx(x0, on), y = jcy(y0, on), h = on ? h0 * 0.85 : h0; if (!k.startsWith("house") && k !== "well") continue; const im = VIL[k], w = h * (im.naturalWidth || 1.3) / (im.naturalHeight || 1); out.push([x - w * 0.4, y - h * 0.38, w * 0.8, h * 0.36]); } return out; }
 function drawVillage(c, W, x0, y0, x1, y1) {
@@ -2622,6 +2630,7 @@ function drawBg(W) {
 const FIELD_WALL_TAGS = new Set(["city", "gate", "ring"]); /* 그림이 따로 있거나(성벽·성문) 보이지 않는 벽(결투장) */
 // 삼국지 천하대결 · 언덕과 성벽 그리기 (바닥 위, 병사 아래)
 // 그림 규격(art brief): 위에서 약 55도로 내려다본 각도, 왼쪽 위 빛. 그림 쪽 비율은 FIELD_ART에서 맞춘다.
+// [field_painter.js] 전장 그림 장식(성벽·사다리·충차·강·다리 등)과 장수 기술 효과 그림 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 const FIELD_ART = {
   hill: { k: "p_n3hill", alt: "p_ridge", w: 2.6, mid: 0.42 },          // 언덕 그림 폭 = 반지름 × w, 그림 속 꼭대기 평지(위에서 mid 지점)가 언덕 중심(높이만큼 올라간 곳)에 오게
   wall: { k: "p_n3wall", alt: "p_citywall", h: 1.0, over: 0.08 },          // 성벽 그림 높이 = (깊이 + 높이) × h, 타일 겹침
@@ -2894,6 +2903,7 @@ function showPick(x, y, cands) {
   el.style.left = Math.max(6, Math.min(SW - r.width - 6, x - r.width / 2)) + "px"; el.style.top = Math.max(topH + 4, Math.min(SH - botH - r.height - 4, y - r.height - 24)) + "px";
 }
 function hidePick() { $("#pick").style.display = "none"; }
+// [commands.js] 명령 처리: 군단 이동·공격·전술 명령과 목표 고르기 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function nearestEnemyTo(x, y, liveOnly = true) { let b = null, bd = 1e9; for (const E of W.squads) { if (E.side !== 1 || !E.alive || E.hidden || (liveOnly && E.routed)) continue; const d = Math.hypot(E.cx - x, E.cy - y); if (d < bd) { bd = d; b = E; } } return b; }
 function clampField(x, y) { return [Math.max(25, Math.min(725, x)), Math.max(60, Math.min(W.FH - 60, y))]; }
 
@@ -3015,6 +3025,7 @@ function cmdTactic(kind, list, method, aim, pt) {
   else if (kind === "flank") { const pl = flankPlan(list, aim); if (!pl) { showBanner("포위할 짝 군단이 없습니다"); return false; } enqueue({ k: "flank", a: pl.A.map(q => q.id), b: pl.B.map(q => q.id), e: pl.E.id }); UI.pings.push({ x: pl.E.cx, y: pl.E.cy, t: performance.now(), c: "#e3b653", r: 2 }); }
   noteCmd(method, list); hintAfter("tactic", method, kind); return true;
 }
+// [overlay.js] 2D 덧그림: 깃발·이름·체력·화살표·미리보기·방사 메뉴 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 // ---- 그리기 ----
 const BOSSUI = [], CORPSE = { list: [], last: null, wid: null };
 function DN(n, w) { const ww = w || (typeof W !== "undefined" ? W : null); return Math.round(n * ((ww && ww.def && ww.def.dm) || 1)); } /* 화면 1명 = 표시 dm명 (3장부터) */
@@ -3356,6 +3367,7 @@ function perfTick() {
   if (el.style.display !== "none") { const L = CTL.lat.slice(-30); el.textContent = `FPS ${s.fps.toFixed(0)} · 느린5% ${s.p95.toFixed(1)}ms\n계산 ${simMs.toFixed(1)} · 그리기 ${drawMs.toFixed(1)}ms\n개체 ${W.counts[0] + W.counts[1]} · 그림 ${drawnU} (생략 ${culled})\n해상도 ${DPR}x · 반응 ${L.length ? Math.max(...L).toFixed(0) : "-"}ms`; }
   if (perfMode && perfMode.rec) { perfMode.win.push(...ft.slice(-12)); if (perfMode.long ? performance.now() - perfMode.wall >= 30000 : W.t - perfMode.lastRec >= 30) { const f = fpsStats(perfMode.win); perfMode.rows.push({ at: perfMode.long ? ((performance.now() - perfMode.start) / 60000).toFixed(1) + "분" : W.t.toFixed(0) + "초", fps: f.fps.toFixed(0), p95: f.p95.toFixed(1), n: W.counts[0] + W.counts[1], sim: simMs.toFixed(1), draw: drawMs.toFixed(1) }); perfMode.win = []; perfMode.lastRec = W.t; perfMode.wall = performance.now(); } }
 }
+// [hud_hints.js] 상단 표시·하단 군단 막대·안내 말풍선·지휘 단추 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function fmtTime(t) { const r = Math.max(0, W.T - t); return `${(r / 60) | 0}:${String(Math.floor(r % 60)).padStart(2, "0")}`; }
 
 // ---- 하단 바: 전군 버튼 + 군단 칸 5개(고정 위치) + 지원군 칸 ----
@@ -3514,6 +3526,7 @@ $("#heavyBtn").addEventListener("pointerdown", e => { e.stopPropagation(); e.pre
 $("#slowBtn").onclick = () => { UI.slow = !UI.slow; $("#slowBtn").classList.toggle("on", UI.slow); showBanner(UI.slow ? "느리게 · 시간 0.35배" : "원래 속도"); };
 $("#camBtn").onclick = () => { if (UI.ov) toggleOverview(); UI.autoCam = true; UI.manualZoom = false; cam.followAt = 0; cam.level = -1; zoomForCount(true); showBanner(W && W.heroI !== undefined && W.alive[W.heroI] ? "내 장수를 따라감" : "내 군대를 따라감"); };
 
+// [touch_input.js] 전장 터치: 깃발 끌기·길게 누르기 메뉴·화면 끌기/확대 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 // ---- 전장 터치: 깃발 끌기 = 이동/공격 · 길게 = 전술 메뉴 · 빈 곳 끌기 = 화면 이동 · 두 손가락 = 확대/축소 ----
 const PT = new Map();
 function inField(y) { return y >= topH && y <= SH - botH; }
@@ -3648,6 +3661,7 @@ ovC.addEventListener("pointerup", e => endPointer(e, false));
 ovC.addEventListener("pointercancel", e => endPointer(e, true));
 $("#pick").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || !W) return; hidePick(); selectOnly(+b.dataset.pc); });
 // R03: 전장 전체 보기 (한 번 누르면 전체, 다시 누르면 원래 자리로)
+// [result_panels.js] 일시정지·설정·결과 화면·리플레이·회귀 시험 화면 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function toggleOverview() {
   if (!W) return; const A0 = { x: cam.x, y: cam.y, z: cam.zf }; /* 2026-12-03: 순간이동하던 화면 전환을 0.35초 부드럽게 (버벅이는 느낌) */
   if (!UI.ov) { { const A = UI.camAnim; UI.ov = { x: A ? A.x1 : cam.x, y: A ? A.y1 : cam.y, tz: A ? A.z1 : cam.tz, mz: UI.manualZoom, ac: UI.autoCam }; } /* 2026-12-05 사장님 "돌아가기 눌러도 화면이 작게": 화면이 움직이는 도중(시작 연출·확대 따라가기)의 값을 저장하던 것 → 목표값 저장 */ const vh = SH - topH - botH; const D = W.def; if (D.journey) { /* 여정: 맵 바깥(검은 끝)으로 튀지 않게 — 0장은 다닐 수 있는 곳 전체, 그 뒤는 가로를 꽉 채우고 내 장수 쪽을 보여 줌 */ const bw = D.bx0 !== undefined ? D.bx1 - D.bx0 + 80 : 750, bh = D.by0 !== undefined ? D.by1 - D.by0 + 80 : W.FH, hy = W.heroI !== undefined ? W.y[W.heroI] : W.FH / 2;
@@ -4403,11 +4417,11 @@ function showMenu() {
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (ExtBattle.on) { $("#menu").style.display = "none"; $("#g2").innerHTML = ""; if (!ExtBattle.lis) { ExtBattle.lis = 1; ExtBattle.listen(); } return; } /* 전략 화면이 띄운 전투 화면: 메뉴 없이 상황을 기다린다 */
   if (!DEV) { /* 삼국지 천하대결 전투 시험판: 첫 화면 = 시험 판 2개 (여정·프롤로그는 개발 메뉴에서만) */
-    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-06 22:10 (한국 시각)</p></div>`;
+    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-07 11:46 (한국 시각)</p></div>`;
     $("#menu").style.display = "block"; $("#panel").style.display = "none"; $("#scnList").innerHTML = "";
     const go = k => { jJump(JST.length - k); jStart(); }; $("#t3Siege").onclick = () => go(2); $("#t3Hill").onclick = () => go(1); return; }
   if (!DEV && !jLoad() && !Save.get("sgtd_m1_pro_seen")) { Save.set("sgtd_m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-06 22:10 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-07 11:46 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });
