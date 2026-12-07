@@ -41,7 +41,7 @@ function showBrief(def) {
   $("#bGo").onclick = () => { try { Save.set("sgtd_m1_ctrl_" + (army ? "a" : "h"), "1"); } catch (e) {} $("#panel").style.display = "none"; paused = false; lastT = performance.now(); acc = 0; if (!UI.tut && LEARN.drag < 1) firstCoach(); if (UI.tut) tutor(); if (W && W.def.city) cityIntro(); };
 }
 /* 2026-12-07 공성·수성 시작 연출 (지피티 상의 B안): 성 전체를 멀리서 보여 준 뒤 0.7초 머물고 1.8초 동안 내 장수에게 다가간다. 같은 맵에서 카메라만 움직임 */
-function cityIntro() { const C = W.def.city, L = W.def.cityWall, cy = L ? (L.y + (C.inY0 + C.inY1) / 2) / 2 : W.FH / 2, z0 = Math.max(0.3, Math.min(SH * 0.85 / (1050 * baseZ()), SW / (780 * baseZ())));
+function cityIntro() { const C = W.def.city, L = W.def.cityWall, z0 = Math.max(SW / (750 * baseZ()), Math.min(SH * 0.85 / (1050 * baseZ()), SW / (750 * baseZ()))), vh = SH / (z0 * baseZ()) / 2, cy = Math.max(vh, Math.min(W.FH - vh, L ? (L.y + (C.inY0 + C.inY1) / 2) / 2 : W.FH / 2)); /* 맵 밖(검은 곳)이 보이지 않게 */
   UI.camAnim = { x0: 375, y0: cy, z0, x1: cam.x, y1: cam.y, z1: cam.zf, t0: performance.now() + 700, d: 1800 }; cam.x = 375; cam.y = cy; cam.zf = z0; cam.z = z0 * baseZ(); }
 const ZOOMS = [[20, 4.3], [45, 4.0], [90, 3.2], [150, 2.5], [400, 1.75], [1200, 1.1], [4000, 0.85], [1e9, 0.68]]; /* 2026-12-04: 47명 판이 2.8배로 너무 멀다(사장님) → 원래 표의 약 1.5배를 90명까지 유지하고 천천히 줄임 */ /* 2026-12-02 오후: 병력 적을 때 1.3~1.5배 더 크게(20명 이하 4.3) → 1200명부터 전과 같음 */
 const busy = () => UI.sel.length > 0 || !!UI.g || !!UI.radial || !!UI.pick || !!UI.ov;

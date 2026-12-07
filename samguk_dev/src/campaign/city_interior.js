@@ -29,6 +29,6 @@ class CityInterior {
     if (weDefend) walls.push([gx - 90, gy - 70, 180, 70, "bld"]); else walls.push([gx - 90, gy - 64, 180, 64, "bld"]);
     out.sort((a, b) => a.y - b.y);
     T.walls = (T.walls || []).concat(walls);
-    T.defOver = Object.assign(T.defOver || {}, { city: { props: out, road: { x: gx, y0: weDefend ? L.y : gy, y1: weDefend ? gy : front, w: 120 }, inY0: weDefend ? L.y : 0, inY1: weDefend ? T.FH : front } });
+    T.defOver = Object.assign(T.defOver || {}, { city: { props: out, road: { x: gx, y0: weDefend ? L.y : gy, y1: weDefend ? gy : front, w: 120 }, inY0: weDefend ? L.y : 0, inY1: weDefend ? T.FH : front, wallSide: weDefend ? "lo" : "hi" } }); /* wallSide: 성벽이 성 안 구역의 위(lo)/아래(hi) */
   }
 }
