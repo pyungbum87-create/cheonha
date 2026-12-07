@@ -21,9 +21,13 @@
  "19_month_flow.js",
  "20_save.js",
  "21_ui_drama.js",
+ "21b_drama_portrait.js",
+ "21c_talk.js",
  "22_ui_map.js",
  "23_people.js",
  "24_modal_end.js",
  "25_launch.js",
- "26_backup_actions.js"
+ "26_backup_actions.js",
+ "26b_action_sheets.js",
+ "27_safety.js"
 ]

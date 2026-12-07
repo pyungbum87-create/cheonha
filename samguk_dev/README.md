@@ -21,7 +21,10 @@ python3 -m http.server 8766 --directory /home/claude/cheonha  # 그다음 /samgu
   - ① 실시간 전투 24판(야전·공성 6종·수성·일기토·난전) 결과 해시 — 시드 고정, 화면 갱신 멈추고 계산만 ② 전략 자동 진행 14판(난수 고정, tools/regress_strategy.js) ③ 화면 흐름 3종(e2e_multi·sortie_t·mel_e2e) 오류 0
 - **전략 코드**: `strategy/src/game_src.html`은 겉(CSS·HTML)만, 코드는 `strategy/src/js/` 26개 파일(01_data … 26_backup_actions, 순서 = js/parts.json). rebuild.sh와 도구(tools/assemble.js)가 순서대로 이어 붙임 → 쪼개기 전과 한 글자도 같음. DATA 구간(gen_data.js)은 js/01_data.js.
 - **전투 코드**: render.js → render·cmd_menu·assets·gl_anim·draw_units·input_sound·fx_spawn·render_main·ground_bg·field_painter, game_ui.js → game_ui·hud_hints·touch_input·result_panels, command_ui.js → command_ui·commands·overlay (순서 = src/manifest.json, 각 파일 첫 줄에 설명).
-- 다음: 3단계 설계 빚(종류별 분기 913·남의 값 직접 수정 104) 줄이기 → 4단계 오류 방지 장치(저장 데이터 검사·화면별 안전장치).
+- 3단계(설계 빚): 종류별 분기 913→678, 남의 값 직접 수정 104→69. 전투: 화면 사건 처리표 FX_ON, 명령·병종 묶음 core/kinds.js(ORD.RUSH·TRAVEL·FIRM, RANGED, MOUNTED). 전략: 행동 시트 표 SHEET_FN, js/01a_kinds.js(isSiege·SOLO_K·TG_RANGED·TG_MOUNTED), 내 체력은 PlayerHP.add 한 곳.
+- 4단계(오류 방지): js/27_safety.js — SaveCheck.repair(불러오기 때 망가진 값 고침: 숫자 아님·없는 성·없는 군단 목적지·알 수 없는 단계), Safe.render(그리기 오류에도 빈 화면 멈춤 없음), 전략 화면 오류 한 줄(빨간 글씨), 실시간 전투 결과 반영 실패 시 빠른 결판으로 이어 가기. 전투 화면은 safeResult·오류 한 줄(2026-12-06).
+- 큰 파일 더 나눔: 26 → 26_backup_actions + 26b_action_sheets, 21 → 21_ui_drama + 21b_drama_portrait + 21c_talk.
+- 남은 빚: 옛 캔버스 난전(ink5.js, 실시간 난전으로 대체됨) — 사장님 확인 뒤 지움. 전장 지휘 격자(15_tactical_grid) 분기 정리.
 
 ## 천군에서 바뀐 것 (2026-12-06)
 | 파일 | 내용 |

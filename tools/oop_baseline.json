@@ -144,9 +144,9 @@
   "platform_calls": 0
  },
  "samguk": {
-  "type_branches": 913,
+  "type_branches": 678,
   "monkey_patches": 0,
-  "outside_writes": 104,
+  "outside_writes": 71,
   "platform_calls": 0
  }
 }

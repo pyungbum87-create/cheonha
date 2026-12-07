@@ -212,7 +212,7 @@ const RT = {
     fr.removeAttribute('aria-hidden'); fr.tabIndex = 0;
     const send = () => fr.contentWindow.postMessage({ type:'sgtd-battle', req }, location.origin);
     const H = { 'sgtd-ready': () => { RT.ready = true; send(); },
-      'sgtd-result': d => { if (!d.res || d.res.battleId!==req.battleId) return; window.removeEventListener('message', onMsg); wrap.remove(); fr.remove(); RT.fr = null; RT.ready = false; done(d.res); setTimeout(() => RT.warm(), 1500); } };
+      'sgtd-result': d => { if (!d.res || d.res.battleId!==req.battleId) return; window.removeEventListener('message', onMsg); wrap.remove(); fr.remove(); RT.fr = null; RT.ready = false; try { done(d.res); } catch(e){ console.error('rt result', e); Safe.errLine('전투 결과 반영: ' + e.message); if (G.battle && !G.battle.done){ G.battle.stage = 'unit'; G.battle.planDone = true; } save(); render(); } setTimeout(() => RT.warm(), 1500); } }; /* 결과 반영이 실패해도 전투 창이 멈춘 채 남지 않게: 빠른 결판으로 이어 갈 수 있다 */
     const onMsg = e => { if (e.origin!==location.origin || !e.data || e.source!==fr.contentWindow) return; const f = H[e.data.type]; if (f) f(e.data); }; /* 전투 화면이 보내는 말 → 처리 표 */
     window.addEventListener('message', onMsg);
     if (RT.ready) send();
