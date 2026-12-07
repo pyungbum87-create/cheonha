@@ -1,4 +1,4 @@
-// 새 데이터(data/*.json, careers.txt)를 게임 코드(src/game_src.html)의 DATA 구간에 넣는다.
+// 새 데이터(data/*.json, careers.txt)를 게임 코드(src/js/01_data.js)의 DATA 구간에 넣는다.
 // usage: node tools/gen_data.js   (nanse2 폴더에서)
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
@@ -90,7 +90,7 @@ const TALKS = ${JSON.stringify(talks)};
 const PERS = ${JSON.stringify(Object.fromEntries(people.filter(p => p.personality).map(p => [p.id, p.personality])))};
 /*@@DATA_END@@*/
 `;
-const srcF = path.join(root, 'src', 'game_src.html');
+const srcF = path.join(root, 'src', 'js', '01_data.js'); /* 2026-12-07: 전략 코드를 기능별 파일로 쪼갬 */
 let s = fs.readFileSync(srcF, 'utf8');
 const a = s.indexOf('/*@@DATA_START@@*/'), b = s.indexOf('/*@@DATA_END@@*/');
 if (a < 0 || b < 0) { console.log('DATA 표시를 찾지 못함'); process.exit(1); }

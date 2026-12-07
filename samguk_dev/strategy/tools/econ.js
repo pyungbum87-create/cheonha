@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..', 'src');
 const runs = +(process.argv[2] || 12), maxMonths = +(process.argv[3] || 240);
-let html = fs.readFileSync(path.join(root, 'game_src.html'), 'utf8');
+let html = require('./assemble.js').html(root); /* 기능별 파일을 모은 전략 코드 */
 const ink = ['ink1.js', 'ink2.js', 'ink3.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
 html = html.replace('/*@@INK@@*/', ink);
 const scripts = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);

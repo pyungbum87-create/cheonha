@@ -5,7 +5,7 @@ const root = path.join(__dirname, '..', 'src');
 const runs = +(process.argv[2] || 8), maxMonths = +(process.argv[3] || 120);
 let seed = 12345; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const SMath = Object.create(Math); SMath.random = rnd; let clock = 1.7e12; const FDate = class extends Date { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock += 1000; } };
-let html = fs.readFileSync(path.join(root, 'game_src.html'), 'utf8');
+let html = require('./assemble.js').html(root); /* 기능별 파일을 모은 전략 코드 */
 const ink = ['ink1.js', 'ink2.js', 'ink3.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
 html = html.replace('/*@@INK@@*/', ink);
 const scripts = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);

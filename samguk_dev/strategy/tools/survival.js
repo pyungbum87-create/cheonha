@@ -2,7 +2,7 @@
 // usage: node tools/survival.js [판 수/시나리오=6] [개월=240] [시나리오들=190,196,200,207]
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..', 'src');
-let html = fs.readFileSync(path.join(root, 'game_src.html'), 'utf8');
+let html = require('./assemble.js').html(root); /* 기능별 파일을 모은 전략 코드 */
 html = html.replace('/*@@INK@@*/', ['ink1.js', 'ink2.js', 'ink3.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n'));
 const code = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length)[0];
 const store = {}, el = () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {} }, addEventListener() {}, appendChild() {}, setAttribute() {}, querySelector: () => null, querySelectorAll: () => [] });
