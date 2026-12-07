@@ -203,7 +203,7 @@ function tbDuelFinish(B, out){
     if (ko && !B.lastDuel.killed && Math.random()<.4){ e.out = true; e.troops = Math.round(e.troops*.6); B.duelCap = e.gid; tb.log.push(`${J(e.name,'을')} 사로잡았다! 부대가 흩어진다.`); if (e.cmd) for (const o of tb.units) if (!o.out && o.side===e.side) o.morale = clamp(o.morale-22, 0, 130); }
     else tbCheckRout(B, e);
   } else if (out==='lose'){ u.morale = clamp(u.morale-30, 0, 130); e.morale = clamp(e.morale+12, 0, 130);
-    let h = Math.round(rnd(12,24)*(ds.mh<=0 ? 1 : .6)); if (me().tr==='강철') h = Math.round(h*.6); if (lg('mu') >= 5) h = Math.round(h*.6); G.hp = clamp(G.hp - h);
+    let h = Math.round(rnd(12,24)*(ds.mh<=0 ? 1 : .6)); if (me().tr==='강철') h = Math.round(h*.6); if (lg('mu') >= 5) h = Math.round(h*.6); PlayerHP.add(-h);
     tb.log.push(`일기토에서 밀렸다. 체력 -${h}`);
     if (ds.mh<=0 && G.hp<=0){ G.dead = '전사'; B.lastDuel.died = true; return tbFinish(B, B.ps==='att' ? 'def' : 'att'); }
     tbCheckRout(B, u);

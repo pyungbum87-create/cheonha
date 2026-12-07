@@ -56,7 +56,7 @@ function check() {
 }
 const prints = [], SOLO_K = new Set(['raise', 'hduel']);
 const fp = () => { const G = T.G, f = {}; for (const c of Object.values(G.cities)) { const o = c.owner || '-'; f[o] = f[o] || [0, 0]; f[o][0]++; f[o][1] += Math.round(c.troops); }
-  return { ym: G.year + '.' + G.month, phase: G.phase, gold: Math.round(G.gold || 0), owners: Object.values(G.cities).map(c => c.owner || '-').join(','), facs: f, armies: G.armies.length, alive: Object.values(G.people).filter(p => p.alive && p.active).length, over: G.over ? JSON.stringify(G.over).slice(0, 60) : '' }; };
+  return { ym: G.year + '.' + G.month, phase: G.phase, gold: Math.round(G.gold || 0), owners: Object.values(G.cities).map(c => c.owner || '-').join(','), facs: f, armies: G.armies.length, hp: G.hp, alive: Object.values(G.people).filter(p => p.alive && p.active).length, over: G.over ? JSON.stringify(G.over).slice(0, 60) : '' }; };
 for (let r = 0; r < Math.min(runs, plans.length * 2); r++) {
   const [pid, sc] = plans[r % plans.length]; seed = 1000 + r;
   stats.runs++;

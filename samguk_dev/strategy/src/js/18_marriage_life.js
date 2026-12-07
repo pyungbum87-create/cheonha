@@ -23,10 +23,10 @@ const ACT = {
     c.pool -= n; G.troops += n;
     toast(G.role==='ronin' ? '그대의 이름을 듣고 의병들이 모여들었다.' : '새 병사들이 부대에 들어왔다.', [[`병력 +${fmt(n)}`,true],[`금 -${cost}`,false]]);
   },
-  study(stat){ if (!spend(0)) return; if (me()[stat]==null) me()[stat] = me().i; const v0 = me()[stat], up = Math.random() < (clamp(.75 - v0/160, .12, .6)*(dif().pg ?? 1) + (G.reg && FOCUS[G.reg.focus] && FOCUS[G.reg.focus][2]===stat ? .15 : 0)), gain = up ? (v0<60 ? ri(1,3) : v0<80 ? ri(1,2) : 1) : 0; if (up) me()[stat] = clamp(v0+gain, 1, 100); G.hp = clamp(G.hp-1);
+  study(stat){ if (!spend(0)) return; if (me()[stat]==null) me()[stat] = me().i; const v0 = me()[stat], up = Math.random() < (clamp(.75 - v0/160, .12, .6)*(dif().pg ?? 1) + (G.reg && FOCUS[G.reg.focus] && FOCUS[G.reg.focus][2]===stat ? .15 : 0)), gain = up ? (v0<60 ? ri(1,3) : v0<80 ? ri(1,2) : 1) : 0; if (up) me()[stat] = clamp(v0+gain, 1, 100); PlayerHP.add(-1);
     toast(up ? `${ST[stat]} 수련이 결실을 맺었다. (${v0} → ${me()[stat]})` : `${ST[stat]} 수련에 매진했다. 아직 큰 변화는 없다.`, up ? [[`${ST[stat]} +${gain}`,true]] : []); },
   forge(gid){ Armory.forge(gid); },
-  rest(){ if (!spend(0)) return; G.hp = clamp(G.hp+8); toast('푹 쉬며 몸을 추슬렀다.', [['체력 +8',true]]); },
+  rest(){ if (!spend(0)) return; PlayerHP.add(8); toast('푹 쉬며 몸을 추슬렀다.', [['체력 +8',true]]); },
   repair(cid){
     const c = city(cid||G.city);
     if (c.owner!==G.pfac || c.wall >= maxWall(c) || (G.role!=='ruler' && G.gov!==c.id)) return;
@@ -210,7 +210,7 @@ const ACT = {
     let v, msg, chips = [];
     if (mode==='gift'){ v = 8; msg = `${p.n}에게 귀한 선물을 보냈다.`; chips.push(['금 -60',false]); }
     else if (roll(stat, 55)){ v = ri(8,13); msg = mode==='drink' ? `${p.n}과(와) 밤새 술잔을 기울이며 흉금을 털어놓았다.` : mode==='talk' ? `${p.n}과(와) 천하의 형세를 논했다. 서로 감탄했다.` : `${p.n}과(와) 창을 맞댔다. 서로의 실력을 인정했다.`; }
-    else { v = 2; msg = mode==='spar' ? `${p.n}과(와) 겨루다 다쳤다.` : `${p.n}과(와)의 자리가 어색하게 끝났다.`; if (mode==='spar'){ G.hp = clamp(G.hp-6); chips.push(['체력 -6',false]); } }
+    else { v = 2; msg = mode==='spar' ? `${p.n}과(와) 겨루다 다쳤다.` : `${p.n}과(와)의 자리가 어색하게 끝났다.`; if (mode==='spar'){ PlayerHP.add(-6); chips.push(['체력 -6',false]); } }
     addBond(id, v); if (G.role==='ruler' && p.fac===G.pfac) p.loy = clamp(p.loy + v/2);
     socialTalk(p, mode, v>=8);
     chips.unshift([`${p.n} 인연 +${v}`, true]);

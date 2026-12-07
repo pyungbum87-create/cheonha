@@ -72,6 +72,7 @@ def main():
     if not quick: print("① 실시간 전투"); cur["battles"] = asyncio.run(battles())
     flows = {} if (quick or noe) else (print("③ 화면 흐름") or e2e())
     if upd:
+        if quick: old = json.load(open(GOLD, encoding="utf-8")); old.update(cur); cur = old  # --quick 갱신은 전략 쪽만 바꾸고 전투 기준은 그대로 둔다
         json.dump(cur, open(GOLD, "w", encoding="utf-8"), ensure_ascii=False, indent=1); print(f"기준 저장: {GOLD} ({time.time()-t0:.0f}초)"); return
     gold = json.load(open(GOLD, encoding="utf-8")); diffs = []
     for k in cur:

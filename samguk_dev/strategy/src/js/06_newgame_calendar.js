@@ -168,7 +168,7 @@ function calendar(ff){
       if (me().tr==='장수' && d>0) d = Math.ceil(d/2);
       if (d>0 && lg('hy')) d = Math.round(d*(lg('hy') >= 5 ? .5 : .75));
       if (d>0) d += ri(0,3);
-      G.hp = clamp(G.hp - d);
+      PlayerHP.add(-d);
       for (const k of G.kids) if (k.pid && person(k.pid) && person(k.pid).alive){ const q = person(k.pid); for (const st of ['m','i','l','c']) q[st] = Math.max(q[st], kidStat(k, st)); }
       for (const k of G.kids) if (G.year-k.born===15) news(`${J(k.n,'이')} 성인이 되었다. 후계자로 세울 수 있다.`, true, true);
     }

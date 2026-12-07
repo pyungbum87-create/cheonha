@@ -20,7 +20,7 @@ function meleeApply(B, res, hp_){
   if (res.hills){ mine.morale = clamp(mine.morale + 6*res.hills, 0, 130); lines.push(`${SC.hill} ${res.hills}곳을 차지했다. 아군 사기 +${6*res.hills}.`); chips.push([`${SC.hill} ${res.hills}`, true]); }
   if (TR.k >= 2 && !res.dead){ mine.morale = clamp(mine.morale + 8, 0, 130); lines.push(`${TR.n}의 싸움에서 살아 돌아왔다. 아군 사기 +8.`); }
   if (res.boss){ foe.morale = clamp(foe.morale - mo(15), 0, 130); foe.st.l = Math.round(foe.st.l*.85); lines.push(`${foe.name}을(를) 말에서 떨어뜨렸다! 적의 지휘가 흔들린다.`); chips.push(['적장 격파', true]); if (fp) rivalNote(fp.id, 'win'); }
-  if (res.dead){ mine.morale = clamp(mine.morale - 12, 0, 130); lines.push(`${J(hp_.n,'이')} 다쳐 물러났다. 아군 사기 -12.`); if (hp_.id===G.pid) G.hp = clamp(G.hp - 10); chips.push(['부상', false]); }
+  if (res.dead){ mine.morale = clamp(mine.morale - 12, 0, 130); lines.push(`${J(hp_.n,'이')} 다쳐 물러났다. 아군 사기 -12.`); if (hp_.id===G.pid) PlayerHP.add(-10); chips.push(['부상', false]); }
   B.melee = { done:true, res, lines, chips }; B.log = (B.log||[]).concat(lines);
 }
 function openMeleePick(){
@@ -135,7 +135,7 @@ function momentDo(i){
   if (k==='flank'){ if (i===0){ const p = clamp(.35 + m.st.l/250 + (m.u==='cav' ? .15 : 0), .2, .85);
       if (Math.random() < p){ f.morale = Math.max(0, f.morale-18); const d = Math.round(f.troops*.06); f.troops -= d; L.push(`별동대가 적의 옆구리를 꿰뚫었다! 적 -${fmt(d)}, 적 사기가 흔들린다.`); }
       else { const d = Math.round(m.troops*.05); m.troops -= d; m.morale = Math.max(0, m.morale-8); L.push(`우회가 간파당했다. 별동대가 포위되어 -${fmt(d)}.`); } } else L.push('진형을 흐트러뜨리지 않았다.'); }
-  if (k==='rally'){ if (i===0){ m.morale = Math.min(130, m.morale+22); const h = Math.round(rnd(2,9)); G.hp = clamp(G.hp-h); L.push(`그대가 칼을 들고 앞장서자 병사들이 함성을 질렀다! 사기 +22, 체력 -${h}`); } else { m.morale = Math.min(130, m.morale+8); L.push('북소리에 병사들이 다시 대열을 갖췄다. 사기 +8'); } }
+  if (k==='rally'){ if (i===0){ m.morale = Math.min(130, m.morale+22); const h = Math.round(rnd(2,9)); PlayerHP.add(-h); L.push(`그대가 칼을 들고 앞장서자 병사들이 함성을 질렀다! 사기 +22, 체력 -${h}`); } else { m.morale = Math.min(130, m.morale+8); L.push('북소리에 병사들이 다시 대열을 갖췄다. 사기 +8'); } }
   if (k==='gate'){ if (i===0){ if (Math.random() < .5 + m.st.m/400){ const d = Math.round(f.troops*.12); f.troops -= d; f.morale = Math.max(0, f.morale-15); L.push(`결사대가 성문 안으로 뛰어들었다! 수비군 -${fmt(d)}`); }
       else { const d = Math.round(m.troops*.06); m.troops -= d; L.push(`성문이 다시 닫혔다. 결사대 -${fmt(d)}`); } } else L.push('성문은 곧 다시 닫혔다.'); }
   if (k==='sally'){ if (i===0){ if (Math.random() < .4 + m.st.i/300){ f.morale = Math.max(0, f.morale-20); const d = Math.round(f.troops*.05); f.troops -= d; L.push(`야습 성공! 적 진영에 불길이 치솟는다. 적 -${fmt(d)}`); }

@@ -271,7 +271,7 @@ function applyEff(e){
         createArmy({ fac:G.pfac, gens:[G.pid, ...ds], troops:G.troops, from:G.city, to:G.ev.city, kind:'reinforce', food:3, train:G.train, player:true, share }); G.troops = 0; chips.push(['구원 출진', true]); break; }
       case 'scoutC': G.scout[G.ev.city] = mi()+6; chips.push(['정찰 6개월', true]); break;
       case 'insideC': G.plots[G.ev.city] = mi()+3; chips.push(['내응 준비', true]); break;
-      case 'hp': if (v<0 && me().tr==='강철') v = Math.round(v*.6); G.hp = clamp(G.hp+v); add('체력', v); break;
+      case 'hp': if (v<0 && me().tr==='강철') v = Math.round(v*.6); PlayerHP.add(v); add('체력', v); break;
       case 'train': G.train = clamp(G.train+v); add('훈련', v); break;
       case 'm': case 'i': case 'l': case 'c': { const vv = v > 0 && Math.random() > (dif().pg ?? 1) ? 0 : v; if (vv){ me()[k] = clamp(me()[k]+vv); add(ST[k], vv); } break; }
       case 'dev': { const c = city(G.city); if (c.owner===G.pfac){ c.dev = clamp(c.dev+v, 1, 10); add('개발', v); } break; }

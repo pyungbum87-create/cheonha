@@ -1,6 +1,8 @@
 /* =====================================================================
    ENGINE
    ===================================================================== */
+/** 내 체력(G.hp, 0~100)은 이 한 곳으로만 바꾼다 (2026-12-07 정리: 흩어진 `G.hp = clamp(G.hp ± …)` 19곳 → PlayerHP.add) */
+const PlayerHP = { add(v){ G.hp = clamp(G.hp + v); return G.hp; } };
 let G = null;
 const person = id => G.people[id];
 const me = () => G.people[G.pid];

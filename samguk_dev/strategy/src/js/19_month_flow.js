@@ -81,7 +81,7 @@ const devCost = c => 150 + c.dev*30;
 const devGain = c => Math.round((cityTax(c.dev+1) - cityTax(c.dev))*taxW(c)*taxMul());
 function endMonth(){
   Snd.sfx('month'); mp('month', 1);
-  if (!SIM && G.month===12 && hl('med')) G.hp = clamp(G.hp + hl('med')*4);
+  if (!SIM && G.month===12 && hl('med')) PlayerHP.add(hl('med')*4);
   if (G.phase!=='act') return;
   G.mnews = [];
   if (G.jail) jailTick();
@@ -107,7 +107,7 @@ function endMonth(){
   autoDomestic();
   G.repDate = dateStr();
   monthStep(false);
-  if (ageOf(me())<55 && G.hp<100 && !G.inArmy) G.hp = clamp(G.hp+1);
+  if (ageOf(me())<55 && G.hp<100 && !G.inArmy) PlayerHP.add(1);
   const _sp = spList().length && ageOf(me())<56 && G.kids.length<8 && Math.random()<.028*Math.min(2, 1+(spList().length-1)*.6) ? pick(spList()) : null;
   if (_sp){ const k = makeKid(_sp); G.kids.push(k); news(`${k.sex==='남'?'아들':'딸'} ${J(k.n,'이')} 태어났다.`, true, true); }
   if (G.role==='officer' && G.mission) evalMission();
@@ -218,8 +218,8 @@ function jailAct(k){
     Jl.guard += 1; toast('간수가 돈만 받고 입을 닫았다. 경계가 더 삼엄해졌다.', [[`금 -${fmt(cost)}`, false]], true); return; }
   if (k==='escape'){ Jl.tried++;
     const ch = clamp(.1 + (p.m + p.i)/700 + Jl.m*.03 - Jl.guard*.1 + (hasT(p,'sinsok') ? .08 : 0), .05, .7);
-    if (Math.random() < ch){ G.hp = clamp(G.hp - 5); Snd.sfx('hooves'); jailFree('밤을 틈타 옥을 부수고 말을 빼앗아'); return; }
-    G.hp = clamp(G.hp - 12); Jl.guard += 1.5; Snd.sfx('bad');
+    if (Math.random() < ch){ PlayerHP.add(-5); Snd.sfx('hooves'); jailFree('밤을 틈타 옥을 부수고 말을 빼앗아'); return; }
+    PlayerHP.add(-12); Jl.guard += 1.5; Snd.sfx('bad');
     toast('탈출하다 붙잡혔다. 매질을 당했다.', [['체력 -12', false]], true);
     if (G.hp <= 0){ G.dead = '옥사'; G.jail = null; }
     return 'month'; }

@@ -132,13 +132,13 @@ function duelFinish(B, out){
   } else if (out==='lose'){
     mine.morale = Math.max(0, mine.morale - 35); foe.morale = Math.min(130, foe.morale + 15);
     let h = Math.round(rnd(15,30)*(ds.mh<=0 ? 1 : .6)); if (me().tr==='강철') h = Math.round(h*.6); if (lg('mu') >= 5) h = Math.round(h*.6);
-    G.hp = clamp(G.hp - h);
+    PlayerHP.add(-h);
     B.log = [`${foe.name}의 창끝이 그대를 스쳤다. 체력 -${h}`];
     if (ds.mh<=0 && (G.hp<=0 || (me().tr!=='강철' && Math.random()<.06))){ G.dead = '전사'; B.lastDuel.died = true; B.log.push('그대는 말에서 떨어져 다시 일어나지 못했다.'); endB(B, B.ps==='att' ? 'def' : 'att'); }
     else if (ds.mh<=0 && foe.fid && foe.fid!==G.pfac && !SIM && Math.random() < .3){ B.pCap = foe.fid; B.log.push(`말에서 떨어진 그대를 ${foe.name}의 병사들이 에워쌌다…`); endB(B, B.ps==='att' ? 'def' : 'att'); }
   } else if (out==='draw'){
     mine.morale = Math.max(0, mine.morale - 8); foe.morale = Math.max(0, foe.morale - 8);
-    G.hp = clamp(G.hp - 4);
+    PlayerHP.add(-4);
     B.log = ['승부를 가리지 못한 채 두 장수가 말머리를 돌렸다.'];
   } else if (out==='fled'){
     mine.morale = Math.max(0, mine.morale - 15); foe.morale = Math.min(130, foe.morale + 8);

@@ -444,11 +444,11 @@ const CN = {
       k.love = (k.love||0) + 1; if (k.love % 5 === 0) chips.push([`${k.n}와(과)의 정이 깊어졌다`, true]);
     } else { const sp = spList().find(x => x.id===who.slice(3)); if (!sp) return null; sp.love = (sp.love||0) + 1;
       const T = FAM_SP.find(t => t.id===tid); reply = T && T.r[+ix] ? T.r[+ix][3] : '';
-      if (ef==='hp' || ef==='hp2'){ const v = ef==='hp2' ? 10 : 5; G.hp = clamp(G.hp + v); chips.push([`체력 +${v}`, true]); }
+      if (ef==='hp' || ef==='hp2'){ const v = ef==='hp2' ? 10 : 5; PlayerHP.add(v); chips.push([`체력 +${v}`, true]); }
       else if (ef==='gold'){ if (G.gold >= 60){ G.gold -= 60; chips.push(['금 -60', false], [G.role==='ruler' ? '민심 +2' : '명성 +', true]); trustAdd(2); } }
       else if (ef==='gold2'){ G.gold += 150; chips.push(['금 +150', true]); }
       else if (ef==='loy'){ const low = G.pfac ? npcs().filter(p => p.fac===G.pfac && active(p)).sort((a, b) => (a.loy??70) - (b.loy??70))[0] : null; if (low){ chips.push([`귀띔: ${low.n} 충성 ${Math.round(low.loy)}`, false]); } }
-      else if (ef==='tip'){ G.hp = clamp(G.hp + 3); chips.push(['체력 +3', true]); }
+      else if (ef==='tip'){ PlayerHP.add(3); chips.push(['체력 +3', true]); }
       else if (ef==='kid'){ const k = G.kids.filter(k => !k.dead && G.year-k.born < 15)[0]; if (k){ const st = pick(['m','i','l','c']); k.st[st] = clamp(k.st[st] + 1, 1, 100); chips.push([`${k.n} ${ST[st]} +1`, true]); } }
       else chips.push(['정이 깊어졌다', true]);
       if (ef==='love' && Math.random() < .12 && G.kids.length < 8 && ageOf(me()) < 56){ const k = makeKid(sp); G.kids.push(k); chips.push([`${k.sex==='남'?'아들':'딸'} ${k.n} 탄생`, true]); news(`${k.sex==='남'?'아들':'딸'} ${J(k.n,'이')} 태어났다.`, true, true); }

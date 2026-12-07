@@ -197,7 +197,7 @@ function resolveSiege(B, ff){
       res.chips.push([`공적 +${mer}`, true]); res.lines.push(`${J(t.n,'을')} 함락했다!${old ? ' '+facName(old)+'의 깃발이 내려갔다.' : ''}`);
       if (G.role==='officer'){ trustAdd(5); res.chips.push(['신뢰 +5', true]);
         if (G.rank>=2 && !G.gov && t.owner===G.pfac && Math.random()<.6){ G.gov = t.id; t.gov = G.pid; res.lines.push(`주공께서 그대를 ${t.n} 태수로 임명하셨다.`); res.chips.push(['태수 임명', true]); } } }
-    if (pDef){ res.lines.push(`${J(t.n,'을')} 잃었다.`); if (!G.dead && !B.remote){ G.hp = clamp(G.hp-10); res.chips.push(['체력 -10', false]);
+    if (pDef){ res.lines.push(`${J(t.n,'을')} 잃었다.`); if (!G.dead && !B.remote){ PlayerHP.add(-10); res.chips.push(['체력 -10', false]);
       if (!SIM && !ff && Math.random() < (G.role==='ruler' ? .15 : .3)){ B.pCap = B.fid; res.lines.push('성문이 열리는 혼란 속에 그대는 사로잡히고 말았다.'); res.chips.push(['포로', false]); } } }
   } else {
     let dt = D.troops;
