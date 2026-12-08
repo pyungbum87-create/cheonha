@@ -15,7 +15,7 @@ let dpr=1,view={s:1,ox:0,oy:0};
 if(API){dpr=Math.min(2,info.pixelRatio||1);c.width=Math.max(1,Math.round((info.windowWidth||375)*dpr));c.height=Math.max(1,Math.round((info.windowHeight||667)*dpr));
  const s=Math.min(c.width/W,c.height/H);view={s,ox:(c.width-W*s)/2,oy:(c.height-H*s)/2};}
 else{c.width=W;c.height=H;}
-const BUILD='1126-1300';
+const BUILD='1208-1300';
 const FONT='"PingFang SC","Apple SD Gothic Neo","Noto Sans KR","Noto Sans SC","Microsoft YaHei",sans-serif';
 // 안전장치: 반지름이 음수면 그리기 전체가 멈추므로 0으로 보정
 (function(){const P=Object.getPrototypeOf(g);if(!P||P.__safe)return;P.__safe=true;const oa=P.arc,oe=P.ellipse;
@@ -74,7 +74,7 @@ const LL=p=>Array.isArray(p)?(LANG==='zh'?p[1]:p[0]):(p||'');
 // ---------------------------------------------------------------- 저장
 const SAVE_KEY='bepa_joseon_v1';
 const UP_KEYS=['archer','militia','rocket','cannon','gold','skill'];
-const save={tips:{},stars:[],merit:0,meritTotal:0,up:{archer:0,militia:0,rocket:0,cannon:0,gold:0,skill:0},
+const save={v:2,tips:{},stars:[],merit:0,meritTotal:0,up:{archer:0,militia:0,rocket:0,cannon:0,gold:0,skill:0},
  orders:null,beacon:{last:'',n:0},honor:[],farm:0,cart:null,statc:{},lastRank:0,histRead:[],seen:[],chal:[],hero:'kim',lang:null,music:true,sfx:true,shake:true,vib:true,plays:0,mild:null,quality:'auto',firstOpen:0};
 try{const raw=API&&API.getStorageSync?API.getStorageSync(SAVE_KEY):typeof localStorage!=='undefined'?localStorage.getItem(SAVE_KEY):null;const v=raw?JSON.parse(raw):null;
  if(v){for(const k in save)if(v[k]!==undefined)save[k]=v[k];save.up=Object.assign({archer:0,militia:0,rocket:0,cannon:0,gold:0,skill:0},v.up||{});if(!save.beacon||typeof save.beacon!=='object')save.beacon={last:'',n:0};if(!Array.isArray(save.histRead))save.histRead=[]}}catch(e){}
@@ -162,9 +162,13 @@ const STAT_LOG=[];function track(ev,data){data=data||{};try{STAT_LOG.push([ev,da
  save.statc[ev]=(save.statc[ev]||0)+1}catch(e){}}
 const AD_UNIT={wx:'adunit-xxxxxxxxxxxxxxxx',tt:'xxxxxxxxxxxxxxxxxx'};// ← 플랫폼 광고 단위 ID로 교체
 let adShow=null,adObj=null,adCb=null;
-function showAd(place,cb0){if(adShow)return;track('ad_open',{place});const cb=()=>{track('ad_reward',{place});cb0()};
+// 광고 가능 여부: 원격 설정(config.json adsOff)이나 ?ads=0 이면 광고를 모두 끔. 광고가 없으면 광고 제안 자체를 띄우지 않음
+const ADS={off:false};try{if(typeof location!=='undefined'&&/[?&]ads=0/.test(location.search))ADS.off=true}catch(e){}
+function adAvailable(){if(ADS.off)return false;if(API)return !!(API.createRewardedVideoAd&&AD_UNIT[PLATFORM]&&AD_UNIT[PLATFORM].indexOf('xxxx')<0);return true}
+function loadRemoteConf(){try{if(API||typeof fetch==='undefined')return;fetch('config.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.adsOff)ADS.off=true;if(j&&j.notice)remoteNotice=j.notice}).catch(()=>{})}catch(e){}}let remoteNotice=null;loadRemoteConf();
+function showAd(place,cb0){if(adShow)return;if(!adAvailable()){message(L('지금은 광고를 볼 수 없어요','暂时无法观看广告'),1.2);return}track('ad_open',{place});const cb=()=>{track('ad_reward',{place});cb0()};
  if(API&&API.createRewardedVideoAd&&AD_UNIT[PLATFORM]&&AD_UNIT[PLATFORM].indexOf('xxxx')<0){try{if(!adObj){adObj=API.createRewardedVideoAd({adUnitId:AD_UNIT[PLATFORM]});adObj.onClose(r=>{const ok=!r||r.isEnded!==false;const f=adCb;adCb=null;if(ok&&f)f();else message(L('끝까지 시청해야 보상을 받아요','需完整观看才能获得奖励'),1.4)});adObj.onError(()=>{adCb=null;message(L('광고를 불러오지 못했어요','广告加载失败'),1.2)})}
-  adCb=cb;adObj.show().catch(()=>adObj.load().then(()=>adObj.show()).catch(()=>{adCb=null;message(L('광고를 불러오지 못했어요','广告加载失败'),1.2)}))}catch(e){cb()}return}
+  adCb=cb;adObj.show().catch(()=>adObj.load().then(()=>adObj.show()).catch(()=>{adCb=null;message(L('광고를 불러오지 못했어요','广告加载失败'),1.2)}))}catch(e){adCb=null;message(L('광고를 불러오지 못했어요','广告加载失败'),1.2)}return}
  adShow={t:0,cb,place}}// 테스트 환경: 2초 가짜 광고
 function drawAd(dt){adShow.t+=dt;g.fillStyle='rgba(0,0,0,.9)';g.fillRect(0,0,VW,VH);txt(L('광고 재생 중 (테스트)','广告播放中（测试）'),180,300,15,'#fff');rr(80,326,200,8,4,'#222');rr(81,327,198*Math.min(1,adShow.t/2),6,3,'#ffcf6a');
  txt(L('실제 출시판에서는 보상형 광고가 재생됩니다','正式版将播放激励视频广告'),180,356,9,'#9fb0c4');if(adShow.t>=2){const f=adShow.cb;adShow=null;f()}}
@@ -345,7 +349,7 @@ function heroScreen(){if(!cover('bg_map','rgba(18,14,10,.7)'))bg();txt(L('장수
   else if(on){rr(r.x+142,r.y+160,110,34,9,'#5a3a14','#ffd34d',1.5);txt(L('출전 중','出征中'),r.x+197,r.y+177,13,'#ffd34d','center','900')}
   else button(r.x+142,r.y+160,110,34,L('출전시키기','派遣出征'),'gold',12)});
  button(80,530,200,50,L('◀ 돌아가기','◀ 返回'),'gray',15)}
-function codexScreen(){bg();txt(L('역사 도감','历史图鉴'),20,26,18,'#f2e6c9','left','900');txt(L('읽을 때마다 처음 한 번 공적 +10','每张首次阅读功勋 +10'),340,26,9,'#a89a7c','right','500');
+function codexScreen(){bg();txt(L('역사 도감','历史图鉴'),20,26,18,'#f2e6c9','left','900');txt(L('읽을 때마다 처음 한 번 공적 +10','每张首次阅读功勋 +10'),340,26,9,'#a89a7c','right','500');txt(L('※ 역사를 바탕으로 만든 창작 게임이에요. 임무와 전투 결과는 게임을 위해 각색했어요.','※ 本游戏为根据历史创作的作品，任务与战斗结果有所改编。'),180,42,8,'#8c8068','center','500');
  const cst=Math.min(67,474/HIST.length),ch=cst-6;HIST.forEach((H2,k)=>{const y=50+k*cst,u=histUnlocked(k);rr(14,y,332,ch,10,u?'#2f2a22':'#24221e',u?'#8a7650':'#3a3630',1.5);
   txt(LL(H2.title),28,y+ch*.33,15,u?'#f2e6c9':'#6b665c','left','800');txt(LL(H2.who)+' ('+H2.life+')',28,y+ch*.7,10.5,u?'#c9bfa8':'#5a564e','left','600');
   if(u){txt(save.histRead.includes(k)?L('읽음','已读'):L('새 카드','新卡片'),334,y+22,11,save.histRead.includes(k)?'#8a8070':'#ffd34d','right','800');txt(L('눌러서 읽기','点击阅读'),334,y+ch*.7,9,'#a89a7c','right','500')}
@@ -415,8 +419,8 @@ const CROWD={n:1.4,hp:.8,gold:.75,gap:.72};function crowdy(t){const E=ENEMIES[t]
 // 보급 광고: 돈이 모자란 순간에 제안 (전투 엽전 2회/판, 본영 공적은 보급 수레 하루 3회와 공유)
 const SUPPLY_MAX=2;let offer=null;
 function supplyAmt(){return 100+25*B.i}
-function offerSupply(force){if(!B||B.result||B.phase!=='play')return false;if((B.supplyUsed||0)>=SUPPLY_MAX){if(force)message(L('이번 전투 보급은 모두 받았어요','本场补给已用完'),1.1);return false}offer={t:0,kind:'gold'};track('ad_offer',{place:'supply',stage:B.i});return true}
-function offerMerit(){if(cartLeft()<=0)return false;offer={t:0,kind:'merit'};track('ad_offer',{place:'cart_base'});return true}
+function offerSupply(force){if(!B||B.result||B.phase!=='play'||!adAvailable())return false;if(B.chal){if(force)message(L('영웅 도전에서는 보급을 받을 수 없어요','英雄挑战中无法获得补给'),1.1);return false}if((B.supplyUsed||0)>=SUPPLY_MAX){if(force)message(L('이번 전투 보급은 모두 받았어요','本场补给已用完'),1.1);return false}offer={t:0,kind:'gold'};track('ad_offer',{place:'supply',stage:B.i});return true}
+function offerMerit(){if(cartLeft()<=0||!adAvailable())return false;offer={t:0,kind:'merit'};track('ad_offer',{place:'cart_base'});return true}
 function drawOffer(dt){offer.t+=dt;const a=Math.min(1,offer.t*5),gold=offer.kind==='gold';g.fillStyle='rgba(8,6,4,'+(.7*a)+')';g.fillRect(0,0,VW,VH);g.globalAlpha=a;
  rr(36,206,288,236,16,'#2f2a22','#c8a050',2);paper(36,206,288,236,16,.18);icon('coin',180,246,44);
  txt(gold?L('엽전이 모자라요!','铜钱不够了！'):L('공적이 모자라요!','功勋不够了！'),180,290,19,'#ffd34d','center','900');
@@ -769,7 +773,7 @@ function drawBattle(dt){
  // HUD
  g.fillStyle='#1d1812';g.fillRect(0,0,VW,TOP);paper(0,0,VW,TOP,0,.18);g.fillStyle='#6b4a2e';g.fillRect(0,TOP-2,VW,2);
  if(icon('heart',18,TOP/2,22))txt(''+B.lives,32,TOP/2,16,'#ff8a80','left','800');else txt('♥ '+B.lives,12,TOP/2,16,'#ff7070','left','800');
- if(icon('coin',96,TOP/2,24))txt(''+B.gold,111,TOP/2,15,'#ffd34d','left','800');if((B.supplyUsed||0)<SUPPLY_MAX&&!B.result){const gx=86,gy=TOP/2+8;g.fillStyle='#3c7d43';g.beginPath();g.arc(gx,gy,6,0,TAU);g.fill();g.strokeStyle='#a8f0b0';g.lineWidth=1.2;g.stroke();txt('+',gx,gy+.5,10,'#fff','center','900')}else txt(L('엽전 ','铜钱 ')+B.gold,80,TOP/2,15,'#ffd34d','left','800');txt(L('웨이브 ','敌波 ')+Math.min(B.wave,B.S.waves.length)+'/'+B.S.waves.length,VW-10,TOP/2,13,'#e8dcc0','right','700');
+ if(icon('coin',96,TOP/2,24))txt(''+B.gold,111,TOP/2,15,'#ffd34d','left','800');if((B.supplyUsed||0)<SUPPLY_MAX&&!B.result&&!B.chal&&adAvailable()){const gx=86,gy=TOP/2+8;g.fillStyle='#3c7d43';g.beginPath();g.arc(gx,gy,6,0,TAU);g.fill();g.strokeStyle='#a8f0b0';g.lineWidth=1.2;g.stroke();txt('+',gx,gy+.5,10,'#fff','center','900')}else txt(L('엽전 ','铜钱 ')+B.gold,80,TOP/2,15,'#ffd34d','left','800');txt(L('웨이브 ','敌波 ')+Math.min(B.wave,B.S.waves.length)+'/'+B.S.waves.length,VW-10,TOP/2,13,'#e8dcc0','right','700');
  for(const c of B.coins){const k=Math.min(1,c.t/.55),e2=k*k,[c0x,c0y]=w2s(c.x,c.y),x=c0x+(96-c0x)*e2,y=c0y+(TOP/2-c0y)*e2-Math.sin(k*Math.PI)*40;if(!icon('coin',x,y,14-k*3)){g.fillStyle='#ffd34d';g.beginPath();g.arc(x,y,4,0,TAU);g.fill()}}
  if(B.goldPulse>0){g.save();g.globalAlpha=B.goldPulse*5;g.fillStyle='#ffe08a';g.beginPath();g.arc(96,TOP/2,15,0,TAU);g.fill();g.restore()}
  drawHeroBadge();if(B.S.carts){txt(L('수레 ','车 ')+B.cartsSafe+'/'+B.S.carts.length,232,TOP/2,11,'#ffd27a','left','800')}
@@ -933,7 +937,7 @@ function failScreen(){const ci=imgs.story_lose;if(ci)cover('story_lose','rgba(6,
  txt(L('성문이 뚫렸다','城门失守'),180,180,26,'#ff8080','center','900');
  wrap(B.wave>=B.S.waves.length?L('마지막 웨이브에서 무너졌어요. 책략을 아껴 보세요.','在最后一波失守。试着保留计策。'):L('웨이브 ','在第')+B.wave+L('에서 무너졌어요. 길이 꺾이는 곳에 타워를 모아 보세요.','波失守。试着把防御塔集中在道路拐角。'),180,216,260,11,'#e8dcc0',17);
  txt(L('공적 +','功勋 +')+B.result.merit,180,270,12,'#ffe2a0');
- if(!B.revived){button(54,296,252,56,'','blue',14);txt('▶ '+L('부활: 목숨 5개로 계속','复活：以5条命继续'),180,316,14,'#fff');txt(L('광고 보기','观看广告'),180,336,9,'#cfe8ff')}
+ if(!B.revived&&!B.chal&&adAvailable()){button(54,296,252,56,'','blue',14);txt('▶ '+L('부활: 목숨 5개로 계속','复活：以5条命继续'),180,316,14,'#fff');txt(L('광고 보기','观看广告'),180,336,9,'#cfe8ff')}
  button(54,366,252,48,L('다시 하기','再来一次'),'gold',15);button(54,424,252,44,L('본영 강화','本营强化'),'gray',13);button(54,476,252,44,L('전투 선택','选择战斗'),'gray',13)}
 
 // ---------------------------------------------------------------- 입력
@@ -966,7 +970,7 @@ function touch(x,y){AudioFx.init();if(AudioFx.ctx&&AudioFx.ctx.state==='suspende
  if(sc==='clear'){if(B.endT<.8)return;if(hit(x,y,54,330,252,50)){if(B.i<STAGES.length-1)startStage(B.i+1);else sc='map';return}
   if(!B.doubled&&hit(x,y,54,390,166,46)){showAd('double',()=>{B.doubled=true;gainMerit(B.result.merit);AudioFx.cue('reward')});return}
   if(hit(x,y,228,390,78,46)){shareGame();return}if(hit(x,y,54,500,252,40)){openHist(B.i);return}if(hit(x,y,54,446,124,44)){startStage(B.i,B.chal);return}if(hit(x,y,186,446,120,44)){sc='map';return}return}
- if(sc==='fail'){if(B.endT<.6)return;if(!B.revived&&hit(x,y,54,296,252,56)){showAd('revive',revive);return}if(hit(x,y,54,366,252,48)){startStage(B.i,B.chal);return}if(hit(x,y,54,424,252,44)){sc='base';return}if(hit(x,y,54,476,252,44)){sc='map';return}return}
+ if(sc==='fail'){if(B.endT<.6)return;if(!B.revived&&!B.chal&&adAvailable()&&hit(x,y,54,296,252,56)){showAd('revive',revive);return}if(hit(x,y,54,366,252,48)){startStage(B.i,B.chal);return}if(hit(x,y,54,424,252,44)){sc='base';return}if(hit(x,y,54,476,252,44)){sc='map';return}return}
  if(sc!=='battle')return;
  if(B.phase==='story'){if(B.storyT<.25)return;storyNext(hit(x,y,276,18,76,40));return}
  if(B.phase==='intro'){B.phase='play';return}
