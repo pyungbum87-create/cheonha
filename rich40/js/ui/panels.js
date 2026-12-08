@@ -1,8 +1,8 @@
 // 행동 패널들: 모두 Sheet를 물려받아 render()만 다르게 그린다(다형성)
-import { el, img, Sheet } from './kit.js?v=3';
-import { sparkline, lineChart } from './charts.js?v=3';
-import { won } from '../core/core.js?v=3';
-import { ACTIONS, SIDEJOBS, BUSINESSES, PRODUCTS, HOMES, RENTALS } from '../data.js?v=3';
+import { el, img, Sheet } from './kit.js?v=4';
+import { sparkline, lineChart } from './charts.js?v=4';
+import { won } from '../core/core.js?v=4';
+import { ACTIONS, SIDEJOBS, BUSINESSES, PRODUCTS, HOMES, RENTALS } from '../data.js?v=4';
 
 const STAT_NAMES = { health: '건강', stress: '스트레스', family: '가족', skill: '기술', perf: '성과' };
 export const statName = (g, k) => (k === 'family' ? (g.family.married ? '가족' : '관계') : STAT_NAMES[k]);
@@ -78,6 +78,8 @@ export class ActionSheet extends GameSheet {
   constructor(ui, cat, title) { super(ui, title, cat); this.cat = cat; }
   render() {
     const g = this.game; this.fill(this.statusStrip());
+    if (this.cat === 'family') this.body.append(el('button', { cls: 'link', on: { click: () => this.ui.openSheet('members') } }, '👨‍👩‍👧 우리 가족 보기 ›'));
+    if (this.cat === 'work') { const n = g.career.next; this.body.append(el('div', { cls: 'goalrow' }, el('div', { cls: 'gr-top' }, el('span', {}, n ? `${n.title} 승진` : '최고 직급'), el('div', { cls: 'gb' }, el('i', { style: `width:${Math.min(100, Math.round(g.stats.get('perf') / 65 * 100))}%` })), el('em', {}, `성과 ${Math.round(g.stats.get('perf'))}/65`)), el('small', { cls: 'gr-next' }, n ? `성과 65 이상이면 연말 심사 대상 · 승진하면 월급 ${won(n.salary)}` : '이미 최고 직급이에요'))); }
     if (this.cat === 'work') this.body.append(el('p', { cls: 'note' }, `${g.career.title} · 월급 ${won(g.career.salary)} · 성과 ${Math.round(g.stats.get('perf'))} · 기술 ${Math.round(g.stats.get('skill'))}`));
     for (const a of ACTIONS[this.cat].filter((x) => g.family.allows(x.need))) {
       const sub = [a.cost ? `비용 ${a.cost}만원` : '비용 없음', a.special === 'jobchange' && !g.career.employed ? '재취업 도전' : ''].filter(Boolean).join(' · ');

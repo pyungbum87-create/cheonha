@@ -1,12 +1,13 @@
 // 시작점: 화면 전환·저장·소리·안내만 담당하고, 규칙은 Game, 그리기는 각 Screen이 맡는다
-import { EventBus } from './core/core.js?v=3';
-import { Game } from './model/Game.js?v=3';
-import { WebPlatform } from './platform/WebPlatform.js?v=3';
-import { loadManifest, el, Toast } from './ui/kit.js?v=3';
-import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=3';
-import { SoundSystem } from './ui/sound.js?v=3';
-import { Tutorial } from './ui/tutorial.js?v=3';
-import { ENDINGS } from './data.js?v=3';
+import { EventBus } from './core/core.js?v=4';
+import { Game } from './model/Game.js?v=4';
+import { WebPlatform } from './platform/WebPlatform.js?v=4';
+import { loadManifest, el, Toast } from './ui/kit.js?v=4';
+import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=4';
+import { SoundSystem } from './ui/sound.js?v=4';
+import { Tutorial } from './ui/tutorial.js?v=4';
+import { MonthIntro, EventCard, Celebrate } from './ui/flow.js?v=4';
+import { ENDINGS } from './data.js?v=4';
 
 const MOOD = { title: 'title', select: 'title', intro: 'title', home: 'home' };
 
@@ -24,15 +25,19 @@ class App {
     if (name === 'home' && this.game.month === 0 && !this.platform.load('tut_done')) setTimeout(() => this.startTutorial(), 500);
   }
   refresh() { if (this.current === 'home') this.screens.home.render(); }
-  newGame(gender, family) { this.game = new Game(this.bus, gender, undefined, family); this.save(); this.go('intro'); }
+  newGame(gender, family, goal) { this.game = new Game(this.bus, gender, undefined, family, goal); this.save(); this.go('intro'); }
   continueGame() { const o = this.platform.load('save'); if (!o) return this.go('select'); this.game = Game.load(this.bus, o); this.go(this.game.flags.ended ? 'ending' : 'home'); }
   save() { if (this.game) this.platform.save('save', this.game); }
 
   // 행동 결과(패널에서 호출): 소리·알림·튜토리얼 신호
   acted(res) {
     this.toast.show(res.msg, res.ok); res.ok ? this.sound.good() : this.sound.bad();
-    if (res.ok) this.tutorial?.signal('action');
+    if (res.ok) { this.tutorial?.signal('action'); this.platform.vibrate(); if (res.pose) this.#pose = res.pose; }
+    if (res.celebrate) setTimeout(() => Celebrate.chain(this, res.celebrate, () => this.refresh()), 300);
   }
+  #pose = null;
+  openSheet(key) { this.screens.home.sheets[key]?.().open(); }
+  takePose() { const p = this.#pose; this.#pose = null; return p; }
   sheetOpened(key) { this.sound.page(); this.tutorial?.signal('sheet:' + key); }
 
   nextMonth() {
@@ -43,16 +48,19 @@ class App {
     this.#advance();
   }
   #advance() {
-    const rep = this.game.endMonth(); this.save(); this.platform.vibrate();
-    this.tutorial?.signal('next');
-    rep.net >= 0 ? this.sound.coin() : this.sound.bad();
-    if (rep.event) setTimeout(() => this.sound.event(), 250);
-    new ReportPopup(this, rep).open(); this.refresh();
+    const rep = this.game.endMonth(); if (!rep) { this.go('ending'); return; }
+    this.save(); this.platform.vibrate();
+    this.tutorial?.signal('next'); this.sound.page(); this.refresh();
+    new MonthIntro(this, rep).play(() => {
+      const report = () => { rep.net >= 0 ? this.sound.coin() : this.sound.bad(); new ReportPopup(this, rep).open(); };
+      if (rep.event) { this.sound.event(); new EventCard(this, rep).open(() => { this.save(); report(); }); } else report();
+    });
   }
   afterReport(rep) {
     this.save();
     if (rep.ending) { this.#recordEnding(rep.ending.end.id); this.sound.play(['bankrupt', 'health', 'broken', 'debt'].includes(rep.ending.end.id) ? 'bad' : 'good'); this.sound.fanfare(); this.go('ending'); return; }
-    this.refresh(); this.tutorial?.signal('report');
+    const done = () => { this.refresh(); this.tutorial?.signal('report'); };
+    rep.milestones?.length ? Celebrate.chain(this, rep.milestones, () => { this.save(); done(); }) : done();
   }
   #recordEnding(id) { const seen = new Set(this.platform.load('endings') || []); seen.add(id); this.platform.save('endings', [...seen]); }
   get endingsSeen() { return (this.platform.load('endings') || []).length; }
@@ -96,7 +104,7 @@ class App {
       { before: () => this.root.querySelector('.sheet-wrap .x')?.click(), sel: '.stats', text: '행동하면 상태 막대가 바로 바뀌어요. 위의 알림도 확인해 보세요.' },
       { sel: '.free-row', text: '남은 2번은 자유예요. 초록 줄의 <b>투자·부동산·내 자산은 행동을 쓰지 않으니</b> 남는 돈은 언제든 굴려 보세요.' },
       { sel: '.btn.next', text: '이번 달을 마치려면 <b>다음 달</b>. 월급이 들어오고 생활비가 나가요.', waitFor: 'next' },
-      { free: true, text: '<b>월말 정산</b>이에요. 수입·지출, 경제 뉴스, 가끔 생기는 사건을 확인하고 <b>확인</b>을 눌러요.', waitFor: 'report', waitText: '확인을 눌러 보세요 👆' },
+      { free: true, text: '<b>월말 정산</b>이에요. 이번 달 남은 돈과 순자산 변화를 확인하고 <b>시작하기</b>를 눌러요. 가끔 사건 카드가 먼저 나와요.', waitFor: 'report', waitText: '확인을 눌러 보세요 👆' },
       { text: '이제 당신의 10년을 만들어 보세요!<br>각 메뉴를 처음 열면 짧은 설명이 나오고, 오른쪽 위 <b>?</b>에서 언제든 다시 볼 수 있어요.' },
     ];
     this.tutorial = new Tutorial(this, steps, () => { this.tutorial = null; this.platform.save('tut_done', 1); });

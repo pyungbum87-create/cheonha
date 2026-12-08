@@ -3,7 +3,7 @@
 
 export const START = {
   age: 40, months: 120,
-  cash: 3000, salary: 470, spouseSalary: 300,
+  cash: 3000, salary: 470, spouseSalary: 230,
   housing: 'rent', rentDeposit: 1000, rent: 70,
   stats: { health: 70, stress: 45, family: 60, skill: 35, perf: 40 },
   timePerMonth: 3,
@@ -140,8 +140,8 @@ export const EVENTS = [
   { id: 'jobloss', title: '회사 구조조정으로 실직했다', art: 'crisis_jobloss', weight: 2, cond: 'employedLowSkill', special: 'jobloss' },
   { id: 'scam', title: '‘원금 보장 고수익’ 투자 권유를 받았다', art: 'crisis_scam', weight: 3, choice: 'scam' },
   { id: 'jeonse', title: '집주인이 전세금을 제때 못 돌려준다', art: 'crisis_jeonse', weight: 3, cond: 'jeonse', choice: 'jeonse' },
-  { id: 'illness', title: '건강에 이상 신호가 왔다', art: 'crisis_illness', weight: 3, cond: 'healthLow', money: [-450, -150], effect: { health: -8, stress: 6 } },
-  { id: 'parentIll', title: '부모님이 편찮으시다', art: 'bad_parentill', weight: 3, money: [-350, -80], effect: { stress: 8, family: 2 } },
+  { id: 'illness', title: '건강에 이상 신호가 왔다', art: 'crisis_illness', weight: 3, cond: 'healthLow', money: [-450, -150], halfIf: 'insured', effect: { health: -8, stress: 6 } },
+  { id: 'parentIll', title: '부모님이 편찮으시다', art: 'bad_parentill', weight: 3, money: [-350, -80], halfIf: 'insured', effect: { stress: 8, family: 2 } },
   { id: 'car', title: '차가 고장 나 수리비가 들었다', art: 'crisis_car', weight: 4, money: [-180, -60], effect: { stress: 3 } },
   { id: 'repair', title: '집에 누수가 생겼다', art: 'crisis_repair', weight: 3, money: [-150, -40], effect: { stress: 3 } },
   { id: 'overspend', title: '이번 달 카드값이 예상보다 많이 나왔다', art: 'crisis_overspend', weight: 4, money: [-220, -70], effect: { stress: 4 } },
@@ -151,6 +151,69 @@ export const EVENTS = [
   { id: 'proposal', title: '오래 만난 사람과 결혼 이야기가 나왔다', art: 'fam_love', weight: 8, cond: 'canMarry', choice: 'proposal' },
   { id: 'baby', title: '아이를 가질지 이야기를 나눴다', art: 'fam_kids', weight: 4, cond: 'canHaveBaby', choice: 'baby' },
   { id: 'bizBad', title: '가게 근처에 경쟁점이 생겼다', art: 'crisis_deficit', weight: 3, cond: 'hasBiz', special: 'bizHit' },
+  // ── v4 추가: 일상 사건 ──
+  { id: 'refund', title: '연말정산 환급금이 들어왔다', art: 'fin_tax', weight: 3, cond: 'feb', money: [40, 160], effect: { stress: -2 } },
+  { id: 'reunion', title: '동창 모임에서 다들 잘 사는 것 같았다', art: 'npc_03', weight: 3, effect: { stress: 5 } },
+  { id: 'prize', title: '회사 행사에서 경품에 당첨됐다', art: 'ach_gift', weight: 2, cond: 'employed', money: [20, 80], effect: { stress: -3 } },
+  { id: 'kidSick', title: '아이가 독감에 걸렸다', art: 'hh_hospital', weight: 3, cond: 'hasKids', money: [-60, -20], effect: { stress: 4, family: 2 } },
+  { id: 'momFood', title: '어머니가 반찬을 한가득 보내셨다', art: 'mother_everyday', weight: 3, effect: { family: 3, stress: -3 } },
+  { id: 'phone', title: '휴대폰 액정이 깨졌다', art: 'item_phone', weight: 3, money: [-45, -15], effect: { stress: 2 } },
+  { id: 'checkupOk', title: '건강검진 결과가 좋게 나왔다', art: 'hl_checkup', weight: 3, cond: 'healthHigh', effect: { stress: -5 } },
+  { id: 'teamDinner', title: '이번 달 회식이 유난히 잦았다', art: 'job_boss', weight: 3, cond: 'employed', effect: { health: -3, stress: 2, perf: 2 } },
+  { id: 'moveOut', title: '집주인이 집을 판다며 이사를 부탁했다', art: 're_contract', weight: 2, cond: 'renting', money: [-180, -90], effect: { stress: 5 } },
+  // ── v4 추가: 선택 사건(선택은 기억되고 몇 달·몇 년 뒤 결과가 돌아온다) ──
+  { id: 'lendFriend', title: '오랜 친구가 급하게 500만원을 빌려 달라고 한다', art: 'npc_05', weight: 3, once: true, opts: [
+    { k: 'yes', label: '빌려준다', note: '−500만원', cash: -500, minCash: 500, effect: { family: 3 }, msg: '친구가 몇 번이고 고맙다고 했다.', next: { ids: [['friendRepay', 0.6], ['friendGone', 0.4]], after: [6, 18] } },
+    { k: 'no', label: '정중히 거절한다', effect: { family: -2 }, msg: '서운한 눈치였지만 이해해 줬다.' }] },
+  { id: 'friendRepay', chain: true, title: '그때 돈을 빌린 친구가 이자까지 얹어 갚았다', art: 'fin_cashstack', money: [540, 600], effect: { family: 4, stress: -3 } },
+  { id: 'friendGone', chain: true, title: '돈을 빌려 간 친구와 연락이 끊겼다', art: 'm_sad', effect: { stress: 7, family: -2 } },
+  { id: 'friendBiz', title: '대학 친구가 같이 가게를 차리자고 한다(2,000만원)', art: 'start_franchise', weight: 2, cond: 'employedYoung', once: true, opts: [
+    { k: 'yes', label: '2,000만원 투자', note: '몇 년 뒤 결과', cash: -2000, minCash: 2000, msg: '계약서에 도장을 찍었다. 잘 되겠지?', next: { ids: [['friendBizWin', 0.45], ['friendBizFail', 0.55]], after: [24, 42] } },
+    { k: 'no', label: '내 일에 집중한다', msg: '고민 끝에 거절했다.', next: { ids: [['friendBizLater', 1]], after: [30, 54] } }] },
+  { id: 'friendBizWin', chain: true, title: '친구와 차린 가게가 대박이 났다! 지분을 정리했다', art: 'ach_profit', money: [4500, 6000], effect: { stress: -6 } },
+  { id: 'friendBizFail', chain: true, title: '친구와 차린 가게가 문을 닫았다', art: 'bad_bizfail', money: [200, 400], effect: { stress: 8 }, flag: 'setback' },
+  { id: 'friendBizLater', chain: true, title: '그때 그 친구 가게가 체인점이 됐다는 소식을 들었다', art: 'start_franchise', effect: { stress: 3 } },
+  { id: 'headhunt', title: '헤드헌터에게 연봉 12% 높은 이직 제안이 왔다', art: 'job_interview', weight: 3, cond: 'skilled', once: true, opts: [
+    { k: 'move', label: '옮긴다', note: '연봉 +12%', salary: 1.12, effect: { perf: -15, stress: 6 }, msg: '새 회사에서 다시 시작한다.' },
+    { k: 'stay', label: '남는다', note: '회사가 기억할지도', effect: { perf: 5 }, msg: '팀장님이 남아 줘서 고맙다고 했다.', next: { ids: [['loyalty', 0.7], ['loyaltyNo', 0.3]], after: [8, 16] } }] },
+  { id: 'loyalty', chain: true, title: '회사가 남아 준 걸 기억하고 특별 보너스를 줬다', art: 'ev_bonus', money: [300, 500], effect: { stress: -4 } },
+  { id: 'loyaltyNo', chain: true, title: '그때 이직한 동료가 훨씬 잘 나간다는 소식이 들렸다', art: 'npc_07', effect: { stress: 5 } },
+  { id: 'insurance', title: '보험 설계사가 실손보험을 권한다(120만원)', art: 'fin_insurance', weight: 3, once: true, opts: [
+    { k: 'yes', label: '가입한다', note: '−120만원', cash: -120, minCash: 120, flag: 'insured', msg: '앞으로 병원비 걱정이 줄었다(병원비 사건 절반).' },
+    { k: 'no', label: '괜찮다', msg: '건강에 자신 있다…아마도.' }] },
+  { id: 'carChange', title: '차가 낡아 바꿀지 고민이다', art: 'car_midsize', weight: 2, once: true, opts: [
+    { k: 'new', label: '새 차', note: '−3,000만원', cash: -3000, minCash: 3000, effect: { stress: -8, family: 4 }, msg: '새 차 냄새가 좋다. 통장은 가벼워졌다.' },
+    { k: 'used', label: '중고차', note: '−900만원', cash: -900, minCash: 900, effect: { stress: -3 }, msg: '알뜰하게 바꿨다.' },
+    { k: 'keep', label: '그냥 탄다', effect: { stress: 2 }, msg: '아직 굴러간다.' }] },
+  { id: 'parentsNear', title: '부모님이 가까이 이사 오고 싶어 하신다(1,000만원 보탬)', art: 'fam_parents', weight: 2, cond: 'age44', once: true, opts: [
+    { k: 'yes', label: '돕는다', note: '−1,000만원', cash: -1000, minCash: 1000, effect: { family: 10 }, msg: '부모님이 가까이 오셨다.', next: { ids: [['parentsHelp', 1]], after: [6, 14] } },
+    { k: 'no', label: '지금은 어렵다', effect: { family: -5, stress: 3 }, msg: '죄송한 마음이 남았다.' }] },
+  { id: 'parentsHelp', chain: true, title: '가까이 사시는 부모님이 큰 힘이 되어 주신다', art: 'mother_healthy', money: [250, 400], effect: { stress: -6, family: 5 } },
+  { id: 'sabbatical', title: '회사가 한 달 무급 휴직을 허락해 줬다', art: 'job_vacation', weight: 3, cond: 'tiredWorker', once: true, opts: [
+    { k: 'rest', label: '한 달 쉰다', note: '월급 1달 없음', salaryMonth: -1, effect: { stress: -25, health: 8, family: 5 }, msg: '오랜만에 제대로 쉬었다.' },
+    { k: 'work', label: '계속 일한다', effect: { perf: 4, stress: 5 }, msg: '조금만 더 버티자.' }] },
+  { id: 'stockTip', title: '지인이 ‘확실히 오를’ 종목을 귀띔해 줬다', art: 'inv_stock', weight: 3, safe: 'no', opts: [
+    { k: 'yes', label: '1,000만원 넣는다', note: '모 아니면 도', minCash: 1000, odds: { p: 0.3, win: { cash: 800, msg: '운 좋게 올랐다! +800만원. 다음에도 그럴까?' }, lose: { cash: -1000, effect: { stress: 10 }, msg: '폭락했다. 1,000만원이 사라졌다.' } } },
+    { k: 'no', label: '흘려듣는다', msg: '내 원칙대로 간다.' }] },
+  { id: 'kidAcademy', title: '아이가 비싼 학원에 다니고 싶다고 한다', art: 'fam_academy', weight: 3, cond: 'kidSchool', once: true, opts: [
+    { k: 'yes', label: '보내 준다', note: '−300만원', cash: -300, minCash: 300, effect: { family: 5 }, msg: '아이 눈이 반짝였다.', next: { ids: [['kidGrade', 0.75], ['kidQuit', 0.25]], after: [8, 16] } },
+    { k: 'no', label: '대화로 설득한다', effect: { family: -2 }, msg: '아이가 시무룩했다.' }] },
+  { id: 'kidGrade', chain: true, title: '아이 성적이 쑥 올랐다!', art: 'ev_admission', effect: { family: 8, stress: -5 } },
+  { id: 'kidQuit', chain: true, title: '아이가 학원이 맞지 않는다며 그만뒀다', art: 'fam_conflict', effect: { stress: 3 } },
+  { id: 'hobby', title: '사진 동호회에서 같이하자고 한다', art: 'hl_leisure', weight: 3, once: true, opts: [
+    { k: 'yes', label: '시작한다', note: '−150만원', cash: -150, minCash: 150, effect: { stress: -10, health: 3 }, msg: '주말이 기다려진다.', next: { ids: [['hobbyPay', 0.5], ['hobbyFriends', 0.5]], after: [14, 30] } },
+    { k: 'no', label: '다음에', msg: '요즘은 여유가 없다.' }] },
+  { id: 'hobbyPay', chain: true, title: '취미로 찍은 사진이 팔렸다', art: 'side_income', money: [150, 300], effect: { stress: -5 } },
+  { id: 'hobbyFriends', chain: true, title: '동호회 사람들과 둘도 없는 친구가 됐다', art: 'fam_happy', effect: { family: 8, stress: -6 } },
+  { id: 'course', title: '회사가 전문 자격증 과정을 지원해 준다고 한다', art: 'job_cert', weight: 3, cond: 'employed', once: true, opts: [
+    { k: 'yes', label: '도전한다', note: '−100만원·힘듦', cash: -100, minCash: 100, effect: { skill: 12, stress: 8, health: -2 }, msg: '퇴근 후 공부가 시작됐다.' },
+    { k: 'no', label: '이번엔 패스', msg: '지금은 체력이 먼저다.' }] },
+  { id: 'firstLove', title: '예전에 좋아했던 사람에게 연락이 왔다', art: 'fam_love', weight: 3, cond: 'singleOk', once: true, opts: [
+    { k: 'yes', label: '만나 본다', date: true, effect: { family: 6, stress: -4 }, msg: '이야기가 끝없이 이어졌다.' },
+    { k: 'no', label: '추억으로 둔다', msg: '좋은 기억으로 남기기로 했다.' }] },
+  { id: 'donate', title: '고향 후배들 장학금 모금 연락이 왔다', art: 'ach_gift', weight: 2, once: true, opts: [
+    { k: 'yes', label: '100만원 보탠다', note: '−100만원', cash: -100, minCash: 100, effect: { stress: -5, family: 3 }, msg: '마음이 따뜻해졌다.' },
+    { k: 'no', label: '마음만 전한다', msg: '다음엔 꼭 돕고 싶다.' }] },
 ];
 
 // 엔딩: 판정 순서대로 확인(EndingJudge에서 조건 계산)
@@ -169,4 +232,12 @@ export const ENDINGS = [
   { id: 'reemploy', art: 'end_reemploy', grade: 'C', title: '다시 일어선 50대', text: '실패를 딛고 다시 일을 시작했다.' },
   { id: 'debt', art: 'end_debt', grade: 'D', title: '빚에 쫓기는 삶', text: '매달 이자를 막기에 바쁘다.' },
   { id: 'restart', art: 'end_restart', grade: 'C', title: '다시 시작하는 50대', text: '아직 늦지 않았다. 지금부터다.' },
+];
+
+// 인생 목표: 시작할 때 하나 고른다(판정은 world.js LifeGoal)
+export const GOALS = [
+  { id: 'freedom', icon: 'fin_dividend', name: '경제적 자유', desc: '50세에 일하지 않아도 들어오는 돈 월 300만원' },
+  { id: 'healthyRich', icon: 'hl_exercise', name: '건강한 부자', desc: '순자산 10억 + 건강 70 이상' },
+  { id: 'familyHome', icon: 'home_midapt', name: '우리 집', desc: '빚 없는 내 집 + 가족(관계) 75 이상' },
+  { id: 'secondLife', icon: 'start_franchise', name: '두 번째 인생', desc: '가게 2곳 이상 운영 + 순자산 5억' },
 ];

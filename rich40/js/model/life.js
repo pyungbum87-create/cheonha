@@ -1,6 +1,6 @@
 // 사람 쪽: 상태 수치, 직장, 가족
-import { clamp } from '../core/core.js?v=3';
-import { CAREER, START, LIVING, EDU_BY_AGE, FAMILY_TYPES, NAMES } from '../data.js?v=3';
+import { clamp } from '../core/core.js?v=4';
+import { CAREER, START, LIVING, EDU_BY_AGE, FAMILY_TYPES, NAMES } from '../data.js?v=4';
 
 export class Stats {
   #v;
@@ -18,6 +18,9 @@ export class Career {
   get title() { return this.#employed ? CAREER[this.#level].name : '구직 중'; }
   get employed() { return this.#employed; }
   get salary() { return this.#employed ? Math.round(this.#base * CAREER[this.#level].mult) : 0; }
+  // 다음 직급(없으면 null): 이름과 그때 월급
+  get next() { const n = CAREER[this.#level + 1]; return this.#employed && n ? { title: n.name, salary: Math.round(this.#base * n.mult) } : null; }
+  raise(mult) { if (this.#employed) this.#base = Math.round(this.#base * mult); }
   // 실업 첫 3개월은 실업급여(가상)
   get benefit() { return !this.#employed && this.#unempMonths <= 3 ? 180 : 0; }
   annualReview(stats, rng) {
