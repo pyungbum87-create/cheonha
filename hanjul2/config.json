@@ -1,0 +1,12 @@
+{
+ "inter": true,
+ "everyGames": 5,
+ "minGapSec": 180,
+ "boost": true,
+ "gift3x": true,
+ "adBox": true,
+ "crow": true,
+ "relief": true,
+ "reliefAfter": 3,
+ "reliefMoves": 3
+}
