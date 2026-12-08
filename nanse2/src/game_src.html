@@ -1,4 +1,9 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.life{list-style:none;margin:4px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:7px;text-align:left}
+.life li{position:relative;font-size:14px;line-height:1.45}.life li::before{content:"";position:absolute;left:-20px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--red)}
+.life li b{display:inline-block;min-width:3.2em;color:var(--red);font-variant-numeric:tabular-nums}
+.lifed{width:100%;margin:2px 0 8px;text-align:left}.lifed summary{font-size:13px;color:var(--muted,#7a6f60);cursor:pointer;padding:6px 0;min-height:32px}
+.quick{display:flex;flex-direction:column;gap:8px;border:2px solid var(--red)}.quick .btn{font-size:18px;padding:14px}
+</style>
 <title>난세일생 2 시험판</title>
 <link rel="icon" type="image/png" sizes="192x192" href="art/icon-192.png"><link rel="icon" type="image/png" sizes="512x512" href="art/icon-512.png"><link rel="icon" type="image/png" sizes="48x48" href="art/favicon-48.png"><link rel="apple-touch-icon" sizes="180x180" href="art/icon-180.png"><meta name="apple-mobile-web-app-title" content="난세일생"><meta name="application-name" content="난세일생"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#7a2a1e">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1760,7 +1765,7 @@ function visible(cid){
 }
 const armyVisible = a => a.fac===G.pfac || (G.pfac && (city(a.to).owner===G.pfac || visible(a.to) || visible(a.from))) || (!G.pfac && (a.to===G.city || a.from===G.city));
 const plotRange = cid => { const c = city(cid); if (!c.owner || c.owner===G.pfac || allied(G.pfac, c.owner)) return false; return G.role==='ruler' ? c.adj.some(a => city(a).owner===G.pfac) : city(G.city).adj.includes(cid) || G.armies.some(a => a.player && a.to===cid); };
-function news(t, major, mine){ t = JF(t); G.mnews.push({ t, mine:!!mine }); if (major) { G.chron.push({ y:G.year, m:G.month, t }); if (G.chron.length > 500) G.chron.splice(0, 150); } }
+function news(t, major, mine){ t = JF(t); G.mnews.push({ t, mine:!!mine }); if (major) { G.chron.push(mine ? { y:G.year, m:G.month, t, me:1, g:G.gen||1 } : { y:G.year, m:G.month, t }); if (G.chron.length > 500) G.chron.splice(0, 150); } }
 
 function initWorld(sc){
   const S = SCEN[sc], ownerOf = {};
@@ -4089,6 +4094,7 @@ function tbStars(B, w){
 
 function tbStart(){
   const B = G.battle; if (!B || B.done || B.tb || B.kind==='hduel') return;
+  tlog('battle_start', { kind:B.kind });
   const t = city(B.to), terr = TERRAIN[B.to] || 'plain', siege = B.kind==='siege' && t.wall > 0;
   const g = []; for (let y=0;y<TBH;y++) g.push(Array(TBW).fill('p'));
   const sprinkle = (ch, n, y0, y1) => { for (let i=0;i<n;i++){ const x = ri(0,TBW-1), y = ri(y0,y1); if (g[y][x]==='p') g[y][x] = ch; } };
@@ -4830,7 +4836,7 @@ function evalMission(){
   if (ok){
     const up = G.rank<5; if (up) G.rank++;
     G.gold += 200; trustAdd(10); G.merit += 25;
-    news(`임무 완수! ${up ? RANKS[G.rank]+' 자리에 올랐다.' : '큰 상이 내려졌다.'} (금 +200, 신뢰 +10)`, true, true); if (up) promoTalk();
+    news(`임무 완수! ${up ? RANKS[G.rank]+' 자리에 올랐다.' : '큰 상이 내려졌다.'} (금 +200, 신뢰 +10)`, true, true); if (up){ promoTalk(); tlog('promote', { rank:G.rank }); }
     if (G.rank>=2 && !G.gov){
       const capC = capitalOf(G.pfac);
       const c = [city(G.city), ...citiesOf(G.pfac)].find(c => c.owner===G.pfac && !c.gov && c.id!==capC);
@@ -5574,6 +5580,7 @@ function openPolicy(){
 
 /* ---------------- 한 달의 흐름 ---------------- */
 function startMonth(first){
+  if (!first) tlog('month');
   G.ap = apMax(); G.toast = null;
   histTick(); histTerr(); histYearEnd();
   if (G.over) return endGame();
@@ -5802,9 +5809,20 @@ function heirCands(){
   }
   return list;
 }
+/* 일생 기록: 이번 대(gen)에 '내 일'로 남은 큰 사건 중 최대 8개(처음·마지막은 꼭, 나머지는 굵직한 것 우선) */
+const LIFE_KEY = /혼인|의형제|자리에 올랐|태수|군주|세력을 세웠|추대|항복|합류|성인이|출사|하야|강등|죽음의 문턱|물러났|싸움 없이|부고|길을 택했/;
+function lifeEv(gen){
+  const all = (G.chron||[]).filter(c => c.me && (c.g||1)===gen && !/이야기가 시작된다|앞일을 안다|가문을 이었다/.test(c.t));
+  if (all.length<=8) return all.map(c => [c.y, c.t]);
+  const mid = all.slice(1, -1), key = mid.filter(c => LIFE_KEY.test(c.t)), rest = mid.filter(c => !LIFE_KEY.test(c.t));
+  const pickN = (arr, n) => arr.length<=n ? arr : Array.from({length:n}, (_, i) => arr[Math.round(i*(arr.length-1)/(n-1||1))]);
+  const sel = pickN(key, 6); const more = pickN(rest, Math.max(0, 6 - sel.length));
+  return [all[0], ...[...sel, ...more].sort((a,b) => (a.y-b.y)||((a.m||0)-(b.m||0))), all[all.length-1]].map(c => [c.y, c.t]);
+}
+const lifeHTML = ev => ev && ev.length ? `<ol class="life">${ev.map(([y,t]) => `<li><b>${y}</b><span>${esc(t)}</span></li>`).join('')}</ol>` : '<p class="small muted">기록에 남은 큰 일이 없다.</p>';
 function succeed(ch){
   const old = me(), score = genScore();
-  G.dyn.push({ n:old.n, b:old.b, d:G.year, role:G.role, rank:G.rank, score, cause:G.dead, fac:G.pfac ? facName(G.pfac) : '재야', look:lookOf(old), age:ageOf(old) });
+  G.dyn.push({ n:old.n, b:old.b, d:G.year, role:G.role, rank:G.rank, score, cause:G.dead, fac:G.pfac ? facName(G.pfac) : '재야', look:lookOf(old), age:ageOf(old), ev:lifeEv(G.gen) });
   G.dynScore += score;
   if (G.dead==='숙청') G.flags.purged = 1;
   old.alive = false;
@@ -5842,7 +5860,7 @@ function succeed(ch){
 function endGame(){
   const unify = G.over && G.over.kind==='unify';
   if (!G.dynEnded){
-    if (unify || G.dead || (G.over && G.over.kind==='era')){ const old = me(); const s = genScore(); G.dyn.push({ n:old.n, b:old.b, d:G.year, role:G.role, rank:G.rank, score:s, cause:unify?'통일':(G.dead||'시대의 끝'), fac:G.pfac?facName(G.pfac):'재야', look:lookOf(old), age:ageOf(old) }); G.dynScore += s; }
+    if (unify || G.dead || (G.over && G.over.kind==='era')){ const old = me(); const s = genScore(); G.dyn.push({ n:old.n, b:old.b, d:G.year, role:G.role, rank:G.rank, score:s, cause:unify?'통일':(G.dead||'시대의 끝'), fac:G.pfac?facName(G.pfac):'재야', look:lookOf(old), age:ageOf(old), ev:lifeEv(G.gen) }); G.dynScore += s; }
     if (G.dead==='숙청') G.flags.purged = 1;
     const total = G.dynScore + (unify ? 1500 : 0);
     const prev = META.best[G.firstPid] || 0;
@@ -6153,7 +6171,7 @@ function applyEff(e){
       case 'loyAll': npcs().filter(p => p.fac===G.pfac).forEach(p => p.loy = clamp(p.loy+v)); add('충성', v); break;
       case 'fam': G.kids.forEach(k => { const s = pick(['m','i','l','c']); k.st[s] = clamp(k.st[s]+v, 1, 100); }); if (G.kids.length) add('자녀 잠재력', v); break;
       case 'kidSt': { const kd = kidById(G.ev.kid); kd.st[v[0]] = clamp(kd.st[v[0]]+v[1], 1, 100); chips.push([`${kd.n} ${ST[v[0]]} +${v[1]}`, true]); break; }
-      case 'sworn': if (!isSworn(G.ev.npc)){ G.sworn.push(G.ev.npc); addBond(G.ev.npc, 100); G.flags.swornNew = 1; chips.push(['의형제',true]); news(`${J(me().n,'이')} ${J(N(),'과')} 의형제를 맺었다.`, true, false); } break;
+      case 'sworn': if (!isSworn(G.ev.npc)){ G.sworn.push(G.ev.npc); addBond(G.ev.npc, 100); G.flags.swornNew = 1; chips.push(['의형제',true]); news(`${J(me().n,'이')} ${J(N(),'과')} 의형제를 맺었다.`, true, true); } break;
       case 'marryP': { const p = person(G.ev.npc); if (!p || spList().length>=MAXSP()) break; const sn = surnameOf(p.n); addSpouse({ n:`${sn}씨`, st:{ m:Math.round(p.m*.7), i:Math.round(p.i*.8), l:Math.round(p.l*.7), c:Math.round(p.c*.85) }, from:p.id, y:G.year, look:spouseLook() }); if (p.fac===G.pfac){ p.inlaw = 1; p.loy = 100; } addBond(p.id, 25); chips.push(['혼인',true],[`${p.n} 인연 +25`,true]); news(`${J(me().n,'이')} ${p.n}의 딸과 혼인했다.`, true, false); break; }
       case 'marry': { if (spList().length>=MAXSP()) break; const s = pick(NOBLE); addSpouse({ n:`${s}씨`, st:{ m:ri(30,60), i:ri(45,80), l:ri(30,60), c:ri(55,85) }, from:null, y:G.year, look:spouseLook() }); chips.push(['혼인',true]); news(`${J(me().n,'이')} ${s}씨와 혼인했다.`, true, false); break; }
       case 'ally': { const f = G.ev.fac; fac(G.pfac).ally[f] = v*12; fac(f).ally[G.pfac] = v*12; for (const a of armiesOf(f)) if (city(a.to).owner===G.pfac) sendHome(a); chips.push([`${facName(f)}과 동맹`, true]); break; }
@@ -7450,7 +7468,7 @@ function viewFamily(){
   </div>
   <div class="card"><h3>자녀</h3>${kids || '<p class="small muted">아직 자녀가 없다. 혼인하면 아이가 태어날 수 있다.</p>'}
     ${histKids.length ? `<span class="lbl">역사 속 자녀</span>${histKids.map(prowHtml).join('')}` : ''}</div>
-  ${G.dyn.length ? `<div class="card"><h3>선대</h3>${G.dyn.map((d,i)=>`<div class="prow">${d.look?ptHTML(d.look, d.age||50, false, '#8f8574', 34, 'gray'):''}<span class="nm">${i+1}대 ${esc(d.n)}</span><span class="mini">${d.b}–${d.d} · ${esc(d.fac)} · ${esc(d.cause)}</span><b>${fmt(d.score)}</b></div>`).join('')}</div>` : ''}
+  ${G.dyn.length ? `<div class="card"><h3>선대</h3>${G.dyn.map((d,i)=>`<div class="prow">${d.look?ptHTML(d.look, d.age||50, false, '#8f8574', 34, 'gray'):''}<span class="nm">${i+1}대 ${esc(d.n)}</span><span class="mini">${d.b}–${d.d} · ${esc(d.fac)} · ${esc(d.cause)}</span><b>${fmt(d.score)}</b></div>${d.ev&&d.ev.length?`<details class="lifed"><summary>${esc(d.n)}의 일생 보기</summary>${lifeHTML(d.ev)}</details>`:''}`).join('')}</div>` : ''}
   </div>`;
 }
 
@@ -7597,6 +7615,7 @@ function renderSuccession(){
     <div class="scorebox"><div><span>이번 대 점수</span><b>${fmt(sc)}</b></div><div><span>공적</span><b>${fmt(G.merit)}</b></div><div><span>자녀</span><b>${G.kids.length}</b></div></div>
     <p class="small" style="text-align:center">이 대의 업적으로 가문의 <b>명망 ${fmt(renown())}</b>을 쓸 수 있다. 새 가주가 되면 <b>가문 화면 → 가문 유산</b>에서 이어지는 특전을 열자.${G.lg && Object.keys(G.lg).length ? ` 지금까지 연 유산: ${Object.entries(G.lg).map(([k, v]) => `${LG[k].n} ${v}단계`).join(', ')}` : ''}</p>
   </div>
+  <div class="card"><h3>${esc(p.n)}의 일생</h3>${lifeHTML(lifeEv(G.gen))}</div>
   ${G.dead!=='숙청' && G.flags.revGen!==G.gen ? `<div class="card"><h3>천명을 붙잡는다</h3><p class="small muted">광고를 보면 이번 대에 한 번, 죽음의 문턱에서 돌아온다.</p><button class="btn2" id="reviveBtn">▶ 광고 보고 되살아나기</button></div>` : ''}
   <div class="card"><h3>${cands.length ? '누가 뒤를 이을 것인가' : '가문의 대가 끊겼다'}</h3>
     ${cands.length ? cands.map((c,i)=>{
@@ -7619,7 +7638,7 @@ function renderOver(){
     <p class="small"><b style="color:var(--gold)">금화 +${e.jade||0}</b> · 숙명의 별 ${starTxt(Math.max(e.st||0, e.st0||0))}${(e.st||0)>(e.st0||0)?' <b style="color:var(--red)">새 별!</b>':''}<br><span class="tiny muted">★ 2대 잇기 · ★★ 군주나 대장군 · ★★★ 천하통일</span></p>
     ${e.got.length ? `<div class="unlock">새 업적: ${e.got.map(id=>`<b>${ACH.find(a=>a[0]===id)[2]}</b>`).join(', ')}</div>` : ''}
     ${e.unlocked.length ? `<div class="unlock">새로 열린 인물: ${e.unlocked.map(n=>`<b>${esc(n)}</b>`).join(', ')}</div>` : ''}
-    <div style="width:100%">${G.dyn.map((d,i)=>`<div class="prow">${d.look?ptHTML(d.look, d.age||50, false, '#8f8574', 34, 'gray'):''}<span class="nm">${i+1}대 ${esc(d.n)}</span><span class="mini">${d.b}–${d.d} · ${esc(d.fac)} · ${esc(d.cause)}</span><b>${fmt(d.score)}</b></div>`).join('')}</div>
+    <div style="width:100%">${G.dyn.map((d,i)=>`<div class="prow">${d.look?ptHTML(d.look, d.age||50, false, '#8f8574', 34, 'gray'):''}<span class="nm">${i+1}대 ${esc(d.n)}</span><span class="mini">${d.b}–${d.d} · ${esc(d.fac)} · ${esc(d.cause)}</span><b>${fmt(d.score)}</b></div>${d.ev&&d.ev.length?`<details class="lifed"><summary>${esc(d.n)}의 일생 보기</summary>${lifeHTML(d.ev)}</details>`:''}`).join('')}</div>
     <div style="display:flex;flex-direction:column;gap:8px;width:100%"><button class="btn2" id="shareBtn">결과 자랑하기</button><button class="btn" id="again">같은 인물로 다시 하기</button><button class="btn2" id="other">다른 인물로</button></div>
   </div>
   <!-- 광고 자리 2: 게임 종료 화면. 광고 코드를 이 div 안에 붙여넣으세요. -->
@@ -7627,7 +7646,7 @@ function renderOver(){
   const first = G.firstPid, sc = G.scen, md = G.mode;
   document.getElementById('again').onclick = () => startNew(first, sc, md);
   document.getElementById('other').onclick = () => { G = null; renderTitle(); };
-  document.getElementById('shareBtn').onclick = () => shareResult(`난세일생 · ${G.surname}씨 가문 ${G.gen}대, 가문 점수 ${fmt(e.total)}점${e.unify?' · 천하통일!':''}`);
+  document.getElementById('shareBtn').onclick = () => shareResult(`난세일생 2 · ${G.surname}씨 가문 ${G.gen}대, 가문 점수 ${fmt(e.total)}점${e.unify?' · 천하통일!':''}`);
   if (lastOver!==e){ lastOver = e; Snd.sfx(e.unify?'win':'lose'); track('game_over', { unify:!!e.unify, gen:G.gen, total:e.total, diff:G.diff }); }
 }
 
@@ -7638,9 +7657,29 @@ function rowLook(id){ const r = PEOPLE_RAW.find(x => x[0]===id); return lookOf({
 /* ---------------- 출시 기본 틀: 소리 · 진동 · 통계 · 광고 · 설정 ---------------- */
 const BUILD = '@@BUILD@@';
 function opt(){ if (!META.opt) META.opt = { music:1, sfx:1, vib:1 }; if (META.opt.council===undefined) META.opt.council = 1; return META.opt; }
-function track(name, data){ if (SIM) return; try { const q = (window.__nanseEvents = window.__nanseEvents || []); q.push({ name, data:data||{}, t:Date.now() }); if (q.length>200) q.shift(); if (typeof window.nanseTrack==='function') window.nanseTrack(name, data||{}); } catch(e) {} }
+function track(name, data){ if (SIM) return; tlog(name, data); try { const q = (window.__nanseEvents = window.__nanseEvents || []); q.push({ name, data:data||{}, t:Date.now() }); if (q.length>200) q.shift(); if (typeof window.nanseTrack==='function') window.nanseTrack(name, data||{}); } catch(e) {} }
 let vibT = 0;
 function vib(ms){ if (SIM || !opt().vib) return; const n = Date.now(); if (n-vibT<80) return; vibT = n; try { navigator.vibrate && navigator.vibrate(ms); } catch(e) {} }
+const TLOG_KEY = 'nanse5-testlog';
+function tlog(name, data){ if (SIM) return; try { const L = JSON.parse(localStorage.getItem(TLOG_KEY) || 'null') || { t0:Date.now(), ev:[] };
+  const d = data && typeof data==='object' ? Object.entries(data).slice(0,4).map(([k,v]) => k+'='+String(v).slice(0,16)).join(',') : '';
+  L.ev.push([name, Math.round((Date.now()-L.t0)/1000), d]); if (L.ev.length>400) L.ev.splice(0, L.ev.length-400); localStorage.setItem(TLOG_KEY, JSON.stringify(L)); } catch(e) {} }
+function testLogText(){
+  let L = null; try { L = JSON.parse(localStorage.getItem(TLOG_KEY) || 'null'); } catch(e) {}
+  if (!L || !L.ev.length) return '아직 기록이 없다.';
+  const at = n => { const e = L.ev.find(x => x[0]===n); return e ? e[1]+'초' : '없음'; }, cnt = n => L.ev.filter(x => x[0]===n).length;
+  const ua = navigator.userAgent, os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : 'PC';
+  return ['[난세일생2 시험 기록]', '버전 '+BUILD+' · '+os+' · 화면 '+innerWidth+'x'+innerHeight, '처음 연 때 '+new Date(L.t0).toLocaleString('ko-KR'),
+    '게임 시작까지 '+at('game_start')+' · 첫 전투까지 '+at('battle_start')+' · 첫 전투 끝 '+at('battle_end'),
+    '전투 '+cnt('battle_end')+'회 · 승진 '+cnt('promote')+'회 · 달 넘김 '+cnt('month')+'회 · 앱 나감 '+cnt('app_hide')+'회',
+    '--- 순서(이름 초 내용) ---', ...L.ev.filter(e => e[0]!=='month').slice(-60).map(e => e[0]+' '+e[1]+(e[2]?' '+e[2]:''))].join('\n');
+}
+function openTestLog(){
+  const txt = testLogText();
+  const bg = sheet(`<h3>시험 기록</h3><p class="small muted">이 기록에는 이름·연락처가 들어 있지 않다. 복사해서 진행자에게 보내 주세요.</p><textarea id="tlTxt" readonly style="width:100%;height:220px;font:12px/1.4 monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--paper2)">${esc(txt)}</textarea><button class="btn" id="tlCopy">복사하기</button><button class="btn2" id="tlClr">기록 비우기 (새 테스트 전에)</button><button class="ghost" data-close>닫기</button>`);
+  bg.querySelector('#tlCopy').onclick = () => { const ta = bg.querySelector('#tlTxt'); const done = () => toast('복사했다. 카톡에 붙여 넣어 보내 주세요.'); try { navigator.clipboard.writeText(txt).then(done, () => { ta.select(); document.execCommand('copy'); done(); }); } catch(e) { ta.select(); document.execCommand('copy'); done(); } };
+  bg.querySelector('#tlClr').onclick = () => { try { localStorage.removeItem(TLOG_KEY); } catch(e) {} bg.remove(); toast('시험 기록을 비웠다.'); };
+}
 const Snd = (() => {
   let ac = null, mg = null, sg = null, timer = null, step = 0, mode = 'calm', want = false;
   const SC = { calm:[293.66,329.63,392,440,523.25,587.33,659.25], war:[220,261.63,293.66,329.63,392,440,523.25] };
@@ -7769,10 +7808,11 @@ function openSettings(){
   const bg = sheet(`<div class="cu-head"><h3>설정</h3><button class="icon" data-close aria-label="닫기">✕</button></div>
     <p class="msec">소리와 손맛</p><div class="mlist">${row('music','♪','배경 음악','평시와 전시에 따라 곡이 바뀐다')}${row('sfx','♫','효과음','칼 부딪침, 말발굽, 북소리')}${row('vib','≋','진동','전투와 결과에 맞춰 짧게')}</div>
     <p class="msec">진행</p><div class="mlist">${row('council','평','평정','매달 정청 회의를 연다')}</div>
-    <p class="msec">기록</p><div class="mlist">${lnk('sBk','⧉','백업 · 내 장수 코드','파일로 내보내기와 불러오기')}${lnk('sPriv','ⓘ','개인정보 안내','')}${lnk('sReset','⚠','모든 기록 지우기','저장 칸 · 명성 · 업적 · 내 장수','danger')}</div>
+    <p class="msec">기록</p><div class="mlist">${lnk('sBk','⧉','백업 · 내 장수 코드','파일로 내보내기와 불러오기')}${lnk('sTest','✎','시험 기록 복사','테스트 참여자가 진행자에게 보내는 기록')}${lnk('sPriv','ⓘ','개인정보 안내','')}${lnk('sReset','⚠','모든 기록 지우기','저장 칸 · 명성 · 업적 · 내 장수','danger')}</div>
     <p class="tiny muted" style="text-align:center;margin-top:12px">버전 ${BUILD}</p>`);
   bg.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { const k = b.dataset.opt; o[k] = o[k] ? 0 : 1; saveMeta(); bg.remove(); if (k==='music' && o[k]) Snd.resume(); openSettings(); });
   bg.querySelector('#sBk').onclick = () => { bg.remove(); openBackup(); };
+  bg.querySelector('#sTest').onclick = () => { bg.remove(); openTestLog(); };
   bg.querySelector('#sPriv').onclick = () => { bg.remove(); sheet(`<h3>개인정보 안내</h3><p class="small">이 게임은 이름·연락처·위치 같은 개인정보를 모으지 않는다. 진행 상황과 설정은 이 기기의 브라우저 안에만 저장되며 밖으로 보내지 않는다. 브라우저 기록을 지우면 저장도 함께 사라진다.</p><p class="small muted">광고나 통계 도구가 연결되면 그 도구의 방침이 이 안내에 추가된다.</p><button class="btn2" data-close>닫기</button>`); };
   let armed = false; const rs = bg.querySelector('#sReset');
   rs.onclick = () => { if (!armed){ armed = true; rs.querySelector('b').textContent = '한 번 더 누르면 모두 지운다'; rs.classList.add('armed'); return; }
@@ -7780,7 +7820,7 @@ function openSettings(){
 }
 const TIPS = { army:'<b>군단</b> 화면이다. 군주는 맨 위 <b>민정</b>에서 민심을 돌보고(구휼·세금 감면·잔치·순행), <b>군무 본부</b>에서 위험한 성부터 원군·징병·성벽 보수를 바로 하고, 전선과 친위군을 한눈에 본다. 아래에는 출진 중인 군단과 다가오는 적이 있다.', people:'<b>인물</b> 화면이다. 인연을 쌓으면 의형제·혼인·등용 길이 열린다. 인연 50부터 혼담, 75부터는 하야할 때 따라나설 수도 있다.', family:'<b>가문</b> 화면이다. 혼인해 자식을 얻고, 자식을 가르쳐 장수로 출사시키거나 다른 가문과 혼인시킨다. 내가 죽으면 후계가 가문을 잇는다.', battle:'<b>전투</b>는 두 가지로 치른다. <b>전장 지휘</b>는 부대를 하나씩 움직이는 싸움이고, <b>빠른 결판</b>은 병종 상성(기병›궁병›창병›기병)으로 3합에 끝낸다.', tb:'<b>전장 지휘</b><br>· 아군을 누르면 푸른 칸으로 이동, 붉은 칸의 적을 <b>한 번 누르면 예상 피해</b>, 한 번 더 누르면 공격한다.<br>· 적을 누르면 다음 차례에 그 부대가 닿는 <b>위협 범위</b>가 붉게 보인다.<br>· 장수마다 <b>전법</b>(돌격·일제사격·철벽·혼란·고무·화계)이 있다. 기력이 70 모이면 금빛으로 빛난다.<br>· 별 세 개: 이기기, 5턴 안에, 무너진 부대 없이. 별마다 공적이 붙는다.', duel:'<b>일기토</b><br>강타›받아치기›속공›강타. 이길 때마다 기세(●)가 쌓이고, 두 번 연달아 이기면 <b>필살</b>을 쓸 수 있다. 적의 기세가 넘치면 받아치기로 필살을 절반만 맞는다. 지략이 높으면 적의 수가 미리 보인다.<br>· <b>책략</b>(도발·거짓 패주·숨 고르기)은 하나씩 한 번 쓸 수 있다. 무력 차이가 작을수록 잘 통하고, 크게 밀리면 거의 안 통한다.' };
 function tipOnce(id){ if (SIM || document.getElementById('tut')) return; if (!META.tips) META.tips = {}; if (META.tips[id] || !TIPS[id] || document.querySelector('.sheet-bg')) return; META.tips[id] = 1; saveMeta(); track('tip', { id }); sheet(`<h3>처음 온 곳</h3><p class="small">${TIPS[id]}</p><button class="btn2" data-close>알겠다</button>`); }
-function shareResult(text){ track('share'); try { if (navigator.share){ navigator.share({ title:'난세일생', text, url:location.href }).catch(()=>{}); return; } navigator.clipboard.writeText(text+' '+location.href).then(() => { const b = document.getElementById('shareBtn'); if (b) b.textContent = '복사했다 · 붙여넣어 자랑하기'; }); } catch(e) {} }
+function shareResult(text){ track('share'); try { if (navigator.share){ navigator.share({ title:'난세일생 2', text, url:location.href }).catch(()=>{}); return; } navigator.clipboard.writeText(text+' '+location.href).then(() => { const b = document.getElementById('shareBtn'); if (b) b.textContent = '복사했다 · 붙여넣어 자랑하기'; }); } catch(e) {} }
 function revive(){
   const at = G.deadAt; G.dead = null; G.deadAt = null; G.hp = 45; G.flags.revGen = G.gen;
   news(`${J(me().n,'이')} 죽음의 문턱에서 돌아왔다.`, true, true);
@@ -7893,6 +7933,23 @@ function regForm(sc){
     <p class="small muted">${FOCUS[d.focus][1]}. 다른 인물들은 역사 속 수명대로 세상을 떠나지만, 그대의 기억으로 그 운명을 바꿀 수 있다.</p>
     <button class="btn" id="rgGo" ${d.role==='ruler' && !cities.length ? 'disabled' : ''}>난세로 들어간다</button>
   </div>`;
+}
+/* 바로 시작: 고를 것 없이 184년 · 관군 장수 · 무예 성장 · 튜토리얼 켬 */
+function quickStart(){
+  const sc = 184, facs = regFacs(sc); tlog('quick_start');
+  const d = { name:'이현', role: facs.length ? 'officer' : 'ronin', focus:'mu', fac: facs.length ? facs[0][0] : null, city:null, face: FACES[0] || '' };
+  if (d.role!=='officer'){ const cs = regCities(sc, d.role); d.city = cs.includes('ji') ? 'ji' : cs[0]; }
+  startNew({ ...d, sc, mode:'real' }, sc, 'real', () => { G.tutPending = 1; G.flags.quick = 1; quickFirstGoal(); });
+}
+/* 바로 시작한 사람은 첫 달부터 싸울 거리가 있게: 가까운 가장 약한 적 성 공략 임무 + 출진 허가 */
+function quickFirstGoal(){
+  if (G.role!=='officer') return;
+  const adjE = city(G.city).adj.map(city).filter(c => c.owner && hostile(G.pfac, c.owner)).sort((a,b) => a.troops-b.troops);
+  if (!adjE.length) return;
+  const t = adjE[0];
+  G.mission = { t:'capture', target:t.id, goal:1, months:10 };
+  G.campaign = { target:t.id, until:mi()+10, support:supportAmt(), deps:2 };
+  news(`첫 목표: ${J(t.n,'을')} 쳐라. 지도에서 ${t.n}을(를) 누르고 '출진'하면 주공이 병력을 보태 준다.`, true, true);
 }
 function bindRegForm(sc, pr){
   const nm = document.getElementById('rgName'); if (nm) nm.oninput = () => { regDraft.name = nm.value.trim().slice(0, 6); };
@@ -8065,8 +8122,9 @@ function renderTitle0(){
   if (svs.length) cont = `<div class="card"><span class="lbl">저장된 게임 (${svs.length}/${SLOTS})</span>` + svs.map(([i, sv]) => { const q = sv.people[sv.pid];
     return `<div class="row between" style="gap:6px;margin-top:6px"><button class="ghost" data-cont="${i}" style="flex:1;display:flex;align-items:center;gap:8px;text-align:left;border-left:4px solid var(--red)">${ptHTML(q.look || (LOOK[q.id] ? rowLook(q.id) : DEFAULT_LOOK), sv.year - q.b, !!q.female, '#8f8574', 40)}<span><span class="small muted">칸 ${i+1}</span><br><b style="font-family:var(--display);font-weight:400">${esc(slotLabel(sv))}</b></span></button><button class="ghost" data-del="${i}">삭제</button></div>`; }).join('') + `</div>`;
   $app.innerHTML = `<div class="page">
-  <div class="thero"><div class="brand"><span class="seal">난</span><div><h1>난세일생</h1><p class="small muted">장수로 태어나 군단을 이끌고, 가문을 일으켜 천하를 다투라</p></div></div></div>
+  <div class="thero"><div class="brand"><span class="seal">난</span><div><h1>난세일생 2</h1><p class="small muted">장수로 태어나 군단을 이끌고, 가문을 일으켜 천하를 다투라</p></div></div></div>
   ${cont}
+  <div class="card quick"><span class="lbl">처음이라면</span><button class="btn" id="quickGo">${svs.length ? '새로 바로 시작' : '바로 시작'}</button><p class="small muted" style="margin:0">184년 황건적의 난, 이름 없는 장수로 관군에 들어간다. 시점·인물을 골라 시작하려면 아래로.</p></div>
   <div class="tstats"><div><span>●</span><b>${jade()}</b><small>금화</small></div><div><span>★</span><b>${starTotal()}</b><small>숙명의 별</small></div><div><span>명</span><b>${fmt(META.fame)}</b><small>누적 명성</small></div></div>
   ${saveRow()}
   <div class="mgrid t4">
@@ -8102,6 +8160,7 @@ function renderTitle0(){
   $app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { prefs().mode = b.dataset.mode; saveMeta(); renderTitle(); });
   $app.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => openPick(b.dataset.pick));
   if (titleTab==='reg') bindRegForm(sc, pr);
+  document.getElementById('quickGo').onclick = quickStart;
   document.getElementById('btnAch').onclick = openAch;
   document.getElementById('btnCu').onclick = openCustom;
   { const o = document.getElementById('svOut'), i = document.getElementById('svIn'); if (o) o.onclick = () => { exportBackup(); renderTitle(); }; if (i) i.onchange = () => { if (i.files[0]) importBackup(i.files[0]); }; }
