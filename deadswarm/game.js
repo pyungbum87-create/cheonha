@@ -16,7 +16,7 @@ if(API){const dpr=Math.min(2,info.pixelRatio||1);c.width=Math.max(1,Math.round((
  const s=Math.min(c.width/W,c.height/H);view={s,ox:(c.width-W*s)/2,oy:(c.height-H*s)/2};}
 else{c.width=W;c.height=H;}
 function mkCanvas(w,h){const cv=API?API.createCanvas():document.createElement('canvas');cv.width=w;cv.height=h;return cv}
-const BUILD='1208-1104';
+const BUILD='1208-1138';
 const QS=(!API&&typeof location!=='undefined')?location.search:'';
 // 안전장치: 반지름 음수·NaN이면 그리기 전체가 멈추는 문제 방지
 (function(){const P=Object.getPrototypeOf(g);if(!P||P.__safe)return;P.__safe=true;const oa=P.arc,oe=P.ellipse;
@@ -26,7 +26,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v, rand=(a,b)=>a+Math.random()*(b-a), hyp=Math.
 function hashStr(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 
 // ================================================================ 그림 불러오기
-const IMG_LIST=['map1','map2','map3','map4','map5','title','c_jay','c_walk','c_run','c_pred','c_cmd','c_blk','c_boss','fx_boom','fx_fire','fx_shot','fx_dust','props'];
+const IMG_LIST=['map1','map2','map3','map4','map5','title','c_jay','c_walk','c_run','c_pred','c_cmd','c_blk','c_boss','fx_boom','fx_fire','fx_shot','fx_dust','props','c_spit','c_bomb','icons'];
 const MUST=['map1','c_jay','c_walk','props'];
 const imgs={},imgFail={};
 function loadImg(name,tries=0){const im=API?(API.createImage?API.createImage():c.createImage()):new Image();
@@ -41,7 +41,9 @@ IMG_LIST.forEach(n=>loadImg(n));
 
 // ================================================================ 캐릭터 · 감염체 그림 (잘라 붙인 부품을 코드로 움직임)
 // 캐릭터 그림: 방향별 줄(f 앞·s 옆·b 뒤·d 쓰러짐) = [y, 칸너비, 칸높이, 장수, 발X, 발Y]
-const CM={"jay":{"r":{"f":[0,64,145,8,32,142],"s":[145,92,147,8,46,144],"b":[292,72,156,8,36,153]},"h":66,"d":2.0},"walk":{"r":{"f":[0,76,143,8,38,140],"s":[143,100,140,8,50,137],"b":[283,70,137,8,35,134],"d":[420,102,131,6,51,128]},"h":62,"d":2.0},"run":{"r":{"f":[0,80,143,8,40,140],"s":[143,148,149,8,74,146],"b":[292,70,137,8,35,134],"d":[429,100,129,6,50,126]},"h":60,"d":2.0},"pred":{"r":{"f":[0,90,109,8,45,106],"s":[109,174,115,8,87,112],"b":[224,76,107,8,38,104],"d":[331,86,106,6,43,103]},"h":46,"d":2.0},"cmd":{"r":{"f":[0,86,152,8,43,149],"s":[152,148,156,8,74,153],"b":[308,90,154,8,45,151],"d":[462,124,142,6,62,139]},"h":68,"d":2.0},"blk":{"r":{"f":[0,130,205,8,65,202],"s":[205,178,198,8,89,195],"b":[403,128,203,8,64,200],"d":[606,156,184,6,78,181]},"h":88,"d":2.0},"boss":{"r":{"f":[0,164,248,8,82,245],"s":[248,210,243,8,105,240],"b":[491,156,245,8,78,242],"d":[736,186,228,6,93,225]},"h":150,"d":1.45}},FXM={"boom":[164,8],"fire":[102,8],"shot":[80,8],"dust":[146,8]};
+const CM={"jay":{"r":{"f":[0,64,145,8,32,142],"s":[145,92,147,8,46,144],"b":[292,72,156,8,36,153]},"h":66,"d":2.0},"walk":{"r":{"f":[0,76,143,8,38,140],"s":[143,100,140,8,50,137],"b":[283,70,137,8,35,134],"d":[420,102,131,6,51,128]},"h":62,"d":2.0},"run":{"r":{"f":[0,80,143,8,40,140],"s":[143,148,149,8,74,146],"b":[292,70,137,8,35,134],"d":[429,100,129,6,50,126]},"h":60,"d":2.0},"pred":{"r":{"f":[0,90,109,8,45,106],"s":[109,174,115,8,87,112],"b":[224,76,107,8,38,104],"d":[331,86,106,6,43,103]},"h":46,"d":2.0},"cmd":{"r":{"f":[0,86,152,8,43,149],"s":[152,148,156,8,74,153],"b":[308,90,154,8,45,151],"d":[462,124,142,6,62,139]},"h":68,"d":2.0},"blk":{"r":{"f":[0,130,205,8,65,202],"s":[205,178,198,8,89,195],"b":[403,128,203,8,64,200],"d":[606,156,184,6,78,181]},"h":88,"d":2.0},"boss":{"r":{"f":[0,164,248,8,82,245],"s":[248,210,243,8,105,240],"b":[491,156,245,8,78,242],"d":[736,186,228,6,93,225]},"h":150,"d":1.45},"spit":{"r":{"f":[0,60,127,8,30,124],"s":[127,90,124,8,45,121],"b":[251,58,126,8,29,123],"d":[377,90,124,6,45,121]},"h":58,"d":2.0},"bomb":{"r":{"f":[0,98,136,8,49,133],"s":[136,104,135,8,52,132],"b":[271,100,136,8,50,133],"d":[407,108,136,6,54,133]},"h":64,"d":2.0}},FXM={"boom":[164,8],"fire":[102,8],"shot":[80,8],"dust":[146,8]};
+const ICM={"gun":0,"saw":1,"molo":2,"pulse":3,"mine":4,"bolt":5,"flame":6,"turret":7,"snipe":8,"frost":9,"drone":10,"x_band":11,"x_coin":12,"x_key":13,"x_scrap":14,"x_adren":15,"x_thorn":16,"x_flare":17,"x_cluster":18,"x_radio":19,"x_bag":20,"x_det":21,"x_ice":22,"x_fuel":23,"x_shoe":24,"x_glass":25,"x_field":26,"x_book":27,"x_helm":28,"x_dice":29,"x_doll":30,"r_doc":31,"r_eng":32,"r_scout":33,"r_cook":34,"r_gun":35,"spd":36,"mag":37,"arm":38,"pow":39,"cd":40};
+function ico(k,x,y,s){const I=imgs.icons,j=ICM[k];if(!I||j==null)return false;g.drawImage(I,(j%10)*96,((j/10)|0)*96,96,96,x-s/2,y-s/2,s,s);return true}
 function drawChar(cx,name,row,fr,x,y,flip,sc,al){const M=CM[name]||(name.indexOf('ally')===0?CM.jay:null),im=imgs['c_'+name];if(!M||!im)return false;const r=M.r[row]||M.r.f,s=(sc||1)/M.d,n=r[3],f=((fr%n)+n)%n;
  cx.save();cx.translate(x,y);if(flip)cx.scale(-1,1);if(al!=null)cx.globalAlpha=al;cx.drawImage(im,f*r[1],r[0],r[1],r[2],-r[4]*s,-r[5]*s,r[1]*s,r[2]*s);cx.restore();return true}
 // 방향 고르기(경계에서 깜빡이지 않게 여유를 둠)
@@ -149,7 +151,7 @@ const STAGE_RECTS={"1":[[0,0,55,193],[0,193,95,243],[296,0,514,218],[600,0,724,2
 // 밸런스 기준값(한곳에서 조정): 레벨 필요 경험치, 칸 층마다 적 체력·숫자 증가, 칸 클리어 회복, 버티기 시간
 const BAL={need:[6,6,1.5],l0:.7,lHm:.7,lHm2:.07,lRate:.18,lT:22,lSpd:.03,cap:260,hpM:2.4,passMax:4,evoMax:2,lvSoft:25,lvSoftM:1.4,heal:.05,fightT:85};
 const BOSS_T=150;            // 문지기 등장 시간(초)
-const ZT={walk:{hp:12,spd:54,dmg:10,xp:1,r:10},run:{hp:9,spd:96,dmg:8,xp:1,r:10},pred:{hp:42,spd:52,dmg:14,xp:4,r:11},blk:{hp:230,spd:30,dmg:18,xp:14,r:17},cmd:{hp:130,spd:36,dmg:10,xp:12,r:15},boss:{hp:9000,spd:36,dmg:28,xp:80,r:32},spit:{hp:30,spd:42,dmg:8,xp:5,r:11,spr:'cmd',sc:.9},bomb:{hp:20,spd:62,dmg:6,xp:3,r:12,spr:'walk',sc:1.15},nest:{hp:300,spd:0,dmg:0,xp:12,r:24}};
+const ZT={walk:{hp:12,spd:54,dmg:10,xp:1,r:10},run:{hp:9,spd:96,dmg:8,xp:1,r:10},pred:{hp:42,spd:52,dmg:14,xp:4,r:11},blk:{hp:230,spd:30,dmg:18,xp:14,r:17},cmd:{hp:130,spd:36,dmg:10,xp:12,r:15},boss:{hp:9000,spd:36,dmg:28,xp:80,r:32},spit:{hp:30,spd:42,dmg:8,xp:5,r:11,spr:'spit'},bomb:{hp:20,spd:62,dmg:6,xp:3,r:12,spr:'bomb'},nest:{hp:300,spd:0,dmg:0,xp:12,r:24}};
 const ZN={walk:['감염자','感染者'],run:['추적자','追踪者'],pred:['덮치기형','扑击者'],cmd:['지휘형','指挥者'],blk:['거구','巨躯'],boss:['문지기','守门者'],spit:['침 뱉는 놈','喷吐者'],bomb:['폭탄 좀비','爆弹感染者'],nest:['포자 둥지','孢子巢']};
 // 무기 8종 + 보조 5종. ev = 진화에 필요한 보조, en = 진화 이름
 const WP={
@@ -677,8 +679,8 @@ function offerRelic(src){if(!S.rel)S.rel=[];const pool=Object.keys(RELIC).filter
 function takeRelic(k){if(!S.rel)S.rel=[];S.rel.push(k);S.relPick=null;track('relic',{k});AudioFx.cue('win',.6);vib('medium');
  if(k==='glass'){S.dmgM*=1.35;P.maxHp=Math.round(P.maxHp*.7);P.hp=Math.min(P.hp,P.maxHp)}if(k==='shoe')S.spdM*=1.15;if(k==='field')S.magM*=2;if(k==='book')S.xpM*=1.25;if(k==='dice')S.rerolls+=2;if(k==='doll'){S.xpM*=1.4;S.rate0=(S.rate0||S.rate)*1.25;S.rate*=1.25}}
 function drawRelicPick(){const R0=S.relPick;R0.t+=1/60;HITS=[];hit(0,0,W,H,()=>{});g.fillStyle='rgba(3,5,10,.82)';g.fillRect(0,0,W,H);txt(L('유물 발견!','发现遗物！'),375,300,26,'#ffd166','center');txt(L('하나를 골라요 · 이번 출동 내내 유지','选一个 · 本次出动全程有效'),375,350,22,'#fff','center',false,700);
- R0.o.forEach((k,i)=>{const y=400+i*170,Q=RELIC[k],a=Math.min(1,R0.t*4-i*.4);if(a<=0)return;g.save();g.globalAlpha=a;panel(60,y,630,150,20,'#ffd166');txt(Q.i,130,y+75,56,'#fff','center',false);txt(LL(Q.n),200,y+52,28,'#fff');para(LL(Q.d),200,y+96,19,'#c8d2de',460,28);g.restore();hit(60,y,630,150,()=>{if(R0.t>.5)takeRelic(k)})})}
-function relicBar(x,y,sz){(S.rel||[]).forEach((k,i)=>{const cx=x+i*(sz+6);rr(cx,y,sz,sz,8,'rgba(0,0,0,.45)','#8a7a50',1);txt(RELIC[k].i,cx+sz/2,y+sz/2+1,sz*.62,'#fff','center',false);hit(cx,y,sz,sz,()=>message(LL(RELIC[k].n)+' · '+LL(RELIC[k].d),2.2))})}
+ R0.o.forEach((k,i)=>{const y=400+i*170,Q=RELIC[k],a=Math.min(1,R0.t*4-i*.4);if(a<=0)return;g.save();g.globalAlpha=a;panel(60,y,630,150,20,'#ffd166');ico('x_'+k,130,y+75,92)||txt(Q.i,130,y+75,56,'#fff','center',false);txt(LL(Q.n),200,y+52,28,'#fff');para(LL(Q.d),200,y+96,19,'#c8d2de',460,28);g.restore();hit(60,y,630,150,()=>{if(R0.t>.5)takeRelic(k)})})}
+function relicBar(x,y,sz){(S.rel||[]).forEach((k,i)=>{const cx=x+i*(sz+6);rr(cx,y,sz,sz,8,'rgba(0,0,0,.45)','#8a7a50',1);ico('x_'+k,cx+sz/2,y+sz/2,sz*.92)||txt(RELIC[k].i,cx+sz/2,y+sz/2+1,sz*.62,'#fff','center',false);hit(cx,y,sz,sz,()=>message(LL(RELIC[k].n)+' · '+LL(RELIC[k].d),2.2))})}
 // ---- 보스: 구역마다 다른 공격
 function bossExtra(z,dt,d,dx,dy){const st=S.endless?(((S.t/150)|0)%5):S.st,p=P;if(z.st!==0)return;
  if(st===1||st===4){z.chT=(z.chT==null?4:z.chT)-dt;if(z.ch===1){z.chW-=dt;if(z.chW<=0){z.ch=2;z.chW=.55;const l=hyp(z.cx-z.x,z.cy-z.y)||1;z.cvx=(z.cx-z.x)/l;z.cvy=(z.cy-z.y)/l;AudioFx.cue('whoosh',.7)}return 1}
@@ -853,7 +855,8 @@ function redDot(x,y){g.fillStyle='#ff4a3a';g.beginPath();g.arc(x,y,11,0,TAU);g.f
 function supIcon(x,y,s){g.save();g.translate(x,y);g.fillStyle='#ffd166';g.strokeStyle=OUT;g.lineWidth=2.5;pathRect(-s,-s*.75,s*2,s*1.5,s*.25);g.fill();g.stroke();g.fillStyle='#b8862f';g.fillRect(-s,-s*.15,s*2,s*.3);g.fillRect(-s*.15,-s*.75,s*.3,s*1.5);g.restore()}
 function star(x,y,s,on){g.save();g.translate(x,y);g.beginPath();for(let k=0;k<10;k++){const r=k%2?s*.45:s,a=-PI/2+k*PI/5;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.fillStyle=on?'#ffd166':'#2a3446';g.fill();g.strokeStyle=OUT;g.lineWidth=2;g.stroke();g.restore()}
 // 무기·보조 아이콘(그림 파일 없이 선으로 그림)
-function icon(k,x,y,s,col){g.save();g.translate(x,y);g.strokeStyle=col;g.fillStyle=col;g.lineWidth=Math.max(2,s*.12);g.lineCap='round';g.lineJoin='round';const r=s*.42;
+function icon(k,x,y,s,col){if(ico(k,x,y,s*1.12))return;icon0(k,x,y,s,col)}
+function icon0(k,x,y,s,col){g.save();g.translate(x,y);g.strokeStyle=col;g.fillStyle=col;g.lineWidth=Math.max(2,s*.12);g.lineCap='round';g.lineJoin='round';const r=s*.42;
  if(k==='gun'){g.beginPath();g.moveTo(-r,-r*.2);g.lineTo(r,-r*.2);g.lineTo(r,r*.2);g.lineTo(-r*.2,r*.2);g.lineTo(-r*.4,r);g.lineTo(-r,r);g.closePath();g.fill()}
  else if(k==='flame'){g.beginPath();g.moveTo(0,r);g.bezierCurveTo(-r*.9,r*.4,-r*.5,-r*.2,0,-r);g.bezierCurveTo(r*.1,-r*.3,r*.9,0,r*.6,r*.5);g.closePath();g.fill();g.fillStyle=OUT;g.beginPath();g.arc(0,r*.45,r*.28,0,TAU);g.fill()}
  else if(k==='mine'){g.beginPath();g.ellipse(0,r*.15,r*.85,r*.5,0,0,TAU);g.fill();g.fillRect(-r*.18,-r*.6,r*.36,r*.5);g.fillStyle=OUT;g.beginPath();g.arc(0,-r*.6,r*.14,0,TAU);g.fill()}
@@ -1014,7 +1017,7 @@ function title(){const ti=imgs.title;if(ti){g.fillStyle='#05070c';g.fillRect(0,0
 let patrolPop=false,prepBoost=false;
 function rolesScreen(){bgMap(2,.88);if(!save.roles)save.roles={};txt(L('생존자 배치','幸存者分配'),375,80,40,'#fff','center');txt(L('구한 사람들에게 일을 맡기면 모든 출동이 강해져요','给救出的人分配工作，所有出动都会变强'),375,128,18,'#a9b6c8','center',false,700);
  txt(L('배치 대기 ','待分配 ')+roleFree()+' / '+(save.surv|0),375,180,26,'#7fe0b0','center');
- ROLES.forEach((r,i)=>{const y=220+i*160,n=(save.roles[r.k])|0,ef=Math.min(n,r.m);panel(40,y,670,140,20,n?'#7fe0b0':'#3a4a60');txt(r.i,96,y+70,48,'#fff','center',false);txt(LL(r.n)+'  '+n+'/'+r.m,150,y+44,26,'#fff');txt(LL(r.d)+L(' (1명당)',' (每人)'),150,y+82,17,'#c8d2de','left',false,700);
+ ROLES.forEach((r,i)=>{const y=220+i*160,n=(save.roles[r.k])|0,ef=Math.min(n,r.m);panel(40,y,670,140,20,n?'#7fe0b0':'#3a4a60');ico('r_'+r.k,96,y+70,88)||txt(r.i,96,y+70,48,'#fff','center',false);txt(LL(r.n)+'  '+n+'/'+r.m,150,y+44,26,'#fff');txt(LL(r.d)+L(' (1명당)',' (每人)'),150,y+82,17,'#c8d2de','left',false,700);
   txt(L('지금: ','当前：')+(r.k==='doc'?'+'+2*ef+'%':r.k==='eng'?'-'+3*ef+'%':r.k==='scout'?'+'+6*ef+'%':r.k==='cook'?'+'+4*ef:'+'+(1.5*ef).toFixed(1)+'%'),150,y+114,17,'#ffd166','left',false,700);
   button(520,y+40,80,64,'−','dark',30,()=>{if(n>0){save.roles[r.k]=n-1;persist()}},n<=0);button(612,y+40,80,64,'+','gold',30,()=>{if(roleFree()>0&&n<r.m){save.roles[r.k]=n+1;persist();AudioFx.cue('ui');track('role',{k:r.k})}},!(roleFree()>0&&n<r.m))});
  if(!(save.surv|0))txt(L('출동 중 초록 화살표의 생존자를 구해 오세요','出动时营救绿色箭头指向的幸存者'),375,1060,18,'#ffd166','center',false,700);
@@ -1053,7 +1056,7 @@ function prep(){bgMap(prepSt==null?save.stage-1:prepSt===6?dailyInfo().st:Math.m
  const md=prepSt>=5?1:(save.diff[prepSt]||1);if(!save.dsel)save.dsel={};let dsel=prepSt>=5?1:clamp(save.dsel[prepSt]||1,1,md);
  if(md>1){panel(40,868,670,80,16);button(56,878,70,60,'◀','dark',26,()=>{save.dsel[prepSt]=Math.max(1,dsel-1);persist()});button(624,878,70,60,'▶','dark',26,()=>{save.dsel[prepSt]=Math.min(md,dsel+1);persist()});
   txt(L('난이도 ','难度 ')+dsel+' / '+md,375,896,26,'#fff','center');txt(dsel>1?L('적 체력 +','敌人生命 +')+(40*(dsel-1))+L('% · 물자 +','% · 物资 +')+(30*(dsel-1))+'%':L('기본 난이도','基础难度'),375,926,16,'#a9b6c8','center',false)}
- if(prepSt===6){const I=dailyInfo();panel(40,866,670,80,16,'#ffd166');txt(LL(STAGES[I.st].n)+' · '+LL(I.mod.n)+' · '+RELIC[I.rel].i+' '+LL(RELIC[I.rel].n),375,892,19,'#fff','center',false,800);txt(LL(I.mod.d)+L(' · 모두 같은 길',' · 所有人同一路线'),375,922,15,'#c8d2de','center',false,700)}
+ if(prepSt===6){const I=dailyInfo();panel(40,866,670,80,16,'#ffd166');txt(LL(STAGES[I.st].n)+' · '+LL(I.mod.n)+' · '+LL(RELIC[I.rel].n),375,892,19,'#fff','center',false,800);txt(LL(I.mod.d)+L(' · 모두 같은 길',' · 所有人同一路线'),375,922,15,'#c8d2de','center',false,700)}
  txt(L('시작 무기','初始武器'),56,972,22,'#ffd166');button(410,946,300,50,prepBoost?L('✓ 강화 출발 준비됨','✓ 强化出发已就绪'):L('📺 강화 출발 · Lv3 시작','📺 强化出发 · Lv3开局'),prepBoost?'green':'blue',18,()=>{if(!prepBoost)showAd('boost',()=>{prepBoost=true})});
  WEAPONS.forEach((k,i)=>{const x=80+(i%6)*118,y=1020+((i/6)|0)*70,op=weaponOpen(k),sel=save.startW===k;if(sel){g.globalCompositeOperation='lighter';glow(x,y,56,WP[k].c,.5);g.globalCompositeOperation='source-over'}
   g.save();if(!op)g.globalAlpha=.35;iconBox(k,x,y,sel?62:54,null,false);g.restore();if(!op)txt('🔒',x,y,22,'#fff','center',false);
