@@ -78,7 +78,9 @@ try{if(typeof loadAtlas==='function')loadAtlas('art/portraits_m.webp',im=>{MK.fo
 {const ORD=['atk','spd','skill','range','boss','slow','gold','income','wall','r_baesu','r_link','r_empty','r_chado','r_fire','r_three','r_duel','r_rumor'];
  const st=document.createElement('style');let css='.v32card .cic{display:block;width:46px;height:46px;background:url(art/icons_cards.webp) no-repeat;background-size:276px 138px;flex:none}';
  ORD.forEach((id,i)=>{css+=`.v32card .cic[data-c="${id}"]{background-position:${-(i%6)*46}px ${-((i/6)|0)*46}px}`;});
- st.textContent=css+'.v32card{min-height:150px}';document.head.append(st);}
+ css+='.v32card small{font-size:10px!important;letter-spacing:0!important;white-space:nowrap}.v32card span{font-size:12.5px!important}.v32card{min-height:196px;border:none!important;box-shadow:none!important;background-color:transparent!important;background-repeat:no-repeat!important;background-position:center!important;background-size:100% 100%!important;padding:24px 12px 30px!important}';
+ ['g0','g1','g2','gr'].forEach((g,i)=>{css+=`.v32card.${g}{background-image:url(art/card_f${i}.webp)!important}`;});
+ st.textContent=css;document.head.append(st);}
 
 /* ---------------- 3. 통계 보완 ---------------- */
 try{if(!localStorage.getItem('cheonha-first')){localStorage.setItem('cheonha-first',String(Date.now()));track('first_open',{lang:ZH?'zh':'ko'});}}catch(e){}
