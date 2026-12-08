@@ -115,7 +115,7 @@ function takeCard(g,k){k.c.f(g,k.v);if(k.c.rule){g.cd.rule=g.cd.rule||{};g.cd.ru
 function offerCard(g){const opts=rollCards(g);if(S.auto){takeCard(g,opts[0]);return;}
   g.hold=true;const o=ov(`<h3>${T('병법 카드','兵法卡')}</h3><p>${T('하나를 고르세요. 이번 판 끝까지 이어져요.','选择一张，效果持续到本局结束。')}</p><div class="v32cards"></div><div class="v32foot"></div>`);
   const row=o.querySelector('.v32cards'),foot=o.querySelector('.v32foot');
-  const draw=list=>{row.innerHTML='';list.forEach(k=>{const b=document.createElement('button');b.className='v32card '+(k.c.rule?'gr':'g'+k.gr);b.innerHTML=`<small>${k.c.rule?T('전술 · 규칙이 바뀜','战术 · 改变规则'):GN[k.gr]}</small><b>${k.c.n}</b><span>${k.c.d(k.v,g)}</span>`;
+  const draw=list=>{row.innerHTML='';list.forEach(k=>{const b=document.createElement('button');b.className='v32card '+(k.c.rule?'gr':'g'+k.gr);b.innerHTML=`<i class="cic" data-c="${k.c.id}"></i><small>${k.c.rule?T('전술 · 규칙이 바뀜','战术 · 改变规则'):GN[k.gr]}</small><b>${k.c.n}</b><span>${k.c.d(k.v,g)}</span>`;
     b.onclick=()=>{if(G!==g){o.remove();return;}takeCard(g,k);o.remove();g.hold=false;};row.append(b);});};
   draw(opts);
   if(!g.rerolled)foot.append(btn(T('광고 보고 다시 뽑기 (판당 1회)','看广告重抽（每局1次）'),'',async b=>{b.disabled=true;if(await ad('reroll',B.cap.reroll)){g.rerolled=true;b.remove();draw(rollCards(g));}else b.disabled=false;}));}

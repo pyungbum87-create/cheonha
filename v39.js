@@ -68,6 +68,18 @@ window.rollRecruitGrade=(o=>function(){const g=G;let gr=o.apply(this,arguments);
   if(gr<2&&(g.fame|0)>=2&&g.dry2>=PITY2)gr=2;
   if(gr>=1)g.dry1=0;if(gr>=2)g.dry2=0;return gr;})(rollRecruitGrade);
 
+/* ---------------- 2-1. 신화 장수 전용 초상화 (art/portraits_m.webp, 192px 5열) ---------------- */
+const MK=['gwanu','jegal','jojo','sonchaek','yeopo','joun','jangbi','samaui','juyu','wonso','heojeo','macho','yukson','dongtak','bangtong','seoseo','taesaja','jangryo','hwangchung'],MC=192;
+try{if(typeof loadAtlas==='function')loadAtlas('art/portraits_m.webp',im=>{MK.forEach((k,i)=>{const c=document.createElement('canvas');c.width=c.height=MC;
+  c.getContext('2d').drawImage(im,(i%5)*MC,((i/5)|0)*MC,MC,MC,0,0,MC,MC);c.complete=true;c.naturalWidth=MC;PIMG['m_'+k]=c;try{delete PURL['m_'+k];}catch(e){}});});}catch(e){}
+
+
+/* ---------------- 2-2. 병법·전술 카드 아이콘 (art/icons_cards.webp, 96px 6열) ---------------- */
+{const ORD=['atk','spd','skill','range','boss','slow','gold','income','wall','r_baesu','r_link','r_empty','r_chado','r_fire','r_three','r_duel','r_rumor'];
+ const st=document.createElement('style');let css='.v32card .cic{display:block;width:46px;height:46px;background:url(art/icons_cards.webp) no-repeat;background-size:276px 138px;flex:none}';
+ ORD.forEach((id,i)=>{css+=`.v32card .cic[data-c="${id}"]{background-position:${-(i%6)*46}px ${-((i/6)|0)*46}px}`;});
+ st.textContent=css+'.v32card{min-height:150px}';document.head.append(st);}
+
 /* ---------------- 3. 통계 보완 ---------------- */
 try{if(!localStorage.getItem('cheonha-first')){localStorage.setItem('cheonha-first',String(Date.now()));track('first_open',{lang:ZH?'zh':'ko'});}}catch(e){}
 let lastTut=-1;setInterval(()=>{const g=G;if(!g)return;const t=g.tut|0;if(t!==lastTut&&t>0){lastTut=t;track('tutorial_step',{step:t});}},1000);
