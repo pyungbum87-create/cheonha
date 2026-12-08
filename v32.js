@@ -50,7 +50,7 @@ function randomShards(n){const pool=SAVE.seen.filter(id=>UID[id]&&UID[id].g>=1&&
   for(let i=0;i<n;i++){const id=pool[(Math.random()*pool.length)|0];out[id]=(out[id]|0)+1;addShard(id,1);}return out;}
 function shardText(o){const ks=Object.keys(o);if(!ks.length)return '';return ks.slice(0,4).map(id=>UID[id].n+' +'+o[id]).join(', ')+(ks.length>4?T(' 외',' 等'):'');}
 function runShards(g){const us=g.slots.filter(u=>u&&u.d.g>=1).sort((a,b)=>b.d.g-a.d.g),out={};let left=B.shardCap;
-  for(const u of us){if(left<=0)break;const id=baseId(u.d.id);if(UID[id].g>3||stars(id)>=5)continue;const n=Math.min(left,u.d.g>=4?3:u.d.g===3?2:1);out[id]=(out[id]|0)+n;left-=n;}
+  for(const u of us){if(left<=0)break;const id=baseId(u.d.id);if(!UID[id]||UID[id].g>3||stars(id)>=5)continue;const n=Math.min(left,u.d.g>=4?3:u.d.g===3?2:1);out[id]=(out[id]|0)+n;left-=n;}
   return out;}
 function applyShards(o){const up=[];for(const id in o)if(addShard(id,o[id]))up.push(UID[id].n);return up;}
 
@@ -76,6 +76,7 @@ const CSS=document.createElement('style');CSS.textContent=`
 .v32card{flex:1;min-width:0;background:linear-gradient(#3a2416,#22140c);border:2px solid #8a6a3a;border-radius:10px;color:#f6ead2;padding:12px 8px;font-size:14px;display:flex;flex-direction:column;gap:6px;align-items:center;min-height:118px;justify-content:center}
 .v32card b{font-size:17px}.v32card small{font-size:11px;letter-spacing:1px;opacity:.9}.v32card span{font-size:13px;line-height:1.35}
 .v32card.g1{border-color:#6ab8ff;box-shadow:0 0 10px rgba(106,184,255,.45)}.v32card.g1 small{color:#9bd0ff}
+.v32card.gr{border-color:#c48aff;box-shadow:0 0 14px rgba(196,138,255,.6);background:linear-gradient(#3a2246,#1e1226)}.v32card.gr small{color:#e2c4ff}
 .v32card.g2{border-color:#ffd94a;box-shadow:0 0 16px rgba(255,217,74,.7);background:linear-gradient(#5a3a12,#2a180a)}.v32card.g2 small{color:#ffe08a}
 .v32btn{font-size:14px;padding:8px 16px;border-radius:6px;border:2px solid #f2c14e;background:#2a1810;color:#f6ead2;min-height:38px}
 .v32btn.red{background:linear-gradient(#a8322a,#6a1c16)}.v32btn:disabled{opacity:.45}
@@ -102,16 +103,19 @@ const CARDS=[
   {id:'wall',n:T('성벽 보수','修缮城墙'),v:[1,1,2],min:1,d:v=>T('성벽 +','城墙 +')+v,f:(g,v)=>{g.walls+=v;g.walls0+=v;}},
 ];
 const GN=[T('보통','普通'),T('희귀','稀有'),T('전설','传说')];
-function rollCards(g){const pool=CARDS.slice(),out=[];
-  while(out.length<3&&pool.length){const c=pool.splice((Math.random()*pool.length)|0,1)[0];const r=Math.random();let gr=r<B.gradeP[2]?2:r<B.gradeP[2]+B.gradeP[1]?1:0;if(c.min&&gr<c.min)gr=Math.random()<.8?1:2;
-    out.push({c,gr,v:c.v[gr]});}return out;}
-function takeCard(g,k){k.c.f(g,k.v);g.cd.n++;g.cd.list.push(k.c.id+k.gr);g.buffDirty=true;prog('card',1);
+function rollCards(g){const pool=CARDS.filter(c=>!c.rule),out=[];
+  /* v39: 규칙 카드(플레이 방식이 바뀌는 카드)는 한 판에 한 번씩만, 제안마다 1장을 셋째 자리에 */
+  const rp=CARDS.filter(c=>c.rule&&!(g.cd&&g.cd.rule&&g.cd.rule[c.id])&&(!c.ok||c.ok(g)));const n=rp.length?2:3;
+  while(out.length<n&&pool.length){const c=pool.splice((Math.random()*pool.length)|0,1)[0];const r=Math.random();let gr=r<B.gradeP[2]?2:r<B.gradeP[2]+B.gradeP[1]?1:0;if(c.min&&gr<c.min)gr=Math.random()<.8?1:2;
+    out.push({c,gr,v:c.v[gr]});}
+  if(rp.length)out.push({c:rp[(Math.random()*rp.length)|0],gr:1,v:0});return out;}
+function takeCard(g,k){k.c.f(g,k.v);if(k.c.rule){g.cd.rule=g.cd.rule||{};g.cd.rule[k.c.id]=1;}g.cd.n++;g.cd.list.push(k.c.id+k.gr);g.buffDirty=true;prog('card',1);
   g.txt.push({x:W/2,y:120,s:T('병법 · ','兵法 · ')+k.c.n,t:0,c:k.gr===2?'#ffd94a':k.gr===1?'#9bd0ff':'#f6ead2',big:1});try{sfx(k.gr?'legend':'pick');}catch(e){}
   track('card_pick',{id:k.c.id,grade:k.gr,round:g.round});}
 function offerCard(g){const opts=rollCards(g);if(S.auto){takeCard(g,opts[0]);return;}
   g.hold=true;const o=ov(`<h3>${T('병법 카드','兵法卡')}</h3><p>${T('하나를 고르세요. 이번 판 끝까지 이어져요.','选择一张，效果持续到本局结束。')}</p><div class="v32cards"></div><div class="v32foot"></div>`);
   const row=o.querySelector('.v32cards'),foot=o.querySelector('.v32foot');
-  const draw=list=>{row.innerHTML='';list.forEach(k=>{const b=document.createElement('button');b.className='v32card g'+k.gr;b.innerHTML=`<small>${GN[k.gr]}</small><b>${k.c.n}</b><span>${k.c.d(k.v,g)}</span>`;
+  const draw=list=>{row.innerHTML='';list.forEach(k=>{const b=document.createElement('button');b.className='v32card '+(k.c.rule?'gr':'g'+k.gr);b.innerHTML=`<small>${k.c.rule?T('전술 · 규칙이 바뀜','战术 · 改变规则'):GN[k.gr]}</small><b>${k.c.n}</b><span>${k.c.d(k.v,g)}</span>`;
     b.onclick=()=>{if(G!==g){o.remove();return;}takeCard(g,k);o.remove();g.hold=false;};row.append(b);});};
   draw(opts);
   if(!g.rerolled)foot.append(btn(T('광고 보고 다시 뽑기 (판당 1회)','看广告重抽（每局1次）'),'',async b=>{b.disabled=true;if(await ad('reroll',B.cap.reroll)){g.rerolled=true;b.remove();draw(rollCards(g));}else b.disabled=false;}));}
