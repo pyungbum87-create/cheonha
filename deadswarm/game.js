@@ -16,7 +16,7 @@ if(API){const dpr=Math.min(2,info.pixelRatio||1);c.width=Math.max(1,Math.round((
  const s=Math.min(c.width/W,c.height/H);view={s,ox:(c.width-W*s)/2,oy:(c.height-H*s)/2};}
 else{c.width=W;c.height=H;}
 function mkCanvas(w,h){const cv=API?API.createCanvas():document.createElement('canvas');cv.width=w;cv.height=h;return cv}
-const BUILD='1126-1401';
+const BUILD='1208-1104';
 const QS=(!API&&typeof location!=='undefined')?location.search:'';
 // 안전장치: 반지름 음수·NaN이면 그리기 전체가 멈추는 문제 방지
 (function(){const P=Object.getPrototypeOf(g);if(!P||P.__safe)return;P.__safe=true;const oa=P.arc,oe=P.ellipse;
@@ -142,12 +142,12 @@ if(API){try{API.showShareMenu&&API.showShareMenu({withShareTicket:true});API.onS
 const STAGES=[
  {n:['주거 지구','住宅区'],d:['처음 감염이 퍼진 아파트 골목','感染最先蔓延的公寓小巷'],mul:1,rate:1,sp:{run:20,pred:45,cmd:75,blk:95}},
  {n:['상업 지구','商业区'],d:['셔터가 내려간 네온 거리','卷帘门紧闭的霓虹街'],mul:1.4,rate:1.06,sp:{run:15,pred:40,cmd:65,blk:85}},
- {n:['공장 단지','工厂区'],d:['꺼진 확성기가 우는 공장','关着的喇叭仍在鸣响的工厂'],mul:2,rate:1.12,sp:{run:12,pred:32,cmd:55,blk:75}},
- {n:['지하 시추 기지','地下钻探基地'],d:['모든 것이 깨어난 곳','一切苏醒的地方'],mul:2.8,rate:1.18,sp:{run:10,pred:26,cmd:48,blk:65}},
- {n:['방송탑','广播塔'],d:['마지막 헬기가 기다리는 곳','最后的直升机在等待'],mul:3.5,rate:1.22,sp:{run:14,pred:24,cmd:45,blk:60}}];
+ {n:['공장 단지','工厂区'],d:['꺼진 확성기가 우는 공장','关着的喇叭仍在鸣响的工厂'],mul:1.8,rate:1.12,sp:{run:12,pred:32,cmd:55,blk:75}},
+ {n:['지하 시추 기지','地下钻探基地'],d:['모든 것이 깨어난 곳','一切苏醒的地方'],mul:2.4,rate:1.18,sp:{run:10,pred:26,cmd:48,blk:65}},
+ {n:['방송탑','广播塔'],d:['마지막 헬기가 기다리는 곳','最后的直升机在等待'],mul:2.9,rate:1.22,sp:{run:14,pred:24,cmd:45,blk:60}}];
 const STAGE_RECTS={"1":[[0,0,55,193],[0,193,95,243],[296,0,514,218],[600,0,724,243],[588,88,625,128],[598,128,625,193],[0,243,97,878],[602,243,724,878],[152,350,202,438],[152,506,202,593],[152,661,202,753],[493,348,543,433],[493,505,543,593],[493,665,543,753]],"2":[[0,0,290,95],[435,0,724,95],[0,110,45,965],[685,110,724,320],[635,315,724,700],[680,700,724,965],[40,120,178,205],[215,128,515,202],[555,122,690,205],[330,195,428,290],[115,228,165,282],[590,228,645,282],[222,322,520,672],[530,355,555,385],[525,410,550,450],[580,395,615,440],[585,520,625,550],[535,560,565,590],[600,570,630,620],[100,760,150,845],[100,865,150,960],[590,760,635,845],[590,865,635,960]],"3":[[0,1,278,101],[445,1,724,101],[0,101,22,201],[22,136,172,201],[212,136,510,201],[550,136,724,201],[0,191,58,965],[58,321,80,591],[100,431,125,521],[100,546,125,611],[345,226,428,296],[215,246,300,326],[450,261,505,321],[185,341,505,669],[608,491,665,641],[665,271,724,965],[690,201,724,271],[105,736,160,921],[555,761,625,951]],"4":[[0,0,290,100],[435,0,724,100],[0,70,65,135],[660,70,724,135],[0,135,172,205],[208,135,515,205],[550,135,724,205],[0,185,92,690],[0,690,70,965],[640,185,724,390],[605,390,724,665],[640,665,724,965],[285,235,445,330],[200,365,532,690],[530,410,552,545],[205,250,250,290],[550,300,595,345],[110,770,170,835],[555,790,610,860],[110,880,145,920],[575,875,615,910]],"5":[[0,1,345,141],[425,1,724,141],[50,176,185,213],[218,176,508,213],[542,176,680,213],[680,141,724,261],[0,141,55,266],[0,266,18,521],[0,521,100,691],[0,691,180,931],[0,931,30,965],[205,346,285,451],[285,356,555,691],[610,301,724,701],[555,301,620,351],[550,691,724,965],[348,251,438,301],[270,291,310,323],[455,286,505,326]]};
 // 밸런스 기준값(한곳에서 조정): 레벨 필요 경험치, 칸 층마다 적 체력·숫자 증가, 칸 클리어 회복, 버티기 시간
-const BAL={need:[6,6,1.5],l0:.7,lHm:.7,lHm2:.07,lRate:.18,lT:22,lSpd:.03,cap:260,hpM:2.4,heal:.05,fightT:85};
+const BAL={need:[6,6,1.5],l0:.7,lHm:.7,lHm2:.07,lRate:.18,lT:22,lSpd:.03,cap:260,hpM:2.4,passMax:4,evoMax:2,lvSoft:25,lvSoftM:1.4,heal:.05,fightT:85};
 const BOSS_T=150;            // 문지기 등장 시간(초)
 const ZT={walk:{hp:12,spd:54,dmg:10,xp:1,r:10},run:{hp:9,spd:96,dmg:8,xp:1,r:10},pred:{hp:42,spd:52,dmg:14,xp:4,r:11},blk:{hp:230,spd:30,dmg:18,xp:14,r:17},cmd:{hp:130,spd:36,dmg:10,xp:12,r:15},boss:{hp:9000,spd:36,dmg:28,xp:80,r:32},spit:{hp:30,spd:42,dmg:8,xp:5,r:11,spr:'cmd',sc:.9},bomb:{hp:20,spd:62,dmg:6,xp:3,r:12,spr:'walk',sc:1.15},nest:{hp:300,spd:0,dmg:0,xp:12,r:24}};
 const ZN={walk:['감염자','感染者'],run:['추적자','追踪者'],pred:['덮치기형','扑击者'],cmd:['지휘형','指挥者'],blk:['거구','巨躯'],boss:['문지기','守门者'],spit:['침 뱉는 놈','喷吐者'],bomb:['폭탄 좀비','爆弹感染者'],nest:['포자 둥지','孢子巢']};
@@ -355,9 +355,9 @@ function killZ(z){if(z.dead)return;z.dead=true;if(z.t==='nest')nestKilled(z);if(
 // ================================================================ 레벨업 · 보급 상자 · 진화
 function ownedW(){return Object.keys(S.w).filter(k=>!WP[k].p)}
 function makeOpts(){const ks=Object.keys(WP).filter(k=>lv(k)<WP[k].m&&(WP[k].p||weaponOpen(k))),wc=ownedW().length;
- let pool=ks.filter(k=>lv(k)>0||WP[k].p||wc<6).sort(()=>Math.random()-.5);const out=[];const nw=pool.find(k=>!WP[k].p&&!lv(k));
+ const pc=Object.keys(S.w).filter(k=>WP[k]&&WP[k].p&&lv(k)>0).length;let pool=ks.filter(k=>lv(k)>0||(WP[k].p?pc<BAL.passMax:wc<6)).sort(()=>Math.random()-.5);const out=[];const nw=pool.find(k=>!WP[k].p&&!lv(k));
  if(nw&&(S.lv<=4||wc<2)){out.push(nw);pool=pool.filter(k=>k!==nw)}while(out.length<3&&pool.length)out.push(pool.shift());return out.sort(()=>Math.random()-.5)}
-function levelUp(){S.lv++;S.need=S.tut?Math.round(3+S.lv*3+S.lv*S.lv*.5):Math.round(BAL.need[0]+S.lv*BAL.need[1]+S.lv*S.lv*BAL.need[2]);mission('lv',S.lv,true);const o=makeOpts();if(!o.length){P.hp=Math.min(P.maxHp,P.hp+20);return}
+function levelUp(){S.lv++;S.need=S.tut?Math.round(3+S.lv*3+S.lv*S.lv*.5):Math.round((BAL.need[0]+S.lv*BAL.need[1]+S.lv*S.lv*BAL.need[2])*(S.lv>=BAL.lvSoft?BAL.lvSoftM:1));mission('lv',S.lv,true);const o=makeOpts();if(!o.length){P.hp=Math.min(P.maxHp,P.hp+20);return}
  S.pick={opts:o,t:0};AudioFx.cue('card');vib('medium');
  if(S.lv===2)tip('pick',[['레벨이 오를 때마다 무기나 보조 능력을 하나 골라요.','每次升级可以选择一个武器或辅助能力。'],['무기를 최대 레벨(5)로 키우고 짝이 되는 보조를 가지면, 보급 상자에서 진화해요.','武器升到满级(5)并拥有对应辅助能力，就能在补给箱中进化。']])}
 function applyPick(k){if(!S.pick)return;S.w[k]=lv(k)+1;if(k==='arm'){P.maxHp+=20;P.hp=Math.min(P.maxHp,P.hp+40)}S.pick=null;P.inv=Math.max(P.inv,.8);
@@ -369,7 +369,7 @@ function reroll(){if(!S.pick)return;if(S.rerolls>0){S.rerolls--;S.pick.opts=make
  if(!S.adReroll)showAd('reroll',()=>{S.adReroll=true;if(S.pick)S.pick.opts=makeOpts()})}
 function evolvable(){return ownedW().filter(k=>lv(k)>=5&&!EV(k)&&lv(WP[k].ev)>0)}
 function openChest(){S.crates++;mission('crate');const ev=evolvable();AudioFx.cue('ding');vib('medium');
- if(ev.length){const k=ev[0];S.chest={type:'evo',k,t:0};return}
+ if(ev.length&&(S.tut||S.evoN<(S.endless?3:BAL.evoMax))){const k=ev[0];S.chest={type:'evo',k,t:0};return}
  const ks=Object.keys(S.w).filter(k=>lv(k)<WP[k].m).sort(()=>Math.random()-.5).slice(0,2);
  if(ks.length){S.chest={type:'up',ks,t:0};return}
  S.chest={type:'heal',t:0}}
@@ -528,8 +528,9 @@ const NT={
  supply:{i:'📦',c:'#ffd166',n:['보급 투하','空投补给'],d:['보급 상자 셋 중 하나를 골라요 · 싸움 없음','从3个补给箱中选1个 · 无需战斗']},
  boss:{i:'👹',c:'#ff6a5a',n:['문지기','守门者'],d:['이 구역의 문지기를 쓰러뜨리고 탈출해요','击倒本区守门者并撤离'],b:1}};
 const ROUTE_POOL=[['fight','collect','rescue','beacon'],['event','shop','elite','defend','supply'],['fight','defend','collect','event','rescue','nest','beacon'],['fight','collect','defend','event','nest','supply'],['rest','shop','elite','event','supply'],['fight','defend','elite','rescue','collect','nest','beacon']];
-function genRoute(st,RN){RN=RN||Math.random;const L=[[{t:'fight'}]];for(let l=0;l<ROUTE_POOL.length;l++){const pool=ROUTE_POOL[l].slice(),n=2+(RN()<.75?1:0)+(RN()<.25?1:0),row=[];while(row.length<n&&pool.length){const k=pool.splice((RN()*pool.length)|0,1)[0];row.push({t:k})}L.push(row)}L.push([{t:'boss'}]);
- L.forEach((row,l)=>row.forEach((n,i)=>{n.l=l;n.i=i;n.nx=[];{const sp=row.length>=4?540:450;n.x=row.length===1?375:375-sp/2+i*(sp/(row.length-1))}if(l>=2&&NT[n.t].b&&n.t!=='boss'&&RN()<.42)n.m=MOD_K[(RN()*MOD_K.length)|0];n.y=1075-l*124}));
+const ADV_NODES=['beacon','nest','supply'];function routeAdv(){return !!(save.clr&&save.clr[1])}
+function genRoute(st,RN){RN=RN||Math.random;const adv=routeAdv(),L=[[{t:'fight'}]];for(let l=0;l<ROUTE_POOL.length;l++){const pool=ROUTE_POOL[l].filter(k=>adv||ADV_NODES.indexOf(k)<0),n=2+(RN()<.75?1:0)+(RN()<.25?1:0),row=[];while(row.length<n&&pool.length){const k=pool.splice((RN()*pool.length)|0,1)[0];row.push({t:k})}L.push(row)}L.push([{t:'boss'}]);
+ L.forEach((row,l)=>row.forEach((n,i)=>{n.l=l;n.i=i;n.nx=[];{const sp=row.length>=4?540:450;n.x=row.length===1?375:375-sp/2+i*(sp/(row.length-1))}if(adv&&l>=2&&NT[n.t].b&&n.t!=='boss'&&RN()<.42)n.m=MOD_K[(RN()*MOD_K.length)|0];n.y=1075-l*124}));
  for(let l=0;l<L.length-1;l++){const a=L[l],b=L[l+1];a.forEach((n,i)=>{const c=a.length===1?(b.length-1)/2:i*(b.length-1)/(a.length-1);n.nx.push(Math.round(c));if(b.length>1&&RN()<.6){const o=Math.round(c)+(c%1<.5?1:-1);if(o>=0&&o<b.length&&n.nx.indexOf(o)<0)n.nx.push(o)}});
   b.forEach((m,j)=>{if(!a.some(n=>n.nx.indexOf(j)>=0)){let bi=0,bd=99;a.forEach((n,i)=>{const d=Math.abs(n.x-m.x);if(d<bd){bd=d;bi=i}});a[bi].nx.push(j)}})}
  return{st,L,cur:null,sel:null}}
@@ -547,7 +548,7 @@ function enterNode(n){const R=S.route;R.cur=n;R.sel=null;track('node',{t:n.t,l:n
  S.hm=S.hm0*(BAL.l0+BAL.lHm*n.l+BAL.lHm2*n.l*n.l);S.objN=n.l>=4?4:3;S.rate=S.rate0*(1+BAL.lRate*n.l);
  nodeSetup2(n);
  if(n.t==='defend')S.gen={x:P.x+46,y:P.y,hp:100,mhp:100};
- if(n.t==='collect'){S.cans=placeSpots(6+(n.l>=4?1:0),300,650,220);S.cansN=S.cans.length}
+ if(n.t==='collect'){S.cans=placeSpots(6,260,520,200);S.cansN=S.cans.length}
  flowUpdate();sc='battle';announce(LL(NT[n.t].n),LL(NT[n.t].d),NT[n.t].c);AudioFx.cue('surge',.6)}
 function nodeTick(dt){const n=S.node;if(!n||S.win)return;const p=P;let done=false;modTick(dt);
  if(n.t==='fight')done=S.t>=BAL.fightT;
@@ -1176,7 +1177,7 @@ function drawInner(dt){g.clearRect(0,0,W,H);frame+=Math.min(dt,.05);HITS=[];
  drawConfirmBox();if(guideTip)drawGuideTip();if(adShow)drawAd();drawBanner();wantMusic()}
 let drawErr=0;
 if(QS.indexOf('debug=1')>=0){globalThis.__bepaDebug={STAGES,WP,UPG,ZT,save,persist,newRun,finishRun,revive,tap,pDown,pMove,pUp,showAd,mission,levelUp,applyPick,openChest,takeChest,killZ,spawn,spawnRing,drawBattle,tick,
- get FD(){return FD},get BAL(){return BAL},get FBL(){return FBL},get FWc(){return FWc},get S(){return S},get P(){return P},get sc(){return sc},set sc(v){sc=v},set bot(v){autoBot=v},set freeze(v){dbgFreeze=v},get guideTip(){return guideTip},set guideTip(v){guideTip=v},set guidePage(v){guidePage=v},set paused(v){paused=v},get paused(){return paused},set lang(v){LANG=v},get lang(){return LANG},get hits(){return HITS},get drawErr(){return drawErr},set confirmQuit(v){confirmQuit=v},set patrolPop(v){patrolPop=v},spawnElite,startOD,useUlt,startDaily,dailyInfo,offerRelic,takeRelic,startChapter,enterNode,genRoute,nodeReachable,openShop,openEvent,openSupply,MODS,spawnSurvivor,newEndless,playStory,get story(){return story},set quality(v){qualityLow=v},
+ get FD(){return FD},clearBig,clearBanner(){bannerT=0;bigMsg=null},get BAL(){return BAL},get FBL(){return FBL},get FWc(){return FWc},get S(){return S},get P(){return P},get sc(){return sc},set sc(v){sc=v},set bot(v){autoBot=v},set freeze(v){dbgFreeze=v},get guideTip(){return guideTip},set guideTip(v){guideTip=v},set guidePage(v){guidePage=v},set paused(v){paused=v},get paused(){return paused},set lang(v){LANG=v},get lang(){return LANG},get hits(){return HITS},get drawErr(){return drawErr},set confirmQuit(v){confirmQuit=v},set patrolPop(v){patrolPop=v},spawnElite,startOD,useUlt,startDaily,dailyInfo,offerRelic,takeRelic,startChapter,enterNode,genRoute,nodeReachable,openShop,openEvent,openSupply,MODS,spawnSurvivor,newEndless,playStory,get story(){return story},set quality(v){qualityLow=v},
  step(n,dt=1/60){stepping=true;for(let i=0;i<n;i++){guideTip=null;if(adShow){const f=adShow.cb;adShow=null;f()}if(autoBot)botTick();if(sc!=='battle'||!S)break;tick(dt)}stepping=false},
  drawOnce(){draw(0)},get state(){return S?{sc,st:S.st,t:+S.t.toFixed(1),hp:Math.round(P.hp),maxHp:P.maxHp,lv:S.lv,kills:S.kills,zs:S.zs.length,w:Object.assign({},S.w),evo:Object.keys(S.evo),won:!!S.won,over:S.over,pick:!!S.pick,chest:!!S.chest,boss:S.boss?Math.round(S.boss.hp):null,reward:S.reward,sup:save.sup}:{sc,sup:save.sup}}}}
 function loop(now){let dt=last?(now-last)/1000:0;last=now;perf(Math.min(dt,.25));try{draw(Math.min(dt,.1))}catch(e){drawErr++;try{g.restore();g.restore();g.restore()}catch(e2){}if(drawErr<5&&typeof console!=='undefined')console.error('draw error',e);if(drawErr===1)track('draw_error',{m:String(e&&e.message||e).slice(0,80),sc})}
