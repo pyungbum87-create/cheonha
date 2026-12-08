@@ -110,7 +110,7 @@ class FireworkSystem{
   launch(x, h, pattern, color, scene, mods={}){
     const P=PATTERNS[pattern]; const col=color||P.color||pick(['red','green','blue','gold','purple']);
     const sx=x*scene.W + rand(-6,6), sy=scene.horizonY;
-    const ty=scene.horizonY*(1-clamp(h,0.1,0.5)*1.55), dur=FireworkSystem.riseTime(h);
+    const ty=mods.ty??scene.horizonY*(1-clamp(h,0.1,0.5)*1.55), dur=mods.rise??FireworkSystem.riseTime(h);
     this.shells.push({x:sx, y:sy, sx, sy, tx:sx+rand(-0.02,0.02)*scene.W, ty, t:0, dur, pattern, color:col, wob:rand(0,6), mods});
     this.audio.launch(x);
   }
