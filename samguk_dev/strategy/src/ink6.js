@@ -124,7 +124,7 @@ function paEleph(c, x, y, sc, flip, col, t){
   if (!paOk('e_walk')) return false; const m = PA_MAN.e_walk;
   return paDraw(c, paLoop(['e_walk'], t*.18), x, y, 92*sc/m.w, flip, col);
 }
-paIdle(() => { try { PA_CORE.forEach(paImg); setTimeout(() => { for (const c in PA_MAN) if (/^(r_|q_|s_|w_|a_|c_|e_|v_)/.test(c)) paImg(c); }, 1500); } catch(e){} }, 0);
+paIdle(() => { try { PA_CORE.forEach(paImg); } catch(e){} }, 0) /* 2026-12-08 시작 속도: 미리 받는 건 기본 동작 12장(약 0.9MB)만. 나머지(약 3.7MB)는 그 장면이 처음 나올 때 받음 */;
 /* 그린 효과 */
 const PA_UI = {};
 function paUi(n){ let o = PA_UI[n]; if (!o){ o = PA_UI[n] = paNew('art/ui/' + n + '.webp'); } return o.complete && o.naturalWidth ? o : null; }
@@ -183,7 +183,7 @@ paIdle(() => { try { ['bf_plain', 'bf_mountain', 'bf_river', 'bf_pass', 'siege_w
 function paUiDraw(c, n, x, y, w){ const im = paUi(n); if (!im) return false; const h = w*im.naturalHeight/im.naturalWidth; c.drawImage(im, x - w/2, y - h, w, h); return true; }
 /* 공성 장비(사다리 l, 충차 m, 투석기 k) */
 function paSiegeOk(f){ if (!paReady()) return false; for (const c in PA_MAN) if (c.startsWith(f + '_') && !paHas(c)) return false; return !!PA_MAN[f === 'l' ? 'l_up1' : f === 'm' ? 'm_hit' : 'k_fire']; }
-paIdle(() => { try { for (const c in PA_MAN) if (/^(l_|m_|k_|t_)/.test(c)) paImg(c); } catch(e){} }, 2500);
+/* 공성 도구 그림(l_·m_·k_·t_)도 쓸 때 받음 */
 /* 깃발: 흰 천만 진영색으로 물들인다 */
 const PA_BN = new Map();
 function paBanner(n, col){
