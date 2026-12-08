@@ -9,23 +9,26 @@ export function payment(principal, yearRate, years) {
 }
 
 export class Loan {
-  #bal; #spread; #years;
-  constructor(bal = 0, spread = 0.012, years = RE_RULES.loanYears) { this.#bal = bal; this.#spread = spread; this.#years = years; }
+  #bal; #spread; #years; #left;
+  constructor(bal = 0, spread = 0.012, years = RE_RULES.loanYears, left = years * 12) { this.#bal = bal; this.#spread = spread; this.#years = years; this.#left = left; }
   get balance() { return this.#bal; }
+  get monthsLeft() { return this.#bal > 0 ? Math.max(1, this.#left) : 0; }
   rate(econ) { return econ.rate + this.#spread; }
+  // 이번 달 낼 돈(원리금 균등, 남은 기간 기준)
+  monthly(econ) { return this.#bal > 0 ? payment(this.#bal, this.rate(econ), this.monthsLeft / 12) : 0; }
   // 한 달치 납입: 이자 + 원금. 돌려줌 {interest, principal}
   pay(econ) {
     if (this.#bal <= 0) return { interest: 0, principal: 0 };
     const r = this.rate(econ);
-    const pm = payment(this.#bal, r, this.#years);
+    const pm = this.monthly(econ);
     const interest = (this.#bal * r) / 12;
-    const principal = Math.min(this.#bal, pm - interest);
-    this.#bal -= principal;
+    const principal = this.#left <= 1 ? this.#bal : Math.min(this.#bal, pm - interest);
+    this.#bal -= principal; this.#left = Math.max(0, this.#left - 1);
     return { interest, principal };
   }
   repay(amount) { const a = Math.min(amount, this.#bal); this.#bal -= a; return a; }
-  toJSON() { return { b: this.#bal, s: this.#spread, y: this.#years }; }
-  static from(o) { return new Loan(o.b, o.s, o.y); }
+  toJSON() { return { b: this.#bal, s: this.#spread, y: this.#years, m: this.#left }; }
+  static from(o) { return new Loan(o.b, o.s, o.y, o.m ?? o.y * 12); }
 }
 
 export class Housing {

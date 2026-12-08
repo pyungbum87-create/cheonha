@@ -50,6 +50,9 @@ export class Businesses {
     if (this.#shops.length >= BIZ_RULES.maxShops) return false;
     this.#shops.push(new Shop(spec)); if (loanAmt > 0) this.#loans.push(new Loan(loanAmt, 0.03, 5)); return true;
   }
+  // 창업 대출 정보·미리 갚기
+  loanInfo(econ) { return { balance: this.debt, monthly: this.#loans.reduce((t, l) => t + l.monthly(econ), 0), monthsLeft: Math.max(0, ...this.#loans.map((l) => l.monthsLeft)) }; }
+  repay(amount) { let left = amount; for (const l of this.#loans) { left -= l.repay(left); if (left <= 0) break; } this.#loans = this.#loans.filter((l) => l.balance > 1); return amount - left; }
   payLoans(econ) { let t = 0; this.#loans.forEach((l) => { const p = l.pay(econ); t += p.interest + p.principal; }); this.#loans = this.#loans.filter((l) => l.balance > 1); return t; }
   manage() { this.#managed = true; }
   close(i) { const s = this.#shops.splice(i, 1)[0]; return s ? Math.round(s.spec.cost * BIZ_RULES.closeRecover) : 0; }

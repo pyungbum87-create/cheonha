@@ -135,6 +135,7 @@ export class Game {
     return { ok: true, msg: `${spec.name} 매입. 매달 임대료가 들어온다.` };
   }
   sellRental(i) { const r = this.rentals.sell(i); this.cash += r; this.bus.emit('changed'); return { ok: true, msg: `매도, ${r.toLocaleString()}만원 회수` }; }
+  repayBizLoan(amt) { const a = this.biz.repay(Math.min(amt, Math.max(0, this.cash))); this.cash -= a; this.bus.emit('changed'); return { ok: a > 0, msg: a ? `창업 대출 ${Math.round(a).toLocaleString()}만원 미리 갚음` : '갚을 돈이 없어요.' }; }
   repayLoan(amt) { const a = this.housing.loan.repay(Math.min(amt, this.cash)); this.cash -= a; this.bus.emit('changed'); return { ok: a > 0, msg: a ? `대출 ${a.toLocaleString()}만원 상환` : '갚을 대출이 없다.' }; }
 
   // ---------- 사건 선택지 ----------

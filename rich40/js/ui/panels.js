@@ -104,9 +104,17 @@ export class BizSheet extends GameSheet {
   render() {
     const g = this.game; this.fill(this.statusStrip());
     if (g.biz.count) {
-      this.body.append(el('h4', {}, `운영 중 ${g.biz.count}곳` + (g.biz.debt ? ` · 창업 대출 ${won(g.biz.debt)}` : '')));
+      this.body.append(el('h4', {}, `운영 중 ${g.biz.count}곳`));
       this.body.append(this.card('biz_hq', '이번 달 가게 직접 관리', '관리하면 이익 100%, 안 하면 60%', chips({ stress: 3, health: -1 }), '관리', () => this.act(g.manageShops()), g.time <= 0, this.noTime()));
       g.biz.shops.forEach((s, i) => this.body.append(el('div', { cls: 'row line' }, img(s.spec.int, 'thumb'), el('span', { cls: 'grow' }, `${s.spec.name} · ${s.months}개월째`), el('button', { cls: 'btn ghost', on: { click: () => this.ui.confirm(`${s.spec.name}을(를) 폐업할까요?`, '폐업', () => this.act(g.closeShop(i))) } }, '폐업'))));
+    }
+    if (g.biz.debt > 0) {
+      const li = g.biz.loanInfo(g.econ); const all = Math.ceil(li.balance);
+      this.body.append(el('div', { cls: 'loanbox' }, el('b', {}, '창업 대출'),
+        el('div', { cls: 'facts' }, el('div', {}, el('small', {}, '남은 대출'), el('b', {}, won(li.balance))), el('div', {}, el('small', {}, '매달 자동 상환'), el('b', {}, won(li.monthly))), el('div', {}, el('small', {}, '남은 기간'), el('b', {}, `${li.monthsLeft}개월`))),
+        el('small', { cls: 'note' }, '매달 월말 정산에서 원금+이자가 자동으로 빠져요. 미리 갚으면 이자가 줄어요(행동 안 씀).'),
+        el('div', { cls: 'seg' }, el('button', { cls: 'btn', disabled: g.cash < 1 ? 'true' : null, on: { click: () => this.act(g.repayBizLoan(1000)) } }, g.cash >= 1000 || g.cash < 1 ? '1,000만원 갚기' : `${won(g.cash)} 갚기`),
+          el('button', { cls: 'btn', disabled: g.cash < all ? 'true' : null, on: { click: () => this.ui.confirm(`창업 대출 ${won(all)}을 모두 갚을까요?`, '모두 갚기', () => this.act(g.repayBizLoan(all))) } }, '모두 갚기'))));
     }
     this.body.append(el('h4', {}, '새로 창업하기'), el('p', { cls: 'note' }, '창업비의 30% 이상을 내 돈으로, 나머지는 창업 대출(5년 상환). 개업은 행동을 쓰지 않아요.'));
     for (const b of BUSINESSES) {
@@ -236,7 +244,8 @@ export class AssetSheet extends GameSheet {
       el('h4', {}, '자산 구성'),
       el('div', { cls: 'stack' }, ...vals.map((v, i) => (v > 0 ? el('i', { style: `width:${(v / total) * 100}%;background:${PARTS[i][1]}` }) : null))),
       ...vals.map((v, i) => el('div', { cls: 'row between legend' }, el('span', {}, el('i', { cls: 'ldot', style: `background:${PARTS[i][1]}` }), PARTS[i][0]), el('b', {}, won(v), el('small', {}, ` ${Math.round((v / total) * 100)}%`)))),
-      el('div', { cls: 'row between legend' }, el('span', {}, '빚'), el('b', { cls: g.debt > 0 ? 'neg' : '' }, g.debt > 0 ? '−' + won(g.debt) : '0원')),
+      ...[['집 대출', g.housing.loan.balance], ['임대 부동산 대출', g.rentals.debt], ['창업 대출', g.biz.debt]].filter(([, v]) => v > 0).map(([n, v]) => el('div', { cls: 'row between legend' }, el('span', {}, n), el('b', { cls: 'neg' }, '−' + won(v)))),
+      g.debt > 0 ? null : el('div', { cls: 'row between legend' }, el('span', {}, '빚'), el('b', {}, '0원')),
       el('div', { cls: 'row between total' }, el('span', {}, '가진 것 − 빚 = 순자산'), el('b', {}, won(s.net))));
   }
 }

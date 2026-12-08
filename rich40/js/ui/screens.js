@@ -162,6 +162,7 @@ export class ReportPopup {
       el('div', { cls: 'rep-big ' + (r.net >= 0 ? 'pos' : 'neg') }, el('small', {}, '이번 달 남은 돈'), el('b', {}, won(r.net, { sign: true }))),
       r.netBefore != null ? el('div', { cls: 'rep-net' }, el('small', {}, '내 순자산'), el('span', {}, won(r.netBefore)), el('i', {}, '→'), el('b', {}, won(r.netAfter)), el('em', { cls: change >= 0 ? 'pos' : 'neg' }, won(change, { sign: true }))) : null,
       el('div', { cls: 'rep-io' }, el('div', {}, el('small', {}, '들어온 돈'), el('b', { cls: 'pos' }, '+' + won(sum(r.income)))), el('div', {}, el('small', {}, '나간 돈'), el('b', { cls: 'neg' }, '−' + won(sum(r.expense))))),
+      (() => { const loans = r.expense.filter(([n]) => n.includes('대출') || n.includes('상환')); return loans.length ? el('div', { cls: 'rep-loans' }, ...loans.map(([n, v]) => el('div', { cls: 'row between' }, el('span', {}, '🏦 ' + n), el('b', { cls: 'neg' }, '−' + won(v))))) : null; })(),
       el('details', { cls: 'rep-detail', open: g.month === 1 ? 'true' : null }, el('summary', {}, '상세 내역 보기'), ...r.income.map((x) => line(x, false)), ...r.expense.map((x) => line(x, true))),
       y ? el('div', { cls: 'yearcard' }, el('b', {}, `🎉 ${y.n}년차 결산`),
         el('div', { cls: 'row between' }, el('span', {}, '순자산'), el('span', {}, `${won(y.start)} → `, el('b', {}, won(y.end)))),
