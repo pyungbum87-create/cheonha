@@ -36,6 +36,17 @@ const PUZZLES = [
     inv: { 'chrys-red': 2, 'chrys-purple': 2, 'chrys-green': 1, 'chrys-blue': 1, 'willow-yellow': 3, 'ring-blue': 3, 'heart-red': 2, 'palm-green': 1 }, crowd: ['couple', 'photo', 'family'], teach: ['wind'], stars: [140, 280, 355] }
 ];
 
+/* 첫 판 손가락 안내: 어떤 불꽃을 어느 칸에 놓는지 하나씩 */
+const GUIDES = {
+  p1: [
+    { k: 'ring-blue', r: 0, c: 2, say: '① 아래 파란 링이 골라져 있어요. 반짝이는 칸(맨 아래 가운데)을 누르세요.' },
+    { k: 'chrys-red', r: 1, c: 2, say: '② 이번엔 국화! 링 바로 위 칸에 놓으면 "꽃 피우기" 콤보예요.' },
+    { k: 'chrys-red', r: 1, c: 0, say: '③ 같은 줄 왼쪽 끝에도 국화를 놓으세요.' },
+    { k: 'chrys-red', r: 1, c: 4, say: '④ 오른쪽 끝에도 국화 → 좌우가 같으면 "대칭" 콤보!' }
+  ]
+};
+const GUIDE_DONE = '잘했어요! 남은 불꽃도 자유롭게 놓아 보세요. 버들 3개를 한 줄에 나란히 놓으면 "황금 커튼". 다 놓았으면 [공연 보기]!';
+
 /* ---------- 설계판(격자) ---------- */
 class Board {
   constructor(rows, cells = null) { this.rows = rows; this.cells = cells || Array.from({ length: rows }, () => Array(COLS).fill(null)); }
@@ -150,7 +161,7 @@ class Progress {
 const $ = (s, el = document) => el.querySelector(s);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const starStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
-const shellIcon = (shape, color, cls = '') => `<span class="ic ${cls}"><img src="a/s_${shape}.webp" alt=""><i class="dot c-${color}"></i></span>`;
+const shellIcon = (shape, color, cls = '') => `<span class="ic ${cls}"><img src="a/s_${shape}.webp" alt="" draggable="false"><i class="dot c-${color}"></i></span>`;
 const comboChips = hits => { const counts = {}; hits.forEach(h => { counts[h.combo.id] = (counts[h.combo.id] || 0) + 1; });
   return Object.entries(counts).map(([id, n]) => `<span class="chip ${COMBO_BY_ID[id].bad ? 'bad' : ''}" style="--cc:${COMBO_BY_ID[id].color}">${COMBO_BY_ID[id].name}${n > 1 ? ' ×' + n : ''}</span>`).join(''); };
 
@@ -181,7 +192,9 @@ class BoardScreen extends Screen {
     this.idx = i; this.pz = PUZZLES[i];
     const saved = this.p.boards[this.pz.id];
     this.board = new Board(this.pz.rows, saved && saved.length === this.pz.rows ? saved.map(r => r.slice()) : null);
-    this.history = []; this.sel = Object.keys(this.pz.inv)[0]; this.prevTotal = null; this.lastIds = null;
+    this.history = []; this.sel = Object.keys(this.pz.inv)[0]; this.prevTotal = null; this.lastIds = null; this.doneMsg = false;
+    const g = GUIDES[this.pz.id]; this.guide = g && !this.p.tips['guide_' + this.pz.id] && !this.board.each().next().value ? g.slice() : null;
+    if (this.guide) this.sel = this.guide[0].k;
   }
   get inv() { const left = { ...this.pz.inv }; for (const s of this.board.each()) left[keyOf(s.shape, s.color)]--; return left; }
   enter() {
@@ -190,8 +203,10 @@ class BoardScreen extends Screen {
       <div class="client card"><img src="a/${pz.face}.webp" alt=""><p><b>${esc(pz.who)}</b> “${esc(pz.line)}”</p></div>
       <div class="scorebar card"><div class="num"><small>설계 점수</small><b id="score">0</b></div><div class="bar"><i id="fill"></i>${pz.stars.map((t, k) => `<span style="left:${t / pz.stars[2] * 92}%">★${k + 1}<br>${t}</span>`).join('')}</div></div>
       <div class="chips" id="chips"></div>
+      <div class="guide" id="guide"></div>
       <div class="boardwrap"><div class="rowlabels" id="rl"></div><div class="skybox"><canvas id="bsky"></canvas><div class="grid" id="grid"></div><svg class="links" id="links"></svg>${pz.wind ? '<div class="wind">바람 → 공연 때 오른쪽으로 한 칸씩 밀림</div>' : ''}</div></div>
       <div class="crowds">${pz.crowd.map((t, zi) => t ? `<div class="crowd card z${zi}"><b>${CROWDS[t].name}</b><small>${CROWDS[t].shapes.map(s => SHELLS[s].name).join('·')} ${CROWDS[t].colors.map(c => `<i class="dot c-${c}"></i>`).join('')}</small></div>` : `<div class="crowd empty z${zi}">빈자리</div>`).join('')}</div>
+      <div class="traylab">아래 불꽃을 고른 뒤 ↑ 반짝이는 빈칸을 누르거나, 끌어다 놓으세요</div>
       <div class="tray" id="tray"></div>
       <div class="row"><button class="ghost" id="bUndo">되돌리기</button><button class="ghost" id="bClear">비우기</button><button class="big" id="bShow">공연 보기</button></div>`;
     this.sky = new BoardSky($('#bsky', this.el), this.app.audio);
@@ -206,12 +221,12 @@ class BoardScreen extends Screen {
     this.tip();
   }
   tip() {
-    const pz = this.pz, k = 'tip_' + pz.id; if (this.p.tips[k]) return; this.p.tips[k] = 1; this.p.save();
+    const pz = this.pz, k = 'tip_' + pz.id; if (this.p.tips[k] || this.guide) return; this.p.tips[k] = 1; this.p.save();
     const lines = pz.teach.map(id => id === 'wind' ? '바람: 공연 때 모든 불꽃이 오른쪽으로 한 칸 밀린다. 점수도 밀린 자리로 계산되고, 맨 오른쪽 칸 불꽃은 꺼진다.' : `${COMBO_BY_ID[id].name}: ${COMBO_BY_ID[id].desc}`);
-    this.app.modal(`<h3>이번 판에서 배울 것</h3>${lines.map(l => `<p>• ${esc(l)}</p>`).join('')}${this.idx === 0 ? '<p class="muted">아래에서 불꽃을 고르고 칸을 누르면 놓입니다. 놓은 칸을 다시 누르면 뺍니다. 왼쪽 줄 번호를 누르면 그 줄만 미리 터뜨려 봅니다. 아래 줄부터 먼저 터집니다.</p>' : ''}`);
+    this.app.modal(`<h3>이번 판에서 배울 것</h3>${lines.map(l => `<p>• ${esc(l)}</p>`).join('')}`);
   }
   buildGrid() {
-    const g = $('#grid', this.el), rl = $('#rl', this.el); g.style.gridTemplateRows = `repeat(${this.pz.rows}, 1fr)`; g.style.setProperty('--rh', (this.pz.rows >= 8 ? 44 : this.pz.rows >= 6 ? 50 : 58) + 'px'); rl.style.gridTemplateRows = g.style.gridTemplateRows;
+    const g = $('#grid', this.el), rl = $('#rl', this.el); g.style.gridTemplateRows = `repeat(${this.pz.rows}, 1fr)`; g.style.setProperty('--rh', (this.pz.rows >= 8 ? 38 : this.pz.rows >= 6 ? 46 : 56) + 'px'); rl.style.gridTemplateRows = g.style.gridTemplateRows;
     let html = '', lab = '';
     for (let r = this.pz.rows - 1; r >= 0; r--) { lab += `<button class="rl" data-r="${r}" aria-label="${r + 1}줄 미리보기">${r + 1}</button>`;
       for (let c = 0; c < COLS; c++) html += `<button class="cell" data-r="${r}" data-c="${c}" aria-label="${r + 1}줄 ${c + 1}칸"></button>`; }
@@ -224,6 +239,8 @@ class BoardScreen extends Screen {
   push() { this.history.push(this.board.clone()); if (this.history.length > 60) this.history.shift(); }
   undo() { const b = this.history.pop(); if (b) { this.board = b; this.render(); } else this.app.toast('되돌릴 것이 없어요'); }
   tapCell(r, c) {
+    const step = this.guide?.[0];
+    if (step) { if (r !== step.r || c !== step.c) { this.app.toast('반짝이는 칸을 눌러 주세요'); this.flashTarget(); return; } this.sel = step.k; }
     const cur = this.board.get(r, c);
     if (cur && (!this.sel || keyOf(cur.shape, cur.color) === this.sel)) { this.push(); this.board.set(r, c, null); this.render(); return; }
     if (!this.sel) { this.app.toast('아래에서 불꽃을 먼저 고르세요'); return; }
@@ -231,6 +248,7 @@ class BoardScreen extends Screen {
     this.push(); const v = parseKey(this.sel); this.board.set(r, c, v); this.app.audio.init();
     const [x, y] = this.cellCenter(r, c); this.sky.burstAt(x, y, v.shape, v.color);
     if (this.inv[this.sel] <= 0) this.sel = Object.keys(this.pz.inv).find(k => this.inv[k] > 0) || null;
+    if (step) { this.guide.shift(); if (this.guide.length) this.sel = this.guide[0].k; else { this.guide = null; this.p.tips['guide_' + this.pz.id] = 1; this.p.tips['tip_' + this.pz.id] = 1; this.p.save(); this.doneMsg = true; } }
     this.render(true, [r, c]);
   }
   previewRow(r) { this.app.audio.init(); let k = 0; for (let c = 0; c < COLS; c++) { const v = this.board.get(r, c); if (!v) continue; const [x, y] = this.cellCenter(r, c); setTimeout(() => this.sky.burstAt(x, y, v.shape, v.color, false), k++ * 90); }
@@ -239,8 +257,31 @@ class BoardScreen extends Screen {
     const inv = this.inv;
     $('#tray', this.el).innerHTML = Object.keys(this.pz.inv).map(k => { const { shape, color } = parseKey(k), n = inv[k];
       return `<button class="card tcard ${this.sel === k ? 'on' : ''} ${n ? '' : 'used'}" data-k="${k}">${shellIcon(shape, color)}<small>${SHELLS[shape].name}</small><em>${n}</em></button>`; }).join('');
-    this.el.querySelectorAll('.tcard').forEach(b => b.onclick = () => { this.sel = this.sel === b.dataset.k ? null : b.dataset.k; this.renderTray(); });
+    this.el.querySelectorAll('.tcard').forEach(b => { b.onclick = () => { if (this.guide) { this.app.toast('지금은 안내대로 해 볼게요'); return; } this.sel = this.sel === b.dataset.k ? null : b.dataset.k; this.renderTray(); this.renderHints(); };
+      b.onpointerdown = e => this.dragStart(e, b.dataset.k); });
+    this.renderHints();
   }
+  /* 끌어다 놓기: 카드를 위로 끌면 손가락을 따라오고, 칸 위에서 놓으면 그 칸에 놓인다 */
+  dragStart(e, k) {
+    if (this.guide && k !== this.guide[0].k) return; const x0 = e.clientX, y0 = e.clientY; let ghost = null;
+    const move = ev => { if (!ghost && y0 - ev.clientY > 12) { ghost = document.createElement('div'); ghost.className = 'dragghost'; const { shape, color } = parseKey(k); ghost.innerHTML = shellIcon(shape, color); document.body.appendChild(ghost); }
+      if (ghost) { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; } };
+    const up = ev => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (!ghost) return; ghost.remove(); if (ev.type === 'pointercancel') return;
+      const cell = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.cell'); if (!cell) return;
+      if (!this.guide) this.sel = k; this.tapCell(+cell.dataset.r, +cell.dataset.c); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+  /* 지금 무엇을 할지: 위 안내 줄 + 빈칸 반짝임 */
+  renderHints() {
+    const g = $('#grid', this.el), gd = $('#guide', this.el); if (!g) return; const step = this.guide?.[0];
+    g.classList.toggle('armed', !!this.sel && !step);
+    g.querySelectorAll('.cell').forEach(b => b.classList.toggle('target', !!step && +b.dataset.r === step.r && +b.dataset.c === step.c));
+    if (step) gd.textContent = step.say;
+    else if (this.doneMsg) { gd.textContent = GUIDE_DONE; }
+    else if (this.sel) { const { shape, color } = parseKey(this.sel); gd.textContent = this.inv[this.sel] > 0 ? `${SHELLS[shape].name}을(를) 놓을 빈칸을 누르세요 (남은 ${this.inv[this.sel]}개)` : '그 불꽃은 다 썼어요. 다른 불꽃을 고르세요'; }
+    else gd.textContent = '아래에서 불꽃을 하나 고르세요';
+  }
+  flashTarget() { const t = $('.cell.target', this.el); if (!t) return; t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); }
   render(pop = false, at = null) {
     const ev = Scorer.evaluate(this.board, this.pz); this.ev = ev;
     this.el.querySelectorAll('.cell').forEach(b => { const v = this.board.get(+b.dataset.r, +b.dataset.c); b.innerHTML = v ? shellIcon(v.shape, v.color, 'big') : ''; b.classList.toggle('full', !!v); });
