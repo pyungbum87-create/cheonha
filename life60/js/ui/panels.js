@@ -24,7 +24,7 @@ const HINTS = {
   health: '건강이 낮으면 병원비 사건, 스트레스가 높으면 번아웃이 와요. 나이가 들수록 건강의 최고치가 낮아지니 꾸준히 챙겨요. 건강이 0이 되면 게임이 끝나요.',
   money: '고정비를 줄이면 1년 동안 생활비가 8% 줄어요. 작은 절약이 35년 동안 크게 쌓여요. 생활비는 고정비를 내고 남는 돈이 많을수록 함께 늘어나요.',
   assets: '<b>순자산</b> = 가진 것 전부 − 빚. 그래프는 시작부터 매달의 순자산이에요.',
-  members: '가족 한 사람 한 사람의 나이와 상황이에요. 아이는 해마다 자라고, 부모님은 내가 나이 들수록 건강이 약해지세요.',
+  members: '가족과 곁에 있는 사람들이에요. 친구·동료·동생은 인생 내내 다시 등장하고, 믿음과 형편에 따라 빌려준 돈의 결과가 달라져요. 아이는 해마다 자라고, 부모님은 내가 나이 들수록 건강이 약해지세요.',
 };
 
 class GameSheet extends Sheet {
@@ -295,6 +295,8 @@ export class FamilySheet extends GameSheet {
     if (sp) this.body.append(member(`${sp.art}_neutral`, `${sp.title} ${sp.name}`, f.dualIncome ? '직장 다님(맞벌이)' : '집안일·육아 담당'));
     f.kids.forEach((k) => this.body.append(member(f.kidArt(k), `${k.id === 'son' ? '아들' : '딸'} ${k.name} (${k.age}세)`, k.age < 7 ? '어린이집·유치원' : k.age < 13 ? '초등학생' : k.age < 19 ? '중·고등학생' : k.age < 25 ? '대학생' : k.out ? '독립함' : '사회인(같이 삶)')));
     if (!sp) this.body.append(el('p', { cls: 'note' }, f.dates >= 2 ? '요즘 만나는 사람이 있다. 곧 좋은 소식이 있을지도?' : '‘소개팅·새로운 만남’을 하면 결혼할 기회가 생겨요(선택은 자유).'));
+    this.body.append(el('h4', {}, '곁에 있는 사람들'));
+    g.people.list.forEach((x) => this.body.append(member(x.info.art, x.label, `친밀 ${Math.round(x.close)} · 믿음 ${Math.round(x.trust)} · 형편 ${x.fortuneText}${x.loan ? ` · 빌려준 돈 ${won(x.loan.amt)}` : ''}${x.guar ? ' · 보증 서 줌' : ''}`)));
     const pa = g.parents;
     this.body.append(member(pa.art, '부모님', pa.alive ? `형편 ${pa.info.name} · 건강 ${Math.round(pa.health)}${pa.needsCare ? ' · 돌봄 필요' : ''}` : '하늘에서 지켜보고 계신다'));
     this.body.append(el('p', { cls: 'note' }, `이번 달 생활비 약 ${won(g.living)} · 교육비 ${won(f.eduCost(g.econ.inflIndex))}${g.burden ? ` · ${g.origin.burden.name} ${won(g.burden)}` : ''}`));

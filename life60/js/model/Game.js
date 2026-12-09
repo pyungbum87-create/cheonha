@@ -5,6 +5,7 @@ import { Stats, Career, Family, Parents, PersonalDebts } from './life.js?v=6';
 import { Housing, RentalSet } from './property.js?v=6';
 import { Portfolio } from './holdings.js?v=6';
 import { SideJobs, Businesses, Pension } from './income.js?v=6';
+import { People } from './people.js?v=6';
 import { Economy, EventDeck, EndingJudge, Retirement, ChapterGoals } from './world.js?v=6';
 
 const WEALTH_STEPS = [3000, 10000, 30000, 70000, 150000];
@@ -18,7 +19,7 @@ export class Game {
     this.family = new Family(this.career.job.livingMult || 1); this.parents = new Parents(o.parents); this.loans = new PersonalDebts(o.debts);
     this.housing = new Housing(o.home); this.rentals = new RentalSet(); this.portfolio = new Portfolio();
     this.side = new SideJobs(); this.biz = new Businesses(); this.pension = new Pension();
-    this.econ = new Economy(); this.deck = new EventDeck();
+    this.econ = new Economy(); this.deck = new EventDeck(); this.people = new People();
     this.flags = { setback: false, broke: 0, ended: null, lastFamilyMonth: 0, queue: [], cur: [], last: [], ms: {}, goals: [] };
     this.pending = null; this.history = [];
     this.startNet = this.netWorth;
@@ -38,7 +39,7 @@ export class Game {
   get netWorth() { return Math.round(this.assets - this.debt + Math.min(0, this.cash)); }
   get wealthStage() { return 1 + WEALTH_STEPS.filter((v) => this.netWorth >= v).length; }
   // 관계 점수: 가족·관계 수치(사람 사건이 붙으면 함께 반영)
-  get relationScore() { return this.stats.get('family'); }
+  get relationScore() { return Math.round(this.stats.get('family') * 0.6 + this.people.avgClose * 0.4); }
   // 생활 수준 기준이 되는 집안 수입(월급·배우자·성과급 평균)
   get householdIncome() { return this.career.salary + Math.max(0, this.career.bonus) + this.family.spouseIncome(START.spouseSalary, this.econ.inflIndex); }
   // 고정비(교육·주거·빚·부양·차)를 내고 남는 돈: 생활 수준이 이만큼을 따라 오른다
@@ -132,7 +133,13 @@ export class Game {
     this.bus.emit('changed'); return { ok: true, msg, pose: id };
   }
   // 디자이너는 회사 성과가 덜 오른다(성과 −15%)
-  #jobEffect(cat, eff) { const m = this.career.job.perfMult; return cat === 'work' && m && eff.perf > 0 ? { ...eff, perf: Math.round(eff.perf * m) } : eff; }
+  // 디자이너는 회사 성과가 덜 오르고(−15%), 기술은 높을수록 더디게 는다
+  #jobEffect(cat, eff) {
+    const out = { ...eff }; const m = this.career.job.perfMult;
+    if (cat === 'work' && m && out.perf > 0) out.perf = Math.round(out.perf * m);
+    if (out.skill > 0) out.skill = Math.round(out.skill * Math.max(0.25, 1 - this.stats.get('skill') / 110) * 10) / 10;
+    return out;
+  }
 
   #special = {
     negotiate() { return this.career.negotiate(this.stats, this.rng, this.year).msg; },
@@ -142,6 +149,7 @@ export class Game {
     frugal() { this.family.startFrugal(); return '고정비를 정리했다. 1년 동안 생활비 8% 절감'; },
     budget() { this.family.startFrugal(); return '함께 예산을 세웠다. 1년 동안 생활비 8% 절감'; },
     checkup() { if (this.stats.get('health') < 50) { this.stats.change({ health: 6 }); return '검진에서 일찍 발견해 치료했다. 건강 회복'; } return '검진 결과 이상 없음. 마음이 놓인다'; },
+    meetPeople() { const p = this.people.meet(); return `${p.label}와 시간을 보냈다. 한결 가까워졌다.`; },
     visitParents() { if (this.parents.alive) this.parents.recover(1); return this.parents.alive ? '부모님과 저녁을 먹었다. 표정이 밝아지셨다.' : '부모님 산소에 다녀왔다.'; },
   };
 
@@ -267,6 +275,16 @@ export class Game {
   // 선택·사건에 붙는 특별 처리(이름 → 동작)
   #specials = {
     jobloss() { const sev = this.career.loseJob(); this.cash += sev; this.flags.setback = true; return sev ? `퇴직금·위로금 ${sev.toLocaleString()}만원. ‘이직 면접’으로 다시 일을 찾자.` : ''; },
+    pLend(o) { this.people.lend(o.npc, o.amt, this.month, this.rng, o.long); return ''; },
+    pClose(o) { this.people.get(o.npc).change(o.d || 0, o.t || 0); return ''; },
+    pGuar(o) { this.people.guarantee(o.npc, o.amt, this.month, this.rng); return ''; },
+    pWait(o) { this.people.wait(o.npc, this.month, this.rng); return ''; },
+    pPress(o) { const got = this.people.press(o.npc); this.cash += got; return `(+${got.toLocaleString()}만원)`; },
+    pForgive(o) { this.people.forgive(o.npc); return ''; },
+    pFrugal() { this.family.startFrugal(); return ''; },
+    pSpouseOff() { if (this.family.dualIncome) this.family.toggleDual(); return '외벌이가 됐다.'; },
+    pSpouseJob() { if (this.rng.chance(0.6)) return '다행히 새 일자리를 찾았다.'; if (this.family.dualIncome) this.family.toggleDual(); return '쉽지 않았다. 당분간 외벌이다.'; },
+    pJob() { const r = this.career.jobChange(this.stats, { chance: () => true, range: () => 0 }, Math.min(this.age, 49), this.month); return r.ok ? '' : r.msg; },
     bizFix(o) { this.biz.fixCrisis(o.shop); return ''; },
     bizPrice(o) { this.biz.priceUp(o.shop); return ''; },
     bizClose(o) { const r = this.closeShop(o.shop); return r.msg; },
@@ -310,7 +328,7 @@ export class Game {
     this.housing.grow(this.econ, this.rng);
     // 몸과 마음의 자연 변화(나이가 들수록 건강이 조금 더 빨리 준다)
     const ageDrain = 0.12 + Math.max(0, this.age - 35) * 0.012;
-    this.stats.change({ health: -ageDrain, perf: this.stats.get('perf') > 40 ? -2 : 1, stress: this.career.employed ? 1 : 3 });
+    this.stats.change({ health: -ageDrain, perf: this.stats.get('perf') > 40 ? -2 : 1, stress: this.career.employed ? 1 : 3, skill: this.stats.get('skill') > 40 ? -0.15 : 0 });
     // 관계는 꾸준히 챙겨야 유지된다. 건강은 나이에 따라 오를 수 있는 한계가 낮아진다
     this.stats.change({ family: this.month - this.flags.lastFamilyMonth > 2 ? -2.5 : -1 });
     this.stats.cap('health', this.healthCap);
@@ -332,7 +350,8 @@ export class Game {
       const pn = this.parents.yearEnd(this.age + 1, this.rng); if (pn) { rep.notes.push(pn); this.stats.change({ stress: 10, family: 4 }); }
     }
     // 사건
-    const ev = forced ? this.deck.byId(forced) : bz.crisis !== null ? this.#crisisEvent(bz.crisis) : this.deck.draw(this, this.rng);
+    this.people.monthTick(this.rng, this.econ);
+    const ev = forced ? this.deck.byId(forced) : bz.crisis !== null ? this.#crisisEvent(bz.crisis) : this.people.draw(this, this.rng) || this.deck.draw(this, this.rng);
     if (ev) rep.event = this.#applyEvent(ev);
     // 장 목표 판정
     for (const gl of this.flags.goals || []) if (gl.done === null && this.month + 1 >= gl.due) { gl.done = ChapterGoals.check(this, gl); rep.notes.push(`${gl.done ? '🎯 목표 달성' : '목표 미달'}: ${ChapterGoals.info(gl.id).name}`); }
@@ -435,14 +454,14 @@ export class Game {
   // ---------- 저장 ----------
   toJSON() {
     return {
-      v: 6, g: this.hero, seed: this.rng.seed, m: this.month, c: this.cash, t: this.time, st: this.stats, ca: this.career, fa: this.family, pa: this.parents, pd: this.loans,
+      v: 6, g: this.hero, seed: this.rng.seed, m: this.month, c: this.cash, t: this.time, st: this.stats, ca: this.career, fa: this.family, pa: this.parents, pd: this.loans, pp: this.people,
       ho: this.housing, re: this.rentals, po: this.portfolio, sj: this.side, bz: this.biz, pe: this.pension, ec: this.econ, dk: this.deck, f: this.flags, h: this.history, sn: this.startNet, pend: this.pending || null,
     };
   }
   static load(bus, o) {
     if (o.v !== 6) return null;
     const g = new Game(bus, o.g, o.seed);
-    g.month = o.m; g.cash = o.c; g.time = o.t; g.stats.load(o.st); g.career.load(o.ca); g.family.load(o.fa); g.parents.load(o.pa); g.loans.load(o.pd); g.housing.load(o.ho);
+    g.month = o.m; g.cash = o.c; g.time = o.t; g.stats.load(o.st); g.career.load(o.ca); g.family.load(o.fa); g.parents.load(o.pa); g.loans.load(o.pd); g.people.load(o.pp); g.housing.load(o.ho);
     g.rentals.load(o.re); g.portfolio.load(o.po); g.side.load(o.sj); g.biz.load(o.bz); g.pension.load(o.pe); g.econ.load(o.ec); g.deck.load(o.dk);
     g.flags = o.f; g.pending = o.pend || null; g.history = o.h || []; g.startNet = o.sn ?? g.netWorth; g.flags.queue ||= []; g.flags.ms ||= {}; g.flags.goals ||= [];
     return g;

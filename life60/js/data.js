@@ -72,6 +72,12 @@ export const PARENTS = {
   rich: { name: '넉넉함', inherit: [15000, 30000], careShare: 0.2 },
   debt: { name: '빚이 있음', inherit: [0, 0], careShare: 0.8 },
 };
+// 인생 내내 다시 등장하는 고정 인물 3명
+export const PEOPLE = {
+  friend: { name: '오태준', title: '오랜 친구', art: 'npc_05' },
+  coworker: { name: '한별', title: '직장 동료', art: 'npc_07' },
+  sibling: { name: '정우', title: '동생', art: 'npc_03' },
+};
 // 나이대 장 7개
 export const CHAPTERS = [
   { n: 1, from: 25, name: '사회 첫걸음', next: '결혼, 전세, 첫 창업 기회가 찾아오는 나이' },
@@ -196,7 +202,7 @@ export const ACTIONS = {
     { id: 'chores', name: '가사 분담', need: 'married', card: 'hh_housework', effect: { family: 4, stress: 1 } },
     { id: 'dualIncome', name: '배우자 일 시작/쉬기', need: 'married', card: 'hh_dualincome', special: 'dualIncome' },
     { id: 'trip', name: '가족 여행', need: 'married', card: 'ach_trip', cost: 250, effect: { family: 16, stress: -12, health: 3 } },
-    { id: 'friends', name: '친구들과 모임', need: 'single', card: 'hh_dineout', cost: 15, effect: { family: 6, stress: -6 } },
+    { id: 'friends', name: '친구·동료·동생 챙기기', card: 'hh_dineout', cost: 15, effect: { family: 3, stress: -5 }, special: 'meetPeople' },
     { id: 'parents', name: '부모님 찾아뵙기', card: 'ach_parents', cost: 10, effect: { family: 5, stress: -2 }, special: 'visitParents' },
     { id: 'dating', name: '소개팅·새로운 만남', need: 'single', card: 'fam_love', cost: 20, effect: { family: 4, stress: -2 }, special: 'dating' },
     { id: 'soloTrip', name: '혼자 여행', need: 'single', card: 'ach_hobby', cost: 120, effect: { stress: -14, health: 3 } },
@@ -243,11 +249,6 @@ export const EVENTS = [
   { id: 'teamDinner', title: '이번 달 회식이 유난히 잦았다', art: 'job_boss', weight: 3, cond: 'employed', effect: { health: -3, stress: 2, perf: 2 } },
   { id: 'moveOut', title: '집주인이 집을 판다며 이사를 부탁했다', art: 're_contract', weight: 2, cond: 'renting', money: [-180, -90], effect: { stress: 5 } },
   // ── v4 추가: 선택 사건(선택은 기억되고 몇 달·몇 년 뒤 결과가 돌아온다) ──
-  { id: 'lendFriend', title: '오랜 친구가 급하게 500만원을 빌려 달라고 한다', art: 'npc_05', weight: 3, once: true, opts: [
-    { k: 'yes', label: '빌려준다', note: '−500만원', cash: -500, minCash: 500, effect: { family: 3 }, msg: '친구가 몇 번이고 고맙다고 했다.', next: { ids: [['friendRepay', 0.6], ['friendGone', 0.4]], after: [6, 18] } },
-    { k: 'no', label: '정중히 거절한다', effect: { family: -2 }, msg: '서운한 눈치였지만 이해해 줬다.' }] },
-  { id: 'friendRepay', chain: true, title: '그때 돈을 빌린 친구가 이자까지 얹어 갚았다', art: 'fin_cashstack', money: [540, 600], effect: { family: 4, stress: -3 } },
-  { id: 'friendGone', chain: true, title: '돈을 빌려 간 친구와 연락이 끊겼다', art: 'm_sad', effect: { stress: 7, family: -2 } },
   { id: 'friendBiz', title: '대학 친구가 같이 가게를 차리자고 한다(2,000만원)', art: 'start_franchise', weight: 2, cond: 'employedYoung', once: true, opts: [
     { k: 'yes', label: '2,000만원 투자', note: '몇 년 뒤 결과', cash: -2000, minCash: 2000, msg: '계약서에 도장을 찍었다. 잘 되겠지?', next: { ids: [['friendBizWin', 0.45], ['friendBizFail', 0.55]], after: [24, 42] } },
     { k: 'no', label: '내 일에 집중한다', msg: '고민 끝에 거절했다.', next: { ids: [['friendBizLater', 1]], after: [30, 54] } }] },
