@@ -1,6 +1,6 @@
 // 게임 진행 담당: 한 달 행동 → 월말 정산 → 사건 → 장 결산 → 60세 결산. 화면은 모름(이벤트로만 알림)
 import { Rng, clamp } from '../core/core.js?v=6';
-import { START, LIVING, ACTIONS, SIDEJOBS, BUSINESSES, HOMES, RENTALS, PRODUCTS, NAMES, ORIGINS, CHAPTERS, FEATURES, heroOf } from '../data.js?v=6';
+import { START, LIVING, ACTIONS, SIDEJOBS, BUSINESSES, BIZ_RULES, BIZ_CRISES, HOMES, RENTALS, PRODUCTS, NAMES, ORIGINS, CHAPTERS, FEATURES, heroOf } from '../data.js?v=6';
 import { Stats, Career, Family, Parents, PersonalDebts } from './life.js?v=6';
 import { Housing, RentalSet } from './property.js?v=6';
 import { Portfolio } from './holdings.js?v=6';
@@ -61,7 +61,7 @@ export class Game {
   get passiveIncome() {
     const port = this.portfolio.list.reduce((s, h) => s + h.payout() + (h.id === 'deposit' ? h.value * this.econ.rate / 12 : 0), 0);
     const rent = this.rentals.list.reduce((s, r) => s + r.value * r.spec.yieldM, 0);
-    const bizAvg = this.biz.shops.reduce((s, b) => s + b.spec.mu * 0.6, 0);
+    const bizAvg = this.biz.shops.reduce((s, b) => s + Math.max(0, b.avg) * 0.6, 0);
     return Math.round(port + rent + bizAvg);
   }
   // 이번 달 예상 수지(사건·투자 변동 제외)
@@ -136,7 +136,7 @@ export class Game {
 
   #special = {
     negotiate() { return this.career.negotiate(this.stats, this.rng, this.year).msg; },
-    jobchange() { return this.career.jobChange(this.stats, this.rng, this.age, this.month).msg; },
+    jobchange() { if (this.career.selfEmployed) return '가게를 하는 동안에는 회사에 다닐 수 없다. 가게를 정리하면 다시 일자리를 찾을 수 있다.'; return this.career.jobChange(this.stats, this.rng, this.age, this.month).msg; },
     dualIncome() { const on = this.family.toggleDual(); return on ? `${this.spouse.title}가 일을 시작했다. 수입↑, 가족 시간↓` : `${this.spouse.title}가 일을 쉬기로 했다. 가족 시간↑`; },
     dating() { this.family.date(); return this.family.dates >= 2 ? '마음이 잘 맞는 사람을 만나고 있다.' : '좋은 만남이었다. 몇 번 더 만나 보자.'; },
     frugal() { this.family.startFrugal(); return '고정비를 정리했다. 1년 동안 생활비 8% 절감'; },
@@ -154,21 +154,43 @@ export class Game {
     return { ok: true, msg: `${s.name} — 이번 달 예상 수입 ${Math.round(this.side.income(s) * (this.career.job.sideMult || 1))}만원`, pose: 'side' };
   }
 
+  // 창업 비용(물가 반영)과 필요한 내 돈
+  shopQuote(id) { const b = BUSINESSES.find((x) => x.id === id); const cost = Math.round(b.cost * this.econ.inflIndex); return { cost, own: Math.ceil(cost * BIZ_RULES.ownShare) }; }
+  // fullTime 가게는 회사를 그만둬야 연다
   openShop(id) {
-    const b = BUSINESSES.find((x) => x.id === id);
-    const own = Math.ceil(b.cost * 0.3);
+    const b = BUSINESSES.find((x) => x.id === id); const { cost, own } = this.shopQuote(id);
+    const quit = b.fullTime && this.career.employed;
     if (this.cash < own) return { ok: false, msg: `자기 자금 ${own.toLocaleString()}만원 이상 필요(나머지는 창업 대출)` };
-    const pay = Math.min(this.cash, b.cost); const loan = b.cost - pay;
-    if (!this.biz.open(b, loan)) return { ok: false, msg: '가게는 4개까지' };
-    this.cash -= pay; this.stats.change({ stress: 8 }); this.bus.emit('changed');
-    return { ok: true, msg: `${b.name} 개업!${loan ? ` 창업 대출 ${loan.toLocaleString()}만원(5년 상환).` : ''} 매달 직접 관리하면 이익이 커진다.` };
+    const pay = Math.min(this.cash, cost); const loan = cost - pay;
+    if (!this.biz.open(b, loan, this.rng)) return { ok: false, msg: `가게는 ${BIZ_RULES.maxShops}개까지` };
+    this.cash -= pay; this.stats.change({ stress: 8 }); if (b.fullTime && !this.career.selfEmployed) this.career.quit(); this.bus.emit('changed');
+    return { ok: true, msg: `${quit ? '회사를 그만두고 ' : ''}${b.name} 개업!${loan ? ` 창업 대출 ${loan.toLocaleString()}만원(5년 상환).` : ''} 매달 직접 관리하면 이익이 커진다.` };
   }
   manageShops() {
     if (!this.biz.count) return { ok: false, msg: '운영 중인 가게가 없다.' };
+    if (this.biz.managed) return { ok: false, msg: '이번 달은 이미 가게를 챙겼다.' };
     if (!this.#spendTime()) return { ok: false, msg: '이번 달 시간을 다 썼다.' };
     this.biz.manage(); this.#log(['b']); this.bus.emit('changed'); return { ok: true, msg: '이번 달 가게를 직접 챙긴다.', pose: 'biz' };
   }
-  closeShop(i) { const r = this.biz.close(i); this.cash += r; this.bus.emit('changed'); return { ok: true, msg: `폐업 정리, ${r}만원 회수` }; }
+  // 폐업: 정산서를 돌려준다(실패 화면이 아니라 돈 계산)
+  closeShop(i) {
+    const name = this.biz.shops[i]?.spec.name; const st = this.biz.close(i); if (!st) return { ok: false, msg: '없는 가게' };
+    this.cash += st.total; this.stats.change({ stress: -4 });
+    if (this.career.selfEmployed && !this.biz.shops.some((s) => s.spec.fullTime)) this.career.endSelf();
+    this.bus.emit('changed');
+    return { ok: true, msg: `${name} 폐업 정산: ${st.total >= 0 ? '+' : ''}${st.total.toLocaleString()}만원`, settle: st };
+  }
+  // 가게 위기 카드(선택지 4개)
+  #crisisEvent(i) {
+    const s = this.biz.shops[i]; const c = BIZ_CRISES[s.crisis.id]; const infl = this.econ.inflIndex;
+    const fix = Math.round(c.fix[0] * infl); const loss = Math.round(s.spec.mu * c.loss * infl);
+    const back = s.settlement(infl).total;
+    return { id: 'bizCrisis', title: `${s.spec.name}: ${c.title}`, art: c.art, msg: `앞으로 약 ${s.crisis.left}개월 동안 매달 이익이 ${loss.toLocaleString()}만원쯤 줄어요. 운영자금 ${s.fund.toLocaleString()}만원.`, opts: [
+      { k: 'fix', label: c.fix[1], note: `−${fix}만원 · 위기 기간 단축`, cash: -fix, minCash: fix, special: 'bizFix', shop: i, msg: '발 빠르게 대응했다. 위기가 빨리 지나갈 것 같다.' },
+      { k: 'price', label: '가격 올리기', note: '손해 절반 · 손님 줄어듦', special: 'bizPrice', shop: i, msg: '가격을 올렸다. 손님이 조금 줄었다.' },
+      { k: 'close', label: '폐업한다', note: `지금 접으면 ${back.toLocaleString()}만원 회수`, special: 'bizClose', shop: i },
+      { k: 'wait', label: '버틴다', note: `예상 손해 ${(loss * s.crisis.left).toLocaleString()}만원`, msg: '이를 악물고 버텨 보기로 했다.' }] };
+  }
 
   buy(pid, amt) {
     if (amt > this.cash) return { ok: false, msg: '현금이 부족하다.' };
@@ -245,7 +267,9 @@ export class Game {
   // 선택·사건에 붙는 특별 처리(이름 → 동작)
   #specials = {
     jobloss() { const sev = this.career.loseJob(); this.cash += sev; this.flags.setback = true; return sev ? `퇴직금·위로금 ${sev.toLocaleString()}만원. ‘이직 면접’으로 다시 일을 찾자.` : ''; },
-    bizHit() { this.biz.hit(this.rng); return '가게 단골이 줄었다. 직접 관리가 필요하다.'; },
+    bizFix(o) { this.biz.fixCrisis(o.shop); return ''; },
+    bizPrice(o) { this.biz.priceUp(o.shop); return ''; },
+    bizClose(o) { const r = this.closeShop(o.shop); return r.msg; },
     inherit() { const v = this.parents.inherit(this.rng, this.econ.inflIndex); this.cash += v; return v ? `${v.toLocaleString()}만원을 물려받았다.` : '정리할 재산은 많지 않았다.'; },
     kidOut() { const k = this.family.kidOut(); return k ? `${k.name}(이)가 독립했다. 집이 조금 넓어졌다.` : ''; },
   };
@@ -263,8 +287,8 @@ export class Game {
     if (bonus) (bonus > 0 ? add(rep.income, job.bonus ? '영업 성과급' : '추가 수입', bonus) : add(rep.expense, '이번 달 수입 감소', -bonus));
     add(rep.income, '배우자 수입', this.family.spouseIncome(START.spouseSalary, infl));
     const sj = this.side.settle(this.stats); sj.lines.forEach(([n, v]) => add(rep.income, n, v * (job.sideMult || 1)));
-    const bz = this.biz.settle(this.econ, this.rng, this.stats); bz.lines.forEach(([n, v]) => add(rep.income, n, v * (job.sideMult || 1)));
-    bz.closed.forEach((n) => rep.notes.push(`${n} 폐업… 매출 부진을 견디지 못했다.`));
+    const bz = this.biz.settle(this.econ, this.rng, this.stats); bz.lines.forEach(([n, v]) => (v >= 0 ? add(rep.income, n, v * (job.sideMult || 1)) : add(rep.expense, `${n} 손실`, -v)));
+    this.biz.shops.forEach((s) => { if (s.lossRun >= 3 && s.fund <= 0) rep.notes.push(`${s.spec.name}: ${s.lossRun}달째 적자. 운영자금이 바닥났다.`); });
     this.rentals.list.forEach((r) => { add(rep.income, `${r.spec.name} 임대료`, r.income(this.rng)); r.grow(this.econ, this.rng); });
     add(rep.income, '배당', this.portfolio.monthly(this.econ, this.rng));
     // 지출
@@ -293,7 +317,7 @@ export class Game {
     this.stats.change({ stress: this.cash < 0 ? 4 : -1, family: this.housing.home.happy > 0 ? 0.5 : 0 });
     if (this.flags.careHome && this.parents.needsCare) this.stats.change({ stress: 1, health: -0.2 });
     if (this.flags.jeonseLaw && this.month >= this.flags.jeonseLaw) { const r = this.housing.recoverStuck(); this.flags.jeonseLaw = 0; rep.notes.push(`묶였던 전세금 ${r}만원을 돌려받았다.`); }
-    this.career.monthTick(this.stats); this.family.monthTick();
+    this.career.monthTick(this.stats, bz.total); this.family.monthTick();
     // 직업 위험: 작은 회사 폐업, 현장 사고
     let forced = null;
     if (this.career.employed && job.closeRisk && this.rng.chance(job.closeRisk)) forced = 'companyClose';
@@ -308,7 +332,7 @@ export class Game {
       const pn = this.parents.yearEnd(this.age + 1, this.rng); if (pn) { rep.notes.push(pn); this.stats.change({ stress: 10, family: 4 }); }
     }
     // 사건
-    const ev = forced ? this.deck.byId(forced) : this.deck.draw(this, this.rng);
+    const ev = forced ? this.deck.byId(forced) : bz.crisis !== null ? this.#crisisEvent(bz.crisis) : this.deck.draw(this, this.rng);
     if (ev) rep.event = this.#applyEvent(ev);
     // 장 목표 판정
     for (const gl of this.flags.goals || []) if (gl.done === null && this.month + 1 >= gl.due) { gl.done = ChapterGoals.check(this, gl); rep.notes.push(`${gl.done ? '🎯 목표 달성' : '목표 미달'}: ${ChapterGoals.info(gl.id).name}`); }
@@ -354,7 +378,7 @@ export class Game {
     if (o.flag === 'careHome' || o.flag === 'carePaid') this.parents.setCare(o.flag === 'carePaid');
     if (o.salary) this.career.raise(o.salary);
     if (o.date) this.family.date();
-    const extra = o.special ? this.#specials[o.special]?.call(this) : '';
+    const extra = o.special ? this.#specials[o.special]?.call(this, o) : '';
     if (o.next) {
       const ids = o.next.ids; let r = this.rng.next() * ids.reduce((t, x) => t + x[1], 0); let pick = ids[0][0];
       for (const [id, w] of ids) { r -= w; if (r <= 0) { pick = id; break; } }
@@ -365,7 +389,7 @@ export class Game {
   canAfford(o) { return !o.minCash || this.cash >= o.minCash; }
 
   #applyEvent(e) {
-    const out = { ...e, msg: '' };
+    const out = { ...e, msg: e.msg || '' };
     if (e.money) {
       let m = Math.round(this.rng.int(...e.money) * (e.money[0] < 0 ? this.econ.inflIndex : 1));
       if (e.halfIf && this.flags[e.halfIf] && m < 0) { m = Math.round(m / 2); out.note = '보험으로 절반만 냈다'; }
@@ -412,7 +436,7 @@ export class Game {
   toJSON() {
     return {
       v: 6, g: this.hero, seed: this.rng.seed, m: this.month, c: this.cash, t: this.time, st: this.stats, ca: this.career, fa: this.family, pa: this.parents, pd: this.loans,
-      ho: this.housing, re: this.rentals, po: this.portfolio, sj: this.side, bz: this.biz, pe: this.pension, ec: this.econ, dk: this.deck, f: this.flags, h: this.history, sn: this.startNet, pe2: this.pending?.id || null,
+      ho: this.housing, re: this.rentals, po: this.portfolio, sj: this.side, bz: this.biz, pe: this.pension, ec: this.econ, dk: this.deck, f: this.flags, h: this.history, sn: this.startNet, pend: this.pending || null,
     };
   }
   static load(bus, o) {
@@ -420,7 +444,7 @@ export class Game {
     const g = new Game(bus, o.g, o.seed);
     g.month = o.m; g.cash = o.c; g.time = o.t; g.stats.load(o.st); g.career.load(o.ca); g.family.load(o.fa); g.parents.load(o.pa); g.loans.load(o.pd); g.housing.load(o.ho);
     g.rentals.load(o.re); g.portfolio.load(o.po); g.side.load(o.sj); g.biz.load(o.bz); g.pension.load(o.pe); g.econ.load(o.ec); g.deck.load(o.dk);
-    g.flags = o.f; g.history = o.h || []; g.startNet = o.sn ?? g.netWorth; g.flags.queue ||= []; g.flags.ms ||= {}; g.flags.goals ||= [];
+    g.flags = o.f; g.pending = o.pend || null; g.history = o.h || []; g.startNet = o.sn ?? g.netWorth; g.flags.queue ||= []; g.flags.ms ||= {}; g.flags.goals ||= [];
     return g;
   }
 }

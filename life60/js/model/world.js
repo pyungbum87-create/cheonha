@@ -89,7 +89,7 @@ export class Retirement {
     const need = Math.round(g.family.livingCost(infl, g.surplus * 0.6) * 0.85 + (g.housing.owned ? 0 : g.housing.monthlyRent(infl)) + g.housing.loanMonthly(g.econ));
     const publicP = Math.round(g.career.publicPension + (g.career.employed ? Math.min(PUBLIC_PENSION.salaryCap, g.career.salary) * PUBLIC_PENSION.perYear * yearsLeft : 0));
     const privateP = Math.round(g.pension.annuity + (project ? g.pension.monthly * 12 * yearsLeft / 240 : 0));
-    const shop = Math.round(g.biz.shops.reduce((s, b) => s + b.spec.mu * 0.5, 0));
+    const shop = Math.round(g.biz.shops.reduce((s, b) => s + Math.max(0, b.avg) * 0.6, 0)); // 은퇴 뒤엔 사람을 써서 평균 이익의 60%
     const work = g.flags.newChallenge && g.stats.get('skill') >= 50 ? Math.round(80 * infl * (0.5 + g.stats.get('skill') / 100)) : 0;
     // 가상 주택연금: 내 집에 살면서 집값의 일부를 매달 받는다(대출을 뺀 집값 × 0.18%)
     const homeP = g.housing.owned ? Math.round(Math.max(0, g.housing.value - g.housing.loan.balance) * 0.0018) : 0;

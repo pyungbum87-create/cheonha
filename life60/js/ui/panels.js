@@ -2,7 +2,7 @@
 import { el, img, Sheet } from './kit.js?v=6';
 import { sparkline, lineChart } from './charts.js?v=6';
 import { won } from '../core/core.js?v=6';
-import { ACTIONS, SIDEJOBS, BUSINESSES, PRODUCTS, HOMES, RENTALS, FEATURES, PARENTS } from '../data.js?v=6';
+import { ACTIONS, SIDEJOBS, BUSINESSES, BIZ_CRISES, PRODUCTS, HOMES, RENTALS, FEATURES, PARENTS } from '../data.js?v=6';
 
 const STAT_NAMES = { health: '건강', stress: '스트레스', family: '가족', skill: '기술', perf: '성과' };
 export const statName = (g, k) => (k === 'family' ? (g.family.married ? '가족' : '관계') : STAT_NAMES[k]);
@@ -19,7 +19,7 @@ const HINTS = {
   side: '부업은 월급 말고 버는 돈. 같은 부업을 꾸준히 하면 레벨이 올라 수입이 커지고, 쉬면 조금씩 줄어요.',
   invest: '<b>행동을 쓰지 않아요.</b> 남는 현금을 넣어 두면 매달 경기에 따라 오르내려요. 상품을 누르면 가격 그래프를 보고 사고팔 수 있어요. 모든 수치는 가상이에요.',
   estate: '<b>행동을 쓰지 않아요.</b> 월세 → 전세 → 내 집으로 옮길 수 있어요. 집을 사면 대출을 쓰고, 매달 갚는 돈이 소득의 40%를 넘으면 은행이 거절해요.',
-  biz: '창업비의 30%만 있으면 나머지는 창업 대출로 열 수 있어요. 매달 <b>직접 관리</b>(행동 1번)하면 이익이 커지고, 망할 위험도 있어요.',
+  biz: '가게는 <b>수요·평판·운영 효율·운영자금·사장 피로</b>로 돌아가요. 매달 <b>직접 관리</b>(행동 1번)하면 평판이 오르지만 피로가 쌓여요. 업종마다 다른 위기가 오고, 대응을 고를 수 있어요. 폐업은 실패가 아니라 정산이에요.',
   family: '가족(관계) 수치는 두 달 넘게 챙기지 않으면 줄어요. 낮아지면 갈등·외로움 사건이 생겨요.',
   health: '건강이 낮으면 병원비 사건, 스트레스가 높으면 번아웃이 와요. 나이가 들수록 건강의 최고치가 낮아지니 꾸준히 챙겨요. 건강이 0이 되면 게임이 끝나요.',
   money: '고정비를 줄이면 1년 동안 생활비가 8% 줄어요. 작은 절약이 35년 동안 크게 쌓여요. 생활비는 고정비를 내고 남는 돈이 많을수록 함께 늘어나요.',
@@ -108,26 +108,43 @@ export class SideSheet extends GameSheet {
 }
 
 export class BizSheet extends GameSheet {
+  constructor(...a) { super(...a); this.sheet.classList.add('tall'); }
+  // 폐업 정산서를 먼저 보여 주고 확인을 받는다
+  askClose(i) {
+    const g = this.game; const s = g.biz.shops[i]; const st = s.settlement(g.econ.inflIndex);
+    const lines = st.lines.map(([n, v]) => `<div class="row between"><span>${n}</span><b class="${v >= 0 ? 'pos' : 'neg'}">${v >= 0 ? '+' : '−'}${Math.abs(v).toLocaleString()}만</b></div>`).join('');
+    this.ui.confirm(`<b>${s.spec.name} 폐업 정산</b><br><small>창업비 ${won(Math.round(s.spec.cost * g.econ.inflIndex))} · ${s.months}개월 운영</small><div class="settle">${lines}<div class="row between total"><span>돌려받는 돈</span><b>${won(st.total)}</b></div></div><small>폐업을 미룰수록 적자가 쌓이고, 너무 빨리 접으면 회복 기회를 놓쳐요.</small>`, '폐업하기', () => this.act(g.closeShop(i)));
+  }
+  shopCard(s, i) {
+    const g = this.game; const c = s.crisisInfo;
+    const meter = (name, v, bad) => el('div', { cls: 'smeter' }, el('small', {}, name), el('div', { cls: 'gb' }, el('i', { cls: bad ? 'warn' : '', style: `width:${Math.round(v)}%` })));
+    return el('div', { cls: 'shopcard' + (c ? ' crisis' : '') },
+      el('div', { cls: 'shop-top' }, img(s.spec.int, 'thumb'), el('div', { cls: 'grow' }, el('b', {}, s.spec.name), el('small', {}, `${s.months}개월째 · 지난달 `, el('b', { cls: s.last >= 0 ? 'pos' : 'neg' }, won(s.last, { sign: true })))),
+        el('button', { cls: 'btn ghost', on: { click: () => this.askClose(i) } }, '폐업 정산')),
+      c ? el('p', { cls: 'crisis-line' }, `⚠️ ${c.title} · ${c.left}개월 남음`) : null,
+      el('div', { cls: 'smeters' }, meter('수요', s.demand, s.demand < 35), meter('평판', s.rep, s.rep < 30), meter('운영 효율', s.eff, s.eff < 35), meter('사장 피로', s.fatigue, s.fatigue > 70)),
+      el('small', { cls: 'note' }, `운영자금 ${won(s.fund)}${s.runway != null ? ` · 지금 적자면 약 ${s.runway}개월 버팀` : ''}`));
+  }
   render() {
     const g = this.game; this.fill(this.statusStrip());
     if (g.biz.count) {
       this.body.append(el('h4', {}, `운영 중 ${g.biz.count}곳`));
-      this.body.append(this.card('biz_hq', '이번 달 가게 직접 관리', '관리하면 이익 100%, 안 하면 60%', chips({ stress: 3, health: -1 }), '관리', () => this.act(g.manageShops()), g.time <= 0, this.noTime()));
-      g.biz.shops.forEach((s, i) => this.body.append(el('div', { cls: 'row line' }, img(s.spec.int, 'thumb'), el('span', { cls: 'grow' }, `${s.spec.name} · ${s.months}개월째`), el('button', { cls: 'btn ghost', on: { click: () => this.ui.confirm(`${s.spec.name}을(를) 폐업할까요?`, '폐업', () => this.act(g.closeShop(i))) } }, '폐업'))));
+      this.body.append(this.card('biz_hq', '이번 달 가게 직접 관리', g.biz.managed ? '이번 달은 이미 챙겼어요' : '관리하면 이익·평판↑ (안 챙기면 60%, 무인 85%, 1인 서비스 30%)', chips({ stress: 3, health: -1 }), '관리', () => this.act(g.manageShops()), g.time <= 0 || g.biz.managed, this.noTime()));
+      g.biz.shops.forEach((s, i) => this.body.append(this.shopCard(s, i)));
     }
     if (g.biz.debt > 0) {
       const li = g.biz.loanInfo(g.econ); const all = Math.ceil(li.balance);
       this.body.append(el('div', { cls: 'loanbox' }, el('b', {}, '창업 대출'),
         el('div', { cls: 'facts' }, el('div', {}, el('small', {}, '남은 대출'), el('b', {}, won(li.balance))), el('div', {}, el('small', {}, '매달 자동 상환'), el('b', {}, won(li.monthly))), el('div', {}, el('small', {}, '남은 기간'), el('b', {}, `${li.monthsLeft}개월`))),
-        el('small', { cls: 'note' }, '매달 월말 정산에서 원금+이자가 자동으로 빠져요. 미리 갚으면 이자가 줄어요(행동 안 씀).'),
-        el('div', { cls: 'seg' }, el('button', { cls: 'btn', disabled: g.cash < 1 ? 'true' : null, on: { click: () => this.act(g.repayBizLoan(1000)) } }, g.cash >= 1000 || g.cash < 1 ? '1,000만원 갚기' : `${won(g.cash)} 갚기`),
+        el('div', { cls: 'seg' }, el('button', { cls: 'btn', disabled: g.cash < 1 ? 'true' : null, on: { click: () => this.act(g.repayBizLoan(1000)) } }, '1,000만원 갚기'),
           el('button', { cls: 'btn', disabled: g.cash < all ? 'true' : null, on: { click: () => this.ui.confirm(`창업 대출 ${won(all)}을 모두 갚을까요?`, '모두 갚기', () => this.act(g.repayBizLoan(all))) } }, '모두 갚기'))));
     }
-    this.body.append(el('h4', {}, '새로 창업하기'), el('p', { cls: 'note' }, '창업비의 30% 이상을 내 돈으로, 나머지는 창업 대출(5년 상환). 개업은 행동을 쓰지 않아요.'));
+    this.body.append(el('h4', {}, '새로 창업하기'), el('p', { cls: 'note' }, '창업비의 30% 이상을 내 돈으로, 나머지는 창업 대출(5년). 업종마다 돈 버는 방식과 위기가 달라요. 개업은 행동을 쓰지 않아요.'));
     for (const b of BUSINESSES) {
-      const own = Math.ceil(b.cost * 0.3); const short = g.cash < own;
-      this.body.append(this.card(b.ext, b.name, `창업비 ${won(b.cost)} · 내 돈 최소 ${won(own)}`, [el('span', { cls: 'chip up' }, `평균 월 이익 ${b.mu}만원`), el('span', { cls: 'chip down' }, '실패 위험 있음')], '개업',
-        () => this.ui.confirm(`<b>${b.name}</b> 개업<br>창업비 ${won(b.cost)} 중 ${won(Math.min(g.cash, b.cost))}은 현금, 나머지는 대출이에요.`, '개업', () => this.act(g.openShop(b.id))), short, short ? `${won(own - g.cash)} 더 필요해요` : ''));
+      const q = g.shopQuote(b.id); const short = g.cash < q.own; const full = g.biz.count >= 3;
+      const crises = b.crises.map((id) => BIZ_CRISES[id].title.split(' ').slice(0, 3).join(' ')).join(' · ');
+      this.body.append(this.card(b.ext, b.name, `${b.desc}${b.fullTime ? ' · 회사 그만두고' : ' · 회사 다니며 가능'} · 창업비 ${won(q.cost)}`, [el('span', { cls: 'chip up' }, `평소 월 이익 약 ${Math.round(b.mu * g.econ.inflIndex)}만원`), el('span', { cls: 'chip down' }, `위기: ${crises}…`)], '개업',
+        () => this.ui.confirm(`<b>${b.name}</b> 개업<br>창업비 ${won(q.cost)} 중 ${won(Math.min(g.cash, q.cost))}은 현금, 나머지는 대출이에요.${b.fullTime && g.career.employed ? '<br><b class="neg">이 가게는 회사를 그만두고 해야 해요. 월급이 끊겨요.</b>' : ''}`, '개업', () => this.act(g.openShop(b.id))), short || full, full ? '가게는 3곳까지' : short ? `내 돈 ${won(q.own - g.cash)} 더 필요해요` : ''));
     }
   }
 }

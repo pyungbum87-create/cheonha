@@ -16,7 +16,7 @@ export class Stats {
 // 직장: 직업마다 다른 장점·위험(JOBS 표)을 쓴다
 export class Career {
   #job; #level = 0; #base; #employed = true; #negotiatedYear = -1; #unempMonths = 0; #yearsAtLevel = 0; #bonus = 0;
-  #pensionMonthly = 0; #yearPay = 0; #yearMonths = 0; #reemployed = false; #lastTry = -99; #start; #capped = false; #months = 0;
+  #pensionMonthly = 0; #yearPay = 0; #yearMonths = 0; #reemployed = false; #lastTry = -99; #start; #capped = false; #months = 0; #self = false;
   constructor(jobId = 'office', salary = 260) { this.#job = jobId; this.#base = salary; this.#start = salary; }
   // 기본급 상한: 출발 월급 × 직업별 배수(물가는 해마다 인상에 포함)
   // 경력이 쌓일수록(그리고 물가만큼) 상한도 오른다. capMult = 35년 뒤 실질 최고 배수
@@ -24,7 +24,12 @@ export class Career {
   get job() { return JOBS[this.#job]; }
   get jobId() { return this.#job; }
   get level() { return this.#level; }
-  get title() { return this.#employed ? (this.#reemployed ? '재취업' : CAREER[this.#level].name) : '구직 중'; }
+  get title() { return this.#employed ? (this.#reemployed ? '재취업' : CAREER[this.#level].name) : this.#self ? '사장님' : '구직 중'; }
+  get selfEmployed() { return this.#self; }
+  // 회사를 그만두고 내 가게를 한다(퇴직금 없음)
+  quit() { this.#employed = false; this.#self = true; this.#unempMonths = 0; }
+  // 가게를 다 접으면 다시 구직
+  endSelf() { this.#self = false; this.#unempMonths = 99; }
   get employed() { return this.#employed; }
   get reemployed() { return this.#reemployed; }
   get unemployedMonths() { return this.#unempMonths; }
@@ -40,7 +45,7 @@ export class Career {
   // 65세부터 받을 가상 공적연금(월)
   get publicPension() { return Math.round(this.#pensionMonthly); }
   raise(mult) { if (this.#employed) this.#base = Math.round(this.#base * mult); }
-  get benefit() { return !this.#employed && this.#unempMonths <= 4 ? Math.round(Math.min(200, this.#base * 0.6)) : 0; }
+  get benefit() { return !this.#employed && !this.#self && this.#unempMonths <= 4 ? Math.round(Math.min(200, this.#base * 0.6)) : 0; }
   // 월말: 성과급·수입 흔들림 계산
   rollBonus(stats, rng) {
     const j = this.job; this.#bonus = 0;
@@ -75,15 +80,16 @@ export class Career {
     const p = 0.08 + stats.get('skill') / 130 + (this.#employed ? 0 : 0.12) + (this.job.jobBonus || 0) - Math.max(0, age - 45) * 0.01;
     if (rng.chance(Math.max(0.04, p))) {
       if (this.#employed) { this.#base = Math.round(Math.min(this.#base * 1.15, this.#cap)); this.#capped = this.#base >= this.#cap; stats.change({ perf: -10, stress: 3 }); return { ok: true, msg: '이직 성공! 연봉 15% 상승' }; }
-      const old = age >= 50; this.#base = Math.round(this.#base * (old ? 0.75 : 0.92)); this.#employed = true; this.#unempMonths = 0;
+      const old = age >= 50; this.#base = Math.round(this.#base * (old ? 0.75 : 0.92)); this.#employed = true; this.#self = false; this.#unempMonths = 0;
       if (old) { this.#reemployed = true; this.#level = Math.min(this.#level, 2); }
       stats.change({ perf: -10, stress: 3 }); return { ok: true, msg: old ? '재취업 성공! 월급은 줄었지만 다시 일한다' : '재취업 성공!' };
     }
     stats.change({ stress: 3 }); return { ok: false, msg: '아쉽게 불합격. 기술을 더 쌓으면 확률이 오른다.' };
   }
   loseJob() { if (!this.#employed) return 0; this.#employed = false; this.#unempMonths = 0; return Math.round(this.#base * (1 + this.#level * 0.4) * 3); }
-  monthTick(stats) {
+  monthTick(stats, selfIncome = 0) {
     this.#months++;
+    if (this.#self) { this.#yearPay += Math.min(PUBLIC_PENSION.salaryCap, Math.max(0, selfIncome)) * 0.7; this.#yearMonths++; return; }
     if (!this.#employed) { this.#unempMonths++; return; }
     const j = this.job;
     if (j.healthDrain) stats.change({ health: -j.healthDrain });
@@ -92,8 +98,8 @@ export class Career {
   }
   // 연말: 그해 일한 만큼 가상 공적연금이 쌓인다
   yearEnd() { if (this.#yearMonths) this.#pensionMonthly += (this.#yearPay / 12) * PUBLIC_PENSION.perYear; this.#yearPay = 0; this.#yearMonths = 0; }
-  toJSON() { return { j: this.#job, l: this.#level, b: this.#base, e: this.#employed, n: this.#negotiatedYear, u: this.#unempMonths, y: this.#yearsAtLevel, p: this.#pensionMonthly, yp: this.#yearPay, ym: this.#yearMonths, r: this.#reemployed, s0: this.#start, lt: this.#lastTry, mo: this.#months }; }
-  load(o) { this.#months = o.mo || 0; this.#start = o.s0 ?? o.b; this.#lastTry = o.lt ?? -99; this.#job = o.j; this.#level = o.l; this.#base = o.b; this.#employed = o.e; this.#negotiatedYear = o.n; this.#unempMonths = o.u; this.#yearsAtLevel = o.y || 0; this.#pensionMonthly = o.p || 0; this.#yearPay = o.yp || 0; this.#yearMonths = o.ym || 0; this.#reemployed = !!o.r; }
+  toJSON() { return { j: this.#job, l: this.#level, b: this.#base, e: this.#employed, n: this.#negotiatedYear, u: this.#unempMonths, y: this.#yearsAtLevel, p: this.#pensionMonthly, yp: this.#yearPay, ym: this.#yearMonths, r: this.#reemployed, s0: this.#start, lt: this.#lastTry, mo: this.#months, sf: this.#self }; }
+  load(o) { this.#self = !!o.sf; this.#months = o.mo || 0; this.#start = o.s0 ?? o.b; this.#lastTry = o.lt ?? -99; this.#job = o.j; this.#level = o.l; this.#base = o.b; this.#employed = o.e; this.#negotiatedYear = o.n; this.#unempMonths = o.u; this.#yearsAtLevel = o.y || 0; this.#pensionMonthly = o.p || 0; this.#yearPay = o.yp || 0; this.#yearMonths = o.ym || 0; this.#reemployed = !!o.r; }
 }
 
 export class Family {

@@ -152,14 +152,32 @@ export const SIDEJOBS = [
   { id: 'lecture', name: '강의·과외', card: 'sj_tutor', base: 60, grow: 6, cap: 300, health: -1, stress: 1, needSkill: 55 },
 ];
 
-// 창업(퇴직금·대출): 월 이익 기대값과 변동, 실패 위험
+// 창업 6종(가상). cost 창업비, mu 평소 월 순이익, sd 흔들림, crises 업종별 위기
+// fullTime: 회사를 그만두고 해야 하는 가게, solo: 내 몸이 재산(직접 관리 안 하면 30%), light: 손이 덜 감(안 챙겨도 85%)
 export const BUSINESSES = [
-  { id: 'unmanned', name: '무인 매장', ext: 'shop_unmanned_ext', int: 'shop_unmanned_int', cost: 6000, mu: 190, sd: 110, fail: 0.003 },
-  { id: 'conv', name: '편의점', ext: 'shop_conv_ext', int: 'shop_conv_int', cost: 9000, mu: 330, sd: 160, fail: 0.004 },
-  { id: 'cafe', name: '카페', ext: 'shop_cafe_ext', int: 'shop_cafe_int', cost: 13000, mu: 450, sd: 330, fail: 0.008 },
-  { id: 'chicken', name: '치킨집', ext: 'shop_chicken_ext', int: 'shop_chicken_int', cost: 15000, mu: 560, sd: 380, fail: 0.009 },
+  { id: 'chicken', fullTime: true, name: '치킨집', ext: 'shop_chicken_ext', int: 'shop_chicken_int', cost: 6500, mu: 330, sd: 110, crises: ['birdflu', 'appFee'], desc: '배달 중심, 원가에 민감' },
+  { id: 'cafe', fullTime: true, name: '카페', ext: 'shop_cafe_ext', int: 'shop_cafe_int', cost: 6500, mu: 260, sd: 100, crises: ['bigCafe', 'rentUp'], desc: '입지와 단골이 전부' },
+  { id: 'conv', fullTime: true, name: '편의점', ext: 'shop_conv_ext', int: 'shop_conv_int', cost: 6000, mu: 270, sd: 55, crises: ['rival', 'wage'], penalty: 0.1, desc: '본사 계약, 마진 낮지만 안정' },
+  { id: 'unmanned', name: '무인 매장', ext: 'shop_unmanned_ext', int: 'shop_unmanned_int', cost: 3500, mu: 140, sd: 45, crises: ['theft', 'fadeOut'], light: true, desc: '손이 덜 감, 부업으로 가능' },
+  { id: 'online', name: '온라인 쇼핑몰', ext: 'biz_onlineshop', int: 'room_packing', cost: 1200, mu: 200, sd: 200, crises: ['adCost', 'returns'], desc: '재고·광고비 싸움, 변동 큼' },
+  { id: 'service', fullTime: true, name: '1인 서비스(디자인·청소 외주)', ext: 'biz_workshop', int: 'room_office', cost: 800, mu: 270, sd: 80, crises: ['client', 'sick'], solo: true, desc: '내 몸과 실력이 재산' },
 ];
-export const BIZ_RULES = { learnBonus: 0.15, closeRecover: 0.25, expandCost: 1.0, maxShops: 4, franchiseAt: 3 };
+// 업종별 위기: months 지속, loss 평소 이익 대비 매달 손해, demand 수요 타격, fix 대응 비용(만원)과 이름
+export const BIZ_CRISES = {
+  birdflu: { title: '조류독감으로 닭값이 크게 올랐다', art: 'news_inflation', months: [4, 7], loss: 0.8, demand: -5, fix: [150, '공급처 바꾸기'] },
+  appFee: { title: '배달앱 수수료가 올랐다', art: 'item_phone', months: [6, 10], loss: 0.45, demand: 0, fix: [120, '자체 주문·포장 할인'] },
+  bigCafe: { title: '바로 옆에 대형 카페가 들어왔다', art: 'shop_cafe_ext', months: [6, 12], loss: 0.6, demand: -15, fix: [300, '메뉴·공간 새단장'] },
+  rentUp: { title: '건물주가 임대료를 30% 올리겠다고 한다', art: 're_contract', months: [12, 24], loss: 0.35, demand: 0, fix: [200, '임대료 협상(변호사 상담)'] },
+  rival: { title: '길 건너에 같은 편의점이 생겼다', art: 'crisis_deficit', months: [8, 14], loss: 0.5, demand: -12, fix: [150, '야간·배달 서비스 추가'] },
+  wage: { title: '인건비가 크게 올라 남는 게 없다', art: 'crisis_overspend', months: [8, 12], loss: 0.45, demand: 0, fix: [100, '무인 결제기 도입'] },
+  theft: { title: '매장에서 도난이 이어진다', art: 'crisis_closure', months: [3, 6], loss: 0.7, demand: -3, fix: [120, 'CCTV·보안 강화'] },
+  fadeOut: { title: '유행이 식어 손님이 확 줄었다', art: 'bar_down', months: [8, 14], loss: 0.5, demand: -20, fix: [250, '품목 바꾸기'] },
+  adCost: { title: '광고비가 급등해 팔수록 손해다', art: 'side_ad', months: [3, 6], loss: 0.9, demand: -5, fix: [80, '단골 관리로 돌리기'] },
+  returns: { title: '반품이 한꺼번에 쏟아졌다', art: 'side_ship', months: [2, 4], loss: 1.0, demand: -5, fix: [60, '검수 과정 손보기'] },
+  client: { title: '가장 큰 거래처가 계약을 끊었다', art: 'job_fired', months: [4, 8], loss: 0.7, demand: -15, fix: [50, '포트폴리오 새로 돌리기'] },
+  sick: { title: '몸이 아파 한동안 일을 못 한다', art: 'hl_illness', months: [2, 4], loss: 0.9, demand: -5, fix: [80, '치료에 집중'] },
+};
+export const BIZ_RULES = { maxShops: 3, ownShare: 0.3, fundShare: 0.08, crisisChance: 0.02, deposit: 0.27, goodwill: 0.15, gear: 0.14, stock: 0.015, restore: 0.07, contract: 0.03 };
 
 // 이번 달 할 일(시간 1칸). effect 숫자는 즉시 변화, 돈은 만원
 export const ACTIONS = {
@@ -214,7 +232,6 @@ export const EVENTS = [
   { id: 'conflict', title: '부부 사이에 냉기가 흐른다', art: 'bad_family', weight: 3, cond: 'marriedLow', effect: { family: -8, stress: 6 } },
   { id: 'proposal', title: '오래 만난 사람과 결혼 이야기가 나왔다', art: 'fam_love', weight: 8, cond: 'canMarry', choice: 'proposal' },
   { id: 'baby', title: '아이를 가질지 이야기를 나눴다', art: 'fam_kids', weight: 4, cond: 'canHaveBaby', choice: 'baby' },
-  { id: 'bizBad', title: '가게 근처에 경쟁점이 생겼다', art: 'crisis_deficit', weight: 3, cond: 'hasBiz', special: 'bizHit' },
   // ── v4 추가: 일상 사건 ──
   { id: 'refund', title: '연말정산 환급금이 들어왔다', art: 'fin_tax', weight: 3, cond: 'feb', money: [40, 160], effect: { stress: -2 } },
   { id: 'reunion', title: '동창 모임에서 다들 잘 사는 것 같았다', art: 'npc_03', weight: 3, effect: { stress: 5 } },
