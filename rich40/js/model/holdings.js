@@ -1,5 +1,5 @@
 // 투자 상품: 같은 명령(monthly), 종류마다 다른 움직임(다형성)
-import { PRODUCTS, TRADE_FEE } from '../data.js?v=4';
+import { PRODUCTS, TRADE_FEE } from '../data.js?v=5';
 
 export class Holding {
   #value = 0; #invested = 0; #price = 100; #hist = [100];

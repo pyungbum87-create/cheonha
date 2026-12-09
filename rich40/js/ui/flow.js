@@ -1,5 +1,5 @@
 // 한 달 넘김 연출 → 사건 카드 → (정산) → 축하. 모두 같은 Overlay 틀을 물려받는다
-import { el, img } from './kit.js?v=4';
+import { el, img } from './kit.js?v=5';
 
 class Overlay {
   constructor(ui, cls) { this.ui = ui; this.node = el('div', { cls: 'overlay ' + cls }); }

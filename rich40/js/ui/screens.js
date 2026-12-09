@@ -1,9 +1,10 @@
 // 화면들: 공통 틀(Screen) + 타이틀·선택·인트로·집·월말 보고·엔딩
-import { el, img, artUrl, countTo } from './kit.js?v=4';
-import { won } from '../core/core.js?v=4';
-import { NAMES, FAMILY_TYPES, GOALS } from '../data.js?v=4';
-import { ActionSheet, SideSheet, BizSheet, InvestSheet, EstateSheet, AssetSheet, FamilySheet, statName, STAT_ICONS } from './panels.js?v=4';
-import { lineChart } from './charts.js?v=4';
+import { el, img, artUrl, countTo } from './kit.js?v=5';
+import { won } from '../core/core.js?v=5';
+import { NAMES, FAMILY_TYPES, GOALS, HEROES, heroOf } from '../data.js?v=5';
+import { HeroAnimator } from './animator.js?v=5';
+import { ActionSheet, SideSheet, BizSheet, InvestSheet, EstateSheet, AssetSheet, FamilySheet, statName, STAT_ICONS } from './panels.js?v=5';
+import { lineChart } from './charts.js?v=5';
 
 class Screen {
   constructor(ui) { this.ui = ui; this.node = el('div', { cls: 'screen' }); }
@@ -32,11 +33,11 @@ export class SelectScreen extends Screen {
     const step = this.#gender ? (this.#family ? 3 : 2) : 1;
     const dots = el('div', { cls: 'steps' }, ...[1, 2, 3].map((i) => el('i', { cls: i <= step ? 'on' : '' })));
     if (step === 1) {
-      const pick = (g, art) => el('button', { cls: 'pick', on: { click: () => { this.ui.sound.tap(); this.#gender = g; this.render(); } } }, img(art, 'pick-art'), el('b', {}, `마흔 살 ${NAMES[g]}`));
-      this.node.replaceChildren(dots, el('h2', {}, '누구의 10년을 살아볼까요?'), el('div', { cls: 'picks' }, pick('m', 'icon_male'), pick('f', 'icon_female')),
-        el('p', { cls: 'note' }, '평범한 회사원 · 월급 470만원(세후) · 지금은 월세 원룸'));
+      const pick = (h) => el('button', { cls: 'pick', on: { click: () => { this.ui.sound.tap(); this.#gender = h.id; this.render(); } } }, img(h.icon, 'pick-art'), el('b', {}, NAMES[h.id]), el('small', {}, h.desc));
+      this.node.replaceChildren(dots, el('h2', {}, '누구의 10년을 살아볼까요?'), el('div', { cls: 'picks six' }, ...HEROES.map(pick)),
+        el('p', { cls: 'note', html: '모두 마흔 살 회사원 · 월급 470만원(세후) · 지금은 월세 원룸<br>능력치는 같고, 생김새와 움직임이 달라요.' }));
     } else if (step === 2) {
-      const g = this.#gender; const spouse = g === 'm' ? 'wife' : 'husband';
+      const g = this.#gender; const spouse = heroOf(g).sex === 'm' ? 'wife' : 'husband';
       const portraits = { single: [`${g}_neutral`], couple: [`${g}_neutral`, `${spouse}_neutral`], family: [`${g}_neutral`, `${spouse}_neutral`, 'son_9', 'daughter_3'] };
       const card = (t) => el('button', { cls: 'fam-card', on: { click: () => { this.ui.sound.tap(); this.#family = t.id; this.render(); } } },
         el('div', { cls: 'fam-faces' }, ...portraits[t.id].map((p) => img(p, 'mini'))), el('b', {}, t.name), el('small', {}, t.desc), el('em', {}, `시작 현금 ${won(t.cash)}`));
@@ -44,11 +45,11 @@ export class SelectScreen extends Screen {
         el('button', { cls: 'btn ghost', on: { click: () => { this.#gender = null; this.render(); } } }, '← 다시 고르기'));
     } else {
       const g = this.#gender; const t = FAMILY_TYPES.find((f) => f.id === this.#family);
-      const sp = g === 'm' ? `아내 ${NAMES.wife}` : `남편 ${NAMES.husband}`;
+      const sp = heroOf(g).sex === 'm' ? `아내 ${NAMES.wife}` : `남편 ${NAMES.husband}`;
       const fam = t.married ? `${sp}${t.dual ? '(맞벌이)' : '(전업)'}${t.kids.length ? ` · 아들 ${NAMES.son}(9) · 딸 ${NAMES.daughter}(4)` : ' · 아이 없음'}` : '미혼(혼자 삶) · 부모님은 고향에';
       const row = (k, v) => el('div', { cls: 'row between' }, el('span', {}, k), el('b', {}, v));
       this.node.replaceChildren(dots, el('h2', {}, '이렇게 시작합니다'),
-        el('div', { cls: 'profile' }, img(`${g}_stage1_worker`, 'profile-art'), el('div', { cls: 'profile-info' },
+        el('div', { cls: 'profile' }, img(heroOf(g).full, 'profile-art'), el('div', { cls: 'profile-info' },
           row('이름', `${NAMES[g]} (40세)`), row('직장', '사원 · 월급 470만원'), row('가족', fam), row('집', '월세 원룸(보증금 1,000만 · 월 70만)'), row('통장', won(t.cash)))),
         el('h3', { cls: 'goal-h' }, '🎯 이번 인생의 목표를 골라 주세요'),
         el('div', { cls: 'goal-grid' }, ...GOALS.map((x) => el('button', { cls: 'goal-card' + (this.#goal === x.id ? ' on' : ''), on: { click: () => { this.ui.sound.tap(); this.#goal = x.id; this.render(); } } }, img(x.icon, 'goal-icon'), el('b', {}, x.name), el('small', {}, x.desc)))),
@@ -67,16 +68,16 @@ export class IntroScreen extends Screen {
   static ART = { m: ['load_morning', 'load_payday', 'load_evening', 'load_night'], f: ['f_commute', 'f_phone', 'f_work', 'f_think'] };
   static TINT = ['#dfe8ef', '#efe6d6', '#f0d6c8', '#3e4560'];
   render() {
-    const g = this.ui.game.gender; const art = IntroScreen.ART[g][this.#i]; const text = IntroScreen.TEXT[this.#i];
+    const game = this.ui.game; const g = game.gender; const own = game.hero !== g; // 새 주인공은 자기 전신 그림으로
+    const art = own ? heroOf(game.hero).full : IntroScreen.ART[g][this.#i]; const text = IntroScreen.TEXT[this.#i];
     this.node.className = 'screen intro on';
     this.node.style.background = IntroScreen.TINT[this.#i];
-    const pic = g === 'm' ? el('img', { src: artUrl(art), cls: 'full fade' }) : el('img', { src: artUrl(art), cls: 'intro-fig fade' });
+    const pic = g === 'm' && !own ? el('img', { src: artUrl(art), cls: 'full fade' }) : el('img', { src: artUrl(art), cls: 'intro-fig fade' });
     this.node.replaceChildren(pic, el('div', { cls: 'caption' }, text, el('small', {}, '화면을 누르세요')));
     this.node.onclick = () => { this.#i++; if (this.#i >= IntroScreen.TEXT.length) this.ui.go('home'); else this.render(); };
   }
 }
 
-const STAGE = ['stage1_worker', 'stage2_saver', 'stage3_middle', 'stage4_highearner', 'stage5_asset', 'stage6_tycoon'];
 
 export class HomeScreen extends Screen {
   #last = null;
@@ -96,7 +97,14 @@ export class HomeScreen extends Screen {
     const label = f.married ? `${g.spouse.title}${f.dualIncome ? '(맞벌이)' : ''}${f.kids.length ? ` · 아이 ${f.kids.length}` : ' · 아이 없음'}` : '미혼 · 1인 가구';
     return el('button', { cls: 'fam-strip', on: { click: () => this.sheets.members().open() } }, ...faces, el('span', {}, label), el('small', {}, '가족 보기 ›'));
   }
-  static POSES = { hard: 'work', study: 'study', network: 'phone', negotiate: 'confident', jobchange: 'confident', exercise: 'exercise', rest: 'sleep', checkup: 'think', budget: 'think', used: 'think', side: 'delivery', biz: 'confident', repeat: 'work' };
+  #anim = null;
+  // 주인공 움직임(대기 동작은 계속 이어지고, 행동을 하면 반응 동작)
+  heroNode(g) {
+    if (!this.#anim || this.#anim.hero !== g.hero) this.#anim = new HeroAnimator(g.hero, g.wealthStage);
+    this.#anim.setStage(g.wealthStage);
+    const pose = this.ui.takePose(); if (pose) setTimeout(() => this.#anim.react(pose), 150);
+    return this.#anim.node;
+  }
   // 인생 목표 진행률 + 바로 다음 목표(승진·1억 …)
   goalRow(g) {
     const info = g.goalInfo; const ms = g.nextMilestone();
@@ -105,7 +113,7 @@ export class HomeScreen extends Screen {
       ms ? el('small', { cls: 'gr-next' }, '다음: ' + ms.text) : null);
   }
   portrait(g) {
-    const p = g.gender; const a = g.age;
+    const p = g.hero; const a = g.age;
     return a >= 50 ? `${p}_age50` : a >= 45 ? `${p}_age45` : `${p}_${g.stats.get('stress') > 70 ? 'tired' : g.cash < 0 ? 'worried' : 'neutral'}`;
   }
   render() {
@@ -123,9 +131,7 @@ export class HomeScreen extends Screen {
     };
     const fc = g.forecast();
     const cashNode = el('b', {}, won(g.cash)); const netNode = el('b', { cls: 'net-num' }, won(g.netWorth));
-    const base = `${g.gender}_${STAGE[g.wealthStage - 1]}`; const pose = this.ui.takePose();
-    const char = img(pose ? `${g.gender}_${HomeScreen.POSES[pose] || 'joy'}` : base, 'hero ' + (pose ? 'react' : 'breathe'));
-    if (pose) setTimeout(() => { char.src = artUrl(base); char.className = 'hero breathe swap'; }, 1700);
+    const char = this.heroNode(g);
     const tab = (key, icon, name) => el('button', { cls: 'tab tab-' + key, on: { click: () => this.sheets[key]().open() } }, img(icon, 'ticon'), el('span', {}, name));
     const ftab = (key, icon, name) => el('button', { cls: 'ftab tab-' + key, on: { click: () => this.sheets[key]().open() } }, img(icon, 'fticon'), el('span', {}, name));
     const dots = [0, 1, 2].map((i) => el('i', { cls: i < g.time ? 'on' : prev && i < prev.time ? 'spent' : '' }));

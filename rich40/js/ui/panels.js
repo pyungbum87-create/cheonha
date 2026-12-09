@@ -1,8 +1,8 @@
 // 행동 패널들: 모두 Sheet를 물려받아 render()만 다르게 그린다(다형성)
-import { el, img, Sheet } from './kit.js?v=4';
-import { sparkline, lineChart } from './charts.js?v=4';
-import { won } from '../core/core.js?v=4';
-import { ACTIONS, SIDEJOBS, BUSINESSES, PRODUCTS, HOMES, RENTALS } from '../data.js?v=4';
+import { el, img, Sheet } from './kit.js?v=5';
+import { sparkline, lineChart } from './charts.js?v=5';
+import { won } from '../core/core.js?v=5';
+import { ACTIONS, SIDEJOBS, BUSINESSES, PRODUCTS, HOMES, RENTALS } from '../data.js?v=5';
 
 const STAT_NAMES = { health: '건강', stress: '스트레스', family: '가족', skill: '기술', perf: '성과' };
 export const statName = (g, k) => (k === 'family' ? (g.family.married ? '가족' : '관계') : STAT_NAMES[k]);
@@ -257,7 +257,7 @@ export class FamilySheet extends GameSheet {
     const g = this.game; const f = g.family; const sp = g.spouse;
     const member = (art, name, sub) => el('div', { cls: 'row member' }, img(art, 'thumb face-thumb'), el('div', {}, el('b', {}, name), el('small', {}, sub)));
     this.fill(el('p', { cls: 'note' }, `${familyLabel(f)} · ${statName(g, 'family')} ${Math.round(g.stats.get('family'))}점 — 낮아지면 갈등·외로움 사건이 생겨요.`),
-      member(`${g.gender}_neutral`, `${g.name} (나, ${g.age}세)`, `${g.career.title} · 월급 ${won(g.career.salary)}`));
+      member(`${g.hero}_neutral`, `${g.name} (나, ${g.age}세)`, `${g.career.title} · 월급 ${won(g.career.salary)}`));
     if (sp) this.body.append(member(`${sp.art}_neutral`, `${sp.title} ${sp.name}`, f.dualIncome ? '직장 다님(맞벌이)' : '집안일·육아 담당'));
     f.kids.forEach((k) => this.body.append(member(f.kidArt(k), `${k.id === 'son' ? '아들' : '딸'} ${k.name} (${k.age}세)`, k.age < 7 ? '어린이집·유치원' : k.age < 13 ? '초등학생' : k.age < 19 ? '중·고등학생' : k.age < 25 ? '대학생' : '사회인')));
     if (!sp) this.body.append(el('p', { cls: 'note' }, f.dates >= 2 ? '요즘 만나는 사람이 있다. 곧 좋은 소식이 있을지도?' : '‘소개팅·새로운 만남’을 하면 결혼할 기회가 생겨요(선택은 자유).'));

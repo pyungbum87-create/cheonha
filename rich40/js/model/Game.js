@@ -1,18 +1,18 @@
 // 게임 진행 담당: 한 달 행동 → 월말 정산 → 사건 → 엔딩. 화면은 모름(이벤트로만 알림)
-import { Rng, clamp } from '../core/core.js?v=4';
-import { START, ACTIONS, SIDEJOBS, BUSINESSES, HOMES, RENTALS, PRODUCTS, FAMILY_TYPES, NAMES } from '../data.js?v=4';
-import { Stats, Career, Family } from './life.js?v=4';
-import { Housing, RentalSet } from './property.js?v=4';
-import { Portfolio } from './holdings.js?v=4';
-import { SideJobs, Businesses, Pension } from './income.js?v=4';
-import { Economy, EventDeck, EndingJudge, LifeGoal } from './world.js?v=4';
+import { Rng, clamp } from '../core/core.js?v=5';
+import { START, ACTIONS, SIDEJOBS, BUSINESSES, HOMES, RENTALS, PRODUCTS, FAMILY_TYPES, NAMES, heroOf } from '../data.js?v=5';
+import { Stats, Career, Family } from './life.js?v=5';
+import { Housing, RentalSet } from './property.js?v=5';
+import { Portfolio } from './holdings.js?v=5';
+import { SideJobs, Businesses, Pension } from './income.js?v=5';
+import { Economy, EventDeck, EndingJudge, LifeGoal } from './world.js?v=5';
 
 const WEALTH_STEPS = [5000, 15000, 40000, 100000, 250000];
 
 export class Game {
-  constructor(bus, gender = 'm', seed, familyType = 'family', goal = 'freedom') {
+  constructor(bus, hero = 'm', seed, familyType = 'family', goal = 'freedom') {
     const ft = FAMILY_TYPES.find((f) => f.id === familyType);
-    this.bus = bus; this.gender = gender; this.rng = new Rng(seed);
+    this.bus = bus; this.hero = heroOf(hero).id; this.gender = heroOf(hero).sex; this.rng = new Rng(seed);
     this.month = 0; this.cash = ft.cash; this.time = START.timePerMonth;
     this.stats = new Stats({ ...START.stats, ...ft.stats }); this.career = new Career(); this.family = new Family(ft.id);
     this.housing = new Housing(); this.rentals = new RentalSet(); this.portfolio = new Portfolio();
@@ -28,7 +28,7 @@ export class Game {
 
   // ---------- 읽기 ----------
   get age() { return START.age + Math.floor(this.month / 12); }
-  get name() { return NAMES[this.gender]; }
+  get name() { return NAMES[this.hero]; }
   get spouse() { return this.family.married ? (this.gender === 'm' ? { art: 'wife', name: NAMES.wife, title: '아내' } : { art: 'husband', name: NAMES.husband, title: '남편' }) : null; }
   get monthOfYear() { return (this.month % 12) + 1; }
   get year() { return Math.floor(this.month / 12) + 1; }
@@ -324,7 +324,7 @@ export class Game {
   // ---------- 저장 ----------
   toJSON() {
     return {
-      v: 1, g: this.gender, seed: this.rng.seed, m: this.month, c: this.cash, t: this.time, st: this.stats, ca: this.career, fa: this.family,
+      v: 1, g: this.hero, seed: this.rng.seed, m: this.month, c: this.cash, t: this.time, st: this.stats, ca: this.career, fa: this.family,
       ho: this.housing, re: this.rentals, po: this.portfolio, sj: this.side, bz: this.biz, pe: this.pension, ec: this.econ, dk: this.deck, f: this.flags, h: this.history, sn: this.startNet, gl: this.goal,
     };
   }

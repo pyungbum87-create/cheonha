@@ -1,5 +1,5 @@
 // 튜토리얼: 화면 한 곳을 밝게 비추고 설명. 'tap' 단계는 그 버튼을 직접 눌러야 다음으로
-import { el } from './kit.js?v=4';
+import { el } from './kit.js?v=5';
 
 export class Tutorial {
   #ui; #i = 0; #steps; #layer = null; #done;

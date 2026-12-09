@@ -13,7 +13,17 @@ export const START = {
 export const LIVING = { single: 115, married: 170, perKid: 30 };
 
 // 가족 상황: 시작 조건(가상). 이름은 화면 표시용
-export const NAMES = { m: '김준호', f: '이수진', wife: '박지은', husband: '정민수', son: '준서', daughter: '하은', babies: ['서윤', '도윤', '하준', '지우'] };
+export const NAMES = { m: '김준호', f: '이수진', n1: '박민석', n2: '정태현', n3: '한지영', n4: '최서윤', wife: '박지은', husband: '정민수', son: '준서', daughter: '하은', babies: ['서윤', '도윤', '하준', '지우'] };
+// 고를 수 있는 주인공 6명(능력치·월급은 모두 같고 생김새·성격 소개만 다르다). sex: 배우자·공용 그림 기준
+export const HEROES = [
+  { id: 'm', sex: 'm', desc: '성실한 보통 직장인', icon: 'icon_male', full: 'm_stage1_worker' },
+  { id: 'f', sex: 'f', desc: '야무진 사무직 직장인', icon: 'icon_female', full: 'f_stage1_worker' },
+  { id: 'n1', sex: 'm', desc: '듬직한 물류회사 직장인', icon: 'n1_icon', full: 'n1_full' },
+  { id: 'n2', sex: 'm', desc: '감각 있는 디자인회사 직장인', icon: 'n2_icon', full: 'n2_full' },
+  { id: 'n3', sex: 'f', desc: '꼼꼼한 IT회사 직장인', icon: 'n3_icon', full: 'n3_full' },
+  { id: 'n4', sex: 'f', desc: '침착한 제조회사 직장인', icon: 'n4_icon', full: 'n4_full' },
+];
+export const heroOf = (id) => HEROES.find((h) => h.id === id) || HEROES[0];
 export const FAMILY_TYPES = [
   { id: 'single', name: '미혼 1인 가구', desc: '혼자 사는 마흔. 생활비가 적고 시간이 자유롭다. 인연을 만나 결혼할 수도 있다.',
     cash: 4500, married: false, dual: false, kids: [], stats: { family: 50 }, statName: '관계' },
