@@ -1333,12 +1333,12 @@ const MSC={};
 function mobScaled(k,h,white){const key=k+'|'+h+'|'+K+'|'+white;let c=MSC[key];if(c)return c;const S=MSPR[k];const w=S.w*h/S.h;
   c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w*K));c.height=Math.max(1,Math.ceil(h*K));const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(white?S.white:S.img,0,0,c.width,c.height);MSC[key]=c;return c;}
 function drawMob(e,S){
-  const nn=roadNormal(e.x,e.y),kb=e.hitT>0?e.hitT/.12*2.4:0,x=e.x+nn[0]*kb,y=e.y+nn[1]*kb;
+  const nn=roadNormal(e.x,e.y),kb=e.hitT>0?e.hitT/.12*3.6:0,sq=e.hitT>0&&!e.boss?Math.min(1,e.hitT/.12)*.16:0,x=e.x+nn[0]*kb,y=e.y+nn[1]*kb;
   const h=mobH(e),w=S.w*h/S.h,ph=G.t*(e.type==='horse'?14:e.type==='fast'?13:10)+e.id,bob=Math.abs(Math.sin(ph))*(e.slow>0?.8:1.8),fy=y+6;
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,fy,w*.36,2.8,0,0,TAU);ctx.fill();
   if(e.boss){ctx.fillStyle='rgba(255,70,40,'+(.13+.03*Math.sin(G.t*2))+')';ctx.beginPath();ctx.ellipse(x,fy,w*.72,7,0,0,TAU);ctx.fill();}
   if(e.slow>0){ctx.strokeStyle='rgba(127,208,255,.85)';ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(x,fy,w*.42,3.6,0,0,TAU);ctx.stroke();}
-  ctx.save();ctx.translate(Math.round(x*K)/K,Math.round((fy-bob)*K)/K);ctx.scale(e.face||1,1);
+  ctx.save();ctx.translate(Math.round(x*K)/K,Math.round((fy-bob)*K)/K);ctx.scale((e.face||1)*(1+sq),1-sq);
   ctx.drawImage(mobScaled(e.spr,h,0),-w/2,-h,w,h);
   if(e.hitT>0){ctx.globalAlpha=Math.min(1,e.hitT/.12)*(SAVE.opt.fx>1?.6:.35);ctx.drawImage(mobScaled(e.spr,h,1),-w/2,-h,w,h);ctx.globalAlpha=1;}
   if(e.frz>0){ctx.globalAlpha=.45;ctx.drawImage(S.white,-w/2,-h,w,h);ctx.globalAlpha=.55;ctx.fillStyle='#7fc8ff';ctx.fillRect(-w*.45,-h*.95,w*.9,h*.95);ctx.globalAlpha=1;
@@ -2148,7 +2148,7 @@ window.sell=(orig=>function(i){const u=G.slots[i];if(u&&u.d.g>=2&&!(G.sellArm===
     else if(G.paused&&!anyOpen())showOnly('pause');},700);
   // 게임 중에 약관을 열면 판이 날아가지 않도록 새 창으로
   const lb=document.getElementById('optLegal');if(lb)lb.onclick=()=>{const u=V30ZH?'legal-zh.html':'legal.html';if(G&&!G.over){if(!window.open(u,'_blank'))flash(u);}else location.href=u;};
-  window.__verTxt='v42 · 1209';
+  window.__verTxt='v43 · 1209';
 })();
 document.getElementById('stGo').onclick=()=>{auInit();newGame('scn',storyI,storyTier);};
 document.getElementById('campBack').onclick=()=>{showOnly(campFrom);if(campFrom==='title')updateTitle();};
@@ -2185,5 +2185,6 @@ window.__dmg=(e,v)=>dmgEnemy(e,v,false);window.__sg={get G(){return G;},newGame,
 <script src="v40.js"></script>
 <script src="v41.js"></script>
 <script src="v42.js"></script>
+<script src="v43.js"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body></html>
