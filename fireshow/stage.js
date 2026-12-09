@@ -1,6 +1,6 @@
 'use strict';
 /* 무대: 공연용 ShowStage(밤 장소) + 살아 있는 관객 LiveCrowd + 설계판 뒤 하늘 BoardSky */
-const SHOW_LAYOUT = { bgTop: 0.46, bgMinH: 0.62, launchFrac: 0.12, burstScale: 0.8, burstTop: 0.16, burstLow: 0.40 };
+const SHOW_LAYOUT = { bgTop: 0.46, bgMinH: 0.62, launchFrac: 0.12, burstScale: 1.0, burstTop: 0.16, burstLow: 0.40 };
 const CROWD_FX = { sway: 1.5, swayPeriod: [1.6, 2.4], jump: 0.009, jumpTime: 0.4, delay: [0.2, 0.4], cooldown: 1.5, maxIcons: 3 };
 const ZONE_X = [[0, 0.405], [0.405, 0.595], [0.595, 1]];
 const CROWD_ICONS = { heart: { glyph: '♥', color: '#ff6f9a' }, star: { glyph: '★', color: '#ffd36e' } };   // 관객 무리 왼쪽·가운데·오른쪽 화면 구간
@@ -24,17 +24,21 @@ class ShowStage {
     for (const c of [this.cv, this.fx.canvas, this.refl.canvas, this.lit.canvas, this.tint.canvas]) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
     this.dpr = d; const W = r.width, H = r.height; Object.assign(this.scene, { W, H });
     [this.ctx, this.fx, this.refl, this.lit, this.tint].forEach(c => c.setTransform(d, 0, 0, d, 0, 0));
-    /* 세로 화면은 하늘을 넓게(약 60~70%) 비운다: 배경 그림을 아래로 내리고, 불꽃 크기는 화면 너비 기준 */
-    const img = this.venue.night, sc = Math.max(W / img.width, (H * SHOW_LAYOUT.bgMinH) / img.height), w = img.width * sc, h = img.height * sc;
-    this.bg = { x: (W - w) / 2, y: Math.max(H * SHOW_LAYOUT.bgTop, H - h), w, h };
-    this.scene.horizonY = this.bg.y + h * SHOW_LAYOUT.launchFrac;
+    /* 배경 배치는 그림 종류별 배치 규칙(BgLayout)에 맡긴다: 공연용 배경(하늘 66%)과 예전 배경 */
+    const L = BgLayout.for(this.venue.meta).place(this.venue.night, this.venue.meta, W, H), h = L.bg.h;
+    this.bg = L.bg; this.bgTiles = L.tiles;
+    this.scene.horizonY = L.launchY;
     this.scene.H = Math.min(H, W * SHOW_LAYOUT.burstScale);       // 터짐 반지름 계산 기준(세로 화면에서 너무 커지지 않게)
-    this.scene.skyTop = H * SHOW_LAYOUT.burstTop; this.scene.skyLow = Math.min(H * SHOW_LAYOUT.burstLow, this.bg.y - this.scene.H * 0.2); this.scene.viewH = H;
+    this.scene.skyTop = H * SHOW_LAYOUT.burstTop; this.scene.skyLow = Math.max(this.scene.skyTop + H * 0.08, Math.min(H * L.lowCap, L.skylineY - this.scene.H * 0.3)); this.scene.viewH = H;
     this.scene.droneBox = { cx: W * 0.5, cy: this.bg.y * 0.45, r: Math.min(W * 0.34, this.bg.y * 0.26) };
-    this.cityLights = this.venue.meta.lights.map(([x, y], i) => ({ x: this.bg.x + x * w, y: this.bg.y + y * h, th: i / this.venue.meta.lights.length, ph: rand(0, 6) }));
-    this.sky.build(this.cv.width, this.cv.height, (this.bg.y + h * 0.2) * d); this.crowd.setup(W);
+    this.cityLights = this.venue.meta.lights.map(([x, y], i) => ({ x: this.bg.x + x * this.bg.w, y: this.bg.y + y * h, th: i / this.venue.meta.lights.length, ph: rand(0, 6) }));
+    this.sky.build(this.cv.width, this.cv.height, L.skylineY * d); this.crowd.setup(W);
     this.swarm.placed = false; this.swarm.setFormation(this.swarm.form, 'white', this.scene, 0);
   }
+  /* 배경 그리기: 화면이 그림보다 넓으면 좌우를 뒤집어 이어 붙인다. 맨 윗줄 1.5%는 그림 테두리라 잘라 낸다 */
+  drawBg(c, img) { const b = this.bg, cut = 0.015;
+    for (const t of this.bgTiles) { c.save(); c.translate(b.x + t.dx + (t.flip ? b.w : 0), 0); c.scale(t.flip ? -1 : 1, 1);
+      c.drawImage(img, 0, img.height * cut, img.width, img.height * (1 - cut), 0, b.y + b.h * cut, b.w, b.h * (1 - cut)); c.restore(); } }
   update(dt) { this.time += dt; this.scene.wind = 6 + Math.sin(this.time * 0.2) * 4; this.fw.update(dt, this.scene); this.swarm.update(dt, this.scene, this.lightsOn);
     this.meter.update(dt); const st = this.meter.stage; this.crowd.update(dt, STAGES[st].bob, st); }
   draw(dt, baseRevival) {
@@ -44,11 +48,11 @@ class ShowStage {
     for (const m of this.fw.smokes) { ctx.globalAlpha = m.a * (0.5 + f * 1.5); ctx.drawImage(this.smokeImgs[m.img], m.x - m.r, m.y - m.r, m.r * 2, m.r * 2); } ctx.globalAlpha = 1;
     this.swarm.draw(ctx, 1); this.fw.draw(this.fx, dt);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(this.fx.canvas, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(d, 0, 0, d, 0, 0);
-    ctx.drawImage(v.night, 0, v.night.height * 0.015, v.night.width, v.night.height * 0.985, bg.x, bg.y + bg.h * 0.015, bg.w, bg.h * 0.985);
+    this.drawBg(ctx, v.night);
     const on = baseRevival + this.meter.revival * 0.85; ctx.globalCompositeOperation = 'lighter';
     for (const L of this.cityLights) { if (L.th > on) continue; const a = 0.55 + 0.25 * Math.sin(this.time * 1.5 + L.ph); ctx.fillStyle = `rgba(255,205,130,${a})`; ctx.fillRect(L.x - 1, L.y - 1, 2.2, 2.2); }
     ctx.globalCompositeOperation = 'source-over';
-    if (f > 0.02) { const l = this.lit; l.setTransform(d, 0, 0, d, 0, 0); l.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, W, H); l.drawImage(v.day, 0, v.day.height * 0.015, v.day.width, v.day.height * 0.985, bg.x, bg.y + bg.h * 0.015, bg.w, bg.h * 0.985);
+    if (f > 0.02) { const l = this.lit; l.setTransform(d, 0, 0, d, 0, 0); l.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, W, H); this.drawBg(l, v.day);
       l.globalCompositeOperation = 'source-atop'; l.fillStyle = `rgba(${fc[0]},${fc[1]},${fc[2]},0.45)`; l.fillRect(0, 0, W, H);
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(0.42, f * 0.3); ctx.drawImage(l.canvas, 0, 0); ctx.globalAlpha = 1; ctx.setTransform(d, 0, 0, d, 0, 0); }
     this.crowd.draw(ctx, W, H, f, fc, this.tint, d);
@@ -82,6 +86,25 @@ class BoardSky {
     this.fw.draw(this.fx, dt);
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'lighter'; c.drawImage(this.fx.canvas, 0, 0); c.globalCompositeOperation = 'source-over'; c.setTransform(this.d, 0, 0, this.d, 0, 0);
   }
+}
+
+/* 배경 배치 규칙(다형성: 그림 종류마다 place만 다르게) */
+class BgLayout {
+  static for(meta) { return meta.show ? new ShowBgLayout() : new LegacyBgLayout(); }
+  tiles(w, W) { const t = [{ dx: 0, flip: false }]; for (let k = 1; w * k < W; k++) t.push({ dx: -w * k, flip: k % 2 === 1 }, { dx: w * k, flip: k % 2 === 1 }); return t; }
+}
+/* 예전 배경(하늘이 좁음): 그림을 화면 아래로 내려 하늘을 만든다 */
+class LegacyBgLayout extends BgLayout {
+  place(img, meta, W, H) { const sc = Math.max(W / img.width, (H * SHOW_LAYOUT.bgMinH) / img.height), w = img.width * sc, h = img.height * sc;
+    const y = Math.max(H * SHOW_LAYOUT.bgTop, H - h);
+    return { bg: { x: (W - w) / 2, y, w, h }, tiles: this.tiles(w, W), launchY: y + h * SHOW_LAYOUT.launchFrac, skylineY: y + h * 0.2, lowCap: SHOW_LAYOUT.burstLow }; }
+}
+/* 공연용 배경(위 66%가 하늘): 아래에 붙이고, 땅·건물 부분이 화면 42%를 넘지 않게 */
+class ShowBgLayout extends BgLayout {
+  place(img, meta, W, H) { let sc = Math.max(W / img.width, H / img.height); const ground = 1 - meta.skyline;
+    if (img.height * sc * ground > H * 0.45) sc = H * 0.45 / (img.height * ground);
+    const w = img.width * sc, h = img.height * sc, y = H - h;
+    return { bg: { x: (W - w) / 2, y, w, h }, tiles: this.tiles(w, W), launchY: y + h * (meta.skyline + 0.03), skylineY: y + h * meta.skyline, lowCap: 0.5 }; }
 }
 
 /* 관객 실루엣을 왼쪽·가운데·오른쪽 3구간으로 잘라 따로 흔들고 뛰게 한다(그림 추가 없이 코드로) */

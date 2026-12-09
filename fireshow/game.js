@@ -36,15 +36,15 @@ const CLIENT_LINES = {
 const CLIENT_POP = { show: 1.8, gap: 2.4, max: 3 };
 const ZONES = [[0, 1], [2], [3, 4]];          // 관객 무리 왼쪽·가운데·오른쪽이 바라보는 칸
 const PUZZLES = [
-  { id: 'p1', title: '첫 불꽃', rows: 4, face: 'kim1', who: '김만복 회장', line: '처음이니 소박하게, 대신 예쁘게 부탁해요. 왼쪽엔 어르신들이 앉으실 거요.',
+  { id: 'p1', venue: 'M1', title: '첫 불꽃', rows: 4, face: 'kim1', who: '김만복 회장', line: '처음이니 소박하게, 대신 예쁘게 부탁해요. 왼쪽엔 어르신들이 앉으실 거요.',
     inv: { 'chrys-red': 3, 'ring-blue': 2, 'willow-yellow': 3 }, crowd: ['elder', 'family', null], teach: ['bloom', 'symmetry'], stars: [80, 140, 175] },
-  { id: 'p2', title: '장날의 추억', rows: 5, face: 'kim5', who: '김만복 회장', line: '옛날 장날엔 금빛 불꽃이 비처럼 내렸지… 어르신들이 많이 오실 거예요.',
+  { id: 'p2', venue: 'M1', title: '장날의 추억', rows: 5, face: 'kim5', who: '김만복 회장', line: '옛날 장날엔 금빛 불꽃이 비처럼 내렸지… 어르신들이 많이 오실 거예요.',
     inv: { 'willow-yellow': 5, 'chrys-red': 2, 'ring-blue': 2, 'heart-red': 1 }, crowd: ['elder', 'elder', 'family'], teach: ['curtain'], stars: [110, 220, 280] },
-  { id: 'p3', title: '사진 맛집', rows: 6, face: 'park1', who: '박순자 회장', line: '요즘 젊은 사람들은 사진 찍으러 와요. 양쪽 끝이 사진 명당이고요.',
+  { id: 'p3', venue: 'A1', title: '사진 맛집', rows: 6, face: 'park1', who: '박순자 회장', line: '요즘 젊은 사람들은 사진 찍으러 와요. 양쪽 끝이 사진 명당이고요.',
     inv: { 'chrys-purple': 3, 'chrys-blue': 3, 'ring-purple': 2, 'heart-red': 2, 'willow-yellow': 2 }, crowd: ['photo', 'couple', 'photo'], teach: ['wave', 'breath'], stars: [150, 260, 330] },
-  { id: 'p4', title: '피날레', rows: 8, face: 'park5', who: '박순자 회장', line: '마지막은 하늘을 꽉 채워 주세요! 같은 것만 계속 나오면 사람들이 지루해해요.',
+  { id: 'p4', venue: 'A1', title: '피날레', rows: 8, face: 'park5', who: '박순자 회장', line: '마지막은 하늘을 꽉 채워 주세요! 같은 것만 계속 나오면 사람들이 지루해해요.',
     inv: { 'chrys-red': 3, 'chrys-yellow': 2, 'willow-yellow': 3, 'ring-blue': 3, 'heart-red': 2, 'palm-green': 2 }, crowd: ['family', 'photo', 'elder'], teach: ['finale', 'boredom'], stars: [175, 310, 390] },
-  { id: 'p5', title: '바람 부는 밤', rows: 8, wind: 1, face: 'kim2', who: '김만복 회장', line: '오늘 바람이 오른쪽으로 분다네요. 공연 땐 불꽃이 다 한 칸씩 밀릴 거요.',
+  { id: 'p5', venue: 'M1', title: '바람 부는 밤', rows: 8, wind: 1, face: 'kim2', who: '김만복 회장', line: '오늘 바람이 오른쪽으로 분다네요. 공연 땐 불꽃이 다 한 칸씩 밀릴 거요.',
     inv: { 'chrys-red': 2, 'chrys-purple': 2, 'chrys-green': 1, 'chrys-blue': 1, 'willow-yellow': 3, 'ring-blue': 3, 'heart-red': 2, 'palm-green': 1 }, crowd: ['couple', 'photo', 'family'], teach: ['wind'], stars: [140, 280, 355] }
 ];
 
@@ -333,7 +333,7 @@ class ShowScreen extends Screen {
     this.app.cv.classList.remove('gone');
     this.stage = this.stage || new ShowStage(this.app.cv, this.app.audio);
     const meta = await (this.metaP = this.metaP || fetch('a/venues.json').then(r => r.json()));
-    await this.stage.load('No07a', meta.No07a); if (this.app.lowQuality) this.stage.setQuality('low');
+    await this.stage.load(pz.venue, meta[pz.venue]); if (this.app.lowQuality) this.stage.setQuality('low');
     $('#ld', this.el)?.remove(); $('#bSkip', this.el).onclick = () => this.finish();
     this.stage.meter.reset(); this.stage.fw.shells = []; this.stage.lightsOn = 0; this.time = 0; this.beatI = -1; this.groupPts = {};
     this.popN = 0; this.popAt = -99; this.saidKeys = new Set(); this.comboSeen = false; this.clientFace = pz.face.replace(/\d+$/, '');
@@ -428,7 +428,7 @@ class App {
   }
   /* 공연 무대 그림은 메뉴에서 미리 받아 둔다(첫 공연 '무대 준비 중' 대기 줄이기) */
   preloadShow() {
-    const names = ['No07a_night', 'No07a_day', 'No07a_water', 'crowd1', 'crowd2', 'smoke1', 'smoke2', 'smoke3', 'face1', 'face2', 'face3', 'face4'];
+    const names = ['M1_night', 'M1_day', 'M1_water', 'A1_night', 'A1_day', 'crowd1', 'crowd2', 'smoke1', 'smoke2', 'smoke3', 'face1', 'face2', 'face3', 'face4'];
     setTimeout(() => { this.screens.show.metaP = fetch('a/venues.json').then(r => r.json()); names.forEach(n => loadImg(`a/${n}.webp`).catch(() => {})); }, 200);
   }
   switchTo(name) { this.cur?.leave(); Object.values(this.screens).forEach(s => s.el.classList.add('gone')); const s = this.screens[name]; s.el.classList.remove('gone'); s.el.scrollTop = 0; this.cur = s; return s; }
