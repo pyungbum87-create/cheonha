@@ -1,4 +1,5 @@
 /* ---------------- 한 달의 세계 ---------------- */
+const REBEL_TH = p => hasT(p,'yamang') ? 60 : 50; /* 반란 위험이 쌓이기 시작하는 충성 */
 function monthStep(ff){
   const pr = !ff && G.role==='ruler' ? G.pfac : null;
   for (const f of shuffle(aliveFacs())){
@@ -56,11 +57,12 @@ function monthStep(ff){
       p.loy = clamp(p.loy + (55 + bond(p.id)/2 - p.loy)*.02);
       if (p.inlaw || isInlawId(p.id)){ p.loy = Math.max(p.loy, 70); G.bond[p.id] = Math.max(G.bond[p.id]||0, 60); }
       if (p.cell) continue;
-      // 불만: 충성 30 미만(야망가는 45)이 이어지면 달수가 쌓인다. 3달째 경고, 6달이면 성을 들고 반란(태수)하거나 군사를 끌고 떠난다
-      const th = hasT(p,'yamang') ? 45 : 30;
-      if (p.loy < th && !hasT(p,'chungjeol') && !isSworn(p.id) && !p.fam){ p.dis = (p.dis||0) + 1;
-        if (p.dis===3) news(`${J(p.n,'이')} 불만을 숨기지 않는다. 이대로 두면 일을 낼 것이다. (충성 ${Math.round(p.loy)})`, true, true);
-        if (p.dis >= 6 && !p.army && Math.random() < .5) rebel(p); }
+      // 2026-12-09 불만: 충성 50 미만(야망가는 60)이 이어지면 달수가 쌓인다(충성이 30 아래면 두 배로).
+      // 3달째 경고, 6달부터 달마다 반란 판정 — 충성이 낮을수록·야망가일수록 잘 일어난다(25~80%). 태수면 성을 들고, 아니면 병사를 끌고 떠난다
+      const th = REBEL_TH(p);
+      if (p.loy < th && !hasT(p,'chungjeol') && !isSworn(p.id) && !p.fam){ const d0 = p.dis||0; p.dis = d0 + (p.loy < 30 ? 2 : 1);
+        if (d0 < 3 && p.dis >= 3) news(`${J(p.n,'이')} 불만을 숨기지 않는다. 이대로 두면 일을 낼 것이다. (충성 ${Math.round(p.loy)})`, true, true);
+        if (p.dis >= 6 && !p.army && Math.random() < clamp(.25 + (th - p.loy)/80 + (hasT(p,'yamang') ? .1 : 0), .25, .8)) rebel(p); }
       else p.dis = Math.max(0, (p.dis||0) - 1);
     }
   }

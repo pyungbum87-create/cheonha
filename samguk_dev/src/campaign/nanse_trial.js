@@ -8,7 +8,7 @@ const N3 = { ch: 4, cap: 334, dm: 30, enemyCap: 450, n3: true, bio: "field2" };
 JST.push(
   { ...N3, name: "시험 · 성문을 지켜라", FH: 1700, camMin: 2.3, story: "적의 총공세에서 성문을 지킨다.",
     intro: ["수성 · 성문을 지켜라", "성벽 위 궁병이 쏘는 동안, 성문이 부서지면 안쪽에서 막아라"],
-    cityWall: { y: 1180, depth: 130, top: 62, gate: { x: M, w: 84, hp: 220 }, ladders: [190, 560], ladderAt: 14 },
+    cityWall: { y: 1180, depth: 130, top: 62, gate: { x: M, w: 200, hp: 220 }, ladders: [190, 560], ladderAt: 14 },
     objectives: [{ type: "survive", sec: 240, why: "성을 지켜 냈다" }],
     enemy: () => [S("spear", 160, M - 180, 330, 0), S("shield", 160, M + 180, 330, 0), S("spear", 140, M, 470, 2), S("archer", 100, M, 230, 4)],
     reward: { food: 0, say: "성을 지켜 냈다." } },

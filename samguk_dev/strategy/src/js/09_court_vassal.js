@@ -338,8 +338,25 @@ function vasAnnex(ef){
   const V = (G.vassals||{})[ef]; if (!V || G.role!=='ruler') return; if (V.m < 12) return toast('속국이 된 지 한 해는 지나야 한다.', [], true);
   if (!spend(0)) return toast('이번 달 행동력이 없다.', [], true);
   const ch = clamp(.2 + (totalTroops(G.pfac)/Math.max(1, totalTroops(ef)) - 2)*.1 + V.m/120 + me().c/400, .05, .85);
-  if (Math.random() < ch){ const nm = facName(ef); for (const c of citiesOf(ef)) transferCity(c, G.pfac, c.troops); delete G.vassals[ef]; destroyFaction(ef); news(`${nm}의 땅이 싸움 없이 우리 것이 되었다.`, true, true); toast(`${nm}을(를) 병합했다.`, [['병합', true]]); Snd.sfx('win'); }
+  if (Math.random() < ch){ const nm = facName(ef); annexOfficers(ef, nm); for (const c of citiesOf(ef)) transferCity(c, G.pfac, c.troops); delete G.vassals[ef]; destroyFaction(ef); news(`${nm}의 땅이 싸움 없이 우리 것이 되었다.`, true, true); toast(`${nm}을(를) 병합했다.`, [['병합', true]]); Snd.sfx('win'); }
   else { V.m = Math.max(0, V.m - 6); toast('속국의 군주가 정중히 사양했다. 때가 더 필요하다.', [], true); }
+}
+/* 2026-12-09 병합 때 장수마다 남을지(우리 휘하) 재야로 갈지 스스로 정한다.
+   옛 군주와의 정(BONDS)·의리·야망, 우리 군주의 인망, 충절 특성으로 판단. 결과는 이야기 한 장면으로 보여 준다 */
+const ANNEX_PERS = { uiri:-.1, yasim:.08 }; /* 의리파는 옛 주인 곁을, 야심가는 새 주인을 택하기 쉽다 */
+function annexStay(p, oldRuler){ if (p.id===oldRuler) return .45 + me().c/400;
+  const b = BONDS.find(x => (x[0]===p.id && x[1]===oldRuler) || (x[1]===p.id && x[0]===oldRuler)), tie = b ? b[2] : 0;
+  return clamp(.62 + (me().c - 60)/200 - Math.max(0, tie)/220 - (hasT(p,'chungjeol') ? .3 : 0) + (ANNEX_PERS[persOf(p)] || 0) + (bond(p.id) > 0 ? bond(p.id)/300 : 0), .1, .92); }
+function annexOfficers(ef, nm){
+  const R = fac(ef).ruler, ps = npcs().filter(p => p.fac===ef && p.alive), stay = [], go = [];
+  for (const p of ps){ if (Math.random() < annexStay(p, R)){ p.fac = G.pfac; p.loy = Math.round(rnd(52, 68)); p.dis = 0; stay.push(p); } else { p.fac = 'free'; go.push(p); } }
+  if (!ps.length) return;
+  const L = [[null, JF(`${nm}의 장수들이 모였다. 새 주인을 섬길지, 칼을 풀고 떠날지 저마다 정해야 한다.`)]];
+  const st = stay.slice().sort((a, b) => (b.m + b.i) - (a.m + a.i))[0], gq = go.slice().sort((a, b) => (b.m + b.i) - (a.m + a.i))[0];
+  if (st) L.push([st.id, '시세를 따르는 것도 백성을 위한 길이오. 이 몸을 받아 주시오.']);
+  if (gq) L.push([gq.id, '두 주인을 섬길 수는 없소. 나는 들판으로 돌아가겠소.']);
+  L.push([null, `남은 장수 ${stay.length}명${stay.length ? ' (' + stay.slice(0, 5).map(p => p.n).join('·') + (stay.length > 5 ? ' 외' : '') + ')' : ''} · 떠난 장수 ${go.length}명${go.length ? ' (' + go.slice(0, 5).map(p => p.n).join('·') + (go.length > 5 ? ' 외' : '') + ')' : ''}. 떠난 이들은 재야에서 다시 찾아 등용할 수 있다.`]);
+  talkQ({ title:`${nm} 병합 · 장수들의 선택`, bg:'bg_palace', lines:L });
 }
 function vassalStep(ff){
   if (ff || !G.vassals || !G.pfac) return;

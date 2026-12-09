@@ -126,25 +126,26 @@ class ExtBattle {
  *  난세2 지형(산·강·관문)으로 먼저 고르고, 평지는 성벽 수치(30~130)로 토성·평지성·대도시를 고른다. 수치는 상담 권장값(시험 전) */
 class CastleKind {
   static LIST = {
-    earth: { name: "토성", tip: "성벽이 낮다 · 사다리로 금방 오른다", top: 0.65, gate: 0.5, lad: [0.25, 0.75], hp: 0.6, need: 6, climb: 0.65 },
-    plain: { name: "평지성", tip: "성문과 사다리 두 갈래 · 수비군이 성문을 열고 출격하기도 한다", top: 1, gate: 0.5, lad: [0.25, 0.75], hp: 1, need: 8 },
+    earth: { name: "토성", tip: "성벽이 낮다 · 사다리로 금방 오른다", top: 0.65, gate: 0.5, lad: [0.18, 0.82], hp: 0.6, need: 6, climb: 0.65 },
+    plain: { name: "평지성", tip: "성문과 사다리 두 갈래 · 수비군이 성문을 열고 출격하기도 한다", top: 1, gate: 0.5, lad: [0.18, 0.82], hp: 1, need: 8 },
     mount: { name: "산성", tip: "오르막을 올라 쳐야 한다 · 사다리는 한 곳뿐", top: 1.15, gate: 0.65, lad: [0.3], hp: 1, need: 8, hill: true },
     pass: { name: "관문", tip: "양옆이 벼랑 · 사다리 없이 성문을 깨야 한다", top: 1.3, gate: 0.5, lad: [], hp: 1.3, need: 8, canyon: true },
-    river: { name: "하천성", tip: "성 앞이 강 · 다리 두 곳으로만 건넌다", top: 1, gate: 0.3, lad: [0.3, 0.75], hp: 1, need: 8, river: true },
-    metro: { name: "대도시", tip: "성벽이 높고 성문이 단단하다 · 사다리 네 곳으로 나눠 오른다", top: 1.4, gate: 0.5, lad: [0.15, 0.33, 0.67, 0.85], hp: 1.8, need: 12, rows: 2 }
+    river: { name: "하천성", tip: "성 앞이 강 · 다리 두 곳으로만 건넌다", top: 1, gate: 0.3, lad: [0.6, 0.85], hp: 1, need: 8, river: true },
+    metro: { name: "대도시", tip: "성벽이 높고 성문이 단단하다 · 사다리 네 곳으로 나눠 오른다", top: 1.4, gate: 0.5, lad: [0.1, 0.25, 0.75, 0.9], hp: 1.8, need: 12, rows: 2 }
   };
   static TERRAIN = { mountain: "mount", river: "river", pass: "pass" };
   static pick(q) { const k = CastleKind.TERRAIN[q.terrain] || ((q.wall || 60) < 55 ? "earth" : (q.wall || 60) < 90 ? "plain" : "metro"); return Object.assign({ key: k }, CastleKind.LIST[k]); }
   /* 판 데이터에 성벽·지형을 붙인다. weDefend = 우리가 지킴(적이 위에서 옴) */
   static apply(T, q, weDefend) {
     const C = CastleKind.pick(q), W0 = 750, gx = Math.round(W0 * C.gate), y = weDefend ? 1180 : 760, top = Math.round(62 * C.top), depth = 130, wallK = Math.max(0.6, Math.min(1.4, (q.wall || 60) / 70));
-    const lad = C.lad.map(r => Math.round(W0 * r)).filter(x => Math.abs(x - gx) > 90);
-    T.cityWall = { y, depth, top, gate: { x: gx, w: 84, hp: Math.round((weDefend ? 220 : 150) * C.hp * wallK) }, attSide: weDefend ? 1 : 0, ladders: lad, ladderAt: 14, climb: C.climb, rows: C.rows || 1 };
+    const lad = C.lad.map(r => Math.round(W0 * r)).filter(x => Math.abs(x - gx) > 170) /* 2026-12-09 넓은 성문(200) + 누각 그림과 겹치지 않게 */;
+    T.cityWall = { y, depth, top, gate: { x: gx, w: 200, hp: Math.round((weDefend ? 220 : 150) * C.hp * wallK) }, attSide: weDefend ? 1 : 0, ladders: lad, ladderAt: 14, climb: C.climb, rows: C.rows || 1 };
     const front = y - depth - top, out = weDefend ? -1 : 1, edge = weDefend ? front : y; /* 성 바깥쪽 가장자리 */
     if (C.hill) T.hills.push({ x: gx, y: edge + out * 240, rx: 330, ry: 150, h: 44 }, { x: lad[0] || 200, y: edge + out * 200, rx: 200, ry: 110, h: 30 });
     if (C.river) { const ry0 = weDefend ? front - 130 : y + 60, bridges = [gx, lad[0]].filter(v => v !== undefined).sort((a, b) => a - b); let x = -60; T.walls = T.walls || [];
-      for (const b of bridges) { if (b - 38 > x) T.walls.push([x, ry0, b - 38 - x, 70, "water"]); x = b + 38; } T.walls.push([x, ry0, 870 - x, 70, "water"]);
-      T._bridges = bridges.map(b => ({ x: b, y: ry0, w: 76, h: 70 })); } /* 다리 그림(지나갈 수 있는 곳) */
+      const hw = b => b === gx ? 80 : 38; /* 2026-12-09 성문 앞 다리는 넓은 성문에 맞춰 넓게 */
+      for (const b of bridges) { if (b - hw(b) > x) T.walls.push([x, ry0, b - hw(b) - x, 70, "water"]); x = b + hw(b); } T.walls.push([x, ry0, 870 - x, 70, "water"]);
+      T._bridges = bridges.map(b => ({ x: b, y: ry0, w: hw(b) * 2, h: 70 })); } /* 다리 그림(지나갈 수 있는 곳) */
     if (C.canyon) { T.walls = (T.walls || []).concat([[-60, 0, 210, T.FH], [600, 0, 210, T.FH]]); }
     T._castle = C; CityInterior.apply(T, weDefend); return C;
   }
@@ -250,7 +251,7 @@ class FieldKind {
 }
 ExtBattle.LOOKS = new Set(["gkang", "ghan", "gcheol", "gmuk", "gwi", "gjin", "gbaek", "gyun"]);
 ExtBattle.KINDS = { duel: DuelStage, melee: MeleeStage };
-ExtBattle.WARM_BG = ["f_fire1", "f_fire2", "f_fire3", "f_fire4", "f_smoke1", "f_smoke2", "f_smoke3", "f_embers", /* 2026-12-07 끊김: 불·연기는 처음 그릴 때 풀리느라 멈칫 → 미리 풀어 둠 */ "t_field2", "x_tent", "x_tent_burnt", "x_flag", "p_n3wall", "p_n3gate", "p_n3gate_broken", "p_ladder", "p_ram_up", "p_ram_down", "t_river", "t_canyon", "p_n3hill", "p_ridge", "p_bush", "p_boulders", "p_n_standard", "p_tree_pine", "p_tree_leaf", "p_reeds", "x_rock1", "x_rock2", "x_rock3", "x_rock4", "f_fire1", "f_fire2", "f_fire3", "f_fire4"];
+ExtBattle.WARM_BG = ["f_fire1", "f_fire2", "f_fire3", "f_fire4", "f_smoke1", "f_smoke2", "f_smoke3", "f_embers", /* 2026-12-07 끊김: 불·연기는 처음 그릴 때 풀리느라 멈칫 → 미리 풀어 둠 */ "t_field2", "x_tent", "x_tent_burnt", "x_flag", "p_n3wall", "p_gatew", "p_gatew_broken", "p_ladder", "p_ram_up", "p_ram_down", "t_river", "t_canyon", "p_n3hill", "p_ridge", "p_bush", "p_boulders", "p_n_standard", "p_tree_pine", "p_tree_leaf", "p_reeds", "x_rock1", "x_rock2", "x_rock3", "x_rock4", "f_fire1", "f_fire2", "f_fire3", "f_fire4"];
 ExtBattle.WARM_FX = ["sk_slash", "sk_ring", "sk_thrust", "sk_dust", "sk_circle", "sk_flame"];
 /* 2026-12-07 장수 체형 그림(g*)은 판마다 쓰는 것만 전투 시작 때 싣는다: 다 미리 실으면 그림 묶음(아틀라스)이 폰 한도 8192px에 닿는다 */
 ExtBattle.WARM = ["hero5", "cspear", "cshield", "m_aspear", "m_ashield", "m_aarcher", "m_acav", "m_espear", "m_eshield", "m_earcher", "m_ecav"]; /* 야전·공성·수성 = FieldKind(기본) */

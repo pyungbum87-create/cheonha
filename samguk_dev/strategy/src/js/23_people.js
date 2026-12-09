@@ -48,8 +48,11 @@ const REL_PLEDGE = { uiri:'{b}, 그대와는 생사를 함께하고 싶소. 오�
 const REL_FEUD = { uiri:'{b}의 처신은 의리가 없소. 같은 깃발 아래 설 수 없소!', sinjung:'{b}이(가) 또 멋대로 움직였소. 이대로면 군이 무너집니다.', yongjang:'{b} 그 겁쟁이와는 한 진영에 못 있겠소! 칼로 가립시다!',
   gyohwal:'{b}이(가) 뒤에서 제 험담을 하고 다닌다 들었습니다. 그냥 두실 겁니까?', onhwa:'{b}과(와)는 아무리 애써도 뜻이 맞지 않습니다…', yasim:'{b}이(가) 제 공을 가로챘습니다. 주공께서 가려 주십시오.' };
 const relFill = (t, b) => JF(t.replace(/\{b\}/g, b.n));
+/* 2026-12-09 사서·연의에서 이미 의형제인 짝(BONDS 넷째 값 1: 도원결의 등)은 처음부터 결의 상태 → '의형제를 맺었다' 사건이 다시 뜨지 않게 */
+function seedSworn(){ G.npair = G.npair || {}; for (const x of BONDS) if (x[3]===1 && person(x[0]) && person(x[1]) && !G.npair[rkey(x[0], x[1])]) G.npair[rkey(x[0], x[1])] = 'sworn'; }
 function relMonth(){
-  if (!G || G.role!=='ruler' || !G.pfac) return;
+  if (!G) return; seedSworn();
+  if (G.role!=='ruler' || !G.pfac) return;
   const ps = npcs().filter(p => p.fac===G.pfac && active(p) && p.id!==G.pid), byCity = {};
   for (const p of ps) (byCity[p.city] = byCity[p.city] || []).push(p);
   const near = new Set(); for (const F of frontsOf(G.pfac)){ const S = frState(F.id), ids = [...new Set([...(S.gens||[]), ...Object.values(S.r||{})].filter(Boolean))]; for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) near.add(rkey(ids[i], ids[j])); }

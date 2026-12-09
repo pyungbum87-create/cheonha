@@ -203,7 +203,9 @@ function viewMap(){
     .map(f => `<button class="chip fchip ${G.hiFac===f.id ? 'on' : ''}" data-facinfo="${f.id}" style="background:${f.color}26;color:${mix(f.color,'#000000',.25)}"><i style="background:${f.color}">${esc(facFlag(f.id))}</i>${esc(facName(f.id))} ${citiesOf(f.id).length}</button>`).join('');
   if (MAPZ==null) MAPZ = ((typeof innerWidth!=='undefined' && innerWidth >= 700) ? 1.3 : 2.2) * MAP_K;
   const hasTh = (G.role==='ruler' || G.role==='officer') && G.pfac && frontsOf(G.pfac).length;
-  const seg = hasTh ? `<div class="mseg"><button class="${G.mapMode!=='world' ? 'on' : ''}" data-mm="front">전선</button><button class="${G.mapMode==='world' ? 'on' : ''}" data-mm="world">천하</button><button data-mtribe="1">부족</button></div>` : '';
+  /* 2026-12-09 모두와 동맹이라 전선이 없어도 '부족·속국' 버튼은 늘 보이게 (전선 버튼만 숨김) */
+  const inFac = (G.role==='ruler' || G.role==='officer') && G.pfac;
+  const seg = inFac ? `<div class="mseg">${hasTh ? `<button class="${G.mapMode!=='world' ? 'on' : ''}" data-mm="front">전선</button><button class="${G.mapMode==='world' ? 'on' : ''}" data-mm="world">천하</button>` : ''}<button data-mtribe="1">부족·속국</button></div>` : '';
   const here = city(G.city), myBar = G.phase==='act' && !G.inArmy && !G.jail && !cmdOn() ? `<button class="mybar" data-mycity="1"><span class="mydot">◉</span><span class="grow"><b>${here.n}</b>&nbsp; <small>${here.owner===G.pfac && G.pfac ? `병력 ${fmt(here.troops)} · ` : ''}행동력 ${G.ap}</small></span><span class="mygo">내 성 다스리기 ›</span></button>` : '';
   if (hasTh && G.mapMode!=='world') return `<div class="mapview th">${seg}${myBar}${viewTheater()}</div>`;
   if (myBar && !G._hud) notes.unshift(myBar); G._hud = 0;
@@ -373,10 +375,10 @@ const CIVIC = {
   feast:{ n:'잔치', d:'장수와 백성을 불러 크게 잔치를 연다', cost:() => 200, go(){ trustAdd(3); for (const p of npcs()) if (p.fac===G.pfac && active(p)) p.loy = clamp((p.loy??70) + 3); return [['민심 +3', true], ['모든 장수 충성 +3', true]]; }, msg:'사흘 밤낮 잔치가 이어졌다. 장수들의 얼굴에 웃음이 돌았다.' },
   tour:{ n:'순행', d:'직접 고을을 돌며 백성의 말을 듣는다', cost:() => 0, go(){ trustAdd(4); PlayerHP.add(-6); const out = [['민심 +4', true], ['체력 -6', false]]; const q = npcs().filter(p => p.fac==='free' && active(p) && citiesOf(G.pfac).some(c => c.id===p.city)).sort((a,b) => (b.m+b.i+b.l)-(a.m+a.i+a.l))[0]; if (q && Math.random() < .5){ G.scout[q.city] = mi() + 6; out.push([`${q.n} 발견`, true]); } return out; }, msg:'고을마다 백성들이 몰려나와 하소연을 늘어놓았다.' } };
 function hrCard(){
-  const risk = npcs().filter(p => p.fac===G.pfac && p.alive && !p.cell && !p.fam && ((p.loy??70) < 45 || (p.dis||0) > 0)).sort((a, b) => (b.dis||0) - (a.dis||0) || a.loy - b.loy), cell = cellList();
+  const risk = npcs().filter(p => p.fac===G.pfac && p.alive && !p.cell && !p.fam && ((p.loy??70) < REBEL_TH(p) || (p.dis||0) > 0)).sort((a, b) => (b.dis||0) - (a.dis||0) || a.loy - b.loy), cell = cellList();
   if (!risk.length && !cell.length) return `<div class="card wr"><div class="row between"><b>인사</b><span class="small muted">불만을 품은 장수가 없다</span></div></div>`;
   const row = (p, c) => `<button class="wr-hr" data-person="${p.id}">${pp(p, 34)}<span class="grow"><b>${esc(p.n)}</b> <small>${c ? '옥에 갇힘' : `충성 ${Math.round(p.loy)}${p.dis ? ` · 불만 ${p.dis}달${p.dis >= 4 ? ' · 위험' : ''}` : ''}`}${city(p.city).gov===p.id ? ' · 태수' : ''}</small></span><span class="mch">›</span></button>`;
-  return `<div class="card wr"><div class="row between"><b>인사 · 불만 ${risk.length}${cell.length ? ` · 옥 ${cell.length}` : ''}</b><span class="tiny muted">충성 30 미만이 6달 이어지면 반란·이탈</span></div>
+  return `<div class="card wr"><div class="row between"><b>인사 · 불만 ${risk.length}${cell.length ? ` · 옥 ${cell.length}` : ''}</b><span class="tiny muted">충성 50(야망가 60) 미만이 6달 이어지면 반란·이탈</span></div>
     ${risk.slice(0, 6).map(p => row(p, false)).join('')}${cell.map(p => row(p, true)).join('')}
     <p class="tiny muted">눌러서 포상·승진으로 달래거나, 옥에 가두거나 참수한다. 참수하려 하면 아끼던 장수들이 말린다.</p></div>`;
 }
