@@ -159,6 +159,13 @@
 - 수정(v33.js): #app 크기를 ResizeObserver로 지켜보다 바뀌면 resize(). pageshow·화면 복귀·visualViewport·시작 후 몇 번도 다시 맞춤
 - 크롬에서 같은 상황을 만들어 수정 전(화면이 아래로 65px 넘침)과 수정 후(안에 딱 맞음)를 비교 확인
 
+## v40 (2026-12-09 · 아트 통일)
+- 타이틀: 세로 키 아트(art/title_key.webp, 관우·조조·손책), 로고 판(art/ui/logo_plate.webp) + Noto Serif KR/SC Black 금빛 글자(로고 글자만 받음), 로고는 위·메뉴는 아래로 분리.
+- 공통 버튼 스킨: 옻칠 나무(기본)·붉은 옻칠(주요·시나리오)·돌(비활성) 9-slice (art/ui/btn_*.webp). 임무·언어 버튼은 둥근 황동 테두리.
+- 전투: 하단 장미목 패널(art/ui/hud.webp), 합성·판매·명성·등용 버튼을 같은 그림으로.
+- 스토어 스크린샷 5장 새 화면으로 다시 찍음.
+- 서비스 워커 cheonha-main-19. qa.py 12/12.
+
 ## v39.2 (2026-12-08 · 카드 틀·스토어 스크린샷)
 - 병법 카드 틀 4종(보통·희귀·전설·전술, art/card_f0~3.webp)을 카드 배경으로 적용.
 - 창 틀·버튼 그림 시트는 docs/cheonha/assets_pending/ui_frames_sheet.webp에 보관.
