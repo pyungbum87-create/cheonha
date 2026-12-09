@@ -77,4 +77,11 @@ window.button=function(id,x,y,w,h,label,sub,opt={}){
 if(typeof window.drawHUD==='function'){const o=window.drawHUD;window.drawHUD=function(){
   try{if(ok(UI.hud)&&window.V33L){ctx.save();ctx.globalAlpha=.97;const L=window.V33L;nine(ctx,UI.hud,0,L.panel,W,H-L.panel,[22,22,22,22],[9,9,9,9]);ctx.restore();}}catch(e){}
   return o.apply(this,arguments);};}
+
+/* 결과 창 문장(승리·함락) */
+{const c2=document.createElement('style');c2.textContent=`#rTitle.v40w,#rTitle.v40l{width:min(94%,380px);margin:0 auto;display:flex;justify-content:center;box-sizing:border-box;font-size:clamp(20px,6.4vw,32px)!important;line-height:1.1;text-align:center;padding:0 16%}
+#rTitle.v40w{aspect-ratio:600/263;background:url(art/ui/res_win.webp) center/100% 100% no-repeat;align-items:flex-end;padding-bottom:11%;color:#fff1c8}
+#rTitle.v40l{aspect-ratio:600/251;background:url(art/ui/res_lose.webp) center/100% 100% no-repeat;align-items:center;padding-top:3%;color:#e8d8c0}`;document.head.append(c2);
+ let res=null;['defeat','victory'].forEach(fn=>{if(typeof window[fn]!=='function')return;const o=window[fn];window[fn]=function(){res=fn==='victory'?'w':'l';return o.apply(this,arguments);};});
+ if(typeof window.showResult==='function'){const o=window.showResult;window.showResult=function(){const r=o.apply(this,arguments);const t=document.getElementById('rTitle');if(t){t.classList.remove('v40w','v40l');if(res)t.classList.add(res==='w'?'v40w':'v40l');}res=null;return r;};}}
 })();
