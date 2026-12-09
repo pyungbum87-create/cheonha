@@ -251,7 +251,7 @@ class FieldKind {
 }
 ExtBattle.LOOKS = new Set(["gkang", "ghan", "gcheol", "gmuk", "gwi", "gjin", "gbaek", "gyun"]);
 ExtBattle.KINDS = { duel: DuelStage, melee: MeleeStage };
-ExtBattle.WARM_BG = ["f_fire1", "f_fire2", "f_fire3", "f_fire4", "f_smoke1", "f_smoke2", "f_smoke3", "f_embers", /* 2026-12-07 끊김: 불·연기는 처음 그릴 때 풀리느라 멈칫 → 미리 풀어 둠 */ "t_field2", "x_tent", "x_tent_burnt", "x_flag", "p_n3wall", "p_gatew", "p_gatew_broken", "p_ladder", "p_ram_up", "p_ram_down", "t_river", "t_canyon", "p_n3hill", "p_ridge", "p_bush", "p_boulders", "p_n_standard", "p_tree_pine", "p_tree_leaf", "p_reeds", "x_rock1", "x_rock2", "x_rock3", "x_rock4", "f_fire1", "f_fire2", "f_fire3", "f_fire4"];
+ExtBattle.WARM_BG = ["f_fire1", "f_fire2", "f_fire3", "f_fire4", "f_smoke1", "f_smoke2", "f_smoke3", "f_embers", /* 2026-12-07 끊김: 불·연기는 처음 그릴 때 풀리느라 멈칫 → 미리 풀어 둠 */ "t_field2", "x_tent", "x_tent_burnt", "x_flag", "p_n3wall", "p_gatew", "p_gatew_broken", "p_gatein", "p_gatein_broken", "p_ladder", "p_ram_up", "p_ram_down", "t_river", "t_canyon", "p_n3hill", "p_ridge", "p_bush", "p_boulders", "p_n_standard", "p_tree_pine", "p_tree_leaf", "p_reeds", "x_rock1", "x_rock2", "x_rock3", "x_rock4", "f_fire1", "f_fire2", "f_fire3", "f_fire4"];
 ExtBattle.WARM_FX = ["sk_slash", "sk_ring", "sk_thrust", "sk_dust", "sk_circle", "sk_flame"];
 /* 2026-12-07 장수 체형 그림(g*)은 판마다 쓰는 것만 전투 시작 때 싣는다: 다 미리 실으면 그림 묶음(아틀라스)이 폰 한도 8192px에 닿는다 */
 ExtBattle.WARM = ["hero5", "cspear", "cshield", "m_aspear", "m_ashield", "m_aarcher", "m_acav", "m_espear", "m_eshield", "m_earcher", "m_ecav"]; /* 야전·공성·수성 = FieldKind(기본) */

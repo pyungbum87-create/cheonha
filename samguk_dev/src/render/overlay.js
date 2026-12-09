@@ -6,6 +6,7 @@ function memberCenter(W, S) { let x = 0, y = 0, n = 0; for (const m of S.members
 function drawOverlay(W) {
   const c = ov; c.setTransform(OD, 0, 0, OD, 0, 0); c.clearRect(0, 0, SW, SH);
   const selSet = new Set(UI.sel), now = performance.now();
+  FieldPainter.towerFront(c, W); // 수성 누각 지붕이 성 밖 병사를 가리게 (render/field_painter.js)
   drawWeather(c, W, now); // 시간·날씨 (render/weather.js)
   drawPxFx(c, now); // 큰 타격 효과 (render/pixel_fx.js)
   if (W.rescueP) { const R0 = W.rescueP, cw = SW, ch = SH; let [rx, ry] = w2s(R0.x, R0.y); const pul = 0.5 + 0.5 * Math.sin(performance.now() / 180); /* 구출 대상: 초록 고리 + 남은 시간, 화면 밖이면 가장자리 화살표 */

@@ -2666,14 +2666,22 @@ const FIELD_WALL_TAGS = new Set(["city", "gate", "ring", "bld"]); /* bld = 성 �
 const FIELD_ART = {
   hill: { k: "p_n3hill", alt: "p_ridge", w: 2.6, mid: 0.42 },          // 언덕 그림 폭 = 반지름 × w, 그림 속 꼭대기 평지(위에서 mid 지점)가 언덕 중심(높이만큼 올라간 곳)에 오게
   wall: { k: "p_n3wall", alt: "p_citywall", h: 1.0, over: 0.08 },          // 성벽 그림 높이 = (깊이 + 높이) × h, 타일 겹침
-  gate: { k: "p_gatew", alt: "p_n3gate", dw: 0.539, door: 0.33 },  /* 2026-12-09 넓은 성문(문길 폭 = gate.w): 그림 폭 = gate.w ÷ dw(그림 속 문 폭 비율) */  // door = 그림 속 문 높이 비율(열린 문길 그리기)             // 성문 그림 높이·폭(성문 폭 배수)
-  gateBroken: { k: "p_gatew_broken", alt: "p_n3gate_broken", dw: 0.539 },
+  gate: { k: "p_gatew", alt: "p_n3gate", dw: 0.539, door: 0.33, back: { dw: 0.33 } },  /* 2026-12-09 넓은 성문(문길 폭 = gate.w): 그림 폭 = gate.w ÷ dw(그림 속 문 폭 비율) */  // door = 그림 속 문 높이 비율(열린 문길 그리기)             // 성문 그림 높이·폭(성문 폭 배수)
+  gateBroken: { k: "p_gatew_broken", alt: "p_n3gate_broken", dw: 0.539, back: { dw: 0.33 } },
+  /* 2026-12-09 수성(성 안에서 봄): 안쪽 면 누각(계단·빗장), 없으면 바깥 그림 */
+  gateIn: { k: "p_gatein", alt: "p_gatew", dw: 0.47, roof: 0.47, back: { dw: 0.539 } },
+  gateInBroken: { k: "p_gatein_broken", alt: "p_gatew_broken", dw: 0.47, roof: 0.47, back: { dw: 0.539 } },
   ladder: { k: "p_ladder", h: 0.78, lean: 0.28, axis: 666 },   // 그림 속 사다리는 약 16도 기울어 있음(lean) → 돌려 세움, axis = 그림 속 사다리 길이(px)                                       // 사다리 그림 높이 = (깊이 + 높이) × h
   ram: { k: "p_ram", w: 1.7, hx: 0.06, hy: 0.72 },                         // (옛) 옆모습 충차
   ramUp: { k: "p_ram_up", alt: "p_ram", w: 1.15 },                          // 2026-12-06 뒤에서 본 충차(우리가 아래에서 위 성문으로 밀고 감) — 머리가 그림 위쪽
   ramDown: { k: "p_ram_down", alt: "p_ram", w: 1.15 }                       // 앞에서 본 충차(적이 위에서 내려옴) — 머리가 그림 아래쪽
 };
 class FieldPainter {
+  /* 성문 그림 고르기: 수성(attSide=바깥 적)이면 안쪽 면, 부서졌으면 부서진 그림. back = 안쪽 그림이 없을 때 쓰는 바깥 그림(폭 비율도 그 그림 것) */
+  /* 2026-12-09 수성: 성 밖 적이 누각 바로 뒤에 서면 지붕 위에 겹쳐 보였다 → 병사를 그린 뒤 누각 윗부분(성가퀴 위)만 한 번 더 덮어 그림 */
+  static towerFront(c, W) { const L = W.field && W.field.wall; if (!L || !L.attSide) return; const GA = FieldPainter.gateArt(L), gt = FieldPainter.img(GA); if (!gt || gt !== bioImg(GA.k) || !GA.roof) return;
+    const z = cam.z, w = L.gate.w / GA.dw * z, h = w * gt.height / gt.width, [gx, by] = w2s(L.gate.x, L.y), sh = gt.height * GA.roof; c.drawImage(gt, 0, 0, gt.width, sh, gx - w / 2, by - h, w, h * GA.roof); }
+  static gateArt(L) { const A = FIELD_ART, b = L.gate.breached; return L.attSide ? (b ? A.gateInBroken : A.gateIn) : (b ? A.gateBroken : A.gate); }
   static img(A) { const v = bioImg(A.k); if (v) return v; const r = BIOI[A.k]; return r && r.complete && !r.naturalWidth && A.alt ? bioImg(A.alt) : null; } /* 새 그림이 아직 없으면(불러오기 실패) 기존 그림으로 */
   static draw(c, F) {
     const z = cam.z;
@@ -2684,13 +2692,13 @@ class FieldPainter {
     }
     if (F.zones) FieldPainter.zones(c, F.zones); /* 언덕 위에 숲·여울목 */
     const L = F.wall; if (!L) return;
-    const A = FIELD_ART.wall, im = FieldPainter.img(A), gt = FieldPainter.img(L.gate.breached ? FIELD_ART.gateBroken : FIELD_ART.gate);
+    const A = FIELD_ART.wall, im = FieldPainter.img(A), GA = FieldPainter.gateArt(L), gt = FieldPainter.img(GA);
     const H = (L.depth + L.top) * A.h * z, [, by] = w2s(0, L.y);
     if (L.attSide) FieldPainter.ram(c, L); /* 바깥이 성벽 너머(위)면 충차는 누각 뒤에 가려지게 먼저 그림 */
     if (im) { const tw = H * im.width / im.height, step = tw * (1 - A.over), g0 = w2s(L.gate.x - L.gate.w / 2, L.y)[0], g1 = w2s(L.gate.x + L.gate.w / 2, L.y)[0];
       c.save(); c.beginPath(); c.rect(-10, by - H - 40, g0 + 10, H + 60); c.rect(g1, by - H - 40, SW + 20 - g1, H + 60); c.clip();
       for (let x = w2s(-60, 0)[0]; x < SW + tw; x += step) c.drawImage(im, x, by - H, tw, H); c.restore(); }
-    if (gt) { const G = L.gate.breached ? FIELD_ART.gateBroken : FIELD_ART.gate, w = L.gate.w / G.dw * z, h = w * gt.height / gt.width, [gx] = w2s(L.gate.x, L.y); c.drawImage(gt, gx - w / 2, by - h, w, h);
+    if (gt) { const G = gt === bioImg(GA.k) ? GA : GA.back, w = L.gate.w / G.dw * z, h = w * gt.height / gt.width, [gx] = w2s(L.gate.x, L.y); c.drawImage(gt, gx - w / 2, by - h, w, h);
       if (L.gate.open && !L.gate.breached) { const dw = L.gate.w * 0.96 * z, dh = h * 0.36; c.fillStyle = "rgba(18,12,8,.88)"; c.fillRect(gx - dw / 2, by - dh, dw, dh); c.fillStyle = "rgba(90,60,30,.9)"; c.fillRect(gx - dw / 2 - 5 * z, by - dh, 5 * z, dh); c.fillRect(gx + dw / 2, by - dh, 5 * z, dh); } } /* 출격으로 연 성문: 문짝이 열려 어두운 문길 */
     FieldPainter.ladders(c, L, H, by); if (!L.attSide) { FieldPainter.ram(c, L); FieldPainter.goal(c, L); }
   }
@@ -3076,6 +3084,7 @@ function memberCenter(W, S) { let x = 0, y = 0, n = 0; for (const m of S.members
 function drawOverlay(W) {
   const c = ov; c.setTransform(OD, 0, 0, OD, 0, 0); c.clearRect(0, 0, SW, SH);
   const selSet = new Set(UI.sel), now = performance.now();
+  FieldPainter.towerFront(c, W); // 수성 누각 지붕이 성 밖 병사를 가리게 (render/field_painter.js)
   drawWeather(c, W, now); // 시간·날씨 (render/weather.js)
   drawPxFx(c, now); // 큰 타격 효과 (render/pixel_fx.js)
   if (W.rescueP) { const R0 = W.rescueP, cw = SW, ch = SH; let [rx, ry] = w2s(R0.x, R0.y); const pul = 0.5 + 0.5 * Math.sin(performance.now() / 180); /* 구출 대상: 초록 고리 + 남은 시간, 화면 밖이면 가장자리 화살표 */
@@ -4471,11 +4480,11 @@ function showMenu() {
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (ExtBattle.on) { $("#menu").style.display = "none"; $("#g2").innerHTML = ""; if (!ExtBattle.lis) { ExtBattle.lis = 1; ExtBattle.listen(); } return; } /* 전략 화면이 띄운 전투 화면: 메뉴 없이 상황을 기다린다 */
   if (!DEV) { /* 삼국지 천하대결 전투 시험판: 첫 화면 = 시험 판 2개 (여정·프롤로그는 개발 메뉴에서만) */
-    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-09 16:59 (한국 시각)</p></div>`;
+    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-09 19:19 (한국 시각)</p></div>`;
     $("#menu").style.display = "block"; $("#panel").style.display = "none"; $("#scnList").innerHTML = "";
     const go = k => { jJump(JST.length - k); jStart(); }; $("#t3Siege").onclick = () => go(2); $("#t3Hill").onclick = () => go(1); return; }
   if (!DEV && !jLoad() && !Save.get("sgtd_m1_pro_seen")) { Save.set("sgtd_m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-09 16:59 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-09 19:19 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });
@@ -5334,7 +5343,7 @@ class FieldKind {
 }
 ExtBattle.LOOKS = new Set(["gkang", "ghan", "gcheol", "gmuk", "gwi", "gjin", "gbaek", "gyun"]);
 ExtBattle.KINDS = { duel: DuelStage, melee: MeleeStage };
-ExtBattle.WARM_BG = ["f_fire1", "f_fire2", "f_fire3", "f_fire4", "f_smoke1", "f_smoke2", "f_smoke3", "f_embers", /* 2026-12-07 끊김: 불·연기는 처음 그릴 때 풀리느라 멈칫 → 미리 풀어 둠 */ "t_field2", "x_tent", "x_tent_burnt", "x_flag", "p_n3wall", "p_gatew", "p_gatew_broken", "p_ladder", "p_ram_up", "p_ram_down", "t_river", "t_canyon", "p_n3hill", "p_ridge", "p_bush", "p_boulders", "p_n_standard", "p_tree_pine", "p_tree_leaf", "p_reeds", "x_rock1", "x_rock2", "x_rock3", "x_rock4", "f_fire1", "f_fire2", "f_fire3", "f_fire4"];
+ExtBattle.WARM_BG = ["f_fire1", "f_fire2", "f_fire3", "f_fire4", "f_smoke1", "f_smoke2", "f_smoke3", "f_embers", /* 2026-12-07 끊김: 불·연기는 처음 그릴 때 풀리느라 멈칫 → 미리 풀어 둠 */ "t_field2", "x_tent", "x_tent_burnt", "x_flag", "p_n3wall", "p_gatew", "p_gatew_broken", "p_gatein", "p_gatein_broken", "p_ladder", "p_ram_up", "p_ram_down", "t_river", "t_canyon", "p_n3hill", "p_ridge", "p_bush", "p_boulders", "p_n_standard", "p_tree_pine", "p_tree_leaf", "p_reeds", "x_rock1", "x_rock2", "x_rock3", "x_rock4", "f_fire1", "f_fire2", "f_fire3", "f_fire4"];
 ExtBattle.WARM_FX = ["sk_slash", "sk_ring", "sk_thrust", "sk_dust", "sk_circle", "sk_flame"];
 /* 2026-12-07 장수 체형 그림(g*)은 판마다 쓰는 것만 전투 시작 때 싣는다: 다 미리 실으면 그림 묶음(아틀라스)이 폰 한도 8192px에 닿는다 */
 ExtBattle.WARM = ["hero5", "cspear", "cshield", "m_aspear", "m_ashield", "m_aarcher", "m_acav", "m_espear", "m_eshield", "m_earcher", "m_ecav"]; /* 야전·공성·수성 = FieldKind(기본) */
