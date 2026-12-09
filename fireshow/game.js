@@ -428,8 +428,8 @@ class App {
   }
   /* 공연 무대 그림은 메뉴에서 미리 받아 둔다(첫 공연 '무대 준비 중' 대기 줄이기) */
   preloadShow() {
-    const names = ['M1_night', 'M1_day', 'M1_water', 'A1_night', 'A1_day', 'crowd1', 'crowd2', 'smoke1', 'smoke2', 'smoke3', 'face1', 'face2', 'face3', 'face4'];
-    setTimeout(() => { this.screens.show.metaP = fetch('a/venues.json').then(r => r.json()); names.forEach(n => loadImg(`a/${n}.webp`).catch(() => {})); }, 200);
+    const names = ['M1_night', 'M1_day', 'M1_water', 'A1_night', 'A1_day', 'smoke1', 'smoke2', 'smoke3', 'face1', 'face2', 'face3', 'face4'];
+    setTimeout(() => { this.screens.show.metaP = fetch('a/venues.json').then(r => r.json()); names.forEach(n => loadImg(`a/${n}.webp`).catch(() => {})); FigureCrowd.loadFigures().catch(() => {}); }, 200);
   }
   switchTo(name) { this.cur?.leave(); Object.values(this.screens).forEach(s => s.el.classList.add('gone')); const s = this.screens[name]; s.el.classList.remove('gone'); s.el.scrollTop = 0; this.cur = s; return s; }
   go(name) { this.switchTo(name).enter(); }

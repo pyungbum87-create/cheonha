@@ -1,5 +1,5 @@
 'use strict';
-/* 무대: 공연용 ShowStage(밤 장소) + 살아 있는 관객 LiveCrowd + 설계판 뒤 하늘 BoardSky */
+/* 무대: 공연용 ShowStage(밤 장소) + 사람 단위 관객 FigureCrowd + 설계판 뒤 하늘 BoardSky */
 const SHOW_LAYOUT = { bgTop: 0.46, bgMinH: 0.62, launchFrac: 0.12, burstScale: 1.0, burstTop: 0.16, burstLow: 0.40 };
 const CROWD_FX = { sway: 1.5, swayPeriod: [1.6, 2.4], jump: 0.009, jumpTime: 0.4, delay: [0.2, 0.4], cooldown: 1.5, maxIcons: 3 };
 const ZONE_X = [[0, 0.405], [0.405, 0.595], [0.595, 1]];
@@ -14,8 +14,8 @@ class ShowStage {
   }
   async load(venueKey, meta) {
     this.venue = new Venue({ key: venueKey }, meta); await this.venue.load();
-    if (!this.crowd) { const [c1, c2, ...sm] = await Promise.all(['crowd1', 'crowd2', 'smoke1', 'smoke2', 'smoke3'].map(n => loadImg(`a/${n}.webp`)));
-      this.crowd = new LiveCrowd(c2, c1); this.smokeImgs = sm; }
+    if (!this.crowd) { const [figs, ...sm] = await Promise.all([FigureCrowd.loadFigures(), ...['smoke1', 'smoke2', 'smoke3'].map(n => loadImg(`a/${n}.webp`))]);
+      this.crowd = new FigureCrowd(figs); this.smokeImgs = sm; }
     this.resize();
   }
   setQuality(q) { this.q = q; const Q = QUALITY[q]; this.fw.setCap(Q.particles); this.fw.glow = q === 'high'; this.swarm.setCount(Q.drones); this.resize(); }
@@ -107,50 +107,78 @@ class ShowBgLayout extends BgLayout {
     return { bg: { x: (W - w) / 2, y, w, h }, tiles: this.tiles(w, W), launchY: y + h * (meta.skyline + 0.03), skylineY: y + h * meta.skyline, lowCap: 0.5 }; }
 }
 
-/* 관객 실루엣을 왼쪽·가운데·오른쪽 3구간으로 잘라 따로 흔들고 뛰게 한다(그림 추가 없이 코드로) */
-class LiveCrowd extends Crowd {
-  constructor(back, front) { super(back, front); this.zones = ZONE_X.map((z, i) => ({ jump: 0, jt: 0, cool: 0, ph: i * 1.7, per: rand(...CROWD_FX.swayPeriod), queue: [] })); this.icons = []; }
-  /* kind: 'jump' 환호 점프 · 'heart' 하트 · 'star' 별 · 'phone' 휴대폰 불빛 */
-  cheer(zi, kind = 'jump') { const z = this.zones[zi]; if (!z) return; z.queue.push({ at: this.t + rand(...CROWD_FX.delay), kind }); }
+/* 관객: 한 사람씩 통째로 세우고, 반응할 때는 동작 그림(서기·휴대폰·환호·박수)을 바꿔 끼운다.
+   그림을 잘라 붙이지 않으므로 손·머리가 잘리거나 이음매가 생기지 않는다. */
+const FIG_POSES = { adult: { idle: 'aud0', phone: 'aud1', cheer: 'aud2', clap: 'aud3' }, kid: { idle: 'kid0', phone: 'kid1', cheer: 'kid2', clap: 'kid3' } };
+const CROWD_ROWS = [   // 뒤 줄 → 앞 줄. hFrac: 사람 키(화면 높이 비율), feet: 발 위치(1=화면 맨 아래), shade: 밤 어둡기
+  { n: 9, hFrac: 0.19, feet: 1.03, shade: 0.66, kid: 0.2 },
+  { n: 6, hFrac: 0.27, feet: 1.13, shade: 0.56, kid: 0.34 }
+];
+const CHEER_POSE = { jump: 'cheer', star: 'cheer', heart: 'clap', phone: 'phone' };
+const CROWD_REACT = { share: [0.5, 0.85], hold: [0.9, 1.4], stagger: 0.25, blend: 0.12, hop: 0.006, idleEvery: [1.6, 3.2] };
+class FigureCrowd {
+  static loadFigures() { return FigureCrowd._load ||= FigureCrowd.fetchFigures(); }
+  static async fetchFigures() {
+    const meta = await fetch('a/figs.json').then(r => r.json());
+    const imgs = await Promise.all(Object.keys(meta).map(k => loadImg(`a/fig_${k}.webp`).then(im => [k, { im, ...meta[k] }])));
+    return Object.fromEntries(imgs);
+  }
+  constructor(figs) { this.figs = figs; this.t = 0; this.bob = 0; this.icons = []; this.people = []; this.idleIn = 2; this.rows = CROWD_ROWS.map(() => document.createElement('canvas').getContext('2d')); }
+  setup(W) {
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // 매번 같은 배치
+    this.people = [];
+    CROWD_ROWS.forEach((R, ri) => { for (let i = 0; i < R.n; i++) {
+      const x = (i + 0.5 + (rnd() - 0.5) * 0.6) / R.n;
+      this.people.push({ row: ri, x, kind: rnd() < R.kid ? 'kid' : 'adult', v: Math.floor(rnd() * 4), s: 0.9 + rnd() * 0.2, flip: rnd() < 0.5, ph: rnd() * 6.28, per: 1.6 + rnd() * 0.9,
+        pose: 'idle', prev: 'idle', blend: 1, hold: 0, hop: 0, zone: ZONE_X.findIndex(([a, b]) => x >= a && x < b) });
+    } });
+  }
+  cheer(zi, kind = 'jump') {
+    const pose = CHEER_POSE[kind];
+    if (pose) this.people.filter(p => p.zone === zi && Math.random() < rand(...CROWD_REACT.share)).forEach(p => this.queue(p, pose, rand(...CROWD_FX.delay) + Math.random() * CROWD_REACT.stagger));
+    if (CROWD_ICONS[kind] && this.icons.length < CROWD_FX.maxIcons) { const [a, b] = ZONE_X[zi]; this.icons.push({ ...CROWD_ICONS[kind], x: rand(a + 0.05, b - 0.05), y: 0, t: 0 }); }
+  }
+  queue(p, pose, delay) { p.next = { pose, at: this.t + delay }; }
+  setPose(p, pose, hold) { if (p.pose !== pose) { p.prev = p.pose; p.pose = pose; p.blend = 0; } p.hold = hold; if (pose === 'cheer') p.hop = 1; }
   update(dt, bobTarget, stage) {
-    super.update(dt, bobTarget, stage);
-    this.zones.forEach((z, zi) => { z.cool = Math.max(0, z.cool - dt); z.jt = Math.max(0, z.jt - dt);
-      z.queue = z.queue.filter(q => { if (q.at > this.t) return true; this.fire(zi, q.kind); return false; }); });
+    this.t += dt; this.bob = lerp(this.bob, bobTarget, 1 - Math.exp(-dt * 1.5));
+    for (const p of this.people) {
+      if (p.next && p.next.at <= this.t) { this.setPose(p, p.next.pose, rand(...CROWD_REACT.hold)); p.next = null; }
+      p.blend = Math.min(1, p.blend + dt / CROWD_REACT.blend); p.hop = Math.max(0, p.hop - dt / 0.45);
+      if (p.pose !== 'idle') { p.hold -= dt; if (p.hold <= 0) this.setPose(p, 'idle', 0); }
+    }
+    /* 분위기가 오르면 가끔 아무나 박수·휴대폰 */
+    this.idleIn -= dt * (1 + stage);
+    if (this.idleIn <= 0 && stage >= 1) { this.idleIn = rand(...CROWD_REACT.idleEvery); const p = this.people[Math.floor(Math.random() * this.people.length)]; if (p.pose === 'idle' && !p.next) this.queue(p, Math.random() < 0.6 ? 'clap' : 'phone', 0); }
     for (const ic of this.icons) { ic.t += dt; ic.y -= dt * 38; }
     this.icons = this.icons.filter(ic => ic.t < 0.9);
   }
-  fire(zi, kind) { const z = this.zones[zi];
-    (this.reactions[kind] || this.reactions.icon)(zi, z, kind); }
-  /* 반응 종류별 동작 표 */
-  get reactions() { return this._re ||= {
-    jump: (zi, z) => { if (z.cool > 0) return; z.jt = CROWD_FX.jumpTime; z.cool = CROWD_FX.cooldown; },
-    phone: zi => this.phones.forEach(p => { if (p.x >= ZONE_X[zi][0] && p.x < ZONE_X[zi][1]) p.on = 1; }),
-    icon: (zi, z, kind) => { if (this.icons.length >= CROWD_FX.maxIcons || !CROWD_ICONS[kind]) return; const [a, b] = ZONE_X[zi]; this.icons.push({ ...CROWD_ICONS[kind], x: rand(a + 0.05, b - 0.05), y: 0, t: 0 }); }
-  }; }
+  drawPerson(c, p, W, H) {
+    const R = CROWD_ROWS[p.row], set = FIG_POSES[p.kind], ref = this.figs[set.idle], k = H * R.hFrac / ref.h * p.s;
+    const sway = Math.sin(this.t * 6.283 / p.per + p.ph) * (CROWD_FX.sway + this.bob * 1.2) * Math.PI / 180;
+    const fx = p.x * W, fy = H * R.feet - Math.sin(p.hop * Math.PI) * CROWD_REACT.hop * H * 2;
+    c.save(); c.translate(fx, fy); c.rotate(sway); c.scale(p.flip ? -k : k, k);
+    const one = (key, a) => { if (a <= 0.01) return; const f = this.figs[p.v ? `${key}_${p.v}` : key] || this.figs[key]; c.globalAlpha = a; c.drawImage(f.im, -f.ax, -f.ay, f.w, f.h); };
+    one(set[p.prev], 1 - p.blend); one(set[p.pose], p.blend); c.restore(); c.globalAlpha = 1;
+  }
   draw(ctx, W, H, flash, fcol, tint, dpr) {
     const t = tint; t.setTransform(dpr, 0, 0, dpr, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W, H);
-    const strip = (img, yFrac, amp, ph) => { const w = W * 1.12, h = w * img.height / img.width, x0 = -W * 0.06; let top = H;
-      this.zones.forEach((z, zi) => { const [a, b] = ZONE_X[zi], sx = (a * W - x0) / w * img.width, sw = (b - a) * W / w * img.width;
-        const jump = z.jt > 0 ? Math.sin((1 - z.jt / CROWD_FX.jumpTime) * Math.PI) * CROWD_FX.jump * H : 0;
-        const bob = Math.abs(Math.sin(this.t * 2.6 + ph + zi)) * amp * H * 0.006;
-        const y = H * yFrac - h - bob - jump, rot = Math.sin(this.t * 6.283 / z.per + z.ph + ph) * CROWD_FX.sway * Math.PI / 180;
-        const cx = a * W + (b - a) * W / 2, cy = H * yFrac;
-        t.save(); t.translate(cx, cy); t.rotate(rot); t.translate(-cx, -cy);
-        t.drawImage(img, sx, 0, sw, img.height, a * W - 0.5, y, (b - a) * W + 1, h); t.restore(); top = Math.min(top, y); });
-      return [x0, top, w, h]; };
-    strip(this.back, 0.965, this.bob * 0.7 + 0.3, 0);
-    t.globalCompositeOperation = 'source-atop'; t.fillStyle = 'rgba(8,10,22,0.45)'; t.fillRect(0, 0, W, H); t.globalCompositeOperation = 'source-over';
-    const fr = strip(this.front, 1.03, this.bob + 0.3, 1.3);
-    t.globalCompositeOperation = 'source-atop'; t.fillStyle = 'rgba(5,7,16,0.35)'; t.fillRect(0, fr[1], W, H);
-    if (flash > 0.02) { t.globalAlpha = Math.min(0.25, flash * 0.2); t.fillStyle = `rgb(${fcol[0]},${fcol[1]},${fcol[2]})`; t.fillRect(0, 0, W, H); t.globalAlpha = 1; }
-    t.globalCompositeOperation = 'source-over';
+    CROWD_ROWS.forEach((R, ri) => { const c = this.rows[ri];
+      if (c.canvas.width !== t.canvas.width || c.canvas.height !== t.canvas.height) { c.canvas.width = t.canvas.width; c.canvas.height = t.canvas.height; }
+      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H);
+      for (const p of this.people) if (p.row === ri) this.drawPerson(c, p, W, H);
+      c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(10,13,30,${R.shade})`; c.fillRect(0, 0, W, H);
+      if (flash > 0.02) { c.globalAlpha = Math.min(0.28, flash * 0.22); c.fillStyle = `rgb(${fcol[0]},${fcol[1]},${fcol[2]})`; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+      t.setTransform(1, 0, 0, 1, 0, 0); t.drawImage(c.canvas, 0, 0); t.setTransform(dpr, 0, 0, dpr, 0, 0); });
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(t.canvas, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    /* 휴대폰 든 사람의 화면 불빛 */
     ctx.globalCompositeOperation = 'lighter';
-    for (const p of this.phones) { if (p.on < 0.03) continue; const x = p.x * W, y = fr[1] + fr[3] * 0.12 + Math.sin(this.t * 2 + p.ph) * 2;
-      ctx.fillStyle = `rgba(190,215,255,${0.45 * p.on})`; ctx.fillRect(x - 2.5, y - 4, 5, 7); }
+    for (const p of this.people) { if (p.pose !== 'phone' || p.blend < 0.5) continue; const R = CROWD_ROWS[p.row], hh = H * R.hFrac * p.s;
+      const x = p.x * W + (p.flip ? -1 : 1) * hh * 0.07, y = H * R.feet - hh * 0.93; ctx.fillStyle = 'rgba(200,225,255,0.75)'; ctx.fillRect(x - 3, y - 5, 6, 9); }
     ctx.globalCompositeOperation = 'source-over';
+    const top = H * (CROWD_ROWS[0].feet - CROWD_ROWS[0].hFrac);
     ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center';
-    for (const ic of this.icons) { ctx.globalAlpha = 1 - ic.t / 0.9; ctx.fillStyle = ic.color; ctx.fillText(ic.glyph, ic.x * W, fr[1] - 6 + ic.y); }
+    for (const ic of this.icons) { ctx.globalAlpha = 1 - ic.t / 0.9; ctx.fillStyle = ic.color; ctx.fillText(ic.glyph, ic.x * W, top + ic.y); }
     ctx.globalAlpha = 1;
   }
 }
