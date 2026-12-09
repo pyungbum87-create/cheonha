@@ -223,7 +223,7 @@ h3{font-family:var(--brush);font-weight:normal;font-size:20px;margin:6px 0 2px;c
         <b>합성</b> 장수를 눌러 고른 뒤 합성. <b>같은 장수 2명</b>, <b>같은 세력·같은 등급 3명</b>, 또는 <b>같은 등급 아무나 4명</b>이면 한 단계 위 장수가 나옵니다. 전설은 3명 중에서 직접 고릅니다.<br>
         <b>배치</b> 장수를 끌어서 다른 칸으로 옮기거나 자리를 바꿉니다. 매력이 높은 장수는 붙어 있는 칸을 강화합니다.<br>
         <b>인연</b> 정해진 장수들을 함께 배치하면 효과가 켜집니다. 도원결의, 오호대장군, 와룡봉추 등. 오른쪽에 켜진 인연이 표시됩니다.<br>
-        <b>히든</b> 특정 세 장수를 모으면 고른 장수 정보창에 히든 버튼이 뜹니다. 신화 장수는 도감에서 조합이 공개되지 않으니 직접 찾아보세요.<br>
+        <b>히든</b> 특정 세 장수를 모으면 고른 장수 정보창에 히든 버튼이 뜹니다. 신화 장수 조합은 도감에 재료 힌트만 나오니 나머지는 직접 찾아보세요.<br>
         <b>패배</b> 성 밖 적이 80명을 넘으면 함락. 5라운드마다 오는 적장은 75초 안에 잡아야 하고, 놓치면 성벽이 하나 깎입니다.<br>
         <b>무기</b> 창은 빠른 찌르기, 활은 포물선 화살, 쇠뇌는 연속 2발, 검은 검기, 대도(관우·여포 등)는 주변 적까지 베기, 철퇴는 충격파, 부적은 따라가는 기탄, 백우선은 바람으로 둔화. 장수 정보창에서 무기를 볼 수 있습니다.<br>
         <b>기술</b> 무장 이상은 가장 높은 능력치에 따라 기술을 씁니다. 무력: 강타 → 일섬 → 무쌍 / 통솔: 일제사격 → 화살비 → 돌격 명령 / 지력: 혼란 → 화계 → 빙결 낙뢰 / 매력: 고무 → 격려 → 인덕(아군 강화) / 정치: 군자금. 등급이 오르면 기술이 바뀝니다.<br>
@@ -1881,7 +1881,7 @@ function renderCodex(){
       h+='</div>';}
     B.innerHTML=h;
   }else if(codexTab===1){B.innerHTML='<div class="list">'+SYN.map(s=>`<div class="syn"><b>${s.n}</b>${s.d}</div>`).join('')+'</div>';}
-  else{B.innerHTML='<div class="list">'+RECIPES.map(r=>{const o=UID[r.out],k=SAVE.found.includes(r.out);return`<div class="syn"><b>${k?o.n:'???'}</b>${k?r.in.map(id=>UID[id].n).join(' + '):'아직 발견하지 못한 조합. 인연이 깊은 세 장수를 모아 보자'}</div>`;}).join('')+'</div>';}
+  else{B.innerHTML='<div class="list">'+RECIPES.map(r=>{const o=UID[r.out],k=SAVE.found.includes(r.out);return`<div class="syn"><b>${k?o.n:'???'}</b>${k?r.in.map(id=>UID[id].n).join(' + '):((window.V42Hint&&V42Hint(r))||'아직 발견하지 못한 조합. 인연이 깊은 세 장수를 모아 보자')}</div>`;}).join('')+'</div>';}
 }
 const bSpeed=document.getElementById('bSpeed'),CTL=document.getElementById('ctl');
 bSpeed.addEventListener('pointerdown',e=>{e.preventDefault();auInit();if(!G||G.over)return;G.speed=G.speed>=3?1:G.speed+1;bSpeed.textContent=G.speed+'배속';});
@@ -2153,7 +2153,7 @@ window.sell=(orig=>function(i){const u=G.slots[i];if(u&&u.d.g>=2&&!(G.sellArm===
     else if(G.paused&&!anyOpen())showOnly('pause');},700);
   // 게임 중에 약관을 열면 판이 날아가지 않도록 새 창으로
   const lb=document.getElementById('optLegal');if(lb)lb.onclick=()=>{const u=V30ZH?'legal-zh.html':'legal.html';if(G&&!G.over){if(!window.open(u,'_blank'))flash(u);}else location.href=u;};
-  window.__verTxt='v41 · 1209';
+  window.__verTxt='v42 · 1209';
 })();
 document.getElementById('stGo').onclick=()=>{auInit();newGame('scn',storyI,storyTier);};
 document.getElementById('campBack').onclick=()=>{showOnly(campFrom);if(campFrom==='title')updateTitle();};
@@ -2189,5 +2189,6 @@ window.__dmg=(e,v)=>dmgEnemy(e,v,false);window.__sg={get G(){return G;},newGame,
 <script src="v39.js"></script>
 <script src="v40.js"></script>
 <script src="v41.js"></script>
+<script src="v42.js"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body></html>

@@ -98,8 +98,8 @@ window.drawHUD=function(){
     const half=(x1-x0-6)/2;
     if(ho)button('hidden',x0,L.row2Y,half,L.rowH-2,T('히든 조합','隐藏组合'),UID[ho.R.out].n,{hot:true,col:'#ff5a3a'});
     button('sell',ho?x0+half+6:x0,L.row2Y,ho?half:x1-x0,L.rowH-2,(G.sellArm===G.sel&&performance.now()-G.sellAt<2500)?T('정말 판매?','确认出售?'):T('판매 +','出售 +')+sellValue(u),'',{col:'#9a8a70'});
-  }else{const fs=G.onlyF!=null?[G.onlyF]:[0,1,2,3],w=(x1-x0-(fs.length-1)*4)/fs.length;
-    fs.forEach((f,k)=>upBtn(f,x0+k*(w+4),L.rowY,w,L.rowH));
+  }else{const fs=G.onlyF!=null?[G.onlyF]:[0,1,2,3],rs=(window.V42W&&V42W())||0,w=(x1-x0-(rs?rs+4:0)-(fs.length-1)*4)/fs.length;
+    fs.forEach((f,k)=>upBtn(f,x0+k*(w+4),L.rowY,w,L.rowH));if(rs)V42Draw(x1-rs,L.rowY,rs,L.rowH);
     const fc=fameCost();button('fame',x0,L.row2Y,x1-x0,L.rowH-2,T('명성 ','名声 ')+G.fame+T('단계','级'),G.round<5?T('5라운드부터 · 좋은 장수가 더 잘 나와요','第5回合起 · 更容易出好武将'):fc==null?T('최고 단계','最高级'):fc+T('금','金'),{dis:G.round<5||fc==null||G.gold<fc,col:'#f2c14e'});}
   // 등용: 오른쪽 아래 큰 버튼
   button('recruit',258,L.rowY,96,L.botY-L.rowY,T('등용','招募'),T('30금','30金'),{hot:G.gold>=30,dis:G.gold<30});

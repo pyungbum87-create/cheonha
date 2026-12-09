@@ -219,7 +219,7 @@ h3{font-family:var(--brush);font-weight:normal;font-size:20px;margin:6px 0 2px;c
         <b>合成</b> 点选武将后合成。<b>同名武将2名</b>, <b>同势力·同等级3名</b>，或<b>任意同等级4名</b>即可获得高一级的武将。传说武将可从3名中自选。<br>
         <b>布阵</b> 拖动武将可移动或交换位置。魅力高的武将会强化相邻格子。<br>
         <b>羁绊</b> 将指定武将一起上阵即可激活效果，如桃园结义、五虎上将、卧龙凤雏等。已激活的羁绊显示在右侧。<br>
-        <b>隐藏</b> 集齐特定三名武将后，所选武将的信息栏会出现隐藏按钮。神话武将的组合不会在图鉴中公开，请自己探索。<br>
+        <b>隐藏</b> 集齐特定三名武将后，所选武将的信息栏会出现隐藏按钮。神话武将的组合在图鉴中只显示材料提示，其余请自己探索。<br>
         <b>失败</b> 城外敌军超过80名即城破。每5回合出现的敌将须在75秒内击败，否则城墙减少一层。<br>
         <b>武器</b> 枪为快速突刺，弓为抛物线箭矢，弩为连发2箭，剑为剑气，大刀（关羽、吕布等）会波及周围敌人，铁锤为冲击波，符咒为追踪气弹，羽扇以风减速。武将信息栏可查看武器。<br>
         <b>技能</b> 武将以上会根据最高能力值使用技能。武力：重击 → 一闪 → 无双 / 统率：齐射 → 箭雨 → 冲锋令 / 智力：混乱 → 火计 → 冰封落雷 / 魅力：鼓舞 → 激励 → 仁德（强化友军）/ 政治：军资。等级提升后技能会变化。<br>
@@ -1876,7 +1876,7 @@ function renderCodex(){
       h+='</div>';}
     B.innerHTML=h;
   }else if(codexTab===1){B.innerHTML='<div class="list">'+SYN.map(s=>`<div class="syn"><b>${s.n}</b>${s.d}</div>`).join('')+'</div>';}
-  else{B.innerHTML='<div class="list">'+RECIPES.map(r=>{const o=UID[r.out],k=SAVE.found.includes(r.out);return`<div class="syn"><b>${k?o.n:'???'}</b>${k?r.in.map(id=>UID[id].n).join(' + '):'尚未发现的组合。试着集齐羁绊深厚的三名武将吧'}</div>`;}).join('')+'</div>';}
+  else{B.innerHTML='<div class="list">'+RECIPES.map(r=>{const o=UID[r.out],k=SAVE.found.includes(r.out);return`<div class="syn"><b>${k?o.n:'???'}</b>${k?r.in.map(id=>UID[id].n).join(' + '):((window.V42Hint&&V42Hint(r))||'尚未发现的组合。试着集齐羁绊深厚的三名武将吧')}</div>`;}).join('')+'</div>';}
 }
 const bSpeed=document.getElementById('bSpeed'),CTL=document.getElementById('ctl');
 bSpeed.addEventListener('pointerdown',e=>{e.preventDefault();auInit();if(!G||G.over)return;G.speed=G.speed>=3?1:G.speed+1;bSpeed.textContent=G.speed+'倍速';});
@@ -2148,7 +2148,7 @@ window.sell=(orig=>function(i){const u=G.slots[i];if(u&&u.d.g>=2&&!(G.sellArm===
     else if(G.paused&&!anyOpen())showOnly('pause');},700);
   // 게임 중에 약관을 열면 판이 날아가지 않도록 새 창으로
   const lb=document.getElementById('optLegal');if(lb)lb.onclick=()=>{const u=V30ZH?'legal-zh.html':'legal.html';if(G&&!G.over){if(!window.open(u,'_blank'))flash(u);}else location.href=u;};
-  window.__verTxt='v41 · 1209';
+  window.__verTxt='v42 · 1209';
 })();
 document.getElementById('stGo').onclick=()=>{auInit();newGame('scn',storyI,storyTier);};
 document.getElementById('campBack').onclick=()=>{showOnly(campFrom);if(campFrom==='title')updateTitle();};
@@ -2184,5 +2184,6 @@ window.__dmg=(e,v)=>dmgEnemy(e,v,false);window.__sg={get G(){return G;},newGame,
 <script src="v39.js"></script>
 <script src="v40.js"></script>
 <script src="v41.js"></script>
+<script src="v42.js"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body></html>
