@@ -116,9 +116,9 @@ function offerCard(g){const opts=rollCards(g);if(S.auto){takeCard(g,opts[0]);ret
   g.hold=true;const o=ov(`<h3>${T('병법 카드','兵法卡')}</h3><p>${T('하나를 고르세요. 이번 판 끝까지 이어져요.','选择一张，效果持续到本局结束。')}</p><div class="v32cards"></div><div class="v32foot"></div>`);
   const row=o.querySelector('.v32cards'),foot=o.querySelector('.v32foot');
   const draw=list=>{row.innerHTML='';list.forEach(k=>{const b=document.createElement('button');b.className='v32card '+(k.c.rule?'gr':'g'+k.gr);b.innerHTML=`<i class="cic" data-c="${k.c.id}"></i><small>${k.c.rule?T('전술 · 규칙이 바뀜','战术 · 改变规则'):GN[k.gr]}</small><b>${k.c.n}</b><span>${k.c.d(k.v,g)}</span>`;
-    b.onclick=()=>{if(G!==g){o.remove();return;}takeCard(g,k);o.remove();g.hold=false;};row.append(b);});};
+    b.onclick=()=>{if(G!==g){o.remove();return;}takeCard(g,k);o.remove();g.hold=false;if(!usedAd&&window.V41OfferUpgrade)V41OfferUpgrade(g,k);};row.append(b);});};let usedAd=false;
   draw(opts);
-  if(!g.rerolled)foot.append(btn(T('광고 보고 다시 뽑기 (판당 1회)','看广告重抽（每局1次）'),'',async b=>{b.disabled=true;if(await ad('reroll',B.cap.reroll)){g.rerolled=true;b.remove();draw(rollCards(g));}else b.disabled=false;}));}
+  if(!g.rerolled)foot.append(btn(T('광고 보고 다시 뽑기 (판당 1회)','看广告重抽（每局1次）'),'',async b=>{b.disabled=true;if(await ad('reroll',B.cap.reroll)){g.rerolled=true;usedAd=true;b.remove();draw(rollCards(g));}else b.disabled=false;}));}
 
 /* ---------------- 2. 새 적 ---------------- */
 const KIND={shield:{n:T('방패병','盾兵'),d:T('둔화·화염·빙결 중에만 제대로 피해를 입어요. 책사가 필요해요.','只有在减速·燃烧·冰冻时才会受到全额伤害，需要谋士。')},
@@ -211,6 +211,6 @@ window.renderCodex=(o=>function(){o.apply(this,arguments);try{if(codexTab!==0)re
 
 /* ---------------- 안내 문구 ---------------- */
 {const p=document.querySelector('#title .reward-intro');if(p)p.textContent=T('광고는 모두 선택이에요: 이어하기 · 카드 다시 뽑기 · 보상 추가 (브라우저는 테스트 모드)','广告均为自愿：继续战斗 · 重抽兵法卡 · 额外奖励（浏览器为测试模式）');}
-window.__v32={B,S,stars,claimable,openQuest,todayMis,CARDS,rollCards,offerCard};
+window.__v32={B,S,stars,claimable,openQuest,todayMis,CARDS,rollCards,offerCard,ov};
 try{updateTitle();}catch(e){}
 })();

@@ -43,7 +43,7 @@ window.dmgEnemy=(o=>function(e,v){const g=G;if(!g||burning)return o.apply(this,a
   if(r.r_rumor&&e.kind==='shield'&&!(e.slow>0||e.frz>0||e.burnT>0))arguments[1]=arguments[1]/__v32.B.shieldMul;
   if(r.r_fire&&e.hp>0){arguments[1]=arguments[1]*.85;e.fireD=Math.max(e.fireT>0?(e.fireD||0):0,arguments[1]*.3);e.fireT=1.5;e.burnT=Math.max(e.burnT||0,1.5);}
   return o.apply(this,arguments);})(dmgEnemy);
-window.update=(o=>function(dt){const g=G;o.apply(this,arguments);if(!g||G!==g||g.over||g.hold||g.paused)return;const r=R(g);if(!Object.keys(r).length)return;
+window.update=(o=>function(dt){const g=G;o.apply(this,arguments);if(!g||G!==g||g.over||g.hold)return;const r=R(g);if(!Object.keys(r).length)return;
   if(r.r_baesu){const n=g.enemies.length;g.baesuM=n<10?.85:1+Math.min(.6,.012*n);}
   if(r.r_rumor)for(const e of g.enemies){if(e.kind==='healer')e.healT=99;}
   if(r.r_fire){burning=true;try{for(const e of g.enemies)if(e.fireT>0&&e.hp>0){e.fireT-=dt;e.burnT=Math.max(e.burnT||0,.1);dmgEnemy(e,e.fireD*dt);}}finally{burning=false;}}
@@ -52,7 +52,7 @@ window.update=(o=>function(dt){const g=G;o.apply(this,arguments);if(!g||G!==g||g
 // 차도살인: 합성 직후 전체 피해
 window.doMerge=(o=>function(i){const g=G,u0=g&&g.slots[i],gr=u0?u0.d.g:0,m0=g?g.merges|0:0;const res=o.apply(this,arguments);
   if(g&&G===g&&R(g).r_chado&&(g.merges|0)>m0){const hp=(typeof enemyHP==='function'?enemyHP(Math.max(1,g.round)):100)*(typeof hpMul==='function'?hpMul(g.round):1);
-    const d=hp*.07*(gr+1);let k=0;for(const e of g.enemies.slice())if(e.hp>0){dmgEnemy(e,e.boss?d*.5:d);k++;}
+    const d=hp*.07*(gr+1)*(g.chadoMul||1);let k=0;for(const e of g.enemies.slice())if(e.hp>0){dmgEnemy(e,e.boss?d*.5:d);k++;}
     if(k){g.fx.push({k:'flash',t:0,d:.35,c:'#c48aff'});try{sfx('magic');}catch(e){}}}
   return res;})(doMerge);
 
