@@ -6,7 +6,8 @@
    ========================================================= */
 
 /* ---------- 데이터 표 ---------- */
-const COLS = 5, ROW_BEATS = 4, PRE_BEATS = 4;
+const COLS = 5;
+const SHOW_T = { pre: 1.2, row: 2.0, tail: 2.6 };            // 공연: 줄마다 2초(지피티 권장 11~19초)
 const SHELLS = {
   chrys:  { name: '국화', pattern: 'chrys',  pts: 10, h: 0.30 },
   willow: { name: '버들', pattern: 'willow', pts: 8,  h: 0.25 },
@@ -22,6 +23,17 @@ const CROWDS = {
   couple: { name: '연인',   shapes: ['heart', 'chrys'], colors: ['red', 'purple'],  combos: ['bloom', 'heartrain'] }
 };
 const CROWD_PTS = { shape: 3, color: 2, combo: 10 };
+const CROWD_CHEER = { family: 'jump', elder: 'jump', photo: 'phone', couple: 'heart' };   // 무리마다 반응 모양
+/* 의뢰인이 공연을 같이 보며 반응: 얼굴 번호 0 보통 1 기쁨 2 걱정 3 화남 4 놀람 5 환호 (공연 중 화남은 쓰지 않음) */
+const CLIENT_LINES = {
+  start:  { face: 0, say: '어디 한번 볼까요?' },
+  liked:  { face: 1, say: '그래, 바로 이런 거지!' },
+  combo:  { face: 4, say: '이런 연출도 되네요!' },
+  hidden: { face: 4, say: '세상에, 처음 보는 불꽃이에요!' },
+  worry:  { face: 2, say: '사람들 좋아할 불꽃도 있겠죠?' },
+  finale: { face: 5, say: '우리 시장이 이렇게 예뻤다니!' }
+};
+const CLIENT_POP = { show: 1.8, gap: 2.4, max: 3 };
 const ZONES = [[0, 1], [2], [3, 4]];          // 관객 무리 왼쪽·가운데·오른쪽이 바라보는 칸
 const PUZZLES = [
   { id: 'p1', title: '첫 불꽃', rows: 4, face: 'kim1', who: '김만복 회장', line: '처음이니 소박하게, 대신 예쁘게 부탁해요. 왼쪽엔 어르신들이 앉으실 거요.',
@@ -317,45 +329,61 @@ class ShowScreen extends Screen {
   async begin(pz, board) {
     this.pz = pz; this.ev = Scorer.evaluate(board, pz, { hidden: true, crowd: true }); this.running = false; this.finished = false;
     this.el.innerHTML = `<div class="showtop"><span class="card" id="sTitle">${esc(pz.title)}</span><button class="ghost sm" id="bSkip">건너뛰기</button></div>
-      <div class="banner" id="banner"></div><div class="groups">${pz.crowd.map((t, zi) => t ? `<span class="card g" id="g${zi}"><img src="a/face1.webp" alt=""><b>${CROWDS[t].name}</b><em>0</em></span>` : '<span></span>').join('')}</div><div class="loading card" id="ld">무대 준비 중…</div>`;
+      <div class="banner" id="banner"></div><div class="clientpop card" id="client"><img src="a/${pz.face.replace(/\d+$/, '')}0.webp" alt=""><p></p></div><div class="groups">${pz.crowd.map((t, zi) => t ? `<span class="card g" id="g${zi}"><img src="a/face1.webp" alt=""><b>${CROWDS[t].name}</b><em>0</em></span>` : '<span></span>').join('')}</div><div class="loading card" id="ld">무대 준비 중…</div>`;
     this.app.cv.classList.remove('gone');
     this.stage = this.stage || new ShowStage(this.app.cv, this.app.audio);
     const meta = await (this.metaP = this.metaP || fetch('a/venues.json').then(r => r.json()));
     await this.stage.load('No07a', meta.No07a); if (this.app.lowQuality) this.stage.setQuality('low');
     $('#ld', this.el)?.remove(); $('#bSkip', this.el).onclick = () => this.finish();
-    this.stage.meter.reset(); this.stage.fw.shells = []; this.time = 0; this.beatI = -1; this.groupPts = {};
+    this.stage.meter.reset(); this.stage.fw.shells = []; this.stage.lightsOn = 0; this.time = 0; this.beatI = -1; this.groupPts = {};
+    this.popN = 0; this.popAt = -99; this.saidKeys = new Set(); this.comboSeen = false; this.clientFace = pz.face.replace(/\d+$/, '');
     this.buildCues(); this.running = true; this.app.audio.pad([196, 247, 294], 1, BEAT * 8);
   }
   buildCues() {
-    const b = this.ev.board, cues = [], rowT = r => (PRE_BEATS + r * ROW_BEATS) * BEAT;
-    cues.push({ t: 0, k: 'lights', v: 1 });
+    const b = this.ev.board, cues = [], rowT = r => SHOW_T.pre + r * SHOW_T.row;
     for (const s of b.each()) { const S = SHELLS[s.shape], x = 0.12 + s.c * 0.19, h = S.h + (s.r % 2) * 0.03;
-      cues.push({ t: rowT(s.r) - FireworkSystem.riseTime(h) + s.c * 0.06, k: 'fw', s, x, h }); }
+      cues.push({ t: rowT(s.r) - FireworkSystem.riseTime(h) + s.c * 0.05, k: 'fw', s, x, h }); }
     this.ev.hits.forEach(h => { const r = Math.max(...h.cells.map(([rr]) => rr)); cues.push({ t: rowT(r) + 0.3, k: 'combo', h }); });
-    if (b.rowCount(b.rows - 1) === COLS) cues.push({ t: rowT(b.rows - 1) - BEAT, k: 'form', name: 'star' });
-    this.endT = rowT(b.rows) + 4 * BEAT; this.cues = cues.sort((a, z) => a.t - z.t); this.ci = 0;
+    cues.push({ t: 0.3, k: 'client', key: 'start' }, { t: rowT(Math.floor(b.rows / 2)), k: 'worryCheck' });
+    if (Scorer.stars(this.ev.total, this.pz) >= 2) cues.push({ t: rowT(b.rows - 1) + 0.6, k: 'client', key: 'finale', force: true });
+    this.endT = rowT(b.rows - 1) + SHOW_T.tail; this.cues = cues.sort((a, z) => a.t - z.t); this.ci = 0;
   }
+  /* 공연 큐 종류별 실행(종류마다 다른 동작: 분기 대신 표) */
+  get cueRun() { return this._cueRun ||= {
+    fw: c => { this.stage.fw.launch(c.x, c.h, SHELLS[c.s.shape].pattern, COLOR_KEYS[c.s.color], this.stage.scene, { glitter: c.s.shape === 'willow', ty: this.burstY(c) }); this.cheer(c.s); },
+    client: c => this.client(c.key, c.force),
+    worryCheck: () => { if (!this.comboSeen) this.client('worry'); },
+    combo: c => this.showCombo(c.h)
+  }; }
   label(h) { return h.flat ? `+${h.flat}` : h.totalMul ? `×${h.totalMul}` : h.rowMul ? '줄 ×1.2' : h.combo.bad ? '점수 절반' : '×1.5'; }
   update(dt) {
     if (!this.running) return; const st = this.stage; this.time += dt;
     while (this.ci < this.cues.length && this.cues[this.ci].t <= this.time) { const c = this.cues[this.ci++];
-      if (c.k === 'fw') { st.fw.launch(c.x, c.h, SHELLS[c.s.shape].pattern, COLOR_KEYS[c.s.color], st.scene, { glitter: c.s.shape === 'willow' }); this.cheer(c.s); }
-      else if (c.k === 'combo') this.showCombo(c.h);
-      else if (c.k === 'form') { st.swarm.setFormation(c.name, 'gold', st.scene); st.bus.emit('formation', {}); }
-      else if (c.k === 'lights') st.lightsOn = c.v; }
+      this.cueRun[c.k](c); }
     const beat = Math.floor(this.time / BEAT); if (beat > this.beatI) { this.beatI = beat; if (this.time < this.endT - 2 * BEAT) this.app.audio.kick(0.45); if (beat % 8 === 0) this.app.audio.pad([[196, 247, 294], [220, 262, 330], [175, 220, 262]][(beat / 8) % 3], 0.8, BEAT * 8); }
     st.update(dt); st.draw(dt, 0.15);
     if (this.time > this.endT) this.finish();
   }
+  /* 터지는 높이: 줄(시간)과 무관하게 불꽃 종류로 정하고, 늘 빈 하늘 안에서 터지게 한다 */
+  burstY(c) { const sc = this.stage.scene, k = clamp((c.h - 0.25) / 0.14, 0, 1); return sc.skyLow - (sc.skyLow - sc.skyTop) * k - (c.s.r % 2) * sc.viewH * 0.02; }
   cheer(s) { this.ev.crowd.forEach(g => { if (!ZONES[g.zi].includes(s.c)) return; const T = CROWDS[g.type];
-    this.bumpGroup(g.zi, (T.shapes.includes(s.shape) ? CROWD_PTS.shape : 0) + (T.colors.includes(s.color) ? CROWD_PTS.color : 0)); }); }
+    const add = (T.shapes.includes(s.shape) ? CROWD_PTS.shape : 0) + (T.colors.includes(s.color) ? CROWD_PTS.color : 0);
+    this.bumpGroup(g.zi, add); if (add >= CROWD_PTS.shape) { this.stage.crowd.cheer(g.zi, CROWD_CHEER[g.type]); this.client('liked'); } }); }
+  /* 의뢰인 한마디: 공연 중 최대 3번, 1.8초씩 */
+  client(key, force = false) {
+    const L = CLIENT_LINES[key], box = $('#client', this.el); if (!L || !box) return;
+    if (!force && (this.popN >= CLIENT_POP.max || this.time - this.popAt < CLIENT_POP.gap || this.saidKeys.has(key))) return;
+    this.popN++; this.popAt = this.time; this.saidKeys.add(key);
+    $('img', box).src = `a/${this.clientFace}${L.face}.webp`; $('p', box).textContent = L.say;
+    box.classList.remove('on'); void box.offsetWidth; box.classList.add('on'); clearTimeout(this._ct); this._ct = setTimeout(() => box.classList.remove('on'), CLIENT_POP.show * 1000);
+  }
   bumpGroup(zi, add) { if (!add) return; this.groupPts[zi] = (this.groupPts[zi] || 0) + add; const el = $(`#g${zi}`, this.el); if (!el) return;
     const v = this.groupPts[zi]; $('em', el).textContent = v; $('img', el).src = `a/face${Math.min(4, 1 + Math.floor(v / 10))}.webp`; el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); }
   showCombo(h) {
     const ban = $('#banner', this.el), isNew = h.combo.hidden && !this.p.found[h.combo.id];
     ban.innerHTML = `<b style="color:${h.combo.color}">${isNew ? '새 콤보 발견! ' : ''}${esc(h.combo.name)}</b> <span>${this.label(h)}</span>`; ban.classList.remove('on'); void ban.offsetWidth; ban.classList.add('on');
-    if (!h.combo.bad) { this.app.audio.clap(1); this.stage.meter.v = Math.min(1, this.stage.meter.v + 0.12); }
-    this.ev.crowd.forEach(g => { if (CROWDS[g.type].combos.includes(h.combo.id) && h.cells.some(([, c]) => ZONES[g.zi].includes(c))) this.bumpGroup(g.zi, CROWD_PTS.combo); });
+    if (!h.combo.bad) { this.app.audio.clap(1); this.stage.meter.v = Math.min(1, this.stage.meter.v + 0.12); this.comboSeen = true; this.client(isNew ? 'hidden' : 'combo', isNew); }
+    this.ev.crowd.forEach(g => { if (CROWDS[g.type].combos.includes(h.combo.id) && h.cells.some(([, c]) => ZONES[g.zi].includes(c))) { this.bumpGroup(g.zi, CROWD_PTS.combo); this.stage.crowd.cheer(g.zi, 'jump'); this.stage.crowd.cheer(g.zi, 'star'); } });
   }
   finish() { if (this.finished) return; this.finished = true; this.running = false; this.app.showResult(this.pz, this.ev); }
   leave() { this.running = false; this.app.cv.classList.add('gone'); }

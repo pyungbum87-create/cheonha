@@ -1,5 +1,9 @@
 'use strict';
-/* 무대: 공연용 ShowStage(밤 장소) + 설계판 뒤 하늘 BoardSky */
+/* 무대: 공연용 ShowStage(밤 장소) + 살아 있는 관객 LiveCrowd + 설계판 뒤 하늘 BoardSky */
+const SHOW_LAYOUT = { bgTop: 0.46, bgMinH: 0.62, launchFrac: 0.12, burstScale: 0.8, burstTop: 0.16, burstLow: 0.40 };
+const CROWD_FX = { sway: 1.5, swayPeriod: [1.6, 2.4], jump: 0.009, jumpTime: 0.4, delay: [0.2, 0.4], cooldown: 1.5, maxIcons: 3 };
+const ZONE_X = [[0, 0.405], [0.405, 0.595], [0.595, 1]];
+const CROWD_ICONS = { heart: { glyph: '♥', color: '#ff6f9a' }, star: { glyph: '★', color: '#ffd36e' } };   // 관객 무리 왼쪽·가운데·오른쪽 화면 구간
 class ShowStage {
   constructor(cv, audio) {
     this.cv = cv; this.ctx = cv.getContext('2d'); this.audio = audio; this.bus = new EventBus();
@@ -11,7 +15,7 @@ class ShowStage {
   async load(venueKey, meta) {
     this.venue = new Venue({ key: venueKey }, meta); await this.venue.load();
     if (!this.crowd) { const [c1, c2, ...sm] = await Promise.all(['crowd1', 'crowd2', 'smoke1', 'smoke2', 'smoke3'].map(n => loadImg(`a/${n}.webp`)));
-      this.crowd = new Crowd(c2, c1); this.smokeImgs = sm; }
+      this.crowd = new LiveCrowd(c2, c1); this.smokeImgs = sm; }
     this.resize();
   }
   setQuality(q) { this.q = q; const Q = QUALITY[q]; this.fw.setCap(Q.particles); this.fw.glow = q === 'high'; this.swarm.setCount(Q.drones); this.resize(); }
@@ -20,27 +24,31 @@ class ShowStage {
     for (const c of [this.cv, this.fx.canvas, this.refl.canvas, this.lit.canvas, this.tint.canvas]) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
     this.dpr = d; const W = r.width, H = r.height; Object.assign(this.scene, { W, H });
     [this.ctx, this.fx, this.refl, this.lit, this.tint].forEach(c => c.setTransform(d, 0, 0, d, 0, 0));
-    const img = this.venue.night, sc = Math.max(W / img.width, H / img.height), w = img.width * sc, h = img.height * sc;
-    this.bg = { x: (W - w) / 2, y: (H - h) * 0.35, w, h }; this.scene.horizonY = this.bg.y + h * this.venue.meta.horizon;
-    this.scene.droneBox = { cx: W * 0.5, cy: this.scene.horizonY * 0.5, r: Math.min(W * 0.34, this.scene.horizonY * 0.26) };
+    /* 세로 화면은 하늘을 넓게(약 60~70%) 비운다: 배경 그림을 아래로 내리고, 불꽃 크기는 화면 너비 기준 */
+    const img = this.venue.night, sc = Math.max(W / img.width, (H * SHOW_LAYOUT.bgMinH) / img.height), w = img.width * sc, h = img.height * sc;
+    this.bg = { x: (W - w) / 2, y: Math.max(H * SHOW_LAYOUT.bgTop, H - h), w, h };
+    this.scene.horizonY = this.bg.y + h * SHOW_LAYOUT.launchFrac;
+    this.scene.H = Math.min(H, W * SHOW_LAYOUT.burstScale);       // 터짐 반지름 계산 기준(세로 화면에서 너무 커지지 않게)
+    this.scene.skyTop = H * SHOW_LAYOUT.burstTop; this.scene.skyLow = Math.min(H * SHOW_LAYOUT.burstLow, this.bg.y - this.scene.H * 0.2); this.scene.viewH = H;
+    this.scene.droneBox = { cx: W * 0.5, cy: this.bg.y * 0.45, r: Math.min(W * 0.34, this.bg.y * 0.26) };
     this.cityLights = this.venue.meta.lights.map(([x, y], i) => ({ x: this.bg.x + x * w, y: this.bg.y + y * h, th: i / this.venue.meta.lights.length, ph: rand(0, 6) }));
-    this.sky.build(this.cv.width, this.cv.height, this.scene.horizonY * d); this.crowd.setup(W);
+    this.sky.build(this.cv.width, this.cv.height, (this.bg.y + h * 0.2) * d); this.crowd.setup(W);
     this.swarm.placed = false; this.swarm.setFormation(this.swarm.form, 'white', this.scene, 0);
   }
   update(dt) { this.time += dt; this.scene.wind = 6 + Math.sin(this.time * 0.2) * 4; this.fw.update(dt, this.scene); this.swarm.update(dt, this.scene, this.lightsOn);
     this.meter.update(dt); const st = this.meter.stage; this.crowd.update(dt, STAGES[st].bob, st); }
   draw(dt, baseRevival) {
-    const ctx = this.ctx, S = this.scene, W = S.W, H = S.H, v = this.venue, bg = this.bg, f = this.fw.flash, fc = this.fw.flashColor, d = this.dpr;
+    const ctx = this.ctx, S = this.scene, W = S.W, H = S.viewH || S.H, v = this.venue, bg = this.bg, f = this.fw.flash, fc = this.fw.flashColor, d = this.dpr;
     ctx.setTransform(1, 0, 0, 1, 0, 0); this.sky.draw(ctx, this.time); ctx.setTransform(d, 0, 0, d, 0, 0);
     if (f > 0.01) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${fc[0]},${fc[1]},${fc[2]},${Math.min(0.16, f * 0.11)})`; ctx.fillRect(0, 0, W, S.horizonY); ctx.globalCompositeOperation = 'source-over'; }
     for (const m of this.fw.smokes) { ctx.globalAlpha = m.a * (0.5 + f * 1.5); ctx.drawImage(this.smokeImgs[m.img], m.x - m.r, m.y - m.r, m.r * 2, m.r * 2); } ctx.globalAlpha = 1;
     this.swarm.draw(ctx, 1); this.fw.draw(this.fx, dt);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(this.fx.canvas, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(d, 0, 0, d, 0, 0);
-    ctx.drawImage(v.night, bg.x, bg.y, bg.w, bg.h);
+    ctx.drawImage(v.night, 0, v.night.height * 0.015, v.night.width, v.night.height * 0.985, bg.x, bg.y + bg.h * 0.015, bg.w, bg.h * 0.985);
     const on = baseRevival + this.meter.revival * 0.85; ctx.globalCompositeOperation = 'lighter';
     for (const L of this.cityLights) { if (L.th > on) continue; const a = 0.55 + 0.25 * Math.sin(this.time * 1.5 + L.ph); ctx.fillStyle = `rgba(255,205,130,${a})`; ctx.fillRect(L.x - 1, L.y - 1, 2.2, 2.2); }
     ctx.globalCompositeOperation = 'source-over';
-    if (f > 0.02) { const l = this.lit; l.setTransform(d, 0, 0, d, 0, 0); l.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, W, H); l.drawImage(v.day, bg.x, bg.y, bg.w, bg.h);
+    if (f > 0.02) { const l = this.lit; l.setTransform(d, 0, 0, d, 0, 0); l.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, W, H); l.drawImage(v.day, 0, v.day.height * 0.015, v.day.width, v.day.height * 0.985, bg.x, bg.y + bg.h * 0.015, bg.w, bg.h * 0.985);
       l.globalCompositeOperation = 'source-atop'; l.fillStyle = `rgba(${fc[0]},${fc[1]},${fc[2]},0.45)`; l.fillRect(0, 0, W, H);
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(0.42, f * 0.3); ctx.drawImage(l.canvas, 0, 0); ctx.globalAlpha = 1; ctx.setTransform(d, 0, 0, d, 0, 0); }
     this.crowd.draw(ctx, W, H, f, fc, this.tint, d);
@@ -73,5 +81,53 @@ class BoardSky {
     c.fillStyle = '#fff'; for (const s of this.stars) { c.globalAlpha = 0.25 + 0.25 * Math.sin(this.t * s.s + s.p); c.fillRect(s.x, s.y, s.s, s.s); } c.globalAlpha = 1;
     this.fw.draw(this.fx, dt);
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'lighter'; c.drawImage(this.fx.canvas, 0, 0); c.globalCompositeOperation = 'source-over'; c.setTransform(this.d, 0, 0, this.d, 0, 0);
+  }
+}
+
+/* 관객 실루엣을 왼쪽·가운데·오른쪽 3구간으로 잘라 따로 흔들고 뛰게 한다(그림 추가 없이 코드로) */
+class LiveCrowd extends Crowd {
+  constructor(back, front) { super(back, front); this.zones = ZONE_X.map((z, i) => ({ jump: 0, jt: 0, cool: 0, ph: i * 1.7, per: rand(...CROWD_FX.swayPeriod), queue: [] })); this.icons = []; }
+  /* kind: 'jump' 환호 점프 · 'heart' 하트 · 'star' 별 · 'phone' 휴대폰 불빛 */
+  cheer(zi, kind = 'jump') { const z = this.zones[zi]; if (!z) return; z.queue.push({ at: this.t + rand(...CROWD_FX.delay), kind }); }
+  update(dt, bobTarget, stage) {
+    super.update(dt, bobTarget, stage);
+    this.zones.forEach((z, zi) => { z.cool = Math.max(0, z.cool - dt); z.jt = Math.max(0, z.jt - dt);
+      z.queue = z.queue.filter(q => { if (q.at > this.t) return true; this.fire(zi, q.kind); return false; }); });
+    for (const ic of this.icons) { ic.t += dt; ic.y -= dt * 38; }
+    this.icons = this.icons.filter(ic => ic.t < 0.9);
+  }
+  fire(zi, kind) { const z = this.zones[zi];
+    (this.reactions[kind] || this.reactions.icon)(zi, z, kind); }
+  /* 반응 종류별 동작 표 */
+  get reactions() { return this._re ||= {
+    jump: (zi, z) => { if (z.cool > 0) return; z.jt = CROWD_FX.jumpTime; z.cool = CROWD_FX.cooldown; },
+    phone: zi => this.phones.forEach(p => { if (p.x >= ZONE_X[zi][0] && p.x < ZONE_X[zi][1]) p.on = 1; }),
+    icon: (zi, z, kind) => { if (this.icons.length >= CROWD_FX.maxIcons || !CROWD_ICONS[kind]) return; const [a, b] = ZONE_X[zi]; this.icons.push({ ...CROWD_ICONS[kind], x: rand(a + 0.05, b - 0.05), y: 0, t: 0 }); }
+  }; }
+  draw(ctx, W, H, flash, fcol, tint, dpr) {
+    const t = tint; t.setTransform(dpr, 0, 0, dpr, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W, H);
+    const strip = (img, yFrac, amp, ph) => { const w = W * 1.12, h = w * img.height / img.width, x0 = -W * 0.06; let top = H;
+      this.zones.forEach((z, zi) => { const [a, b] = ZONE_X[zi], sx = (a * W - x0) / w * img.width, sw = (b - a) * W / w * img.width;
+        const jump = z.jt > 0 ? Math.sin((1 - z.jt / CROWD_FX.jumpTime) * Math.PI) * CROWD_FX.jump * H : 0;
+        const bob = Math.abs(Math.sin(this.t * 2.6 + ph + zi)) * amp * H * 0.006;
+        const y = H * yFrac - h - bob - jump, rot = Math.sin(this.t * 6.283 / z.per + z.ph + ph) * CROWD_FX.sway * Math.PI / 180;
+        const cx = a * W + (b - a) * W / 2, cy = H * yFrac;
+        t.save(); t.translate(cx, cy); t.rotate(rot); t.translate(-cx, -cy);
+        t.drawImage(img, sx, 0, sw, img.height, a * W - 0.5, y, (b - a) * W + 1, h); t.restore(); top = Math.min(top, y); });
+      return [x0, top, w, h]; };
+    strip(this.back, 0.965, this.bob * 0.7 + 0.3, 0);
+    t.globalCompositeOperation = 'source-atop'; t.fillStyle = 'rgba(8,10,22,0.45)'; t.fillRect(0, 0, W, H); t.globalCompositeOperation = 'source-over';
+    const fr = strip(this.front, 1.03, this.bob + 0.3, 1.3);
+    t.globalCompositeOperation = 'source-atop'; t.fillStyle = 'rgba(5,7,16,0.35)'; t.fillRect(0, fr[1], W, H);
+    if (flash > 0.02) { t.globalAlpha = Math.min(0.25, flash * 0.2); t.fillStyle = `rgb(${fcol[0]},${fcol[1]},${fcol[2]})`; t.fillRect(0, 0, W, H); t.globalAlpha = 1; }
+    t.globalCompositeOperation = 'source-over';
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(t.canvas, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const p of this.phones) { if (p.on < 0.03) continue; const x = p.x * W, y = fr[1] + fr[3] * 0.12 + Math.sin(this.t * 2 + p.ph) * 2;
+      ctx.fillStyle = `rgba(190,215,255,${0.45 * p.on})`; ctx.fillRect(x - 2.5, y - 4, 5, 7); }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center';
+    for (const ic of this.icons) { ctx.globalAlpha = 1 - ic.t / 0.9; ctx.fillStyle = ic.color; ctx.fillText(ic.glyph, ic.x * W, fr[1] - 6 + ic.y); }
+    ctx.globalAlpha = 1;
   }
 }

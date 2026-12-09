@@ -87,14 +87,18 @@ button.sm{padding:6px 10px;font-size:13px}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
 #sShow{background:transparent;pointer-events:none}#sShow *{pointer-events:auto}
 .showtop{display:flex;justify-content:space-between}.showtop span{padding:5px 12px}
-.banner{align-self:center;width:auto!important;margin-top:14vh;background:rgba(10,14,30,.75);border-radius:14px;padding:8px 16px;font-size:20px;color:#fff;opacity:0;pointer-events:none!important}
+.banner{align-self:center;width:auto!important;margin-top:10vh;background:rgba(10,14,30,.75);border-radius:14px;padding:8px 16px;font-size:20px;color:#fff;opacity:0;pointer-events:none!important}
 .banner span{color:#ffe08a;font-weight:800}
 .banner.on{animation:ban 1.6s ease-out}
 @keyframes ban{0%{opacity:0;transform:scale(.7)}15%{opacity:1;transform:scale(1.08)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
-.groups{position:fixed!important;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 16px);display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:0 10px;max-width:520px;margin:0 auto}
+.groups{position:fixed!important;left:0;right:0;top:calc(env(safe-area-inset-top) + 52px);display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:0 10px;max-width:520px;margin:0 auto}
 .g{white-space:nowrap;display:flex;align-items:center;gap:4px;padding:3px 8px 3px 3px;font-size:12px;justify-self:center}
 .g img{width:30px;height:30px}.g em{font-style:normal;color:var(--accent);font-weight:800}
 .g.hop{animation:hop .35s}@keyframes hop{50%{transform:translateY(-8px)}}
+.clientpop{position:fixed!important;left:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:auto!important;max-width:78vw;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;opacity:0;transform:translateY(12px);transition:.25s;pointer-events:none!important}
+.clientpop.on{opacity:1;transform:none}
+.clientpop img{width:min(17vw,70px);height:min(17vw,70px);object-fit:contain;background:#f3e3c8;border-radius:12px}
+.clientpop p{margin:0;font-size:14px;font-weight:800}
 .loading{align-self:center;padding:10px 16px;margin-top:30vh}
 /* 결과 */
 .res{padding:14px;display:flex;flex-direction:column;gap:8px;margin-top:auto;margin-bottom:auto}
@@ -122,7 +126,7 @@ button.sm{padding:6px 10px;font-size:13px}
 <div id="modal" class="gone"></div>
 <div id="toast"></div>
 <script src="engine.js?v=3"></script>
-<script src="stage.js?v=3"></script>
-<script src="game.js?v=6"></script>
+<script src="stage.js?v=7"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>
