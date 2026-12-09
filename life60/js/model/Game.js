@@ -6,6 +6,7 @@ import { Housing, RentalSet } from './property.js?v=6';
 import { Portfolio } from './holdings.js?v=6';
 import { SideJobs, Businesses, Pension } from './income.js?v=6';
 import { People } from './people.js?v=6';
+import { Trading } from './trade.js?v=6';
 import { Economy, EventDeck, EndingJudge, Retirement, ChapterGoals } from './world.js?v=6';
 
 const WEALTH_STEPS = [3000, 10000, 30000, 70000, 150000];
@@ -19,7 +20,7 @@ export class Game {
     this.family = new Family(this.career.job.livingMult || 1); this.parents = new Parents(o.parents); this.loans = new PersonalDebts(o.debts);
     this.housing = new Housing(o.home); this.rentals = new RentalSet(); this.portfolio = new Portfolio();
     this.side = new SideJobs(); this.biz = new Businesses(); this.pension = new Pension();
-    this.econ = new Economy(); this.deck = new EventDeck(); this.people = new People();
+    this.econ = new Economy(); this.deck = new EventDeck(); this.people = new People(); this.trade = new Trading();
     this.flags = { setback: false, broke: 0, ended: null, lastFamilyMonth: 0, queue: [], cur: [], last: [], ms: {}, goals: [] };
     this.pending = null; this.history = [];
     this.startNet = this.netWorth;
@@ -174,6 +175,16 @@ export class Game {
     this.cash -= pay; this.stats.change({ stress: 8 }); if (b.fullTime && !this.career.selfEmployed) this.career.quit(); this.bus.emit('changed');
     return { ok: true, msg: `${quit ? '회사를 그만두고 ' : ''}${b.name} 개업!${loan ? ` 창업 대출 ${loan.toLocaleString()}만원(5년 상환).` : ''} 매달 직접 관리하면 이익이 커진다.` };
   }
+  // 장사 미니게임: 상품과 수량을 고르면 시즌(3개월) 뒤 정산. 시작할 때 행동 1번
+  startTrade(id, qty) {
+    if (this.trade.active) return { ok: false, msg: '이번 시즌 장사가 아직 진행 중이다.' };
+    const o = this.trade.offer(this).find((x) => x.id === id); if (!o) return { ok: false, msg: '지금 고를 수 없는 상품' };
+    const cost = Math.round(o.buy * qty);
+    if (this.cash < cost) return { ok: false, msg: `사입 비용 ${cost.toLocaleString()}만원이 필요` };
+    if (!this.#spendTime()) return { ok: false, msg: '이번 달 시간을 다 썼다.' };
+    this.cash -= this.trade.start(o, qty, this.month); this.stats.change({ stress: 2 }); this.bus.emit('changed');
+    return { ok: true, msg: `${o.name} ${qty}개 사입(−${cost.toLocaleString()}만원). 3개월 뒤 정산!`, pose: 'side' };
+  }
   manageShops() {
     if (!this.biz.count) return { ok: false, msg: '운영 중인 가게가 없다.' };
     if (this.biz.managed) return { ok: false, msg: '이번 달은 이미 가게를 챙겼다.' };
@@ -309,6 +320,8 @@ export class Game {
     this.biz.shops.forEach((s) => { if (s.lossRun >= 3 && s.fund <= 0) rep.notes.push(`${s.spec.name}: ${s.lossRun}달째 적자. 운영자금이 바닥났다.`); });
     this.rentals.list.forEach((r) => { add(rep.income, `${r.spec.name} 임대료`, r.income(this.rng)); r.grow(this.econ, this.rng); });
     add(rep.income, '배당', this.portfolio.monthly(this.econ, this.rng));
+    const tr = this.trade.settle(this, this.rng);
+    if (tr) { add(rep.income, '장사 판매 대금', tr.revenue - tr.fee + tr.clear); rep.trade = tr; rep.notes.push(`📦 ${tr.name} ${tr.qty}개 중 ${tr.sold}개 판매 · 이익 ${tr.net >= 0 ? '+' : ''}${tr.net.toLocaleString()}만원. ${tr.why}`); }
     // 지출
     add(rep.expense, '생활비', this.living); add(rep.expense, '교육비', this.family.eduCost(infl));
     add(rep.expense, '돌봄비', this.family.childcareCost()); add(rep.expense, '월세', this.housing.monthlyRent(infl));
@@ -454,14 +467,14 @@ export class Game {
   // ---------- 저장 ----------
   toJSON() {
     return {
-      v: 6, g: this.hero, seed: this.rng.seed, m: this.month, c: this.cash, t: this.time, st: this.stats, ca: this.career, fa: this.family, pa: this.parents, pd: this.loans, pp: this.people,
+      v: 6, g: this.hero, seed: this.rng.seed, m: this.month, c: this.cash, t: this.time, st: this.stats, ca: this.career, fa: this.family, pa: this.parents, pd: this.loans, pp: this.people, tr: this.trade,
       ho: this.housing, re: this.rentals, po: this.portfolio, sj: this.side, bz: this.biz, pe: this.pension, ec: this.econ, dk: this.deck, f: this.flags, h: this.history, sn: this.startNet, pend: this.pending || null,
     };
   }
   static load(bus, o) {
     if (o.v !== 6) return null;
     const g = new Game(bus, o.g, o.seed);
-    g.month = o.m; g.cash = o.c; g.time = o.t; g.stats.load(o.st); g.career.load(o.ca); g.family.load(o.fa); g.parents.load(o.pa); g.loans.load(o.pd); g.people.load(o.pp); g.housing.load(o.ho);
+    g.month = o.m; g.cash = o.c; g.time = o.t; g.stats.load(o.st); g.career.load(o.ca); g.family.load(o.fa); g.parents.load(o.pa); g.loans.load(o.pd); g.people.load(o.pp); g.trade.load(o.tr); g.housing.load(o.ho);
     g.rentals.load(o.re); g.portfolio.load(o.po); g.side.load(o.sj); g.biz.load(o.bz); g.pension.load(o.pe); g.econ.load(o.ec); g.deck.load(o.dk);
     g.flags = o.f; g.pending = o.pend || null; g.history = o.h || []; g.startNet = o.sn ?? g.netWorth; g.flags.queue ||= []; g.flags.ms ||= {}; g.flags.goals ||= [];
     return g;

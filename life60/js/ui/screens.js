@@ -3,7 +3,7 @@ import { el, img, artUrl, countTo } from './kit.js?v=6';
 import { won } from '../core/core.js?v=6';
 import { NAMES, HEROES, ORIGINS, JOBS, HOMES, CHAPTER_GOALS, heroOf } from '../data.js?v=6';
 import { HeroAnimator } from './animator.js?v=6';
-import { ActionSheet, SideSheet, BizSheet, InvestSheet, EstateSheet, AssetSheet, FamilySheet, statName, STAT_ICONS } from './panels.js?v=6';
+import { ActionSheet, SideSheet, TradeSheet, BizSheet, InvestSheet, EstateSheet, AssetSheet, FamilySheet, statName, STAT_ICONS } from './panels.js?v=6';
 import { lineChart } from './charts.js?v=6';
 
 class Screen {
@@ -83,7 +83,7 @@ export class HomeScreen extends Screen {
     this.sheets = {
       work: () => new ActionSheet(ui, 'work', '직장'), family: () => new ActionSheet(ui, 'family', statName(ui.game, 'family')),
       health: () => new ActionSheet(ui, 'health', '건강'), money: () => new ActionSheet(ui, 'money', '가계'),
-      side: () => new SideSheet(ui, '부업', 'side'), biz: () => new BizSheet(ui, '창업', 'biz'), invest: () => new InvestSheet(ui, '투자·연금', 'invest'),
+      side: () => new SideSheet(ui, '부업', 'side'), trade: () => new TradeSheet(ui, '장사 미니게임', 'trade'), biz: () => new BizSheet(ui, '창업', 'biz'), invest: () => new InvestSheet(ui, '투자·연금', 'invest'),
       estate: () => new EstateSheet(ui, '집·부동산', 'estate'), assets: () => new AssetSheet(ui, '내 자산', 'assets'), members: () => new FamilySheet(ui, '우리 가족', 'members'),
     };
   }

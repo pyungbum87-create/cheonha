@@ -23,6 +23,7 @@ const HINTS = {
   family: '가족(관계) 수치는 두 달 넘게 챙기지 않으면 줄어요. 낮아지면 갈등·외로움 사건이 생겨요.',
   health: '건강이 낮으면 병원비 사건, 스트레스가 높으면 번아웃이 와요. 나이가 들수록 건강의 최고치가 낮아지니 꾸준히 챙겨요. 건강이 0이 되면 게임이 끝나요.',
   money: '고정비를 줄이면 1년 동안 생활비가 8% 줄어요. 작은 절약이 35년 동안 크게 쌓여요. 생활비는 고정비를 내고 남는 돈이 많을수록 함께 늘어나요.',
+  trade: '시즌 소식을 보고 상품 하나와 수량을 골라요. 모든 정보는 공개돼요. 많이 사면 잘 팔릴 때 크게 벌지만 남으면 싸게 정리해야 해요. 온라인 쇼핑몰이 있으면 더 잘 팔려요.',
   assets: '<b>순자산</b> = 가진 것 전부 − 빚. 그래프는 시작부터 매달의 순자산이에요.',
   members: '가족과 곁에 있는 사람들이에요. 친구·동료·동생은 인생 내내 다시 등장하고, 믿음과 형편에 따라 빌려준 돈의 결과가 달라져요. 아이는 해마다 자라고, 부모님은 내가 나이 들수록 건강이 약해지세요.',
 };
@@ -97,6 +98,8 @@ export class ActionSheet extends GameSheet {
 export class SideSheet extends GameSheet {
   render() {
     const g = this.game; this.fill(this.statusStrip());
+    const a = g.trade.active;
+    this.body.append(this.card('sj_onlinesell', '장사 미니게임: 사입해서 팔기', a ? `${a.good.name} ${a.qty}개 판매 중 · ${Math.max(0, a.start + 3 - g.month)}개월 뒤 정산` : `시즌(3개월)마다 상품을 골라 사입 · 지금까지 ${g.trade.seasons}시즌 ${won(g.trade.total, { sign: true })}`, null, a ? '보기' : '열기', () => this.ui.openSheet('trade')));
     for (const s of SIDEJOBS) {
       const lock = !g.side.canDo(s, g.stats); const lv = g.side.level(s.id);
       const sub = lock ? `기술 ${s.needSkill} 이상이면 열려요 (지금 ${Math.round(g.stats.get('skill'))})` : `레벨 ${Math.floor(lv)} · 이번 달 예상 ${g.side.income(s)}만원${g.side.needsSeed(s) ? ` · 첫 재고 ${s.seed}만원` : ''}`;
@@ -145,6 +148,37 @@ export class BizSheet extends GameSheet {
       const crises = b.crises.map((id) => BIZ_CRISES[id].title.split(' ').slice(0, 3).join(' ')).join(' · ');
       this.body.append(this.card(b.ext, b.name, `${b.desc}${b.fullTime ? ' · 회사 그만두고' : ' · 회사 다니며 가능'} · 창업비 ${won(q.cost)}`, [el('span', { cls: 'chip up' }, `평소 월 이익 약 ${Math.round(b.mu * g.econ.inflIndex)}만원`), el('span', { cls: 'chip down' }, `위기: ${crises}…`)], '개업',
         () => this.ui.confirm(`<b>${b.name}</b> 개업<br>창업비 ${won(q.cost)} 중 ${won(Math.min(g.cash, q.cost))}은 현금, 나머지는 대출이에요.${b.fullTime && g.career.employed ? '<br><b class="neg">이 가게는 회사를 그만두고 해야 해요. 월급이 끊겨요.</b>' : ''}`, '개업', () => this.act(g.openShop(b.id))), short || full, full ? '가게는 3곳까지' : short ? `내 돈 ${won(q.own - g.cash)} 더 필요해요` : ''));
+    }
+  }
+}
+
+// 장사 미니게임: 시즌 소식 → 상품 3개(정보 공개) → 수량 → 3개월 뒤 정산
+export class TradeSheet extends GameSheet {
+  #pick = null; #qty = 100;
+  constructor(...a) { super(...a); this.sheet.classList.add('tall'); }
+  open() { this.#pick = null; this.#qty = 100; super.open(); }
+  render() {
+    const g = this.game; const a = g.trade.active; this.fill(this.statusStrip());
+    if (a) {
+      this.body.append(el('div', { cls: 'jobbox' }, el('b', {}, `📦 ${a.good.name} ${a.qty}개 판매 중`), el('small', {}, `사입 ${won(a.cost)} · 판매가 개당 ${a.sell}만원 · ${Math.max(0, a.start + 3 - g.month)}개월 뒤 월말 정산에서 결과가 나와요.`)));
+      return;
+    }
+    const list = g.trade.offer(g);
+    this.body.append(el('p', { cls: 'news-line' }, '📰 ' + g.trade.constructor.news(g.monthOfYear, g.econ.phase.label)),
+      el('p', { cls: 'note' }, '상품 하나를 골라 수량을 정하면 3개월 동안 팔아요. 남은 재고는 사는 값의 30%에 정리돼요. 같은 상품을 계속 팔면 경쟁자가 늘어요. 시작할 때 행동 1번.'));
+    for (const o of list) {
+      const on = this.#pick === o.id;
+      this.body.append(el('button', { cls: 'tgood' + (on ? ' on' : ''), on: { click: () => { this.#pick = o.id; this.ui.sound.tap(); this.render(); } } }, img(o.icon, 'thumb'),
+        el('div', { cls: 'grow' }, el('b', {}, o.name), el('small', {}, `사는 값 ${o.buy}만 → 예상 판매가 ${o.sell}만 · ${o.season}`),
+          el('div', { cls: 'chips' }, el('span', { cls: 'chip ' + (o.demand === '낮음' ? 'down' : 'up') }, `수요 ${o.demand}(약 ${o.expect}개)`), el('span', { cls: 'chip ' + (o.risk === '낮음' ? 'up' : 'down') }, `재고 위험 ${o.risk}`)))));
+    }
+    const o = list.find((x) => x.id === this.#pick);
+    if (o) {
+      const cost = Math.round(o.buy * this.#qty);
+      this.body.append(el('h4', {}, '몇 개 살까요?'),
+        el('div', { cls: 'seg' }, ...[50, 100, 200, 400].map((q) => el('button', { cls: 'btn' + (this.#qty === q ? ' primary' : ''), on: { click: () => { this.#qty = q; this.render(); } } }, `${q}개`))),
+        el('p', { cls: 'after' }, `사입 비용 ${won(cost)} · 다 팔리면 매출 ${won(Math.round(o.sell * this.#qty))}(수수료 ${Math.round(g.trade.fee * 100)}% 별도)`),
+        el('button', { cls: 'btn primary big', disabled: g.cash < cost || g.time <= 0 ? 'true' : null, on: { click: () => this.act(g.startTrade(o.id, this.#qty)) } }, g.time <= 0 ? '이번 달 행동을 다 썼어요' : g.cash < cost ? '돈이 모자라요' : '사입하고 판매 시작'));
     }
   }
 }

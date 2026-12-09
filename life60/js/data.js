@@ -185,6 +185,23 @@ export const BIZ_CRISES = {
 };
 export const BIZ_RULES = { maxShops: 3, ownShare: 0.3, fundShare: 0.08, crisisChance: 0.02, deposit: 0.27, goodwill: 0.15, gear: 0.14, stock: 0.015, restore: 0.07, contract: 0.03 };
 
+// 장사 미니게임 상품 12종(상표 없는 일반 물건). 값은 개당 만원, peak: 잘 팔리는 달, base: 성수기 한 시즌 수요(개)
+export const TRADE_GOODS = [
+  { id: 'fan', name: '휴대용 미니 선풍기', icon: 'fur_aircon', buy: 1.2, sell: 2.4, peak: [5, 6, 7, 8], base: 420 },
+  { id: 'tumbler', name: '보온 텀블러', icon: 'item_wallet', buy: 0.8, sell: 1.8, peak: [], base: 260 },
+  { id: 'chair', name: '캠핑 의자', icon: 'fur_chair', buy: 2.5, sell: 4.8, peak: [4, 5, 9, 10], base: 220 },
+  { id: 'umbrella', name: '접이식 우산', icon: 'item_parcel', buy: 0.6, sell: 1.4, peak: [6, 7], base: 520 },
+  { id: 'hotpack', name: '핫팩 묶음', icon: 'hl_stamina', buy: 0.6, sell: 1.5, peak: [11, 12, 1, 2], base: 480 },
+  { id: 'stationery', name: '새 학기 문구 세트', icon: 'item_binder', buy: 0.5, sell: 1.2, peak: [2, 3], base: 500 },
+  { id: 'backpack', name: '가벼운 백팩', icon: 'item_briefcase', buy: 1.8, sell: 3.6, peak: [2, 3, 8], base: 240 },
+  { id: 'case', name: '휴대폰 케이스', icon: 'item_phone', buy: 0.3, sell: 1.0, peak: [], base: 600, crowded: 0.25 },
+  { id: 'yoga', name: '요가 매트', icon: 'hl_exercise', buy: 1.0, sell: 2.3, peak: [1, 3, 4, 5], base: 260 },
+  { id: 'pet', name: '반려동물 장난감', icon: 'fam_happy', buy: 0.4, sell: 1.1, peak: [], base: 380 },
+  { id: 'lunch', name: '보온 도시락', icon: 'hh_grocery', buy: 0.9, sell: 2.0, peak: [3, 9], base: 260 },
+  { id: 'lights', name: '트리 전구 장식', icon: 'fur_lamp', buy: 0.7, sell: 2.0, peak: [11, 12], base: 380 },
+];
+export const TRADE_RULES = { months: 3, fee: 0.14, clear: 0.3, qty: [50, 100, 200, 400], compUp: 0.22, compDecay: 0.08 };
+
 // 이번 달 할 일(시간 1칸). effect 숫자는 즉시 변화, 돈은 만원
 export const ACTIONS = {
   work: [

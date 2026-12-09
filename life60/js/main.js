@@ -57,6 +57,21 @@ class App {
       if (rep.event) { this.sound.event(); new EventCard(this, rep).open(() => { this.save(); report(); }); } else report();
     });
   }
+  // 빨리 넘기기(설정 안의 보조 기능): 지난달 행동으로 최대 n개월. 선택이 필요한 일이 생기면 그 달에서 멈춘다
+  fastForward(n = 3) {
+    const g = this.game; if (!g.lastActions.length) return this.tip('지난달 행동 기록이 있어야 쓸 수 있어요.');
+    const start = g.netWorth; let rep = null; let i = 0;
+    for (; i < n; i++) {
+      if (g.time === 3) g.repeatLast();
+      rep = g.endMonth(); if (!rep) break;
+      if (rep.ending || rep.chapter || rep.event || rep.milestones?.length || rep.trade || rep.year) break;
+    }
+    this.save(); this.refresh();
+    if (!rep) { this.go('ending'); return; }
+    this.toast.show(`${i + (i < n ? 1 : 0)}개월 진행 · 순자산 ${start <= g.netWorth ? '+' : ''}${Math.round(g.netWorth - start).toLocaleString()}만원${i < n - 1 ? ' · 확인할 일이 생겨 멈췄어요' : ''}`);
+    const report = () => new ReportPopup(this, rep).open();
+    rep.event ? new EventCard(this, rep).open(() => { this.save(); report(); }) : report();
+  }
   afterReport(rep) {
     this.save();
     if (rep.ending) { this.#recordEnding(rep.ending.end.id); this.sound.play(['bankrupt', 'health', 'short'].includes(rep.ending.end.id) ? 'bad' : 'good'); this.sound.fanfare(); this.go('ending'); return; }
@@ -88,6 +103,9 @@ class App {
       el('p', { html: '<b>현금</b>은 통장에 바로 쓸 수 있는 돈, <b>순자산</b>은 가진 것 전부(현금·투자·집·가게·연금)에서 빚을 뺀 값. 돈은 모두 <b>만원 단위</b>예요.' }),
       el('p', { html: '<b>건강·가족(관계)</b>은 높을수록, <b>스트레스</b>는 낮을수록 좋아요. 나이가 들면 건강의 최고치가 낮아져요. 건강이 0이 되면 게임이 끝나요. 현금이 모자라면 안전한 투자부터 자동으로 팔고, 그래도 모자라면 카드론 이자가 붙어요.' }),
       el('p', { html: '<b>저장</b>은 매번 자동(이 기기 브라우저). 브라우저 기록을 지우면 저장도 지워져요.' }),
+      el('h3', {}, '편의 기능'),
+      el('p', { html: '<b>⏩ 이대로 3개월</b>: 지난달과 같은 행동으로 3개월을 넘겨요. 사건·결산처럼 확인할 일이 생기면 그 달에서 멈춰요.' }),
+      el('button', { cls: 'btn wide', disabled: this.game?.lastActions.length ? null : 'true', on: { click: () => { t.remove(); this.fastForward(3); } } }, '⏩ 이대로 3개월'),
       el('div', { cls: 'modal-foot' }, el('button', { cls: 'btn', on: { click: () => { t.remove(); this.startTutorial(); } } }, '안내 다시 보기'),
         el('button', { cls: 'btn primary', on: { click: () => t.remove() } }, '닫기'))));
     this.root.append(t);
