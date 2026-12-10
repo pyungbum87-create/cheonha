@@ -93,7 +93,8 @@ new THREE.TextureLoader().load('env/sky_night.jpg?v=1', t => { t.mapping = THREE
 const BASE_FOV = 72;
 const camera = new THREE.PerspectiveCamera(BASE_FOV, 16 / 9, 0.05, 220); scene.add(camera);
 const fx = $('fx'), fxc = fx.getContext('2d');
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fx.width = w; fx.height = h; }
+let radarAt = null;
+function resize() { radarAt = null; const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fx.width = w; fx.height = h; }
 addEventListener('resize', resize); resize();
 { const hl = new THREE.HemisphereLight('#c4d6ff', '#6b5a70', 1.15); hl.layers.enableAll(); scene.add(hl); }
 const sun = new THREE.DirectionalLight('#ffe6cc', 1.5); sun.position.set(-20, 32, 12); sun.castShadow = true;
@@ -105,7 +106,7 @@ const BOX = new THREE.BoxGeometry(1, 1, 1), SPH = new THREE.SphereGeometry(1, 12
 function mesh(geo, mat, sx, sy, sz, x, y, z, parent = scene, shadow = true) { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); if (shadow) { m.castShadow = true; m.receiveShadow = true; } parent.add(m); return m; }
 
 // ---------- teams / classes ----------
-const TEAM = [{ name: '빨강', col: '#d9463f', css: '#d9463f', glow: '#ff6a55' }, { name: '파랑', col: '#3f78c4', css: '#3f78c4', glow: '#5aa0ff' }];
+const TEAM = [{ name: '빨강', col: '#d9463f', css: '#ff5263', glow: '#ff6a55' }, { name: '파랑', col: '#3f78c4', css: '#48a7ff', glow: '#5aa0ff' }];
 // balance v2 (TTK ~1.2-1.3 s with every shot landing; see ledger): dmg = body, head = headshot, mag/reload = snowballs packed per handful
 const CLS = {
   assault: { key: 'assault', icon: '⚡', name: '돌격산타', hp: 180, speed: 5.6, cd: 0.33, dmg: 40, head: 66, mag: 8, reload: 1.0, spd: 45, g: 0.6, err: 1.1, range: [6, 24], desc: '소총형 · 8발 연사, 어디서나 무난' },
@@ -321,7 +322,7 @@ const fpRig = new THREE.Group(); camera.add(fpRig); fpRig.visible = false;
 const sleeve = M('#d9463f'), mitten = M('#1c5a3c', { roughness: 0.95 }), cuffM = M('#fbf6ee'); const sleeves = [];
 const handBall = mesh(SPHG, MAT.snow, 0.11, 0.11, 0.11, 0.26, -0.27, -0.95, fpRig, false); handBall.visible = false;
 const gunRig = new THREE.Group(); gunRig.position.set(0.21, -0.25, -0.6); gunRig.scale.setScalar(0.62); gunRig.rotation.y = 0.07; fpRig.add(gunRig); const guns = {}; let muzzle = new THREE.Object3D();
-{ const red = M('#c9342c', { roughness: 0.5 }), grn = M('#2f7d4f', { roughness: 0.6 }), gold = M('#e2b13c', { roughness: 0.35, metalness: 0.5 }), wood = M('#7a5236'), wht = M('#f4f7fb', { roughness: 0.9 }), dark = M('#2b2b33');
+{ const red = M('#c9342c', { roughness: 0.5 }), grn = M('#38d9b5', { roughness: 0.6 }), gold = M('#e2b13c', { roughness: 0.35, metalness: 0.5 }), wood = M('#7a5236'), wht = M('#f4f7fb', { roughness: 0.9 }), dark = M('#2b2b33');
   const tube = (r, len, mat, x, y, z, parent) => { const t = mesh(CYLG, mat, r, len, r, x, y, z, parent, false); t.rotation.x = Math.PI / 2; return t; };
   const mk = (k, build) => { const g = new THREE.Group(); build(g); g.visible = false; gunRig.add(g); guns[k] = g; };
   mk('assault', g => { mesh(BOX, red, 0.12, 0.13, 0.32, 0, 0, 0.02, g, false); tube(0.05, 0.36, wht, 0, 0.02, -0.3, g); for (let i = 0; i < 3; i++) tube(0.054, 0.03, red, 0, 0.02, -0.18 - i * 0.09, g); mesh(SPHG, wht, 0.07, 0.07, 0.07, 0, 0.12, 0.02, g, false); mesh(SPHG, wht, 0.06, 0.06, 0.06, 0.03, 0.17, 0.06, g, false); mesh(BOX, grn, 0.07, 0.14, 0.07, 0, -0.11, 0.1, g, false); const m = new THREE.Object3D(); m.position.set(0, 0.02, -0.5); g.add(m); g.userData.muzzle = m; });
@@ -381,7 +382,7 @@ fpRig.traverse(o => { o.layers.set(1); if (o.isMesh) o.material = o.material.clo
 function paintArms() { const me = chars[0]; if (me) for (const a of sleeves) a.material.color.set(TEAM[me.team].col); }
 function setMyClass(k) {
   const me = chars[0]; const old = me.model; scene.remove(old.g); me.cls = CLS[k]; me.model = makeSanta(me.team, k); me.model.g.visible = false; myCls = k; store.set('sw_cls', k);
-  deerHead.visible = !!CLS[k].ride; showGun(k); me.ammo = me.cls.mag; me.reloadT = 0; $('cname').textContent = me.cls.name; $('scope').style.display = CLS[k].scope ? 'flex' : 'none';
+  deerHead.visible = !!CLS[k].ride; showGun(k); me.ammo = me.cls.mag; me.reloadT = 0; $('cname').textContent = me.cls.name; scopeBtn(k);
 }
 function showPick() { const el = $('pick'); el.innerHTML = '<div class="pt">다시 일어날 병과를 고르세요 (1~4)</div>' + Object.values(CLS).map((c, i) => `<div class="pb${c.key === pendingCls ? ' on' : ''}" data-k="${c.key}"><b>${i + 1}</b> ${c.icon} ${c.name}</div>`).join(''); el.style.display = 'flex';
   el.querySelectorAll('.pb').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); choosePending(d.dataset.k); })); }
@@ -390,13 +391,13 @@ const deerHead = new THREE.Group(); fpRig.add(deerHead); { const d = inst('reind
 
 // ---------- state ----------
 const RULES0 = $('rules').innerHTML;
-let pendingCls = null, rr = 0, state = 'title', timeLeft = 180, countdown = 0, msgT = 0, endT = 0, shake = 0, hitMark = 0, hitHead = false, scoped = false, scopeT = 0, myCls = store.get('sw_cls', 'assault'), dmgDirs = [], frost = 0, rulesT = 0, best = store.get('sw_best', { conv: 0, heads: 0 }), result = null;
+let pendingCls = null, rr = 0, state = 'title', timeLeft = 180, countdown = 0, msgT = 0, endT = 0, shake = 0, hitMark = 0, hitHead = false, scoped = false, zoomed = false, zoomT = 0, scopeT = 0, myCls = store.get('sw_cls', 'assault'), dmgDirs = [], frost = 0, rulesT = 0, best = store.get('sw_best', { conv: 0, heads: 0 }), result = null;
 let MODE = store.get('sw_mode', 'classic'); if (Q.get('mode')) MODE = Q.get('mode') === 'thief' ? 'thief' : 'classic';
 const matchLen = () => MODE === 'thief' ? 300 : 180;
-function say(s, t = 1.6, col = '#c8423b') { $('msg').textContent = s; $('msg').style.color = col; msgT = t; }
+function say(s, t = 1.6, col = '#ff5263') { const m = $('msg'); m.textContent = s; m.style.color = '#f1f6fc'; m.style.borderLeftColor = col; msgT = t; }
 function addFeed(html) { feed.unshift({ html, t: 5 }); feed = feed.slice(0, 6); }
 // big centre banner (comeback, last one standing, final countdown, streaks)
-function banner(text, col = '#c8423b', small = false) { const el = $('big'); el.textContent = text; el.style.color = col; el.className = ''; void el.offsetWidth; el.className = small ? 'pop sm' : 'pop'; }
+function banner(text, col = '#ff5263', small = false) { const el = $('big'); el.textContent = text; el.style.color = col; el.className = ''; void el.offsetWidth; el.className = small ? 'pop sm' : 'pop'; }
 let lead = 0, leadCd = 0, lastOne = [false, false], streak = 0, streakT = 0;
 // short-lived 3D effects: snow mounds, light pillars, floating +1
 let fxs = [];
@@ -422,14 +423,15 @@ function start() {
     if (t === 0 && k === 4) { chars.unshift(mkChar(id++, 0, myCls, false, x, z)); continue; }
     chars.push(mkChar(id++, t, mix(k), true, x, z));
   }
-  timeLeft = matchLen(); clearThieves(); perfReset(); document.body.classList.toggle('thiefmode', MODE === 'thief'); countdown = 3; rulesT = 12; endT = 0; result = null; dmgDirs = []; frost = 0; scoped = false;
+  timeLeft = matchLen(); clearThieves(); perfReset(); document.body.classList.toggle('thiefmode', MODE === 'thief'); countdown = 3; rulesT = 8; endT = 0; result = null; dmgDirs = []; frost = 0; scoped = false;
   $('rules').innerHTML = MODE === 'thief' ? '❄ 쓰러뜨린 상대 산타는 <b style="color:#ffb0a8">우리 편</b>이 돼요 · 머리는 더 크게!<br>🦹 1분·2분 반·4분에 <b style="color:#d9b8ff">도둑 떼</b>가 선물 창고를 털러 와요<br>🎁 도둑은 떼로 와요! 쫓아낼수록 지원군이 계속 · 맞혀서 선물을 되찾아요 · 끝날 때 선물이 많은 마을 승리!' : RULES0;
   state = 'play'; $('overlay').style.display = 'none'; $('hud').style.display = 'block'; $('rules').classList.remove('small');
   const me = chars[0]; fpRig.visible = true; me.model.g.visible = false; deerHead.visible = me.cls.key === 'rudolf'; showGun(me.cls.key); paintArms(); $('pick').style.display = 'none'; pendingCls = null;
-  $('cname').textContent = me.cls.name; $('scope').style.display = me.cls.key === 'sniper' ? 'flex' : 'none';
+  $('cname').textContent = me.cls.name; scopeBtn(me.cls.key);
   try { renderer.compile(scene, camera); } catch (er) {}
   SFX.bell(); music.volume = 0.09; if (!muted) { try { music.currentTime = 0; music.play(); } catch (er) {} }
   if (!matchMedia('(pointer:coarse)').matches) { try { canvas.requestPointerLock(); } catch (er) {} }
+  else if (!document.fullscreenElement && document.documentElement.requestFullscreen) { try { document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => { radarAt = null; try { screen.orientation.lock('landscape').catch(() => {}); } catch (er) {} }).catch(() => {}); } catch (er) {} }
 }
 
 // ---------- input ----------
@@ -438,7 +440,8 @@ const joyEl = { ox: 0, oy: 0, x: 0, y: 0 };
 addEventListener('keydown', e => { keys[e.code] = true; audioInit(); if (e.code === 'KeyR' && chars[0] && state === 'play') startReload(chars[0]); if (chars[0] && chars[0].down > 0 && /^Digit[1-4]$/.test(e.code)) choosePending(Object.keys(CLS)[+e.code[5] - 1]); if (e.code === 'Space') { jumpReq = 0.15; e.preventDefault(); } if (e.code === 'KeyE' || e.code === 'ShiftLeft') setScope(!scoped); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 $('jump').addEventListener('pointerdown', e => { e.stopPropagation(); audioInit(); jumpReq = 0.15; });
-$('mute').addEventListener('pointerdown', e => { e.stopPropagation(); muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; if (muted) music.pause(); else { try { music.play(); } catch (er) {} } });
+const muteIcon = () => { $('mute').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/>${muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>'}</svg>`; }; muteIcon();
+$('mute').addEventListener('pointerdown', e => { e.stopPropagation(); muted = !muted; muteIcon(); if (muted) music.pause(); else { try { music.play(); } catch (er) {} } });
 // throw button: hold to fire and drag to aim at the same time. Sniper: press = lens, drag = aim, release = shot
 let btn = null;
 $('throw').addEventListener('pointerdown', e => { e.stopPropagation(); audioInit(); if (state !== 'play') return; try { $('throw').setPointerCapture(e.pointerId); } catch (er) {}
@@ -446,8 +449,11 @@ $('throw').addEventListener('pointerdown', e => { e.stopPropagation(); audioInit
 function btnUp(e) { if (!btn || e.pointerId !== btn.id) return; btn = null; const me = chars[0]; if (me && me.cls.key === 'sniper' && scoped) { if (canFire(me)) playerThrow(me); setScope(false); } fireHeld = false; }
 $('throw').addEventListener('pointerup', btnUp); $('throw').addEventListener('pointercancel', btnUp);
 $('throw').addEventListener('pointermove', e => { if (!btn || e.pointerId !== btn.id) return; const me = chars[0]; if (me && state === 'play') { const k = scoped ? 0.0022 : 0.006; me.yaw -= (e.clientX - btn.x) * k; me.pitch = clamp(me.pitch - (e.clientY - btn.y) * k, -0.6, 0.6); } btn.x = e.clientX; btn.y = e.clientY; });
-$('scope').addEventListener('pointerdown', e => { e.stopPropagation(); setScope(!scoped); });
-function setScope(v) { const me = chars[0]; if (!me || me.cls.key !== 'sniper' || state !== 'play') v = false; if (v && !scoped) SFX.scope(); scoped = v; }
+$('scope').addEventListener('pointerdown', e => { e.stopPropagation(); setScope(!(scoped || zoomed)); });
+// sniper: full lens. Everyone else: a light zoom (about 1.3x) for aiming a little further
+function scopeBtn(k) { const b = $('scope'); b.style.display = 'flex'; b.textContent = CLS[k].scope ? '렌즈' : '줌'; scoped = zoomed = false; b.classList.remove('on'); }
+function setScope(v) { const me = chars[0]; if (!me || state !== 'play' || me.down > 0) v = false; const lens = me && me.cls.scope;
+  if (lens) { if (v && !scoped) SFX.scope(); scoped = v; zoomed = false; } else { scoped = false; zoomed = v; } $('scope').classList.toggle('on', scoped || zoomed); }
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   audioInit(); if (state !== 'play') return;
@@ -460,10 +466,10 @@ addEventListener('mouseup', e => { if (e.button === 0) fireHeld = false; if (e.b
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; fireHeld = false; setScope(false); });
 document.addEventListener('visibilitychange', () => { for (const k in keys) keys[k] = false; fireHeld = false; });
 addEventListener('pointerup', e => { if (joy && e.pointerId === joy.id) joy = null; if (look && e.pointerId === look.id) look = null; });
-addEventListener('mousemove', e => { if (document.pointerLockElement === canvas && chars[0] && state === 'play') { const me = chars[0], k = scoped ? 0.0009 : 0.0024; me.yaw -= e.movementX * k; me.pitch = clamp(me.pitch - e.movementY * k, -0.6, 0.6); } });
+addEventListener('mousemove', e => { if (document.pointerLockElement === canvas && chars[0] && state === 'play') { const me = chars[0], k = scoped ? 0.0009 : zoomed ? 0.0018 : 0.0024; me.yaw -= e.movementX * k; me.pitch = clamp(me.pitch - e.movementY * k, -0.6, 0.6); } });
 addEventListener('pointermove', e => {
   if (joy && e.pointerId === joy.id) { joyEl.x = e.clientX; joyEl.y = e.clientY; }
-  if (look && e.pointerId === look.id) { const me = chars[0]; if (me) { const k = scoped ? 0.002 : 0.006; me.yaw -= (e.clientX - look.x) * k; me.pitch = clamp(me.pitch - (e.clientY - look.y) * k, -0.6, 0.6); } look.x = e.clientX; look.y = e.clientY; }
+  if (look && e.pointerId === look.id) { const me = chars[0]; if (me) { const k = scoped ? 0.002 : zoomed ? 0.0045 : 0.006; me.yaw -= (e.clientX - look.x) * k; me.pitch = clamp(me.pitch - (e.clientY - look.y) * k, -0.6, 0.6); } look.x = e.clientX; look.y = e.clientY; }
 });
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== canvas) { fireHeld = false; setScope(false); } $('lockhint').style.display = document.pointerLockElement === canvas || state !== 'play' || matchMedia('(pointer:coarse)').matches ? 'none' : 'block'; });
 
@@ -555,7 +561,7 @@ function knockDown(c, by, head) {
   c.knockOut(); c.y = 0; c.vy = 0; c.down = c.bot ? 1.3 : 3; c.falls++; c.downBy = by; SFX.down(c);
   if (c.bot) { if (c.mound) scene.remove(c.mound); c.mound = new THREE.Mesh(MOUND_GEO, MAT.snow); c.mound.position.set(c.x, 0, c.z); c.mound.scale.setScalar(0.01); scene.add(c.mound); }
   puff(new THREE.Vector3(c.x, 1, c.z), 22, '#ffffff');
-  if (!c.bot) { say(`쓰러졌다! ${by.name}의 눈덩이${head ? ' (머리)' : ''} · 3초 뒤 우리 진영에서 다시 일어나요`, 2.2); scoped = false; pendingCls = c.cls.key; showPick(); }
+  if (!c.bot) { say(`쓰러졌다! ${by.name}의 눈덩이${head ? ' (머리)' : ''} · 3초 뒤 우리 진영에서 다시 일어나요`, 2.2); scoped = zoomed = false; pendingCls = c.cls.key; showPick(); }
 }
 function finishDown(c) {
   if (c.bot) {
@@ -569,7 +575,7 @@ function finishDown(c) {
     const me = chars[0], mineSide = c.team === me.team;
     SFX.convert(c, by === me);
     addFeed(`<span style="color:${TEAM[by ? by.team : c.team].css}">${by ? by.name : '?'}</span> ❄ → <span style="color:${TEAM[from].css}">${c.name}</span> 전향!`);
-    if (by === me) say(`+1 전향! ${c.name}이(가) 우리 편이 됐어요`, 1.5, '#2f7d4f');
+    if (by === me) say(`+1 전향! ${c.name}이(가) 우리 편이 됐어요`, 1.5, '#38d9b5');
     else if (!mineSide && teamCount(me.team) <= 4) say(`우리 편이 ${teamCount(me.team)}명 남았어요!`, 1.4);
   } else {
     // single player: I stay on my own village and get back up at our base 3 s later (may pick a new class)
@@ -675,7 +681,7 @@ function botFire(c) {
 const THIEF = { key: 'thief', name: '도둑', hp: 100, speed: 6.0, slow: 4.6, sack: 12, rate: 4 };  // horde mobs: weak one by one, dangerous in numbers
 const THIEF_CAP = () => PERF.on && PERF.cap ? PERF.cap : COARSE ? 10 : clamp(N_PER, 12, 24); // most thieves on screen at once; the rest wait and come in as reinforcements
 const thiefPool = [];
-const WAVES = [60, 150, 240], THIEF_COL = '#9b5de5';
+const WAVES = [60, 150, 240], THIEF_COL = '#b388ff';
 const TS = { reached: 0, rec: 0, dist: [] }; let unitedT = 0, spawnCd = 0, firstBatch = 0, reinfN = 0, thiefSpawned = 0, thieves = [], waveNo = 0, spawnQ = [], robSayT = 0, THIEF3D = null;
 try { const gl = await new GLTFLoader().parseAsync(await fetchB64('chars/thief', 2), ''); let mat = null; gl.scene.traverse(o => { if (o.isMesh) mat = o.material; }); const clip = n => gl.animations.find(a => a.name.startsWith(n)); gl.scene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; } }); THIEF3D = { scene: gl.scene, mat, clips: { idle: clip('Idle'), walk: clip('Walk'), jog: clip('Jog') || clip('Run') } }; } catch (e) { THIEF3D = null; } // AI 3D model once it exists; primitive stand-in until then
 const TM = { cloak: M('#6a3ea1'), dark: M('#2a1c3d'), face: M('#1b1428'), eye: M('#ffe14a', { emissive: '#ffd21f', emissiveIntensity: 1.2 }), horn: M('#bfeaff', { emissive: '#7fd3ff', emissiveIntensity: 0.5, roughness: 0.3 }), red: M('#d9463f'), white: M('#fbf6ee'), sack: M('#c9a46a') };
@@ -805,8 +811,8 @@ function update(dt) {
   if (fireHeld && canFire(me) && countdown <= 0) playerThrow(me);
   recoil = Math.max(0, recoil - dt * 8); { const me0 = chars[0], rl = me0 && me0.reloadT > 0 ? Math.sin(Math.min(1, 1 - me0.reloadT / me0.cls.reload) * Math.PI) : 0; gunRig.position.set(0.24, -0.3 - rl * 0.16, -0.58 + recoil * 0.05); gunRig.rotation.x = recoil * 0.12 - rl * 0.5; }
   if (handBall.userData.t > 0) { handBall.userData.t -= dt; if (handBall.userData.t <= 0) handBall.visible = true; }
-  scopeT += ((scoped ? 1 : 0) - scopeT) * Math.min(1, dt * 12);
-  const fov = BASE_FOV - scopeT * 46; if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  scopeT += ((scoped ? 1 : 0) - scopeT) * Math.min(1, dt * 12); zoomT += ((zoomed ? 1 : 0) - zoomT) * Math.min(1, dt * 12);
+  const fov = BASE_FOV - scopeT * 46 - zoomT * 17; if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   fpRig.visible = scopeT < 0.5;
   for (const t of [0, 1]) { let x = 0, z = 0, n = 0; for (const c of chars) if (c.team === t) { x += c.x; z += c.z; n++; } if (n) { cent[t].x = x / n; cent[t].z = z / n; } }
   let thinkBudget = 20; rr = (rr + 7) % chars.length;
@@ -832,7 +838,7 @@ function update(dt) {
     if (countdown > 0) mx = mz = 0;
     if (c.y > 0) { c.vy -= 14 * dt; c.y += c.vy * dt; if (c.y <= 0) { c.y = 0; c.vy = 0; if (!c.bot) { land = 1; SFX.step(0.5); } } } // jump arc (about 1 m, 0.8 s)
     const air = c.y > 0 ? 0.3 : 1;
-    const speed = c.cls.speed * (scoped && !c.bot ? 0.45 : 1);
+    const speed = c.cls.speed * (c.bot ? 1 : scoped ? 0.45 : zoomed ? 0.8 : 1);
     c.vx += (mx * speed - c.vx) * Math.min(1, dt * 8 * air); c.vz += (mz * speed - c.vz) * Math.min(1, dt * 8 * air);
     const nx = clamp(c.x + c.vx * dt, -HALF, HALF), nz = clamp(c.z + c.vz * dt, -HALF, HALF), r = c.cls.key === 'rudolf' ? 0.7 : 0.45;
     moveChar(c, nx, nz, r, dt);
@@ -899,19 +905,22 @@ function finish(nr, nb) {
   const TH = MODE === 'thief', gR = TH ? giftsNow(0) : Math.round(1000 * nr / (nr + nb)), gB = TH ? giftsNow(1) : 1000 - gR, stolen = TH ? stores[0].lost + stores[1].lost : 0;
   for (const th of thieves) removeThief(th); thieves = []; spawnQ = [];
   const me = chars[0], win = TH ? (gR === gB ? -1 : gR > gB ? 0 : 1) : nr === nb ? -1 : nr > nb ? 0 : 1, gr = gR;
-  state = 'end'; endT = 0; scoped = false; try { document.exitPointerLock(); } catch (er) {} $('lockhint').style.display = 'none'; SFX.end(win >= 0 && win === me.team); music.volume = 0.08; $('hud').style.display = 'none';
+  state = 'end'; endT = 0; scoped = zoomed = false; try { document.exitPointerLock(); } catch (er) {} $('lockhint').style.display = 'none'; SFX.end(win >= 0 && win === me.team); music.volume = 0.08; $('hud').style.display = 'none';
   const isNew = me.conv > best.conv || me.heads > best.heads; best = { conv: Math.max(best.conv, me.conv), heads: Math.max(best.heads, me.heads) }; store.set('sw_best', best);
   const top = chars.filter(c => c.conv > 0).sort((a, b) => b.conv - a.conv).slice(0, 3);
   const acc = me.shots ? Math.round(me.hitsN / me.shots * 100) : 0;
   const mine = win === me.team ? '나는 이긴 편! ' : win < 0 ? '' : '아쉽게 진 편… ';
-  $('card').innerHTML = `<h1 style="color:${win < 0 ? '#3b2a20' : TEAM[win].css}">${win < 0 ? '무승부!' : TEAM[win].name + ' 마을 승리!'}</h1>` +
-    `<p style="font-size:22px"><b style="color:${TEAM[0].css}">빨강 ${nr}명</b> : <b style="color:${TEAM[1].css}">${nb}명 파랑</b></p>${TH ? `<p style="font-size:15px">도둑 침공 모드: 마지막 인원만큼 선물을 나누고, 도둑맞은 만큼 빠져요 · 선물이 많은 마을이 승리</p>` : ''}<p>${mine}나는 <b style="color:${TEAM[me.team].css}">${TEAM[me.team].name} 마을</b> 산타</p>` +
-    `<div class="gifts"><div class="pile"><div class="stack" id="gsR"></div><b style="color:${TEAM[0].css}">빨강 <span id="gcR">0</span>개</b></div><div class="gmid">🎁 올해 선물 1000개${TH ? `<br><span style="color:${THIEF_COL}">🦹 도둑이 ${stolen}개 훔쳐 감</span>` : ''}</div><div class="pile"><div class="stack" id="gsB"></div><b style="color:${TEAM[1].css}">파랑 <span id="gcB">0</span>개</b></div></div>` +
-    `<div class="row" style="background:#ffe9a8"><span>내 기록</span><span>전향 ${me.conv}${TH ? ` · 도둑 쫓아냄 ${me.chased || 0}` : ''} · 헤드샷 ${me.heads} · 명중률 ${acc}% · 쓰러짐 ${me.falls}</span></div>` +
-    (isNew ? '<p style="color:#c8423b">🏅 개인 신기록!</p>' : `<p style="font-size:15px">최고 기록: 전향 ${best.conv} · 헤드샷 ${best.heads}</p>`) +
-    (top.length ? '<p style="font-size:16px">전향왕: ' + top.map((c, i) => `${['🥇', '🥈', '🥉'][i]} <b style="color:${TEAM[c.team0].css}">${c.name}</b> ${c.conv}명`).join(' · ') + '</p>' : '') +
-    (PERF.on ? `<div style="margin:8px 0;text-align:left"><b>📊 성능 기록</b> <span class="startbtn" id="pcopy" style="font-size:15px;padding:4px 14px;margin:0 0 0 8px">복사</span><textarea id="ptxt" readonly style="width:100%;height:120px;font-size:12px;margin-top:6px;box-sizing:border-box">${perfReport()}</textarea></div>` : '') +
-    classPicker() + `<div class="startbtn" id="go">한 판 더!</div>`;
+  const wcol = win < 0 ? '#c9d3e0' : TEAM[win].css;
+  $('card').innerHTML = `<div class="eyebrow">${TH ? '도둑 침공' : '클래식'} · 경기 종료</div><h1 class="res-title" style="color:${wcol};text-shadow:0 0 22px ${wcol}66">${win < 0 ? '무승부' : TEAM[win].name + ' 마을 승리!'}</h1>` +
+    `<p>${mine}나는 <b style="color:${TEAM[me.team].css}">${TEAM[me.team].name} 마을</b> 산타${TH ? ' · 끝날 때 인원만큼 선물을 나누고 도둑맞은 만큼 빠져요' : ''}</p>` +
+    `<div class="vs"><div class="vill r"><div class="nm">빨강 마을</div><div class="g num">🎁 <span id="gcR">0</span></div><div class="s num">생존 ${nr}명</div><div class="stack" id="gsR"></div></div>` +
+    `<div class="vsmid">VS<br><span class="num">선물 1000</span>${TH ? `<br><span style="color:${THIEF_COL}">🦹 도난 ${stolen}</span>` : ''}</div>` +
+    `<div class="vill b"><div class="nm">파랑 마을</div><div class="g num">🎁 <span id="gcB">0</span></div><div class="s num">생존 ${nb}명</div><div class="stack" id="gsB"></div></div></div>` +
+    `<div class="lbl">내 기록${isNew ? ' · <span style="color:var(--gold)">🏅 개인 신기록!</span>' : ` · 최고 전향 ${best.conv} · 헤드샷 ${best.heads}`}</div><div class="stats num">` +
+    [['전향', me.conv], ...(TH ? [['도둑 퇴치', me.chased || 0]] : []), ['헤드샷', me.heads], ['명중률', acc + '%'], ['쓰러짐', me.falls]].map(([a, v]) => `<div><b>${v}</b><span>${a}</span></div>`).join('') + `</div>` +
+    (top.length ? '<p>전향왕 ' + top.map((c, i) => `${['🥇', '🥈', '🥉'][i]} <b style="color:${TEAM[c.team0].css}">${c.name}</b> ${c.conv}`).join(' · ') + '</p>' : '') +
+    (PERF.on ? `<details class="adv" open><summary>📊 성능 기록 <span class="startbtn sub" id="pcopy">복사</span></summary><textarea id="ptxt" readonly>${perfReport()}</textarea></details>` : '') +
+    `<div class="startbtn" id="go">다시 전투 ▶</div>` + `<details class="adv"><summary>설정 바꾸기 (모드 · 규모 · 병과)</summary>${classPicker()}</details>`;
   $('overlay').style.display = 'flex'; bindPicker(); giftShow(gR, gB);
   if (PERF.on) { store.set('sw_perf_last', perfReport()); $('pcopy').addEventListener('pointerdown', e => { e.stopPropagation(); const t = $('ptxt'); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (er) {} try { navigator.clipboard && navigator.clipboard.writeText(t.value).then(() => {}, () => {}); ok = true; } catch (er) {} $('pcopy').textContent = ok ? '복사됨!' : '길게 눌러 복사'; }); }
 }
@@ -941,7 +950,7 @@ function updateHud() {
   if (state !== 'play') return;
   const me = chars[0], nr = teamCount(0), nb = chars.length - nr;
   const tl = Math.max(0, Math.ceil(timeLeft)), key = nr + ',' + nb + ',' + tl + ',' + me.conv;
-  if (key !== hudKey) { hudKey = key; $('nr').textContent = nr; $('nb').textContent = nb; $('time').textContent = Math.floor(tl / 60) + ':' + String(tl % 60).padStart(2, '0'); $('time').style.color = tl <= 20 ? '#c8423b' : '#3b2a20'; $('bar').firstChild.style.width = (nr / (nr + nb) * 100) + '%'; $('conv').textContent = me.conv; }
+  if (key !== hudKey) { hudKey = key; $('nr').textContent = nr; $('nb').textContent = nb; $('time').textContent = Math.floor(tl / 60) + ':' + String(tl % 60).padStart(2, '0'); $('time').classList.toggle('hot', tl <= 20); $('bar').firstChild.style.width = (nr / (nr + nb) * 100) + '%'; $('conv').textContent = me.conv; }
   if (MODE === 'thief') { const el = matchLen() - timeLeft, nx = WAVES.find(w => w > el), robbed = [stores[0].robT > 0, stores[1].robT > 0];
     const gk = giftsNow(0) + ',' + giftsNow(1) + ',' + robbed + ',' + (nx ? Math.ceil(nx - el) : -1) + ',' + thieves.length + ',' + spawnQ.length;
     if (gk !== giftKey) { giftKey = gk; $('gift').innerHTML = `<b style="color:${TEAM[0].css}">${robbed[0] ? '🚨' : '🎁'} ${giftsNow(0)}</b> <span>${thieves.length ? `🦹 도둑 ${thieves.length}명${spawnQ.length ? ` +${spawnQ.length}` : ''}!` : nx ? `🦹 ${Math.floor((nx - el) / 60)}:${String(Math.ceil(nx - el) % 60).padStart(2, '0')} 뒤 침공` : '🦹 침공 끝'}</span> <b style="color:${TEAM[1].css}">${giftsNow(1)} ${robbed[1] ? '🚨' : '🎁'}</b>`; } }
@@ -979,19 +988,22 @@ function drawFx() {
   if (joy) { fxc.globalAlpha = 0.5; fxc.fillStyle = '#fff'; fxc.beginPath(); fxc.arc(joyEl.ox, joyEl.oy, 55, 0, 7); fxc.fill(); fxc.globalAlpha = 0.85; const dx = joyEl.x - joyEl.ox, dy = joyEl.y - joyEl.oy, d = Math.hypot(dx, dy), k = Math.min(1, 55 / Math.max(d, 1)); fxc.beginPath(); fxc.arc(joyEl.ox + dx * k, joyEl.oy + dy * k, 24, 0, 7); fxc.fill(); fxc.globalAlpha = 1; }
 }
 function drawRadar(me) {
-  const R = Math.min(70, fx.height * 0.1), cx = fx.width - R - 16, cy = 76 + R, S = R / 30;
-  fxc.save(); fxc.fillStyle = 'rgba(255,250,240,.85)'; fxc.beginPath(); fxc.arc(cx, cy, R + 4, 0, 7); fxc.fill(); fxc.beginPath(); fxc.arc(cx, cy, R, 0, 7); fxc.clip(); fxc.fillStyle = '#e9eef6'; fxc.fillRect(cx - R, cy - R, R * 2, R * 2);
+  const R = Math.min(62, fx.height * 0.1), mr = radarAt || (radarAt = $('mute').getBoundingClientRect()), cx = mr.right - R - 2, cy = mr.bottom + 10 + R, S = R / 30;
+  fxc.save(); fxc.fillStyle = 'rgba(255,255,255,.22)'; fxc.beginPath(); fxc.arc(cx, cy, R + 1.5, 0, 7); fxc.fill(); fxc.beginPath(); fxc.arc(cx, cy, R, 0, 7); fxc.clip(); fxc.fillStyle = 'rgba(14,24,38,.68)'; fxc.fillRect(cx - R, cy - R, R * 2, R * 2); fxc.strokeStyle = 'rgba(255,255,255,.08)'; fxc.lineWidth = 1; fxc.beginPath(); fxc.arc(cx, cy, R * 0.5, 0, 7); fxc.stroke();
   const ca = Math.cos(-me.yaw), sa = Math.sin(-me.yaw), P = (x, z) => { const dx = x - me.x, dz = z - me.z; return [cx + (dx * ca - dz * sa) * S, cy + (dx * sa + dz * ca) * S]; };
-  fxc.fillStyle = '#b9c3d3'; for (const q of rects) if (q.h < 2) { const [x, y] = P(q.x, q.z); fxc.fillRect(x - 2, y - 2, 4, 4); }
+  fxc.fillStyle = 'rgba(255,255,255,.3)'; for (const q of rects) if (q.h < 2) { const [x, y] = P(q.x, q.z); fxc.fillRect(x - 2, y - 2, 4, 4); }
   for (const c of chars) if (c !== me) { if (c.team !== me.team && !(c.hurtT < 2 || Math.hypot(c.x - me.x, c.z - me.z) < 14)) continue; const [x, y] = P(c.x, c.z); fxc.fillStyle = TEAM[c.team].css; fxc.beginPath(); fxc.arc(x, y, c.down > 0 ? 2 : 3.2, 0, 7); fxc.fill(); }
   for (const o of thieves) { const [x, y] = P(o.x, o.z); fxc.fillStyle = THIEF_COL; fxc.strokeStyle = '#fff'; fxc.lineWidth = 1.5; fxc.beginPath(); fxc.arc(x, y, 4, 0, 7); fxc.fill(); fxc.stroke(); }
   if (MODE === 'thief') for (const st of stores) { const [x, y] = P(st.x, st.z); fxc.font = '12px sans-serif'; fxc.textAlign = 'center'; fxc.fillText('🎁', x, y + 4); }
-  fxc.restore(); fxc.fillStyle = '#3b2a20'; fxc.beginPath(); fxc.moveTo(cx, cy - 8); fxc.lineTo(cx - 6, cy + 6); fxc.lineTo(cx + 6, cy + 6); fxc.closePath(); fxc.fill();
+  fxc.restore(); fxc.fillStyle = '#fff'; fxc.beginPath(); fxc.moveTo(cx, cy - 8); fxc.lineTo(cx - 6, cy + 6); fxc.lineTo(cx + 6, cy + 6); fxc.closePath(); fxc.fill();
 }
 
 // ---------- title ----------
-function perfRow() { return `<div class="cls" style="margin:2px 0 4px"><div data-perf="1" class="${PERF.on ? 'on' : ''}" style="padding:3px"><b style="font-size:14px">📊 폰 성능 기록 ${PERF.on ? '켜짐' : '꺼짐'}</b></div>${PERF.on ? [0, 8, 14, 20].map(c => `<div data-pcap="${c}" class="${(PERF.cap || 0) === c ? 'on' : ''}" style="padding:3px"><b style="font-size:13px">도둑 동시 ${c || '기본'}</b></div>`).join('') : ''}</div>`; }
-function classPicker() { return perfRow() + `<div class="cls" style="margin-bottom:4px">${[['classic', '❄ 클래식 3분', '전향 눈싸움만'], ['thief', '🦹 도둑 침공 5분', '도둑 떼가 선물 창고를 털러 와요']].map(([k, a, b]) => `<div data-m="${k}" class="${k === MODE ? 'on' : ''}" style="padding:4px"><b style="font-size:17px">${a}</b><small>${b}</small></div>`).join('')}</div><div class="cls" style="margin-bottom:4px">${[12, 20, 30].map(n => `<div data-n="${n}" class="np${n === N_PER ? ' on' : ''}" style="padding:4px"><b style="font-size:17px">${n} 대 ${n}</b><small>${n === 12 ? '휴대폰 추천' : n === 20 ? '보통 PC' : '좋은 PC · 대규모 전투'}</small></div>`).join('')}</div><div class="cls">${Object.values(CLS).map(c => `<div data-k="${c.key}" class="${c.key === myCls ? 'on' : ''}"><b>${c.icon} ${c.name}</b><small>${c.desc}</small></div>`).join('')}</div>`; }
+function perfRow() { return `<div class="cls" style="margin:4px 0"><div data-perf="1" class="${PERF.on ? 'on' : ''}"><b style="font-size:13px">📊 폰 성능 기록 ${PERF.on ? '켜짐' : '꺼짐'}</b></div>${PERF.on ? [0, 8, 14, 20].map(c => `<div data-pcap="${c}" class="${(PERF.cap || 0) === c ? 'on' : ''}"><b style="font-size:12px">도둑 동시 ${c || '기본'}</b></div>`).join('') : ''}</div>`; }
+function classPicker() { return `<div class="lbl">모드</div><div class="cls">${[['classic', '❄ 클래식', '3분 · 쓰러뜨리면 우리 편'], ['thief', '🦹 도둑 침공', '5분 · 도둑 떼에서 선물 지키기']].map(([k, a, b]) => `<div data-m="${k}" class="${k === MODE ? 'on' : ''}"><b>${a}</b><small>${b}</small></div>`).join('')}</div>` +
+  `<div class="lbl">전투 규모</div><div class="cls">${[12, 20, 30].map(n => `<div data-n="${n}" class="np${n === N_PER ? ' on' : ''}"><b class="num">${n} vs ${n}</b><small>${n === 12 ? '휴대폰 추천' : n === 20 ? '보통 PC' : '좋은 PC'}</small></div>`).join('')}</div>` +
+  `<div class="lbl">병과</div><div class="cls">${Object.values(CLS).map(c => `<div data-k="${c.key}" class="${c.key === myCls ? 'on' : ''}"><span class="ic">${c.icon}</span><b>${c.name}</b><small>${c.desc}</small></div>`).join('')}</div>` +
+  `<details class="adv"${PERF.on ? ' open' : ''}><summary>고급 설정</summary>${perfRow()}</details>`; }
 function bindPerf() {
   document.querySelectorAll('.cls div[data-perf]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); PERF.on = !PERF.on; store.set('sw_perf', PERF.on); d.parentElement.outerHTML = perfRow(); bindPerf(); play('pick', { vol: 0.5 }); }));
   document.querySelectorAll('.cls div[data-pcap]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); PERF.cap = +d.dataset.pcap; store.set('sw_perfcap', PERF.cap); document.querySelectorAll('.cls div[data-pcap]').forEach(x => x.classList.toggle('on', x === d)); play('pick', { vol: 0.5 }); }));
@@ -1003,9 +1015,8 @@ function bindPicker() {
   document.querySelectorAll('.cls div[data-k]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); myCls = d.dataset.k; store.set('sw_cls', myCls); document.querySelectorAll('.cls div[data-k]').forEach(x => x.classList.toggle('on', x === d)); audioInit(); play('pick', { vol: 0.5 }); }));
   $('go').addEventListener('pointerdown', e => { e.stopPropagation(); audioInit(); if (state === 'title' || (state === 'end' && endT > 0.8)) start(); });
 }
-$('card').innerHTML = `<h1>Santa Snow War</h1><p style="font-size:22px"><b style="color:${TEAM[0].css}">빨강 마을</b> vs <b style="color:${TEAM[1].css}">파랑 마을</b> · 산타 대규모 눈싸움</p>` +
-  `<p class="intro">올해 크리스마스 선물은 1000개뿐! 눈싸움에서 이긴 마을이 더 많이 가져가요</p><p class="intro">❄ 눈덩이로 쓰러뜨린 산타는 <b style="color:${TEAM[0].css}">우리 편</b>이 돼요</p>` +
-  classPicker() + `<p class="intro" style="color:#6b5a4a;font-size:15px">${COARSE ? '왼쪽 엄지: 이동 · 오른쪽 끌기: 조준 · 던지기 버튼 누른 채 끌기: 조준하며 던지기 · 점프 버튼' : 'WASD 이동 · 스페이스 점프 · 마우스 조준 · 클릭(누르고 있기) 던지기 · R 눈 뭉치기 · 저격: 오른쪽 클릭 렌즈'}</p><div class="startbtn" id="go">눈싸움 시작!</div>`;
+$('card').innerHTML = `<div class="eyebrow">WINTER SNOWBALL WAR</div><h1>SANTA <span class="r">SNOW</span> <span class="b">WAR</span></h1><p><b style="color:${TEAM[0].css}">빨강 마을</b> vs <b style="color:${TEAM[1].css}">파랑 마을</b> · 올해 선물은 1000개뿐! 이긴 마을이 더 가져가요</p>` +
+  classPicker() + `<div class="startbtn" id="go">전투 시작 ▶</div><p class="hint intro">${COARSE ? '왼쪽 엄지 이동 · 오른쪽 끌어 조준 · 던지기 버튼을 누른 채 끌면 조준하며 던지기' : 'WASD 이동 · 스페이스 점프 · 마우스 조준 · 클릭 던지기 · R 눈 뭉치기 · 오른쪽 클릭 줌(저격은 렌즈)'}</p>`;
 bindPicker();
 
 let last = performance.now(), slowT = 0, quality = 2;
