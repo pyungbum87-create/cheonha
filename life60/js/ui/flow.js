@@ -1,5 +1,5 @@
 // 한 달 넘김 연출 → 사건 카드 → (정산) → 축하. 모두 같은 Overlay 틀을 물려받는다
-import { el, img } from './kit.js?v=6';
+import { el, img, artUrl } from './kit.js?v=6';
 import { won } from '../core/core.js?v=6';
 import { lineChart } from './charts.js?v=6';
 import { CHAPTER_GOALS, ART_SEX } from '../data.js?v=6';
@@ -33,6 +33,7 @@ export class EventCard extends Overlay {
   static artFor(g, art) {
     if (art.startsWith('m_')) art = g.gender + art.slice(1);
     const s = ART_SEX[art]; if (!s || s[0] === g.gender) return art;
+    if (artUrl(`${art}_${g.gender}`)) return `${art}_${g.gender}`; // 성별을 바꿔 그린 장면
     const emo = g.hero.startsWith('n') && !['joy', 'neutral', 'smile', 'tired', 'worried'].includes(s[1]) ? 'neutral' : s[1];
     return `${g.hero}_${emo}`;
   }
