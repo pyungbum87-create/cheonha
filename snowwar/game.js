@@ -13,7 +13,7 @@ const Q = new URLSearchParams(location.search); const COARSE = matchMedia('(poin
 if (COARSE) document.body.classList.add('coarse');
 // ---------- phone load test: records every frame of a match, prints a summary to copy at the end ----------
 const PERF = { on: !!store.get('sw_perf2', true), cap: store.get('sw_perfcap', 0), ms: [], thMs: [], calls: 0, tris: 0, samp: 0, maxTh: 0, qual: [], t0: 0 };
-function perfReset() { Object.assign(PERF, { ms: [], thMs: [], calls: 0, tris: 0, samp: 0, maxTh: 0, qual: [], t0: performance.now() }); }
+function perfReset() { Object.assign(PERF, { seg: [], ms: [], thMs: [], calls: 0, tris: 0, samp: 0, maxTh: 0, qual: [], t0: performance.now() }); }
 function perfGpu() { try { const gl = document.createElement('canvas').getContext('webgl'); const e = gl && gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?'; } catch (e) { return '?'; } }
 function perfReport() {
   const a = PERF.ms.length ? PERF.ms.slice().sort((x, y) => x - y) : [16.7], n = a.length;
@@ -28,6 +28,9 @@ function perfReport() {
     `도둑 있을 때 평균 ${thAvg ? fps(thAvg) + 'fps' : '-'} (${PERF.thMs.length}프레임)`,
     `그리기 호출 평균 ${Math.round(PERF.calls / Math.max(1, PERF.samp))} · 삼각형 평균 ${Math.round(PERF.tris / Math.max(1, PERF.samp) / 1000)}k · 화질 단계변경 ${PERF.qual.join(',') || '없음'}`,
     `화면 ${screen.width}x${screen.height} · dpr ${devicePixelRatio} · 렌더배율 ${renderer.getPixelRatio()} · 코어 ${navigator.hardwareConcurrency || '?'} · 메모리 ${navigator.deviceMemory || '?'}GB`,
+    (() => { const f = PERF.seg.filter(Boolean).map(g => Math.round(1000 / (g[0] / g[1]))); if (f.length < 2) return '30초 구간 fps: -'; const a0 = Math.max(f[0], f[1] || 0), a1 = f[f.length - 1], drop = Math.round((1 - a1 / a0) * 100);
+      return `30초 구간 fps: ${f.join(' / ')} → ${drop >= 15 ? `⚠ 후반 ${drop}% 떨어짐 (발열로 속도를 낮춘 흔적)` : '후반에도 유지 (발열 영향 없음)'}`; })(),
+    `연속 판 마지막 구간 fps: ${(store.get('sw_heat', []) || []).map(h => h.f).join(' → ') || '-'} (판이 이어질수록 떨어지면 발열)`,
     `기기점검(산타80) ${BENCH.res ? `중간 ${BENCH.res.med}fps · 하위5% ${BENCH.res.p95}fps → 추천 ${BENCH.rec}대${BENCH.rec}` : '없음'}`,
     `3D 받기 ${LOADLOG.ok.length}/5 성공 (${(LOADLOG.ms / 1000).toFixed(1)}초, 시도 ${LOADLOG.tries})${LOADLOG.fail.length ? ' · 실패 ' + LOADLOG.fail.join(' / ') : ''}`,
     `GPU ${perfGpu()}`, `기기 ${ua}`].join('\n');
@@ -91,7 +94,7 @@ function loopOn(name, vol) { if (!ac || !BUF[SND_FILES[name][0]]) return null; l
 // ---------- renderer ----------
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+let baseRatio = Math.min(1.5, window.devicePixelRatio || 1), hiRes = false; renderer.setPixelRatio(baseRatio);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
@@ -138,7 +141,7 @@ function recolorBlue(red) {
   for (let i = 0; i < d.length; i += 4) { const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dl = mx - mn; if (dl < 0.18 || mx !== r) continue; let h = ((g - b) / dl) % 6 * 60; if (h < 0) h += 360; if (h > 22 && h < 335) continue;
     const C = dl, X = C * (1 - Math.abs((215 / 60) % 2 - 1)), m = l - C / 2; d[i] = m * 255; d[i + 1] = (X + m) * 255; d[i + 2] = (C + m) * 255; } // red -> blue (hue 215), keep shading
   cx.putImageData(id, 0, 0);
-  const t = new THREE.CanvasTexture(cv); t.flipY = red.map.flipY; t.colorSpace = THREE.SRGBColorSpace; const blue = red.clone(); blue.map = t; return blue;
+  const t = new THREE.CanvasTexture(cv); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.flipY = red.map.flipY; t.colorSpace = THREE.SRGBColorSpace; const blue = red.clone(); blue.map = t; return blue;
 }
 // original Santas made with Verse8 AI 3D tool (rigged, idle/walk/jog/death). Blue team = recoloured texture
 let santaDone = 0; const ldSay = () => { const e = $('ld'); if (e) e.textContent = `3D 산타 받는 중… ${santaDone}/4`; }; ldSay();
@@ -147,6 +150,7 @@ await Promise.all(['assault', 'sniper', 'bomber', 'rudolf'].map(async k => {
     const gl = await new GLTFLoader().parseAsync(await fetchB64(`chars/santa_${k}`, 2), ''); santaDone++; ldSay(); LOADLOG.ok.push(k);
     let red = null; gl.scene.traverse(o => { if (o.isMesh) red = o.material; });
     const clip = n => gl.animations.find(a => a.name.startsWith(n));
+    const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()); if (red.map) { red.map.anisotropy = aniso; red.map.needsUpdate = true; }
     SANTAS[k] = { scene: gl.scene, mats: [red, recolorBlue(red)], clips: { idle: clip('Idle'), walk: clip('Walk'), jog: clip('Jog'), death: clip('Death') } };
   } catch (e) { console.warn('santa model failed', k, e); LOADLOG.fail.push(`${k}:${String(e && e.message || e).slice(0, 40)}`); }
 }));
@@ -835,6 +839,7 @@ function update(dt) {
   if (fireHeld && canFire(me) && countdown <= 0) playerThrow(me);
   recoil = Math.max(0, recoil - dt * 8); { const me0 = chars[0], rl = me0 && me0.reloadT > 0 ? Math.sin(Math.min(1, 1 - me0.reloadT / me0.cls.reload) * Math.PI) : 0; gunRig.position.set(0.24, -0.3 - rl * 0.16, -0.58 + recoil * 0.05); gunRig.rotation.x = recoil * 0.12 - rl * 0.5; }
   if (handBall.userData.t > 0) { handBall.userData.t -= dt; if (handBall.userData.t <= 0) handBall.visible = true; }
+  if (scoped !== hiRes) { hiRes = scoped; renderer.setPixelRatio(hiRes ? Math.min(window.devicePixelRatio || 1, quality === 2 ? 2.5 : 1.75) : baseRatio); resize(); } // lens view: render sharper while looking far
   scopeT += ((scoped ? 1 : 0) - scopeT) * Math.min(1, dt * 12); zoomT += ((zoomed ? 1 : 0) - zoomT) * Math.min(1, dt * 12);
   const fov = BASE_FOV - scopeT * 46 - zoomT * 17; if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   fpRig.visible = scopeT < 0.5;
@@ -878,7 +883,7 @@ function update(dt) {
     if (md.deer) md.deer.position.y = Math.abs(Math.sin(c.walk * 2.2)) * 0.12 * Math.min(1, spd / 4);
     if (md.ai3d) { const want = c.down > 0 ? 'death' : c.cls.key === 'rudolf' ? 'idle' : spd < 0.6 ? 'idle' : spd < 4.8 ? 'walk' : 'jog'; animTo(md, want, want === 'death' ? 0.1 : 0.25);
       if (md.act.walk) md.act.walk.timeScale = clamp(spd / 3.2, 0.6, 1.6); if (md.act.jog) md.act.jog.timeScale = clamp(spd / 6, 0.7, 1.4);
-      if (c !== me) { const dd = Math.abs(c.x - me.x) + Math.abs(c.z - me.z), every = dd < 28 ? 1 : dd < 60 ? 2 : 4; c.mixAcc = (c.mixAcc || 0) + dt; if (c.down > 0 || (frameNo + c.i) % every === 0) { md.mixer.update(c.mixAcc); c.mixAcc = 0; } }
+      if (c !== me) { const dd = Math.abs(c.x - me.x) + Math.abs(c.z - me.z), every = scoped || dd < 28 ? 1 : dd < 60 ? 2 : 4; c.mixAcc = (c.mixAcc || 0) + dt; if (c.down > 0 || (frameNo + c.i) % every === 0) { md.mixer.update(c.mixAcc); c.mixAcc = 0; } }
       if (c.throwAnim > 0) { c.throwAnim -= dt; md.body.rotation.x = -Math.sin((0.2 - c.throwAnim) / 0.2 * Math.PI) * 0.25; } else md.body.rotation.x = 0; }
     else md.body.rotation.x = c.down > 0 ? -Math.min(1.45, (c.bot ? 1.3 - c.down : 2.6 - c.down) * 5) : 0;
     md.g.visible = c !== me;
@@ -955,7 +960,7 @@ function finish(nr, nb) {
       (PERF.on ? `<details class="adv" open><summary>📊 성능 기록 <span class="startbtn sub" id="pcopy">복사</span></summary><textarea id="ptxt" readonly>${perfReport()}</textarea></details>` : '') +
       `<div class="startbtn" id="go">다시 전투 ▶</div><details class="adv"><summary>설정 바꾸기 (모드 · 규모 · 병과)</summary>${classPicker()}</details>`;
     SFX.end(kept >= 550); }
-  if (PERF.on) { const g = $('go'); if (g) g.insertAdjacentHTML('beforebegin', perfAdvice()); }
+  if (PERF.on) { const f = PERF.seg.filter(Boolean); if (f.length) { const last = Math.round(1000 / (f[f.length - 1][0] / f[f.length - 1][1])), now = Date.now(); let h = (store.get('sw_heat', []) || []).filter(x => now - x.t < 20 * 60000); h.push({ t: now, f: last }); store.set('sw_heat', h.slice(-6)); } $('ptxt') && ($('ptxt').value = perfReport()); const g = $('go'); if (g) g.insertAdjacentHTML('beforebegin', perfAdvice()); }
   $('overlay').style.display = 'flex'; bindPicker(); giftShow(gR, gB);
   if (PERF.on) { store.set('sw_perf_last', perfReport()); const pc = $('pcopy'); pc.addEventListener('pointerdown', e => e.stopPropagation()); pc.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); const t = $('ptxt'), txt = t.value; let ok = false;
     try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(txt); ok = true; } } catch (er) {}
@@ -1082,7 +1087,7 @@ function adapt(dt) {
   if (state !== 'play' || countdown > 0) return;
   if (dt > 1 / 40) slowT += dt; else slowT = Math.max(0, slowT - dt * 0.5);
   if (slowT > 2.5 && quality > 0) { quality--; slowT = 0; PERF.qual.push(`${quality}@${Math.round(matchLen() - timeLeft)}s`);
-    if (quality === 1) { renderer.setPixelRatio(1); sun.shadow.mapSize.set(1024, 1024); sun.shadow.map && sun.shadow.map.dispose(); sun.shadow.map = null; }
+    if (quality === 1) { baseRatio = 1; renderer.setPixelRatio(1); sun.shadow.mapSize.set(1024, 1024); sun.shadow.map && sun.shadow.map.dispose(); sun.shadow.map = null; }
     if (quality === 0) { for (const c of chars) c.model.g.traverse(o => { if (o.isMesh) o.castShadow = false; }); noSantaShadow = true; }
     resize(); }
 }
@@ -1091,6 +1096,6 @@ function renderAll() {
   camera.layers.set(0); renderer.autoClear = true; renderer.render(scene, camera);
   if (fpRig.visible) { renderer.autoClear = false; renderer.clearDepth(); const bg = scene.background, fog = scene.fog; scene.background = null; scene.fog = null; camera.layers.set(1); renderer.render(scene, camera); scene.background = bg; scene.fog = fog; camera.layers.set(0); renderer.autoClear = true; }
 }
-function frame(t) { const raw = (t - last) / 1000; if (PERF.on && state === 'play' && countdown <= 0 && raw > 0 && raw < 2) { PERF.ms.push(raw * 1000); if (thieves.length) PERF.thMs.push(raw * 1000); PERF.maxTh = Math.max(PERF.maxTh, thieves.length); if (frameNo % 30 === 0) { const i = renderer.info.render; PERF.calls += i.calls; PERF.tris += i.triangles; PERF.samp++; } } let dt = Math.min(0.05, raw); if (hitStop > 0) { hitStop -= dt; dt *= 0.15; } last = t; adapt(raw); if (BENCH.run) benchStep(Math.min(0.1, raw)); try { update(dt); updateCamera(); updateHud(); renderAll(); drawFx(); } catch (e) { console.error(e); window.__err = (window.__err || 0) + 1; window.__lastErr = String(e && e.stack || e); } requestAnimationFrame(frame); }
+function frame(t) { const raw = (t - last) / 1000; if (PERF.on && state === 'play' && countdown <= 0 && raw > 0 && raw < 2) { PERF.ms.push(raw * 1000); { const si = Math.floor((matchLen() - timeLeft) / 30), sg = PERF.seg[si] || (PERF.seg[si] = [0, 0]); sg[0] += raw * 1000; sg[1]++; } if (thieves.length) PERF.thMs.push(raw * 1000); PERF.maxTh = Math.max(PERF.maxTh, thieves.length); if (frameNo % 30 === 0) { const i = renderer.info.render; PERF.calls += i.calls; PERF.tris += i.triangles; PERF.samp++; } } let dt = Math.min(0.05, raw); if (hitStop > 0) { hitStop -= dt; dt *= 0.15; } last = t; adapt(raw); if (BENCH.run) benchStep(Math.min(0.1, raw)); try { update(dt); updateCamera(); updateHud(); renderAll(); drawFx(); } catch (e) { console.error(e); window.__err = (window.__err || 0) + 1; window.__lastErr = String(e && e.stack || e); } requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 window.__sw = { get state() { return state; }, bench: () => ({ run: BENCH.run, t: BENCH.t, n: BENCH.ms.length, res: BENCH.res, models: BENCH.models.length, fn: frameNo }), clsStats: () => { const o = {}; for (const c of chars) { if (!c.bot) continue; const k = c.cls.key; o[k] = o[k] || { n: 0, conv: 0, shots: 0, hits: 0, falls: 0 }; const r = o[k]; r.n++; r.conv += c.conv; r.shots += c.shots; r.hits += c.hitsN; r.falls += c.falls; } return o; }, thief3d: () => !!THIEF3D, thiefSize: () => { if (!thieves[0]) return null; const bb = new THREE.Box3().setFromObject(thieves[0].model.g); return [bb.min.y, bb.max.y, bb.max.x - bb.min.x].map(v => +v.toFixed(2)); }, th: () => ({ TS, sp: thiefSpawned, n: thieves.length, wave: waveNo, taken: stores.map(s => s.taken), lost: stores.map(s => s.lost), g: [giftsNow(0), giftsNow(1)], pos: thieves.map(t => [+t.x.toFixed(1), +t.z.toFixed(1), t.mode, t.carry, t.hp]), defenders: chars.filter(c => c.ai.defend > 0).length, chasing: chars.filter(c => c.ai.tgt && c.ai.tgt.thief).length, chased: chars.reduce((a, c) => a + (c.chased || 0), 0) }), setTime: v => { timeLeft = v; }, mode: m => { MODE = m; }, card: () => $('card').innerText, camY: () => { updateCamera(); return camera.position.y; }, pos: () => chars.slice(1).map(c => [c.x, c.z, c.down > 0, c.ai.see, !!c.ai.cover, c.ai.tgt ? Math.hypot(c.ai.tgt.x - c.x, c.ai.tgt.z - c.z) : -1]), downed: () => { const c = chars.find(c => c.bot && c.down > 0); return c ? [c.x, c.z, c.down, !!c.mound] : null; }, popping: () => { const c = chars.find(c => c.popT > 0); return c ? [c.x, c.z] : null; }, bsph: () => chars.slice(1, 3).map(c => { const s = c.model.skin; s.computeBoundingSphere(); const sc = new THREE.Vector3(); s.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), sc); const ws = s.boundingSphere.clone().applyMatrix4(s.matrixWorld); return [s.boundingSphere.center.toArray().map(v => +v.toFixed(2)), +s.boundingSphere.radius.toFixed(2), sc.toArray().map(v => +v.toFixed(3)), ws.center.toArray().map(v => +v.toFixed(2)), +ws.radius.toFixed(2), c.x.toFixed(1), c.z.toFixed(1)]; }), start, step: (dt, n = 1) => { for (let i = 0; i < n; i++) update(dt); }, inCab: () => chars.filter(c => cabins.some(k => inCabin(c, k))).length, snd: () => [Object.keys(BUF).length, Object.values(SND_FILES).flat().length, Object.keys(loops)], findCls: k => { const c = chars.find(c => c.bot && c.cls.key === k && c.team === 0); return { x: c.x, z: c.z }; }, dbg: () => chars.filter(c => c.cls.key === 'rudolf').slice(0, 3).map(c => { const md = c.model; let arm = null; md.body.traverse(o => { if (o.isBone && o.name === 'UpperArm_L') arm = o.quaternion.toArray().map(v => +v.toFixed(2)); }); return [c.cls.key, md.cur, md.act.idle && md.act.idle.isRunning(), md.act.idle && md.act.idle.getEffectiveWeight(), arm, md.S.clips.idle && md.S.clips.idle.duration]; }), camAt: null, render: () => { updateCamera(); if (window.__sw.camAt) { const [a, b2, c2, d, e, f] = window.__sw.camAt; camera.position.set(a, b2, c2); camera.lookAt(d, e, f); fpRig.visible = false; } updateHud(); renderAll(); drawFx(); }, counts: () => [teamCount(0), chars.length - teamCount(0)], time: () => timeLeft, me: () => { const m = chars[0]; return { conv: m.conv, heads: m.heads, falls: m.falls, shots: m.shots, hits: m.hitsN, hp: m.hp }; }, botMe: () => { chars[0].bot = true; }, cls: k => { myCls = k; }, yaw: v => { chars[0].yaw += v; }, scope: v => setScope(v), info: () => renderer.info.render, me2: () => { const m = chars[0]; return { x: m.x, z: m.z, down: m.down, vx: m.vx, vz: m.vz, team: m.team, cls: m.cls.key }; }, hitMe: () => { const me = chars[0], o = chars.find(c => c.team !== me.team); me.takeDamage(me.hp - 1); damage(me, { cls: o.cls, o, v: new THREE.Vector3(0, 0, 1), m: { position: new THREE.Vector3(me.x, 1.5, me.z) } }, false); } };
