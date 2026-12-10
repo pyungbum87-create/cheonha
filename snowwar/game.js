@@ -12,22 +12,23 @@ const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ==
 const Q = new URLSearchParams(location.search); const COARSE = matchMedia('(pointer:coarse)').matches;
 if (COARSE) document.body.classList.add('coarse');
 // ---------- phone load test: records every frame of a match, prints a summary to copy at the end ----------
-const PERF = { on: !!store.get('sw_perf', false), cap: store.get('sw_perfcap', 0), ms: [], thMs: [], calls: 0, tris: 0, samp: 0, maxTh: 0, qual: [], t0: 0 };
+const PERF = { on: !!store.get('sw_perf2', true), cap: store.get('sw_perfcap', 0), ms: [], thMs: [], calls: 0, tris: 0, samp: 0, maxTh: 0, qual: [], t0: 0 };
 function perfReset() { Object.assign(PERF, { ms: [], thMs: [], calls: 0, tris: 0, samp: 0, maxTh: 0, qual: [], t0: performance.now() }); }
 function perfGpu() { try { const gl = document.createElement('canvas').getContext('webgl'); const e = gl && gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?'; } catch (e) { return '?'; } }
 function perfReport() {
-  const a = PERF.ms.slice().sort((x, y) => x - y), n = a.length; if (!n) return '기록 없음';
+  const a = PERF.ms.length ? PERF.ms.slice().sort((x, y) => x - y) : [16.7], n = a.length;
   const avg = a.reduce((x, y) => x + y, 0) / n, pct = q => a[Math.min(n - 1, Math.floor(n * q))], fps = ms => Math.round(1000 / ms);
   const low1 = a.slice(Math.floor(n * 0.99)).reduce((x, y) => x + y, 0) / Math.max(1, n - Math.floor(n * 0.99));
   const thAvg = PERF.thMs.length ? PERF.thMs.reduce((x, y) => x + y, 0) / PERF.thMs.length : 0;
   const ua = navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 150);
   return [`SW-PERF v1 · ${new Date().toISOString().slice(0, 16)}`,
     `모드 ${MODE === 'thief' ? '도둑5분' : '클래식3분'} · ${N_PER}대${N_PER} · 도둑상한 ${THIEF_CAP()} · 최대동시도둑 ${PERF.maxTh}`,
-    `평균 ${fps(avg)}fps · 중간 ${fps(pct(0.5))} · 하위5% ${fps(pct(0.95))} · 하위1% ${fps(low1)} · 최악 ${Math.round(a[n - 1])}ms`,
+    !PERF.ms.length ? '프레임 기록 없음 (판이 너무 짧았어요)' : `평균 ${fps(avg)}fps · 중간 ${fps(pct(0.5))} · 하위5% ${fps(pct(0.95))} · 하위1% ${fps(low1)} · 최악 ${Math.round(a[n - 1])}ms`,
     `느린프레임 33ms+ ${(a.filter(x => x > 33.4).length / n * 100).toFixed(1)}% · 50ms+ ${(a.filter(x => x > 50).length / n * 100).toFixed(1)}% · 프레임수 ${n}`,
     `도둑 있을 때 평균 ${thAvg ? fps(thAvg) + 'fps' : '-'} (${PERF.thMs.length}프레임)`,
     `그리기 호출 평균 ${Math.round(PERF.calls / Math.max(1, PERF.samp))} · 삼각형 평균 ${Math.round(PERF.tris / Math.max(1, PERF.samp) / 1000)}k · 화질 단계변경 ${PERF.qual.join(',') || '없음'}`,
     `화면 ${screen.width}x${screen.height} · dpr ${devicePixelRatio} · 렌더배율 ${renderer.getPixelRatio()} · 코어 ${navigator.hardwareConcurrency || '?'} · 메모리 ${navigator.deviceMemory || '?'}GB`,
+    `3D 받기 ${LOADLOG.ok.length}/5 성공 (${(LOADLOG.ms / 1000).toFixed(1)}초, 시도 ${LOADLOG.tries})${LOADLOG.fail.length ? ' · 실패 ' + LOADLOG.fail.join(' / ') : ''}`,
     `GPU ${perfGpu()}`, `기기 ${ua}`].join('\n');
 }
 
@@ -39,9 +40,14 @@ const SND_FILES = { throw: ['throw0', 'throw2', 'throw3', 'throw4'].map(V), whiz
   ambV: [V('amb_village')], ambB: [V('amb_battle')], hoof: [V('hoof_loop')], pick: ['pick'], tick: ['tick'], box: ['box0', 'box1'], bell: ['bell1'], boing: ['boing'] };
 const RAW = {}, BUF = {};
 const sndLoad = Promise.all(Object.values(SND_FILES).flat().map(n => fetch(`${n.includes('/') ? n : 'sfx/' + n}.mp3?v=2`).then(r => r.arrayBuffer()).then(b => { RAW[n] = b; }).catch(() => {})));
+// downloads retry up to 3 times (slow or flaky connections), and what loaded is written into the load log for the perf report
+const LOADLOG = { t0: performance.now(), ok: [], fail: [], tries: 0, ms: 0 };
+async function getRetry(url, kind) { let err; for (let a = 0; a < 3; a++) { LOADLOG.tries++; const ac2 = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = ac2 && setTimeout(() => ac2.abort(), 40000);
+  try { const r = await fetch(url, ac2 ? { signal: ac2.signal } : {}); if (!r.ok) throw new Error('HTTP ' + r.status); const v = await (kind === 'text' ? r.text() : r.arrayBuffer()); clearTimeout(tm); return v; } catch (e) { clearTimeout(tm); err = e; await new Promise(r => setTimeout(r, 800 * (a + 1))); } }
+  throw err; }
 // the artifact viewer will not hand over files bigger than about 1 MB, so big files are stored in pieces and joined here
-async function fetchParts(base, n, ext) { const bufs = await Promise.all(Array.from({ length: n }, (_, i) => fetch(`${base}_${i}.${ext}?v=1`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }))); const out = new Uint8Array(bufs.reduce((a, b) => a + b.byteLength, 0)); let o = 0; for (const b of bufs) { out.set(new Uint8Array(b), o); o += b.byteLength; } return out.buffer; }
-async function fetchB64(base, n) { const t = (await Promise.all(Array.from({ length: n }, (_, i) => fetch(`${base}_${i}.txt?v=1`).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })))).join('').replace(/\s/g, ''); const bin = atob(t), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+async function fetchParts(base, n, ext) { const bufs = await Promise.all(Array.from({ length: n }, (_, i) => getRetry(`${base}_${i}.${ext}?v=1`, 'buf'))); const out = new Uint8Array(bufs.reduce((a, b) => a + b.byteLength, 0)); let o = 0; for (const b of bufs) { out.set(new Uint8Array(b), o); o += b.byteLength; } return out.buffer; }
+async function fetchB64(base, n) { const t = (await Promise.all(Array.from({ length: n }, (_, i) => getRetry(`${base}_${i}.txt?v=1`, 'text')))).join('').replace(/\s/g, ''); const bin = atob(t), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
 const music = new Audio(); music.loop = true; music.volume = 0.09;
 fetchParts('sfx/music', 2, 'mp3').then(b => { music.src = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' })); }).catch(() => { music.src = 'sfx/music.mp3?v=1'; });
 let liveVoices = 0;
@@ -134,14 +140,16 @@ function recolorBlue(red) {
   const t = new THREE.CanvasTexture(cv); t.flipY = red.map.flipY; t.colorSpace = THREE.SRGBColorSpace; const blue = red.clone(); blue.map = t; return blue;
 }
 // original Santas made with Verse8 AI 3D tool (rigged, idle/walk/jog/death). Blue team = recoloured texture
+let santaDone = 0; const ldSay = () => { const e = $('ld'); if (e) e.textContent = `3D 산타 받는 중… ${santaDone}/4`; }; ldSay();
 await Promise.all(['assault', 'sniper', 'bomber', 'rudolf'].map(async k => {
   try {
-    const gl = await new GLTFLoader().parseAsync(await fetchB64(`chars/santa_${k}`, 2), '');
+    const gl = await new GLTFLoader().parseAsync(await fetchB64(`chars/santa_${k}`, 2), ''); santaDone++; ldSay(); LOADLOG.ok.push(k);
     let red = null; gl.scene.traverse(o => { if (o.isMesh) red = o.material; });
     const clip = n => gl.animations.find(a => a.name.startsWith(n));
     SANTAS[k] = { scene: gl.scene, mats: [red, recolorBlue(red)], clips: { idle: clip('Idle'), walk: clip('Walk'), jog: clip('Jog'), death: clip('Death') } };
-  } catch (e) { console.warn('santa model failed', k, e); }
+  } catch (e) { console.warn('santa model failed', k, e); LOADLOG.fail.push(`${k}:${String(e && e.message || e).slice(0, 40)}`); }
 }));
+LOADLOG.ms = performance.now() - LOADLOG.t0;
 SANTA = SANTAS.assault || null;
 // AI-made props (Verse8 image -> 3D), simplified to ~4.4k triangles each
 const PROPS = {};
@@ -392,7 +400,7 @@ const deerHead = new THREE.Group(); fpRig.add(deerHead); { const d = inst('reind
 // ---------- state ----------
 const RULES0 = $('rules').innerHTML;
 let pendingCls = null, rr = 0, state = 'title', timeLeft = 180, countdown = 0, msgT = 0, endT = 0, shake = 0, hitMark = 0, hitHead = false, scoped = false, zoomed = false, zoomT = 0, scopeT = 0, myCls = store.get('sw_cls', 'assault'), dmgDirs = [], frost = 0, rulesT = 0, best = store.get('sw_best', { conv: 0, heads: 0 }), result = null;
-let MODE = store.get('sw_mode', 'classic'); if (Q.get('mode')) MODE = Q.get('mode') === 'thief' ? 'thief' : 'classic';
+let MODE = store.get('sw_mode2', 'classic'); if (Q.get('mode')) MODE = Q.get('mode') === 'thief' ? 'thief' : 'classic';
 const matchLen = () => MODE === 'thief' ? 300 : 180;
 function say(s, t = 1.6, col = '#ff5263') { const m = $('msg'); m.textContent = s; m.style.color = '#f1f6fc'; m.style.borderLeftColor = col; msgT = t; }
 function addFeed(html) { feed.unshift({ html, t: 5 }); feed = feed.slice(0, 6); }
@@ -683,7 +691,7 @@ const THIEF_CAP = () => PERF.on && PERF.cap ? PERF.cap : COARSE ? 10 : clamp(N_P
 const thiefPool = [];
 const WAVES = [60, 150, 240], THIEF_COL = '#b388ff';
 const TS = { reached: 0, rec: 0, dist: [] }; let unitedT = 0, spawnCd = 0, firstBatch = 0, reinfN = 0, thiefSpawned = 0, thieves = [], waveNo = 0, spawnQ = [], robSayT = 0, THIEF3D = null;
-try { const gl = await new GLTFLoader().parseAsync(await fetchB64('chars/thief', 2), ''); let mat = null; gl.scene.traverse(o => { if (o.isMesh) mat = o.material; }); const clip = n => gl.animations.find(a => a.name.startsWith(n)); gl.scene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; } }); THIEF3D = { scene: gl.scene, mat, clips: { idle: clip('Idle'), walk: clip('Walk'), jog: clip('Jog') || clip('Run') } }; } catch (e) { THIEF3D = null; } // AI 3D model once it exists; primitive stand-in until then
+try { const gl = await new GLTFLoader().parseAsync(await fetchB64('chars/thief', 2), ''); let mat = null; gl.scene.traverse(o => { if (o.isMesh) mat = o.material; }); const clip = n => gl.animations.find(a => a.name.startsWith(n)); gl.scene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; } }); LOADLOG.ok.push('thief'); THIEF3D = { scene: gl.scene, mat, clips: { idle: clip('Idle'), walk: clip('Walk'), jog: clip('Jog') || clip('Run') } }; } catch (e) { THIEF3D = null; LOADLOG.fail.push('thief:' + String(e && e.message || e).slice(0, 40)); } // AI 3D model once it exists; primitive stand-in until then
 const TM = { cloak: M('#6a3ea1'), dark: M('#2a1c3d'), face: M('#1b1428'), eye: M('#ffe14a', { emissive: '#ffd21f', emissiveIntensity: 1.2 }), horn: M('#bfeaff', { emissive: '#7fd3ff', emissiveIntensity: 0.5, roughness: 0.3 }), red: M('#d9463f'), white: M('#fbf6ee'), sack: M('#c9a46a') };
 const T_RING = new THREE.MeshBasicMaterial({ color: THIEF_COL, transparent: true, opacity: 0.9, depthWrite: false });
 function makeThiefModel() {
@@ -1005,17 +1013,18 @@ function classPicker() { return `<div class="lbl">모드</div><div class="cls">$
   `<div class="lbl">병과</div><div class="cls">${Object.values(CLS).map(c => `<div data-k="${c.key}" class="${c.key === myCls ? 'on' : ''}"><span class="ic">${c.icon}</span><b>${c.name}</b><small>${c.desc}</small></div>`).join('')}</div>` +
   `<details class="adv"${PERF.on ? ' open' : ''}><summary>고급 설정</summary>${perfRow()}</details>`; }
 function bindPerf() {
-  document.querySelectorAll('.cls div[data-perf]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); PERF.on = !PERF.on; store.set('sw_perf', PERF.on); d.parentElement.outerHTML = perfRow(); bindPerf(); play('pick', { vol: 0.5 }); }));
+  document.querySelectorAll('.cls div[data-perf]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); PERF.on = !PERF.on; store.set('sw_perf2', PERF.on); d.parentElement.outerHTML = perfRow(); bindPerf(); play('pick', { vol: 0.5 }); }));
   document.querySelectorAll('.cls div[data-pcap]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); PERF.cap = +d.dataset.pcap; store.set('sw_perfcap', PERF.cap); document.querySelectorAll('.cls div[data-pcap]').forEach(x => x.classList.toggle('on', x === d)); play('pick', { vol: 0.5 }); }));
 }
 function bindPicker() {
   bindPerf();
-  document.querySelectorAll('.cls div[data-m]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); MODE = d.dataset.m; store.set('sw_mode', MODE); document.querySelectorAll('.cls div[data-m]').forEach(x => x.classList.toggle('on', x === d)); audioInit(); play('pick', { vol: 0.5 }); }));
+  document.querySelectorAll('.cls div[data-m]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); MODE = d.dataset.m; store.set('sw_mode2', MODE); document.querySelectorAll('.cls div[data-m]').forEach(x => x.classList.toggle('on', x === d)); audioInit(); play('pick', { vol: 0.5 }); }));
   document.querySelectorAll('.cls div[data-n]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); N_PER = +d.dataset.n; store.set('sw_n', N_PER); document.querySelectorAll('.cls div[data-n]').forEach(x => x.classList.toggle('on', x === d)); play('pick', { vol: 0.5 }); }));
   document.querySelectorAll('.cls div[data-k]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); myCls = d.dataset.k; store.set('sw_cls', myCls); document.querySelectorAll('.cls div[data-k]').forEach(x => x.classList.toggle('on', x === d)); audioInit(); play('pick', { vol: 0.5 }); }));
   $('go').addEventListener('pointerdown', e => { e.stopPropagation(); audioInit(); if (state === 'title' || (state === 'end' && endT > 0.8)) start(); });
 }
 $('card').innerHTML = `<div class="eyebrow">WINTER SNOWBALL WAR</div><h1>SANTA <span class="r">SNOW</span> <span class="b">WAR</span></h1><p><b style="color:${TEAM[0].css}">빨강 마을</b> vs <b style="color:${TEAM[1].css}">파랑 마을</b> · 올해 선물은 1000개뿐! 이긴 마을이 더 가져가요</p>` +
+  (LOADLOG.fail.length ? `<p style="color:#ffc857">⚠ 3D 캐릭터 일부를 못 받았어요(인터넷). 새로고침하면 다시 받아요 · ${LOADLOG.ok.length}/5</p>` : '') +
   classPicker() + `<div class="startbtn" id="go">전투 시작 ▶</div><p class="hint intro">${COARSE ? '왼쪽 엄지 이동 · 오른쪽 끌어 조준 · 던지기 버튼을 누른 채 끌면 조준하며 던지기' : 'WASD 이동 · 스페이스 점프 · 마우스 조준 · 클릭 던지기 · R 눈 뭉치기 · 오른쪽 클릭 줌(저격은 렌즈)'}</p>`;
 bindPicker();
 
