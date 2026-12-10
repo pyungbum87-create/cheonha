@@ -217,7 +217,7 @@ for (let i = -HALF; i <= HALF; i += 2) for (const [x, z] of [[i, -HALF - 1], [i,
 
 // ---------- gift warehouses (one per village) ----------
 const PRESENTS = ['present-a-cube', 'present-b-cube', 'present-a-rectangle', 'present-b-rectangle', 'present-a-round'];
-const STORE_MAX = 500;
+const storeMax = () => MODE === 'thief' ? 1000 : 500;
 function labelSprite(text, col, w = 4.2) { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 112; const g = cv.getContext('2d'); g.font = '900 64px sans-serif'; g.textAlign = 'center'; g.lineWidth = 12; g.strokeStyle = '#fff'; g.strokeText(text, 256, 78); g.fillStyle = col; g.fillText(text, 256, 78); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); s.scale.set(w, w * 112 / 512, 1); return s; }
 const stores = [0, 1].map(t => {
   const z = t === 0 ? 50.4 : -50.4, g = new THREE.Group(); g.position.set(0, 0, z); scene.add(g); const boxes = [], S = 1.5;
@@ -228,7 +228,7 @@ const stores = [0, 1].map(t => {
   circles.push({ x: 0, z, r: 1.55, h: 2.3 });
   return { t, x: 0, z, g, boxes, taken: 0, lost: 0, robT: 0 };
 });
-function showStore(st) { const n = Math.ceil(st.boxes.length * Math.max(0, 1 - st.taken / STORE_MAX)); st.boxes.forEach((b, k) => { b.visible = k < n; }); }
+function showStore(st) { const n = Math.ceil(st.boxes.length * Math.max(0, 1 - st.taken / storeMax())); st.boxes.forEach((b, k) => { b.visible = k < n; }); }
 
 const covers = [];
 function buildCovers() {
@@ -426,13 +426,13 @@ function start() {
   lead = 0; leadCd = 0; lastOne = [false, false]; streak = 0; streakT = 0; $('big').className = '';
   const mix = k => k < Math.round(N_PER * 0.4) ? 'assault' : k < Math.round(N_PER * 0.6) ? 'sniper' : k < Math.round(N_PER * 0.8) ? 'bomber' : 'rudolf';
   let id = 0;
-  for (const t of [0, 1]) for (let k = 0; k < N_PER; k++) {
+  for (const t of MODE === 'thief' ? [0] : [0, 1]) for (let k = 0; k < N_PER; k++) {
     const [x, z] = spawnPoint(t, k);
     if (t === 0 && k === 4) { chars.unshift(mkChar(id++, 0, myCls, false, x, z)); continue; }
     chars.push(mkChar(id++, t, mix(k), true, x, z));
   }
-  timeLeft = matchLen(); clearThieves(); perfReset(); document.body.classList.toggle('thiefmode', MODE === 'thief'); countdown = 3; rulesT = 8; endT = 0; result = null; dmgDirs = []; frost = 0; scoped = false;
-  $('rules').innerHTML = MODE === 'thief' ? '❄ 쓰러뜨린 상대 산타는 <b style="color:#ffb0a8">우리 편</b>이 돼요 · 머리는 더 크게!<br>🦹 1분·2분 반·4분에 <b style="color:#d9b8ff">도둑 떼</b>가 선물 창고를 털러 와요<br>🎁 도둑은 떼로 와요! 쫓아낼수록 지원군이 계속 · 맞혀서 선물을 되찾아요 · 끝날 때 선물이 많은 마을 승리!' : RULES0;
+  timeLeft = matchLen(); clearThieves(); perfReset(); document.body.classList.toggle('thiefmode', MODE === 'thief'); stores[1].g.visible = MODE !== 'thief'; $('convl').textContent = MODE === 'thief' ? '퇴치' : '전향'; unitedT = MODE === 'thief' ? 1 : 0; countdown = 3; rulesT = 8; endT = 0; result = null; dmgDirs = []; frost = 0; scoped = false;
+  $('rules').innerHTML = MODE === 'thief' ? '🦹 <b style="color:#d9b8ff">도둑 대군</b>이 6번 몰려와요 · 마을 산타 모두가 한편!<br>🎁 창고에 닿은 도둑은 선물을 담아 뒤 울타리로 도망가요 · 맞혀서 쫓아내면 되찾아요<br>❄ 도둑도 얼음덩이를 던져요 · 5분 뒤 지킨 선물이 점수!' : RULES0;
   state = 'play'; $('overlay').style.display = 'none'; $('hud').style.display = 'block'; $('rules').classList.remove('small');
   const me = chars[0]; fpRig.visible = true; me.model.g.visible = false; deerHead.visible = me.cls.key === 'rudolf'; showGun(me.cls.key); paintArms(); $('pick').style.display = 'none'; pendingCls = null;
   $('cname').textContent = me.cls.name; scopeBtn(me.cls.key);
@@ -471,9 +471,12 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('mousedown', e => { audioInit(); if (state !== 'play' || document.pointerLockElement !== canvas) return; if (e.button === 0) fireHeld = true; if (e.button === 2) setScope(true); });
 addEventListener('mouseup', e => { if (e.button === 0) fireHeld = false; if (e.button === 2) setScope(false); });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; fireHeld = false; setScope(false); });
-document.addEventListener('visibilitychange', () => { for (const k in keys) keys[k] = false; fireHeld = false; });
-addEventListener('pointerup', e => { if (joy && e.pointerId === joy.id) joy = null; if (look && e.pointerId === look.id) look = null; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; fireHeld = false; joy = look = null; setScope(false); });
+document.addEventListener('visibilitychange', () => { for (const k in keys) keys[k] = false; fireHeld = false; joy = look = null; });
+// iPhone sends 'cancel' instead of 'up' when the system steps in (volume bar, edge swipe): treat both as letting go, and drop the stick if no finger is left
+const touchEnd = e => { if (joy && e.pointerId === joy.id) joy = null; if (look && e.pointerId === look.id) look = null; };
+addEventListener('pointerup', touchEnd); addEventListener('pointercancel', touchEnd);
+addEventListener('touchend', e => { if (!e.touches.length) { joy = null; look = null; } }); addEventListener('touchcancel', e => { if (!e.touches.length) { joy = null; look = null; } });
 addEventListener('mousemove', e => { if (document.pointerLockElement === canvas && chars[0] && state === 'play') { const me = chars[0], k = scoped ? 0.0009 : zoomed ? 0.0018 : 0.0024; me.yaw -= e.movementX * k; me.pitch = clamp(me.pitch - e.movementY * k, -0.6, 0.6); } });
 addEventListener('pointermove', e => {
   if (joy && e.pointerId === joy.id) { joyEl.x = e.clientX; joyEl.y = e.clientY; }
@@ -542,7 +545,7 @@ function leadVel(c, o, spd, err, head) {
 }
 
 // ---------- damage / convert ----------
-function dmgScale(c) { const mine = teamCount(c.team), other = chars.length - mine, r = other / Math.max(1, mine); let k = r >= 2.5 ? 0.55 : r >= 1.8 ? 0.68 : r >= 1.3 ? 0.82 : 1; if (mine <= 3) k = Math.min(k, 0.5); if (MODE === 'thief') k *= mine <= 3 ? 0.5 : 0.6; return k; } // invasion mode is 5 minutes: santas last longer so the raids happen
+function dmgScale(c) { const mine = teamCount(c.team), other = chars.length - mine, r = other / Math.max(1, mine); let k = r >= 2.5 ? 0.55 : r >= 1.8 ? 0.68 : r >= 1.3 ? 0.82 : 1; if (mine <= 3) k = Math.min(k, 0.5); return k; }
 function damage(c, b, head, amt) {
   if (c.down > 0 || c.prot > 0) return;
   const raw = amt != null ? amt : head ? b.cls.head : b.cls.dmg, dmg = raw * dmgScale(c);
@@ -573,6 +576,7 @@ function knockDown(c, by, head) {
 }
 function finishDown(c) {
   if (c.bot) {
+    if (MODE === 'thief') { dropCover(c); const [sx, sz] = spawnPoint(c.team, c.i % 10); c.x = sx; c.z = sz; c.vx = c.vz = 0; c.restore(); c.ammo = c.cls.mag; c.reloadT = 0; c.prot = 3; if (c.mound) { scene.remove(c.mound); c.mound = null; } puff(new THREE.Vector3(c.x, 0.8, c.z), 20, '#ffffff'); return; }
     const by = c.downBy, from = c.team; dropCover(c); c.team = by ? by.team : 1 - c.team; c.restore(); c.ammo = c.cls.mag; c.reloadT = 0; c.prot = 3; c.regroup = 3; c.ai.tgt = null; paintSanta(c);
     if (by) by.conv++;
     if (c.mound) { scene.remove(c.mound); c.mound = null; }
@@ -618,7 +622,7 @@ function think(c) {
   let best = null, bv = -1e9;
   for (const o of chars) { if (o.team === c.team || o.down > 0) continue; const d = Math.hypot(o.x - c.x, o.z - c.z); if (d > 48) continue;
     let v = -d - (o.focus || 0) * 4 + (o.hp < o.cls.hp * 0.4 ? 4 : 0) - (o === me ? 3 : 0); if (v > bv) { bv = v; best = o; } }
-  for (const o of thieves) { if (o.gone) continue; const d = Math.hypot(o.x - c.x, o.z - c.z), mine = o.tgt === c.team, def = ai.defend > 0 && mine; if (d > (def ? 90 : 24)) continue;
+  for (const o of thieves) { if (o.gone) continue; const d = Math.hypot(o.x - c.x, o.z - c.z), mine = o.tgt === c.team, def = ai.defend > 0 && mine; if (d > (MODE === 'thief' ? 80 : def ? 90 : 24)) continue;
     const v = -d * (def ? 0.4 : 1) - (o.focus || 0) * 3 + (mine ? 4 : 0) + (def ? 12 : 0) + (mine && o.carry > 0 ? 4 : 0); if (v > bv) { bv = v; best = o; } }
   if (ai.tgt) ai.tgt.focus = Math.max(0, (ai.tgt.focus || 1) - 1);
   ai.tgt = best; if (best) best.focus = (best.focus || 0) + 1;
@@ -643,7 +647,8 @@ function botMove(c, dt) {
   let gx, gz;
   const E = t || cent[1 - c.team];
   if (ai.defend > 0) ai.defend -= dt;
-  if (c.regroup > 0) { dropCover(c); gx = c.x * 0.8; gz = c.z - dir * 10; } // just switched sides: run back to the new team
+  if (MODE === 'thief' && !t) { dropCover(c); const a = c.i * 2.4; gx = Math.sin(a) * 15; gz = stores[0].z - 10 - Math.abs(Math.cos(a)) * 16; } // horde: wait on the guard line
+  else if (c.regroup > 0) { dropCover(c); gx = c.x * 0.8; gz = c.z - dir * 10; } // just switched sides: run back to the new team
   else if (t && t.thief) { dropCover(c); const d = Math.hypot(t.x - c.x, t.z - c.z); if (d > C.range[1] * 0.8 || !ai.see) { gx = t.x; gz = t.z; } else { const px = -(t.z - c.z) / d, pz = (t.x - c.x) / d; gx = c.x + px * ai.side * 3; gz = c.z + pz * ai.side * 3; } } // thieves: run them down
   else if (C.key !== 'rudolf' && E) {
     // take cover behind a low wall, shoot over it, then move up to the next one
@@ -686,10 +691,11 @@ function botFire(c) {
 }
 
 // ---------- invasion mode: Frost Snatcher thieves raid both gift warehouses ----------
-const THIEF = { key: 'thief', name: '도둑', hp: 100, speed: 6.0, slow: 4.6, sack: 12, rate: 4 };  // horde mobs: weak one by one, dangerous in numbers
-const THIEF_CAP = () => PERF.on && PERF.cap ? PERF.cap : COARSE ? 10 : clamp(N_PER, 12, 24); // most thieves on screen at once; the rest wait and come in as reinforcements
+const THIEF = { key: 'thief', name: '도둑', hp: 100, speed: 6.0, slow: 4.6, sack: 20, rate: 5 };  // horde mobs: weak one by one, dangerous in numbers
+const THIEF_CAP = () => PERF.on && PERF.cap ? PERF.cap : COARSE ? 24 : 36; // most thieves on screen at once; the rest wait and come in as reinforcements
 const thiefPool = [];
-const WAVES = [60, 150, 240], THIEF_COL = '#b388ff';
+const WAVES = [8, 55, 105, 155, 205, 255], WAVE_N = [18, 28, 38, 50, 64, 80], THIEF_COL = '#b388ff';
+const ICE = { key: 'ice', dmg: 20, head: 30, g: 0.8, spd: 24 }, ICE_MAT = M('#d6f2ff', { emissive: '#7fd3ff', emissiveIntensity: 0.6 });
 const TS = { reached: 0, rec: 0, dist: [] }; let unitedT = 0, spawnCd = 0, firstBatch = 0, reinfN = 0, thiefSpawned = 0, thieves = [], waveNo = 0, spawnQ = [], robSayT = 0, THIEF3D = null;
 try { const gl = await new GLTFLoader().parseAsync(await fetchB64('chars/thief', 2), ''); let mat = null; gl.scene.traverse(o => { if (o.isMesh) mat = o.material; }); const clip = n => gl.animations.find(a => a.name.startsWith(n)); gl.scene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; } }); LOADLOG.ok.push('thief'); THIEF3D = { scene: gl.scene, mat, clips: { idle: clip('Idle'), walk: clip('Walk'), jog: clip('Jog') || clip('Run') } }; } catch (e) { THIEF3D = null; LOADLOG.fail.push('thief:' + String(e && e.message || e).slice(0, 40)); } // AI 3D model once it exists; primitive stand-in until then
 const TM = { cloak: M('#6a3ea1'), dark: M('#2a1c3d'), face: M('#1b1428'), eye: M('#ffe14a', { emissive: '#ffd21f', emissiveIntensity: 1.2 }), horn: M('#bfeaff', { emissive: '#7fd3ff', emissiveIntensity: 0.5, roughness: 0.3 }), red: M('#d9463f'), white: M('#fbf6ee'), sack: M('#c9a46a') };
@@ -714,22 +720,28 @@ function makeThiefModel() {
   scene.add(g); return { g, body, sack, legL, legR };
 }
 function spawnThief(t) {
-  const side = Math.random() < 0.5 ? -1 : 1, st = stores[t], back = Math.random() < 0.35; let x = side * (HALF - 0.5), z = st.z * rnd(0.55, 0.94);
-  if (back) { x = side * rnd(14, 44); z = Math.sign(st.z) * (HALF - 0.5); } // some climb over the back fence
+  const side = Math.random() < 0.5 ? -1 : 1, st = stores[t], far = Math.random() < 0.55; let x = side * (HALF - 0.5), z = st.z * rnd(-0.7, 0.6);
+  if (far) { x = rnd(-42, 42); z = -Math.sign(st.z) * (HALF - 0.5); } // most pour in over the far fence and cross the whole field
   const th = new Fighter({ thief: true, team: -1, cls: THIEF, name: '도둑', x, z, vx: 0, vz: 0, yaw: side > 0 ? Math.PI / 2 : -Math.PI / 2, hp: THIEF.hp, down: 0, hurtT: 9, flash: 0, walk: 0, tgt: t, side, mode: 'in', carry: 0, grabT: 0, focus: 0, zig: rnd(0, 6) });
   if (solidAt(th.x, th.z, 0.5)) th.z += st.z > 0 ? -3 : 3;
   th.model = thiefPool.pop() || makeThiefModel(); th.model.g.position.set(th.x, 0, th.z); th.model.body.scale.setScalar(1); scene.add(th.model.g); thieves.push(th); thiefSpawned++;
   puff(new THREE.Vector3(th.x, 0.6, th.z), 8, '#c9a6ff');
 }
 function startWave() {
-  waveNo++; const n = Math.round(N_PER * [2.2, 2.6, 3.2][waveNo - 1]); // a horde: more than twice a village's santas
-  const n0 = teamCount(0), n1 = chars.length - n0, share0 = !n1 ? 1 : !n0 ? 0 : n0 > n1 + 1 ? 0.67 : n1 > n0 + 1 ? 0.33 : 0.5;  // the village that is winning gets raided more
-  const per = [0, 0]; for (let k = 0; k < n; k++) { const t = Math.random() < share0 ? 0 : 1; per[t]++; spawnQ.push({ t }); } spawnCd = 0; firstBatch = Math.round(THIEF_CAP() * 0.7); reinfN = 0;
-  // a few santas closest to each raided warehouse run back to defend it
-  for (const t of [0, 1]) if (per[t]) chars.filter(c => c.bot && c.team === t && c.down <= 0).sort((a, b) => Math.hypot(a.x - stores[t].x, a.z - stores[t].z) - Math.hypot(b.x - stores[t].x, b.z - stores[t].z)).slice(0, Math.min(Math.ceil(per[t] * 0.3), Math.ceil(teamCount(t) * 0.45))).forEach(c => { c.ai.defend = 30; });
-  banner('🦹 도둑 떼 출현!', THIEF_COL); play('bell', { vol: 0.5, rate: 0.7 });
-  const me = chars[0]; setTimeout(() => state === 'play' && say(per[me.team] ? `우리 선물 창고로 도둑 ${per[me.team]}명이 와요! 맞혀서 쫓아내요` : `도둑 ${n}명이 ${TEAM[1 - me.team].name} 창고를 노려요`, 2.6, THIEF_COL), 1300);
-  addFeed(`<span style="color:${THIEF_COL}">🦹 도둑 떼 ${waveNo}번째 침공 (${n}명)</span>`);
+  waveNo++; const n = Math.round(WAVE_N[waveNo - 1] * (0.6 + N_PER / 30 * 0.6)); // waves keep growing; only THIEF_CAP are on the field at once
+  for (let k = 0; k < n; k++) spawnQ.push({ t: 0 }); spawnCd = 0; firstBatch = Math.round(THIEF_CAP() * 0.6); reinfN = 0;
+  banner(waveNo === WAVES.length ? '🦹 마지막 대침공!' : `🦹 ${waveNo}번째 침공!`, THIEF_COL); play('bell', { vol: 0.5, rate: 0.7 });
+  setTimeout(() => state === 'play' && say(`도둑 ${n}명이 몰려와요! 선물 창고를 지켜요`, 2.4, THIEF_COL), 1300);
+  addFeed(`<span style="color:${THIEF_COL}">🦹 ${waveNo}번째 침공 · 도둑 ${n}명</span>`);
+}
+// thieves throw ice balls at santas near them (weak, but a horde adds up)
+function thiefThrow(th, c) {
+  const y0 = 1.5, d = Math.hypot(c.x - th.x, c.z - th.z), t0 = d / ICE.spd, ty = 1.2 + (c.y || 0) + (c.cls.ride ? 0.85 : 0) + rnd(-0.2, 0.3), e = 0.4 + d * 0.07;
+  const tx = c.x + c.vx * t0 * 0.5 + rnd(-e, e), tz = c.z + c.vz * t0 * 0.5 + rnd(-e, e), dd = Math.max(0.5, Math.hypot(tx - th.x, tz - th.z)), tt = dd / ICE.spd;
+  const v = new THREE.Vector3((tx - th.x) / dd * ICE.spd, (ty - y0) / tt + 0.5 * GRAV * ICE.g * tt, (tz - th.z) / dd * ICE.spd);
+  const m = new THREE.Mesh(BALL_GEO, ICE_MAT); m.position.set(th.x, y0, th.z); scene.add(m);
+  balls.push({ m, o: th, team: -1, v, t: 0, near: false, cls: ICE, g: GRAV * ICE.g, mine: false });
+  const sp = spatial(th.x, th.z, 25); if (sp.vol > 0.3) play('throw', { vol: 0.22 * sp.vol, pan: sp.pan, rate: 1.25 });
 }
 function removeThief(th) { if (th.gone) return; th.gone = true; th.down = 99; scene.remove(th.model.g); thiefPool.push(th.model); }
 function chaseAway(th, by) {
@@ -760,7 +772,7 @@ function stepThieves(dt) {
     if (th.gone) continue; const st = stores[th.tgt]; th.hurtT += dt;
     let gx, gz;
     if (th.mode === 'in') { gx = th.side * 2.5; gz = st.z; if (Math.hypot(gx - th.x, gz - th.z) < 1.1) { th.mode = 'grab'; TS.reached++; } }
-    if (th.mode === 'grab') { gx = th.x; gz = th.z; th.grabT += dt; const left = STORE_MAX - st.taken;
+    if (th.mode === 'grab') { gx = th.x; gz = th.z; th.grabT += dt; const left = storeMax() - st.taken;
       if (th.grabT >= 1 / THIEF.rate && left > 0) { th.grabT = 0; th.carry++; st.taken++; showStore(st); if (th.carry % 5 === 0) emit(th.x, 1.6, th.z, rnd(-1, 1), 3, rnd(-1, 1), 0.6, '#f0b429', 7); }
       st.robT = 0.5; if (th.carry >= THIEF.sack || left <= 0 || (th.hurtT < 0.15 && th.hp < THIEF.hp * 0.5)) th.mode = 'out';
       if (me.team === th.tgt && robSayT <= 0) { robSayT = 6; say('🦹 우리 선물 창고가 털리고 있어요!', 2, THIEF_COL); } }
@@ -769,6 +781,8 @@ function stepThieves(dt) {
     if (m > 0.2) { mx /= m; mz /= m; { th.zig += dt * 5; const k = Math.sin(th.zig) * (th.hurtT < 1.5 || th.mode === 'out' ? 0.6 : 0.3); const px = -mz, pz = mx; mx += px * k; mz += pz * k; }
       if (solidAt(th.x + mx * 1.3, th.z + mz * 1.3, 0.5)) for (const a of [0.7, -0.7, 1.4, -1.4, 2.1, -2.1]) { const ca = Math.cos(a), sa = Math.sin(a), tx = mx * ca - mz * sa, tz = mx * sa + mz * ca; if (!solidAt(th.x + tx * 1.3, th.z + tz * 1.3, 0.5)) { mx = tx; mz = tz; break; } }
       const n = Math.hypot(mx, mz) || 1; mx /= n; mz /= n; } else mx = mz = 0;
+    th.throwT = (th.throwT ?? rnd(1, 3)) - dt;
+    if (th.throwT <= 0 && countdown <= 0) { th.throwT = rnd(1.8, 3.4); let tgt = null, bd = 16; for (const c of chars) { if (c.down > 0 || c.prot > 0) continue; const d = Math.hypot(c.x - th.x, c.z - th.z); if (d < bd && clearShot(th.x, th.z, 1.5, c.x, c.z, 1.3)) { bd = d; tgt = c; } } if (tgt && Math.random() < 0.6) thiefThrow(th, tgt); }
     const sp = th.carry > 0 ? THIEF.slow : THIEF.speed; th.vx += (mx * sp - th.vx) * Math.min(1, dt * 6); th.vz += (mz * sp - th.vz) * Math.min(1, dt * 6);
     moveChar(th, clamp(th.x + th.vx * dt, -HALF, HALF), clamp(th.z + th.vz * dt, -HALF, HALF), 0.45, dt);
     if (th.mode === 'out' && (Math.abs(th.x) >= HALF - 0.4 || Math.abs(th.z) >= HALF - 0.4)) { // got away with the gifts
@@ -786,7 +800,7 @@ function stepThieves(dt) {
   thieves = thieves.filter(th => !th.gone);
   for (const st of stores) st.robT -= dt;
 }
-function giftsNow(t) { const n0 = teamCount(0), N = Math.max(1, chars.length), n = t === 0 ? n0 : N - n0; return Math.max(0, Math.round(1000 * n / N) - stores[t].taken); }
+function giftsNow(t) { if (MODE === 'thief') return t === 0 ? Math.max(0, 1000 - stores[0].taken) : 0; const n0 = teamCount(0), N = Math.max(1, chars.length), n = t === 0 ? n0 : N - n0; return Math.max(0, Math.round(1000 * n / N) - stores[t].taken); }
 function clearThieves() { for (const th of thieves) removeThief(th); thieves = []; spawnQ = []; waveNo = 0; unitedT = 0; thiefSpawned = 0; TS.reached = 0; TS.rec = 0; TS.dist = []; for (const w of WAVES) stepThieves['warn' + w] = 0; for (const st of stores) { st.taken = 0; st.lost = 0; st.robT = 0; showStore(st); } }
 
 // ---------- update ----------
@@ -891,12 +905,12 @@ function update(dt) {
         if (bp.y > 0.1 + by && bp.y < 1.4 + by && hd < hr) { b.dead = true; damage(c, b, false); if (b.cls.splash) explode(b, c); break; }
         if (by && bp.y > 0.2 && bp.y < 1.5 && hd < 0.85) { b.dead = true; damage(c, b, false); if (b.cls.splash) explode(b, c); break; } // the reindeer is a big target
       }
-      if (!b.dead) for (const th of thieves) { if (th.gone) continue; const hd = Math.hypot(bp.x - th.x, bp.z - th.z); if (hd > 1.3) continue;
+      if (!b.dead && !b.o.thief) for (const th of thieves) { if (th.gone) continue; const hd = Math.hypot(bp.x - th.x, bp.z - th.z); if (hd > 1.3) continue;
         if (Math.hypot(hd, bp.y - 1.6) < hh) { b.dead = true; hitThief(th, b, true); if (b.cls.splash) explode(b, th); break; }
         if (bp.y > 0.1 && bp.y < 1.45 && hd < hr) { b.dead = true; hitThief(th, b, false); if (b.cls.splash) explode(b, th); break; } }
     }
     if (b.dead) continue;
-    b.tr = (b.tr || 0) - dt; if (b.tr <= 0) { b.tr = 0.03; emit(bp.x, bp.y, bp.z, 0, -0.2, 0, 0.2, TEAM[b.team].glow, 0); }
+    b.tr = (b.tr || 0) - dt; if (b.tr <= 0) { b.tr = 0.03; emit(bp.x, bp.y, bp.z, 0, -0.2, 0, 0.2, b.team < 0 ? '#bfe8ff' : TEAM[b.team].glow, 0); }
     if (!b.dead && b.team !== me.team && !b.near && me.down <= 0) { const dx = bp.x - camPos.x, dy = bp.y - camPos.y, dz = bp.z - camPos.z, d = Math.hypot(dx, dy, dz); if (d < 1.6) { b.near = true; const rx = Math.cos(me.yaw), rz = -Math.sin(me.yaw); SFX.whoosh(clamp((dx * rx + dz * rz) / Math.max(d, 0.3), -1, 1)); } }
   }
   balls = balls.filter(b => { if (b.dead) scene.remove(b.m); return !b.dead; });
@@ -913,7 +927,7 @@ function finish(nr, nb) {
   const TH = MODE === 'thief', gR = TH ? giftsNow(0) : Math.round(1000 * nr / (nr + nb)), gB = TH ? giftsNow(1) : 1000 - gR, stolen = TH ? stores[0].lost + stores[1].lost : 0;
   for (const th of thieves) removeThief(th); thieves = []; spawnQ = [];
   const me = chars[0], win = TH ? (gR === gB ? -1 : gR > gB ? 0 : 1) : nr === nb ? -1 : nr > nb ? 0 : 1, gr = gR;
-  state = 'end'; endT = 0; scoped = zoomed = false; try { document.exitPointerLock(); } catch (er) {} $('lockhint').style.display = 'none'; SFX.end(win >= 0 && win === me.team); music.volume = 0.08; $('hud').style.display = 'none';
+  state = 'end'; endT = 0; scoped = zoomed = false; try { document.exitPointerLock(); } catch (er) {} $('lockhint').style.display = 'none'; if (!TH) SFX.end(win >= 0 && win === me.team); music.volume = 0.08; $('hud').style.display = 'none';
   const isNew = me.conv > best.conv || me.heads > best.heads; best = { conv: Math.max(best.conv, me.conv), heads: Math.max(best.heads, me.heads) }; store.set('sw_best', best);
   const top = chars.filter(c => c.conv > 0).sort((a, b) => b.conv - a.conv).slice(0, 3);
   const acc = me.shots ? Math.round(me.hitsN / me.shots * 100) : 0;
@@ -929,8 +943,21 @@ function finish(nr, nb) {
     (top.length ? '<p>전향왕 ' + top.map((c, i) => `${['🥇', '🥈', '🥉'][i]} <b style="color:${TEAM[c.team0].css}">${c.name}</b> ${c.conv}`).join(' · ') + '</p>' : '') +
     (PERF.on ? `<details class="adv" open><summary>📊 성능 기록 <span class="startbtn sub" id="pcopy">복사</span></summary><textarea id="ptxt" readonly>${perfReport()}</textarea></details>` : '') +
     `<div class="startbtn" id="go">다시 전투 ▶</div>` + `<details class="adv"><summary>설정 바꾸기 (모드 · 규모 · 병과)</summary>${classPicker()}</details>`;
+  if (TH) { // horde result: how many gifts the village kept
+    const kept = gR, grade = kept >= 900 ? 'S' : kept >= 750 ? 'A' : kept >= 550 ? 'B' : 'C', gcol = { S: '#ffc857', A: '#38d9b5', B: '#48a7ff', C: '#ff5263' }[grade], allChased = chars.reduce((a, c) => a + (c.chased || 0), 0);
+    const bestH = store.get('sw_besth', 0), newH = kept > bestH; if (newH) store.set('sw_besth', kept);
+    $('card').innerHTML = `<div class="eyebrow">도둑 대침공 · 경기 종료</div><h1 class="res-title" style="color:${gcol};text-shadow:0 0 22px ${gcol}66">${grade} 등급 · 선물 ${kept}개 지킴</h1>` +
+      `<p>도둑 ${thiefSpawned}명이 몰려왔고 마을 산타들이 ${allChased}명을 쫓아냈어요${newH ? ' · <b style="color:var(--gold)">🏅 최고 기록!</b>' : ` · 최고 ${bestH}개`}</p>` +
+      `<div class="vs"><div class="vill r" style="max-width:420px"><div class="nm">지킨 선물</div><div class="g num">🎁 <span id="gcR">0</span> / 1000</div><div class="s num">도둑맞음 ${stolen}</div><div class="stack" id="gsR"></div><span id="gcB" hidden></span><span id="gsB" hidden></span></div></div>` +
+      `<div class="lbl">내 기록</div><div class="stats num">` + [['도둑 퇴치', me.chased || 0], ['헤드샷', me.heads], ['명중률', acc + '%'], ['쓰러짐', me.falls]].map(([a, v]) => `<div><b>${v}</b><span>${a}</span></div>`).join('') + `</div>` +
+      (PERF.on ? `<details class="adv" open><summary>📊 성능 기록 <span class="startbtn sub" id="pcopy">복사</span></summary><textarea id="ptxt" readonly>${perfReport()}</textarea></details>` : '') +
+      `<div class="startbtn" id="go">다시 전투 ▶</div><details class="adv"><summary>설정 바꾸기 (모드 · 규모 · 병과)</summary>${classPicker()}</details>`;
+    SFX.end(kept >= 550); }
   $('overlay').style.display = 'flex'; bindPicker(); giftShow(gR, gB);
-  if (PERF.on) { store.set('sw_perf_last', perfReport()); $('pcopy').addEventListener('pointerdown', e => { e.stopPropagation(); const t = $('ptxt'); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (er) {} try { navigator.clipboard && navigator.clipboard.writeText(t.value).then(() => {}, () => {}); ok = true; } catch (er) {} $('pcopy').textContent = ok ? '복사됨!' : '길게 눌러 복사'; }); }
+  if (PERF.on) { store.set('sw_perf_last', perfReport()); const pc = $('pcopy'); pc.addEventListener('pointerdown', e => e.stopPropagation()); pc.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); const t = $('ptxt'), txt = t.value; let ok = false;
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(txt); ok = true; } } catch (er) {}
+    if (!ok) { try { t.removeAttribute('readonly'); t.focus(); t.setSelectionRange(0, txt.length); ok = document.execCommand('copy'); t.setAttribute('readonly', ''); } catch (er) {} }
+    pc.textContent = ok ? '복사됨!' : '글 상자를 길게 눌러 복사'; }); }
 }
 // result: the 1000 gifts fly into two piles (one box = 50 gifts)
 function giftShow(gr, gb) {
@@ -956,12 +983,12 @@ function updateCamera() {
 let hudKey = '', lastFeed = '', lastHp = -1, giftKey = '';
 function updateHud() {
   if (state !== 'play') return;
-  const me = chars[0], nr = teamCount(0), nb = chars.length - nr;
-  const tl = Math.max(0, Math.ceil(timeLeft)), key = nr + ',' + nb + ',' + tl + ',' + me.conv;
-  if (key !== hudKey) { hudKey = key; $('nr').textContent = nr; $('nb').textContent = nb; $('time').textContent = Math.floor(tl / 60) + ':' + String(tl % 60).padStart(2, '0'); $('time').classList.toggle('hot', tl <= 20); $('bar').firstChild.style.width = (nr / (nr + nb) * 100) + '%'; $('conv').textContent = me.conv; }
-  if (MODE === 'thief') { const el = matchLen() - timeLeft, nx = WAVES.find(w => w > el), robbed = [stores[0].robT > 0, stores[1].robT > 0];
-    const gk = giftsNow(0) + ',' + giftsNow(1) + ',' + robbed + ',' + (nx ? Math.ceil(nx - el) : -1) + ',' + thieves.length + ',' + spawnQ.length;
-    if (gk !== giftKey) { giftKey = gk; $('gift').innerHTML = `<b style="color:${TEAM[0].css}">${robbed[0] ? '🚨' : '🎁'} ${giftsNow(0)}</b> <span>${thieves.length ? `🦹 도둑 ${thieves.length}명${spawnQ.length ? ` +${spawnQ.length}` : ''}!` : nx ? `🦹 ${Math.floor((nx - el) / 60)}:${String(Math.ceil(nx - el) % 60).padStart(2, '0')} 뒤 침공` : '🦹 침공 끝'}</span> <b style="color:${TEAM[1].css}">${giftsNow(1)} ${robbed[1] ? '🚨' : '🎁'}</b>`; } }
+  const me = chars[0], nr = teamCount(0), nb = MODE === 'thief' ? thieves.length + spawnQ.length : chars.length - nr;
+  const tl = Math.max(0, Math.ceil(timeLeft)), key = nr + ',' + nb + ',' + tl + ',' + me.conv + ',' + (me.chased || 0);
+  if (key !== hudKey) { hudKey = key; $('nr').textContent = nr; $('nb').textContent = nb; $('time').textContent = Math.floor(tl / 60) + ':' + String(tl % 60).padStart(2, '0'); $('time').classList.toggle('hot', tl <= 20); $('bar').firstChild.style.width = (nr / (nr + nb) * 100) + '%'; $('conv').textContent = MODE === 'thief' ? (me.chased || 0) : me.conv; }
+  if (MODE === 'thief') { const el = matchLen() - timeLeft, nx = WAVES.find(w => w > el), robbed = stores[0].robT > 0;
+    const gk = giftsNow(0) + ',' + robbed + ',' + waveNo + ',' + (nx ? Math.ceil(nx - el) : -1);
+    if (gk !== giftKey) { giftKey = gk; $('gift').innerHTML = `<b style="color:var(--gold)">${robbed ? '🚨' : '🎁'} ${giftsNow(0)}</b><span>웨이브 ${waveNo}/${WAVES.length}${nx ? ` · 다음 ${Math.floor((nx - el) / 60)}:${String(Math.ceil(nx - el) % 60).padStart(2, '0')}` : ' · 마지막'}</span>`; } }
   const fh = feed.map(f => `<div${f.t < 1 ? ' style="opacity:.4"' : ''}>${f.html}</div>`).join(''); if (fh !== lastFeed) { lastFeed = fh; $('feed').innerHTML = fh; }
   const r = Math.round(clamp(me.hp / me.cls.hp, 0, 1) * 50) / 50; if (r === lastHp) return; lastHp = r; const hb = $('hp').firstChild; hb.style.width = r * 100 + '%'; hb.style.background = r < 0.35 ? '#d9463f' : r < 0.65 ? '#f0b429' : '#7fc46b';
 }
@@ -1008,7 +1035,7 @@ function drawRadar(me) {
 
 // ---------- title ----------
 function perfRow() { return `<div class="cls" style="margin:4px 0"><div data-perf="1" class="${PERF.on ? 'on' : ''}"><b style="font-size:13px">📊 폰 성능 기록 ${PERF.on ? '켜짐' : '꺼짐'}</b></div>${PERF.on ? [0, 8, 14, 20].map(c => `<div data-pcap="${c}" class="${(PERF.cap || 0) === c ? 'on' : ''}"><b style="font-size:12px">도둑 동시 ${c || '기본'}</b></div>`).join('') : ''}</div>`; }
-function classPicker() { return `<div class="lbl">모드</div><div class="cls">${[['classic', '❄ 클래식', '3분 · 쓰러뜨리면 우리 편'], ['thief', '🦹 도둑 침공', '5분 · 도둑 떼에서 선물 지키기']].map(([k, a, b]) => `<div data-m="${k}" class="${k === MODE ? 'on' : ''}"><b>${a}</b><small>${b}</small></div>`).join('')}</div>` +
+function classPicker() { return `<div class="lbl">모드</div><div class="cls">${[['classic', '❄ 클래식', '3분 · 쓰러뜨리면 우리 편'], ['thief', '🦹 도둑 대침공', '5분 · 몰려오는 도둑 대군을 막아요']].map(([k, a, b]) => `<div data-m="${k}" class="${k === MODE ? 'on' : ''}"><b>${a}</b><small>${b}</small></div>`).join('')}</div>` +
   `<div class="lbl">전투 규모</div><div class="cls">${[12, 20, 30].map(n => `<div data-n="${n}" class="np${n === N_PER ? ' on' : ''}"><b class="num">${n} vs ${n}</b><small>${n === 12 ? '휴대폰 추천' : n === 20 ? '보통 PC' : '좋은 PC'}</small></div>`).join('')}</div>` +
   `<div class="lbl">병과</div><div class="cls">${Object.values(CLS).map(c => `<div data-k="${c.key}" class="${c.key === myCls ? 'on' : ''}"><span class="ic">${c.icon}</span><b>${c.name}</b><small>${c.desc}</small></div>`).join('')}</div>` +
   `<details class="adv"${PERF.on ? ' open' : ''}><summary>고급 설정</summary>${perfRow()}</details>`; }
