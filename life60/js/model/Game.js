@@ -44,7 +44,7 @@ export class Game {
   // 관계 점수: 가족·관계 수치(사람 사건이 붙으면 함께 반영)
   get relationScore() { return Math.round(this.stats.get('family') * 0.6 + this.people.avgClose * 0.4); }
   // 생활 수준 기준이 되는 집안 수입(월급·배우자·성과급 평균)
-  get householdIncome() { return this.career.salary + Math.max(0, this.career.bonus) + this.family.spouseIncome(START.spouseSalary, this.econ.inflIndex); }
+  get householdIncome() { return this.career.salary + Math.max(0, this.career.bonus) + (this.flags.sideLast || 0) + this.family.spouseIncome(START.spouseSalary, this.econ.inflIndex); }
   // 고정비(교육·주거·빚·부양·차)를 내고 남는 돈: 생활 수준이 이만큼을 따라 오른다
   get surplus() {
     const infl = this.econ.inflIndex; const debts = this.loans.list.reduce((s, d) => s + (d.bal > 0 ? Math.min(d.bal, d.pay) : 0), 0);
@@ -161,11 +161,13 @@ export class Game {
 
   doSideJob(id) {
     const s = SIDEJOBS.find((x) => x.id === id);
-    if (!this.side.canDo(s, this.stats)) return { ok: false, msg: `기술 ${s.needSkill} 이상 필요` };
+    const lock = this.side.lockReason(s, this); if (lock) return { ok: false, msg: lock };
+    if (this.side.worked(id)) return { ok: false, msg: '이번 달은 이미 했다.' };
     if (this.time <= 0) return { ok: false, msg: '이번 달 시간을 다 썼다.' };
-    if (this.side.needsSeed(s) && !this.#pay(s.seed)) return { ok: false, msg: `처음 재고 비용 ${s.seed}만원이 필요` };
+    const start = this.side.startCost(s);
+    if (start && !this.#pay(start)) return { ok: false, msg: `처음 준비 비용 ${start}만원이 필요` };
     this.#spendTime(); this.side.work(s); this.#log(['s', id]); this.bus.emit('changed');
-    return { ok: true, msg: `${s.name} — 이번 달 예상 수입 ${Math.round(this.side.income(s) * (this.career.job.sideMult || 1))}만원`, pose: 'side' };
+    return { ok: true, msg: `${s.name} — 이번 달 예상 ${this.side.expect(s, this).toLocaleString()}만원${start ? ` (준비 비용 −${start}만원)` : ''}`, pose: 'side' };
   }
 
   // 창업 비용(물가 반영)과 필요한 내 돈
@@ -302,9 +304,11 @@ export class Game {
         ...look, { k: 'no', label: '거절한다', msg: '이번엔 지나가기로 했다.', special: K.friend ? 'pClose' : null, npc: 'friend', d: -3 }];
     return { id: 'opp', art: K.art, title, msg, opts };
   }
+  // 값(물가 반영, 전기차는 가상 보조금을 뺀 값)
+  itemPrice(it) { return Math.round((it.price - (it.subsidy || 0)) * this.econ.inflIndex); }
   // 소비: 산 것은 상태·추억·버킷리스트에 반영. 여행은 행동 1번
   buyItem(id) {
-    const it = LIFE_ITEMS.find((x) => x.id === id); const price = Math.round(it.price * this.econ.inflIndex);
+    const it = LIFE_ITEMS.find((x) => x.id === id); const price = this.itemPrice(it);
     if (it.need === 'parents' && !this.parents.alive) return { ok: false, msg: '지금은 할 수 없다.' };
     if (it.need === 'ownHome' && !this.housing.owned) return { ok: false, msg: '내 집이 있어야 할 수 있다.' };
     if (it.once && this.stuff.has(it.id)) return { ok: false, msg: '이미 함께하고 있다.' };
@@ -363,7 +367,10 @@ export class Game {
     const bonus = this.career.rollBonus(this.stats, this.rng);
     if (bonus) (bonus > 0 ? add(rep.income, job.bonus ? '영업 성과급' : '추가 수입', bonus) : add(rep.expense, '이번 달 수입 감소', -bonus));
     add(rep.income, '배우자 수입', this.family.spouseIncome(START.spouseSalary, infl));
-    const sj = this.side.settle(this.stats); sj.lines.forEach(([n, v]) => add(rep.income, n, v * (job.sideMult || 1)));
+    const sj = this.side.settle(this, this.rng); sj.lines.forEach(([n, v]) => add(rep.income, n, v)); add(rep.expense, '부업 사고·손실', sj.cost); rep.notes.push(...sj.notes); this.flags.sideLast = Math.round((this.flags.sideLast || 0) * 0.7 + sj.lines.reduce((t, x) => t + x[1], 0) * 0.3);
+    // 본업에 부업까지 여러 개면 과로
+    const gigs = sj.lines.filter((x) => !x[0].includes('쉬는 달')).length;
+    if (gigs >= 2 && (this.career.employed || this.career.selfEmployed)) { this.stats.change({ health: -1.5 * (gigs - 1), stress: 3 * (gigs - 1) }); if (gigs >= 3) rep.notes.push('본업에 부업 3개… 몸이 비명을 지른다.'); }
     const bz = this.biz.settle(this.econ, this.rng, this.stats); bz.lines.forEach(([n, v]) => (v >= 0 ? add(rep.income, n, v * (job.sideMult || 1)) : add(rep.expense, `${n} 손실`, -v)));
     this.biz.shops.forEach((s) => { if (s.lossRun >= 3 && s.fund <= 0) rep.notes.push(`${s.spec.name}: ${s.lossRun}달째 적자. 운영자금이 바닥났다.`); });
     this.rentals.list.forEach((r) => { add(rep.income, `${r.spec.name} 임대료`, r.income(this.rng)); r.grow(this.econ, this.rng); });

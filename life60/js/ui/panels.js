@@ -2,7 +2,7 @@
 import { el, img, Sheet } from './kit.js?v=6';
 import { sparkline, lineChart } from './charts.js?v=6';
 import { won } from '../core/core.js?v=6';
-import { LIFE_ITEMS, BUCKET, ACTIONS, SIDEJOBS, BUSINESSES, BIZ_CRISES, PRODUCTS, HOMES, RENTALS, FEATURES, PARENTS } from '../data.js?v=6';
+import { LIFE_ITEMS, BUCKET, ACTIONS, SIDEJOBS, GIG_CATS, BUSINESSES, BIZ_CRISES, PRODUCTS, HOMES, RENTALS, FEATURES, PARENTS } from '../data.js?v=6';
 
 const STAT_NAMES = { health: '건강', stress: '스트레스', family: '가족', skill: '기술', perf: '성과' };
 export const statName = (g, k) => (k === 'family' ? (g.family.married ? '가족' : '관계') : STAT_NAMES[k]);
@@ -16,13 +16,13 @@ export const STAT_ICONS = { health: 'hl_stamina', stress: 'hl_stress', family: '
 // 메뉴를 처음 열 때 한 번 펼쳐 보여 주는 설명(이후에는 제목 옆 ⓘ로 다시 보기)
 const HINTS = {
   work: '일을 하면 <b>성과</b>가 쌓여 연말에 승진·연봉이 올라요. <b>기술</b>이 높으면 이직·강의 부업·창업이 유리해요. 야근은 돈 대신 건강과 가족을 깎아요.',
-  side: '부업은 월급 말고 버는 돈. 같은 부업을 꾸준히 하면 레벨이 올라 수입이 커지고, 쉬면 조금씩 줄어요.',
   invest: '<b>행동을 쓰지 않아요.</b> 남는 현금을 넣어 두면 매달 경기에 따라 오르내려요. 상품을 누르면 가격 그래프를 보고 사고팔 수 있어요. 모든 수치는 가상이에요.',
   estate: '<b>행동을 쓰지 않아요.</b> 월세 → 전세 → 내 집으로 옮길 수 있어요. 집을 사면 대출을 쓰고, 매달 갚는 돈이 소득의 40%를 넘으면 은행이 거절해요.',
   biz: '가게는 <b>수요·평판·운영 효율·운영자금·사장 피로</b>로 돌아가요. 매달 <b>직접 관리</b>(행동 1번)하면 평판이 오르지만 피로가 쌓여요. 업종마다 다른 위기가 오고, 대응을 고를 수 있어요. 폐업은 실패가 아니라 정산이에요.',
   family: '가족(관계) 수치는 두 달 넘게 챙기지 않으면 줄어요. 낮아지면 갈등·외로움 사건이 생겨요.',
   health: '건강이 낮으면 병원비 사건, 스트레스가 높으면 번아웃이 와요. 나이가 들수록 건강의 최고치가 낮아지니 꾸준히 챙겨요. 건강이 0이 되면 게임이 끝나요.',
   money: '고정비를 줄이면 1년 동안 생활비가 8% 줄어요. 작은 절약이 35년 동안 크게 쌓여요. 생활비는 고정비를 내고 남는 돈이 많을수록 함께 늘어나요.',
+  side: '부업은 다섯 갈래예요. 몸으로(바로 시작), 운전·자격(차·경력 필요), 기술·재능(평판이 쌓이면 큰 의뢰), 콘텐츠·온라인(처음엔 적지만 쌓임), 소자본(재고 위험). 숙련은 쉬어도 남지만 손님·구독자는 줄어요. 성수기·내 직업·다른 부업과의 시너지로 수입이 달라져요.',
   trade: '시즌 소식을 보고 상품 하나와 수량을 골라요. 모든 정보는 공개돼요. 많이 사면 잘 팔릴 때 크게 벌지만 남으면 싸게 정리해야 해요. 온라인 쇼핑몰이 있으면 더 잘 팔려요.',
   life: '돈을 벌어 차·여행·취미·집 꾸미기를 즐겨요. 차는 해마다 가치가 줄고 유지비가 들어요. 버킷리스트는 60세 결산에 들어가요.',
   assets: '<b>순자산</b> = 가진 것 전부 − 빚. 그래프는 시작부터 매달의 순자산이에요.',
@@ -97,15 +97,29 @@ export class ActionSheet extends GameSheet {
 }
 
 export class SideSheet extends GameSheet {
+  #cat = 'body';
+  constructor(...a) { super(...a); this.sheet.classList.add('tall'); }
+  static PAY = { fixed: '고정형', per: '건당형', contract: '계약형', grow: '누적형', biz: '사업형' };
   render() {
     const g = this.game; this.fill(this.statusStrip());
     const a = g.trade.active;
-    this.body.append(this.card('sj_onlinesell', '장사 미니게임: 사입해서 팔기', a ? `${a.good.name} ${a.qty}개 판매 중 · ${Math.max(0, a.start + 3 - g.month)}개월 뒤 정산` : `시즌(3개월)마다 상품을 골라 사입 · 지금까지 ${g.trade.seasons}시즌 ${won(g.trade.total, { sign: true })}`, null, a ? '보기' : '열기', () => this.ui.openSheet('trade')));
-    for (const s of SIDEJOBS) {
-      const lock = !g.side.canDo(s, g.stats); const lv = g.side.level(s.id);
-      const sub = lock ? `기술 ${s.needSkill} 이상이면 열려요 (지금 ${Math.round(g.stats.get('skill'))})` : `레벨 ${Math.floor(lv)} · 이번 달 예상 ${g.side.income(s)}만원${g.side.needsSeed(s) ? ` · 첫 재고 ${s.seed}만원` : ''}`;
-      const c = this.card(s.card, s.name, sub, chips({ health: s.health, stress: s.stress }), '일하기', () => this.act(g.doSideJob(s.id)), lock || g.time <= 0, lock ? '' : this.noTime());
-      if (!lock) c.querySelector('.card-info').append(el('div', { cls: 'lvbar' }, el('i', { style: `width:${Math.round((lv % 1) * 100)}%` })));
+    this.body.append(this.card('side_store', '장사 미니게임: 사입해서 팔기', a ? `${a.good.name} ${a.qty}개 판매 중 · ${Math.max(0, a.start + 3 - g.month)}개월 뒤 정산` : `시즌(3개월)마다 상품을 골라 사입 · 지금까지 ${g.trade.seasons}시즌 ${won(g.trade.total, { sign: true })}`, null, a ? '보기' : '열기', () => this.ui.openSheet('trade')));
+    // 다음 달 성수기 예고: 미리 준비하게
+    const nextMo = g.monthOfYear % 12 + 1;
+    const hot = SIDEJOBS.filter((s) => (s.season?.[nextMo] || 1) >= 1.3).map((s) => s.name);
+    const now = SIDEJOBS.filter((s) => (s.season?.[g.monthOfYear] || 1) >= 1.3).map((s) => s.name);
+    this.body.append(el('p', { cls: 'news-line' }, `📰 이번 달 성수기: ${now.join(', ') || '없음'}${hot.length ? ` · 다음 달: ${hot.join(', ')}` : ''}`));
+    this.body.append(el('div', { cls: 'seg cats' }, ...GIG_CATS.map((c) => el('button', { cls: 'btn' + (c.id === this.#cat ? ' primary' : ''), on: { click: () => { this.#cat = c.id; this.render(); } } }, c.name))));
+    for (const s of SIDEJOBS.filter((x) => x.cat === this.#cat)) {
+      const lock = g.side.lockReason(s, g); const lv = g.side.level(s.id); const done = g.side.worked(s.id);
+      const season = g.side.seasonMult(s, g.monthOfYear); const syn = g.side.synergy(s, g); const bonus = g.career.job.gigBonus?.[s.id];
+      const start = g.side.startCost(s);
+      const sub = lock ? `🔒 ${lock}` : `${SideSheet.PAY[s.pay]} · 숙련 ${Math.floor(lv)} · 이번 달 예상 ${won(g.side.expect(s, g))}${s.pay === 'grow' ? ` (쌓이면 최대 ${won(Math.round(s.hi * g.econ.inflIndex))})` : ''}${start ? ` · 처음 준비 ${won(start)}` : ''}`;
+      const tags = [season >= 1.2 ? el('span', { cls: 'chip up' }, `성수기 ×${season}`) : null, bonus ? el('span', { cls: 'chip up' }, `내 직업 +${Math.round((bonus - 1) * 100)}%`) : null,
+        syn.mult > 1 ? el('span', { cls: 'chip up' }, syn.text) : null, s.pay === 'grow' ? el('span', { cls: 'chip' }, `구독·자료 ${Math.round(g.side.aud(s.id))}`) : null,
+        s.risk ? el('span', { cls: 'chip down' }, '위험 있음') : null].filter(Boolean);
+      const c = this.card(s.card, s.name, sub, [...chips({ health: s.health, stress: s.stress }), ...tags], done ? '완료' : '일하기', () => this.act(g.doSideJob(s.id)), !!lock || done || g.time <= 0, lock ? '' : done ? '' : this.noTime());
+      if (!lock) c.querySelector('.card-info').append(el('small', { cls: 'tip' }, s.tip));
       this.body.append(c);
     }
   }
@@ -202,9 +216,9 @@ export class LifeSheet extends GameSheet {
     const cats = [...new Set(LIFE_ITEMS.map((x) => x.cat))];
     this.body.append(el('div', { cls: 'seg cats' }, ...cats.map((c) => el('button', { cls: 'btn' + (c === this.#cat ? ' primary' : ''), on: { click: () => { this.#cat = c; this.render(); } } }, c))));
     for (const it of LIFE_ITEMS.filter((x) => x.cat === this.#cat)) {
-      const price = Math.round(it.price * infl); const trip = !!it.trip;
+      const price = g.itemPrice(it); const trip = !!it.trip;
       const blocked = it.need === 'parents' && !g.parents.alive ? '부모님이 계셔야 해요' : it.need === 'ownHome' && !g.housing.owned ? '내 집이 있어야 해요' : it.once && g.stuff.has(it.id) ? '이미 함께해요' : g.cash < price ? `${won(price - g.cash)} 더 필요해요` : trip && g.time <= 0 ? '이번 달 행동을 다 썼어요' : '';
-      const sub = `${won(price)}${it.upkeep ? ` · 매달 ${Math.round(it.upkeep * infl)}만원` : ''}${it.car ? ' · 해마다 가치 약 13%↓' : it.keep ? ` · 되팔면 ${Math.round(it.resale * 100)}%` : ''}${trip ? ' · 행동 1번' : ''}`;
+      const sub = `${won(price)}${it.upkeep ? ` · 매달 ${Math.round(it.upkeep * infl)}만원` : ''}${it.subsidy ? ` · 가상 보조금 −${Math.round(it.subsidy * infl)}만 반영` : ''}${it.car ? ` · 해마다 가치 약 ${Math.round((it.dep || 0.12) * 100)}%↓${it.truck ? ' · 화물 부업' : it.ev ? ' · 배달 부업 연료비↓' : it.suv ? ' · 플리마켓·대여 유리' : ''}` : it.keep ? ` · 되팔면 ${Math.round(it.resale * 100)}%` : ''}${trip ? ' · 행동 1번' : ''}`;
       this.body.append(this.card(it.art, it.name, sub, chips(it.effect || {}), trip ? '다녀오기' : '사기', () => this.act(g.buyItem(it.id)), !!blocked, blocked));
     }
     this.body.append(el('p', { cls: 'note' }, '비싼 걸 많이 산다고 점수가 오르지는 않아요. 경험과 관계, 그리고 노후 준비 사이에서 균형을 잡아요.'));

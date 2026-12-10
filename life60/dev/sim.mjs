@@ -3,17 +3,19 @@
 const base = process.argv[2];
 const { Game } = await import(base + '/js/model/Game.js?v=6');
 const { EventBus } = await import(base + '/js/core/core.js?v=6');
-const { ACTIONS } = await import(base + '/js/data.js?v=6');
+const { ACTIONS, SIDEJOBS } = await import(base + '/js/data.js?v=6');
 const N = +process.argv[3] || 100;
 const STRATS = {
   work: (g) => ['hard', 'study', g.stats.get('health') < 55 ? 'rest' : 'network'],
   saver: (g) => ['study', 'network', 'rest'],
   balance: (g) => ['network', g.stats.get('health') < 60 ? 'exercise' : 'study', 'family'],
   random: (g) => [null, null, null],
+  side: (g) => ['gig', 'gig', g.stats.get('health') < 55 ? 'rest' : 'study'],
   biz: (g) => [g.biz.count ? 'manage' : 'study', 'network', g.stats.get('health') < 60 ? 'exercise' : 'family'],
 };
 function act(g, id) {
   if (id === 'manage') return g.manageShops();
+  if (id === 'gig') { const best = SIDEJOBS.filter((s) => !g.side.lockReason(s, g) && !g.side.worked(s.id) && g.cash > g.side.startCost(s) + 100).sort((a, b) => (b.pay === 'grow' ? 150 : g.side.expect(b, g)) - (a.pay === 'grow' ? 150 : g.side.expect(a, g)))[0]; return best ? g.doSideJob(best.id) : g.doAction('health', 'rest'); }
   if (id === null) { const cats = Object.keys(ACTIONS); const c = g.rng.pick(cats); const a = g.rng.pick(ACTIONS[c]); return g.doAction(c, a.id); }
   if (id === 'family') { const f = g.family.married ? 'dinner' : (g.age < 40 ? 'dating' : 'friends'); return g.doAction('family', f) .ok ? 1 : g.doAction('family', 'parents'); }
   for (const c of Object.keys(ACTIONS)) if (ACTIONS[c].some((a) => a.id === id)) return g.doAction(c, id);

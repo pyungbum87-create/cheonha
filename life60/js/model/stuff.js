@@ -18,7 +18,8 @@ export class Possessions {
   }
   sell(id) { const i = this.#list.findIndex((x) => x.id === id); if (i < 0) return 0; const v = Math.round(this.#list[i].value); this.#list.splice(i, 1); return v; }
   // 한 달: 차는 1년에 약 13%씩 가치가 준다
-  monthTick() { for (const x of this.#list) { x.months++; if (LIFE_ITEMS.find((i) => i.id === x.id).car) x.value *= 0.9884; } }
+  // 한 달: 차는 차종마다 정해진 연 감가율(dep)만큼 가치가 준다
+  monthTick() { for (const x of this.#list) { x.months++; const it = LIFE_ITEMS.find((i) => i.id === x.id); if (it.car) x.value *= Math.pow(1 - (it.dep || 0.12), 1 / 12); } }
   toJSON() { return this.#list; }
   load(a) { this.#list = (a || []).map((x) => ({ ...x })); }
 }

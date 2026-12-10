@@ -1,27 +1,69 @@
 // 월급 밖의 수입원: 부업, 가게(창업), 연금
-import { SIDEJOBS, BUSINESSES, BIZ_RULES, BIZ_CRISES, PENSION } from '../data.js?v=6';
+import { SIDEJOBS, GIG_SYNERGY, BUSINESSES, BIZ_RULES, BIZ_CRISES, PENSION } from '../data.js?v=6';
 import { Loan } from './property.js?v=6';
 
+// 부업: 숙련(lv)은 쉬어도 그대로, 손님·평판(rep)과 구독자(aud)는 쉬면 줄어든다
+// 수입 = 범위(lo~hi) × 숙련 × 성수기 × 경기 × 직업 보너스 × 시너지, 가끔 큰 의뢰. 위험은 일할 때 굴린다
 export class SideJobs {
-  #lv = {}; #seeded = {}; #worked = new Set();
+  #lv = {}; #rep = {}; #aud = {}; #seeded = {}; #gear = {}; #worked = new Set(); #last = {};
   level(id) { return this.#lv[id] || 0; }
-  canDo(spec, stats) { return stats.get('skill') >= spec.needSkill; }
-  needsSeed(spec) { return spec.seed && !this.#seeded[spec.id]; }
-  work(spec) { if (spec.seed) this.#seeded[spec.id] = true; this.#worked.add(spec.id); }
-  income(spec) { return Math.min(spec.cap, spec.base + spec.grow * this.level(spec.id)); }
-  // 달이 끝날 때: 이번 달 한 부업만 수입·레벨업. 안 한 부업은 레벨이 조금 줄어든다
-  settle(stats) {
-    let total = 0; const lines = [];
+  rep(id) { return this.#rep[id] ?? 40; }
+  aud(id) { return this.#aud[id] || 0; }
+  // 열리는 조건: 못 하면 이유 문장, 되면 ''
+  lockReason(spec, g) {
+    const n = spec.need || {};
+    if (n.skill && g.stats.get('skill') < n.skill) return `기술 ${n.skill} 이상 (지금 ${Math.round(g.stats.get('skill'))})`;
+    if (n.health && g.stats.get('health') < n.health) return `건강 ${n.health} 이상 (지금 ${Math.round(g.stats.get('health'))})`;
+    if (n.age && g.age < n.age) return `${n.age}세부터`;
+    if (n.drive && this.level('daeri') < n.drive && !g.stuff.car) return `대리운전 숙련 ${n.drive} 또는 차가 있어야 해요`;
+    if (n.car === 'any' && !g.stuff.car) return '차가 있어야 해요(소비·꿈 메뉴)';
+    if (n.car && n.car !== 'any' && !g.stuff.car?.item[n.car]) return '1톤 트럭이 있어야 해요(소비·꿈 메뉴)';
+    return '';
+  }
+  // 처음 한 번 드는 돈: 장비(gear) 또는 첫 재고(seed)
+  startCost(spec) { const c = (spec.need?.gear || 0) + (spec.seed || 0); return c && !this.#gear[spec.id] ? c : 0; }
+  // 시너지: 숙련 3 이상인 부업, 또는 가진 차 종류
+  synergy(spec, g) {
+    const car = g.stuff.car?.item;
+    const on = GIG_SYNERGY.filter((s) => s.to === spec.id && (s.from.startsWith('car:') ? !!car?.[s.from.slice(4)] : this.level(s.from) >= 3)).sort((a, b) => b.mult - a.mult);
+    const mult = on.length ? on[0].mult * (on[1] ? 1 + (on[1].mult - 1) / 2 : 1) : 1;
+    return { mult, text: on.map((s) => s.text).slice(0, 2).join(', ') };
+  }
+  seasonMult(spec, monthOfYear) { return spec.season?.[monthOfYear] || 1; }
+  // 이번 달 예상 수입(흔들림·큰 의뢰 제외)
+  expect(spec, g) {
+    const lv = this.level(spec.id); const m = spec.pay === 'grow' ? this.aud(spec.id) / 100 : Math.min(1, lv / 24);
+    let v = spec.lo + (spec.hi - spec.lo) * Math.pow(m, 0.8);
+    if (spec.pay === 'contract') v *= 0.8 + this.rep(spec.id) / 250;
+    if (spec.pay === 'per' || spec.pay === 'biz') v *= 1 + g.econ.phase.idx * (spec.pay === 'biz' ? 12 : 6);
+    v *= this.seasonMult(spec, g.monthOfYear) * (g.career.job.gigBonus?.[spec.id] || 1) * this.synergy(spec, g).mult;
+    return Math.max(0, Math.round(v * g.econ.inflIndex));
+  }
+  work(spec) { if (this.startCost(spec)) this.#gear[spec.id] = true; this.#worked.add(spec.id); }
+  worked(id) { return this.#worked.has(id); }
+  // 달이 끝날 때 정산
+  settle(g, rng) {
+    const lines = []; const notes = []; let cost = 0;
     for (const s of SIDEJOBS) {
       if (this.#worked.has(s.id)) {
-        const inc = this.income(s); total += inc; lines.push([s.name, inc]);
-        this.#lv[s.id] = this.level(s.id) + 1; stats.change({ health: s.health, stress: s.stress });
-      } else if (this.level(s.id) > 0 && s.id !== 'delivery') this.#lv[s.id] = Math.max(0, this.level(s.id) - 0.5);
+        let inc = Math.round(this.expect(s, g) * rng.range(0.85, 1.15));
+        if (s.big && rng.chance(s.big + this.rep(s.id) / 1500 + (s.pay === 'grow' ? this.aud(s.id) / 1000 : 0))) { inc = Math.round(inc * 2.5 + 30 * g.econ.inflIndex); notes.push(`🎉 ${s.name}: ${s.bigText}! 이번 달 ${inc.toLocaleString()}만원`); this.#rep[s.id] = Math.min(100, this.rep(s.id) + 8); }
+        lines.push([s.name, inc]); this.#last[s.id] = inc;
+        this.#lv[s.id] = this.level(s.id) + 1; this.#rep[s.id] = Math.min(100, this.rep(s.id) + 4);
+        if (s.pay === 'grow') this.#aud[s.id] = Math.min(100, this.aud(s.id) + 2.2 * (1 - this.aud(s.id) / 120));
+        g.stats.change({ health: s.health, stress: s.stress });
+        if (s.risk && rng.chance(s.risk.p)) { cost += Math.round((s.risk.cost || 0) * g.econ.inflIndex); g.stats.change({ health: s.risk.health || 0, stress: s.risk.stress || 4 }); notes.push(`⚠️ ${s.name}: ${s.risk.text}${s.risk.cost ? ` (−${Math.round(s.risk.cost * g.econ.inflIndex)}만원)` : ''}`); }
+      } else {
+        // 쉬는 달: 손님·평판·구독자가 줄고, 쌓아 둔 자료·장비는 조금씩 수입을 낸다
+        if (this.#rep[s.id] != null) this.#rep[s.id] = Math.max(10, this.rep(s.id) - 3);
+        if (this.aud(s.id) > 0) this.#aud[s.id] = Math.max(0, this.aud(s.id) - 1.2);
+        if (s.residual && this.#last[s.id]) { const r = Math.round(this.#last[s.id] * s.residual); if (r) lines.push([`${s.name}(쉬는 달)`, r]); this.#last[s.id] *= 0.97; }
+      }
     }
-    this.#worked.clear(); return { total, lines };
+    this.#worked.clear(); return { lines, notes, cost };
   }
-  toJSON() { return { l: this.#lv, s: this.#seeded }; }
-  load(o) { this.#lv = o.l || {}; this.#seeded = o.s || {}; }
+  toJSON() { return { l: this.#lv, r: this.#rep, a: this.#aud, s: this.#seeded, g: this.#gear, t: this.#last }; }
+  load(o) { this.#lv = o.l || {}; this.#rep = o.r || {}; this.#aud = o.a || {}; this.#seeded = o.s || {}; this.#gear = { ...(o.s || {}), ...(o.g || {}) }; this.#last = o.t || {}; }
 }
 
 // 가게: 상태 5개(수요·운영 효율·평판·운영자금·사장 피로) + 업종별 위기

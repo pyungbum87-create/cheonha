@@ -51,12 +51,12 @@ export const ORIGINS = {
 // 직업: 장점과 붙어 있는 위험(고소득 = 고위험)
 // raise: 해마다 기본 인상, maxLevel: 오를 수 있는 마지막 직급 번호
 export const JOBS = {
-  office: { capMult: 1.5, name: '중견기업 사무직', raise: 0.03, maxLevel: 5, plus: '안정적인 승진', minus: '승진 정체, 월급 상승이 느림' },
-  accounting: { capMult: 1.3, name: '중소기업 경리', raise: 0.025, maxLevel: 3, livingMult: 0.9, closeRisk: 0.0015, plus: '지출 관리에 강함(생활비 −10%)', minus: '작은 회사라 승진·월급 한계, 회사 폐업 위험' },
-  field: { capMult: 1.35, name: '물류 현장 관리', raise: 0.03, maxLevel: 4, healthDrain: 0.25, accident: 0.004, plus: '야근·교대 수당이 큼', minus: '건강이 빨리 줄고 사고 위험' },
-  designer: { capMult: 1.5, name: '디자인 에이전시', raise: 0.03, maxLevel: 4, perfMult: 0.85, sideMult: 1.25, swing: 0.15, plus: '부업·외주·창업 효율 +25%', minus: '회사 성과 −15%, 수입이 들쭉날쭉' },
-  dev: { capMult: 1.45, name: 'IT 대기업 개발자', raise: 0.04, maxLevel: 4, stressAdd: 0.6, restructureAge: 40, jobBonus: 0.08, plus: '기술 성장·이직으로 월급이 크게 오름', minus: '스트레스↑, 40대 구조조정' },
-  sales: { capMult: 1.45, name: '영업직', raise: 0.025, maxLevel: 5, stressAdd: 0.6, bonus: 600, plus: '성과가 좋으면 억대 연봉', minus: '실적이 나쁜 달은 기본급만' },
+  office: { gigBonus: { paper: 1.1, ebook: 1.1 }, capMult: 1.5, name: '중견기업 사무직', raise: 0.03, maxLevel: 5, plus: '안정적인 승진', minus: '승진 정체, 월급 상승이 느림' },
+  accounting: { gigBonus: { paper: 1.15, store: 1.15 }, capMult: 1.3, name: '중소기업 경리', raise: 0.025, maxLevel: 3, livingMult: 0.9, closeRisk: 0.0015, plus: '지출 관리에 강함(생활비 −10%)', minus: '작은 회사라 승진·월급 한계, 회사 폐업 위험' },
+  field: { gigBonus: { delivery: 1.15, logistics: 1.2, cargo: 1.15, consign: 1.15, fixit: 1.2 }, capMult: 1.35, name: '물류 현장 관리', raise: 0.03, maxLevel: 4, healthDrain: 0.25, accident: 0.004, plus: '야근·교대 수당이 큼', minus: '건강이 빨리 줄고 사고 위험' },
+  designer: { capMult: 1.5, name: '디자인 에이전시', raise: 0.03, maxLevel: 4, perfMult: 0.85, sideMult: 1.1, gigBonus: { design: 1.2, photo: 1.2, video: 1.2 }, swing: 0.15, plus: '디자인·촬영·영상 부업 +20%, 창업 효율 +10%', minus: '회사 성과 −15%, 수입이 들쭉날쭉' },
+  dev: { gigBonus: { devout: 1.2, store: 1.15, blog: 1.1 }, capMult: 1.45, name: 'IT 대기업 개발자', raise: 0.04, maxLevel: 4, stressAdd: 0.6, restructureAge: 40, jobBonus: 0.08, plus: '기술 성장·이직으로 월급이 크게 오름', minus: '스트레스↑, 40대 구조조정' },
+  sales: { gigBonus: { resell: 1.15, flea: 1.2, store: 1.15 }, capMult: 1.45, name: '영업직', raise: 0.025, maxLevel: 5, stressAdd: 0.6, bonus: 600, plus: '성과가 좋으면 억대 연봉', minus: '실적이 나쁜 달은 기본급만' },
 };
 // 직급: 이름, 월급 배율, 그 직급에서 최소 몇 년
 export const CAREER = [
@@ -119,12 +119,17 @@ export const OPP_KINDS = {
       risky: { extra: [0.3, 0.6], effect: { stress: 4 }, text: '얼마 안 가 고장 나 수리비가 들었다.' }, scam: { extra: [0, 0], lost: true, effect: { stress: 8 }, text: '판매자가 사라졌다. 사기였다.' } } },
 };
 
-// 소비: 돈을 벌어 사는 재미. car(가치 감가·유지비), trip(행동 1번), keep(되팔 수 있음)
+// 소비: 돈을 벌어 사는 재미. car(가치 감가 dep·유지비=보험·정비·연료), trip(행동 1번), keep(되팔 수 있음). subsidy: 가상 구매 보조금
 export const LIFE_ITEMS = [
-  { id: 'car1', cat: '차', name: '경차', art: 'car_compact', price: 1600, upkeep: 20, car: true, tier: 1, effect: { stress: -4 } },
-  { id: 'car2', cat: '차', name: '중형 세단', art: 'car_midsize', price: 3500, upkeep: 35, car: true, tier: 2, effect: { stress: -6, family: 3 } },
-  { id: 'car3', cat: '차', name: 'SUV', art: 'car_suv', price: 5000, upkeep: 45, car: true, tier: 3, effect: { stress: -7, family: 5 } },
-  { id: 'car4', cat: '차', name: '수입 고급차', art: 'car_luxury', price: 9000, upkeep: 70, car: true, tier: 4, effect: { stress: -9 } },
+  { id: 'carUsed', cat: '차', name: '중고 경차', art: 'car_city', price: 700, upkeep: 24, car: true, tier: 1, dep: 0.08, effect: { stress: -3 } },
+  { id: 'car1', cat: '차', name: '경차', art: 'car_compact', price: 1600, upkeep: 26, car: true, tier: 1, dep: 0.12, effect: { stress: -4 } },
+  { id: 'car2', cat: '차', name: '중형 세단', art: 'car_midsize', price: 3500, upkeep: 38, car: true, tier: 2, dep: 0.12, effect: { stress: -6, family: 3 } },
+  { id: 'carHybrid', cat: '차', name: '하이브리드', art: 'car_midsize', price: 3800, upkeep: 28, car: true, tier: 2, dep: 0.11, effect: { stress: -6, family: 3 } },
+  { id: 'carEvS', cat: '차', name: '소형 전기차', art: 'car_ev', price: 3500, subsidy: 400, upkeep: 21, car: true, ev: true, tier: 2, dep: 0.15, effect: { stress: -5 }, flag: 'ecoCar' },
+  { id: 'carEvM', cat: '차', name: '중형 전기차', art: 'car_ev', price: 5200, subsidy: 400, upkeep: 26, car: true, ev: true, tier: 3, dep: 0.15, effect: { stress: -7, family: 4 }, flag: 'ecoCar' },
+  { id: 'car3', cat: '차', name: 'SUV', art: 'car_suv', price: 4200, upkeep: 45, car: true, suv: true, tier: 3, dep: 0.12, effect: { stress: -7, family: 5 } },
+  { id: 'truck', cat: '차', name: '1톤 트럭', art: 'side_ship', price: 2800, upkeep: 43, car: true, truck: true, tier: 1, dep: 0.12, effect: { stress: -2, family: -2 } },
+  { id: 'car4', cat: '차', name: '수입 고급차', art: 'car_luxury', price: 9000, upkeep: 70, car: true, tier: 4, dep: 0.16, effect: { stress: -9 } },
   { id: 'tripLocal', cat: '여행', name: '국내 여행', art: 'fam_travel', price: 120, trip: true, effect: { stress: -8, family: 6 }, mem: 1 },
   { id: 'tripAbroad', cat: '여행', name: '해외여행', art: 'ach_trip', price: 400, trip: true, effect: { stress: -14, family: 6 }, mem: 1, abroad: 1 },
   { id: 'tripParents', cat: '여행', name: '부모님 효도 여행', art: 'ach_parents', price: 300, trip: true, need: 'parents', effect: { family: 12, stress: -6 }, mem: 2, flag: 'parentsTrip' },
@@ -221,11 +226,46 @@ export const RENTALS = [
 ];
 
 // 부업: 시간 1 사용, 레벨이 오르면 수입 증가
+// 부업 22종(5갈래). 월수입 lo~hi(만원, 게임용 추정): 숙련(lv)이 오를수록 hi에 가까워짐
+// pay: fixed 고정형, per 건당형(수요·경기 영향), contract 계약형(평판·큰 의뢰), grow 누적형(구독자·자료가 쌓임), biz 사업형(재고·마진)
+// need: skill·health·age·car(차 종류)·gear(장비 구입), season: {달: 배수}, risk: 일할 때 위험, big: 큰 의뢰 확률
+export const GIG_CATS = [
+  { id: 'body', name: '몸으로', icon: 'side_delivery' }, { id: 'drive', name: '운전·자격', icon: 'car_midsize' }, { id: 'skill', name: '기술·재능', icon: 'item_laptop' },
+  { id: 'online', name: '콘텐츠·온라인', icon: 'side_content' }, { id: 'small', name: '소자본', icon: 'side_store' },
+];
 export const SIDEJOBS = [
-  { id: 'delivery', name: '배달 부업', card: 'sj_delivery', base: 70, grow: 2, cap: 120, health: -3, stress: 2, needSkill: 0 },
-  { id: 'blog', name: '블로그·영상', card: 'sj_video', base: 5, grow: 9, cap: 260, health: 0, stress: 1, needSkill: 0 },
-  { id: 'store', name: '온라인 판매', card: 'sj_onlinesell', base: 15, grow: 8, cap: 320, health: -1, stress: 2, needSkill: 20, seed: 300 },
-  { id: 'lecture', name: '강의·과외', card: 'sj_tutor', base: 60, grow: 6, cap: 300, health: -1, stress: 1, needSkill: 55 },
+  { id: 'delivery', cat: 'body', name: '음식 배달', card: 'side_delivery', pay: 'per', lo: 20, hi: 65, health: -2, stress: 2, season: { 12: 1.3, 1: 1.3, 7: 1.15 }, risk: { p: 0.02, cost: 80, health: -6, text: '배달 중 미끄러져 다쳤다' }, tip: '비·추위가 심할수록 주문이 많다' },
+  { id: 'logistics', cat: 'body', name: '물류센터 야간', card: 'side_pack', pay: 'fixed', lo: 25, hi: 60, need: { health: 55 }, health: -4, stress: 2, season: { 1: 1.4, 2: 1.3, 9: 1.4, 12: 1.3 }, tip: '명절·연말 성수기에 일이 몰린다' },
+  { id: 'shop', cat: 'body', name: '편의점·매장 알바', card: 'side_store', pay: 'fixed', lo: 20, hi: 45, health: -1, stress: 1, tip: '적지만 확실한 고정 수입' },
+  { id: 'event', cat: 'body', name: '행사·축제 스태프', card: 'side_subs', pay: 'per', lo: 15, hi: 70, need: { health: 50 }, health: -2, stress: 1, season: { 5: 1.6, 10: 1.6, 7: 1.3, 8: 1.3, 12: 1.3 }, tip: '봄·가을 축제철에 일당이 높다' },
+  { id: 'moving', cat: 'body', name: '이사·청소 알바', card: 'side_ship', pay: 'per', lo: 30, hi: 80, need: { health: 65 }, health: -4, stress: 2, season: { 2: 1.5, 3: 1.4, 9: 1.3 }, risk: { p: 0.03, cost: 60, health: -5, text: '무거운 짐에 허리를 삐끗했다' }, tip: '이사철(2~3월) 성수기' },
+  { id: 'daeri', cat: 'drive', name: '대리운전', card: 'car_midsize', pay: 'per', lo: 25, hi: 90, need: { age: 25 }, health: -2, stress: 3, season: { 12: 1.7, 11: 1.2, 3: 1.1 }, risk: { p: 0.015, cost: 150, text: '취객과 실랑이가 붙어 경찰서까지 갔다' }, tip: '연말 회식철이 대목' },
+  { id: 'consign', cat: 'drive', name: '차량 탁송', card: 'car_city', pay: 'contract', lo: 30, hi: 100, need: { drive: 3 }, health: -2, stress: 2, big: 0.06, bigText: '장거리 고급차 탁송 의뢰', risk: { p: 0.01, cost: 200, text: '탁송 중 가벼운 접촉사고' }, tip: '대리운전 경력이 쌓이면 열린다. 무사고 평판이 곧 돈' },
+  { id: 'cargo', cat: 'drive', name: '소형 화물 운송', card: 'side_ship', pay: 'contract', lo: 40, hi: 130, need: { car: 'truck' }, health: -3, stress: 2, big: 0.05, bigText: '고정 거래처 대량 운송', tip: '1톤 트럭이 있어야 한다' },
+  { id: 'carwash', cat: 'drive', name: '출장 세차', card: 'side_review', pay: 'per', lo: 20, hi: 100, need: { car: 'any', gear: 60 }, health: -2, stress: 1, season: { 4: 1.3, 5: 1.3, 10: 1.2 }, tip: '차와 장비(60만원)가 필요. SUV·트럭이면 더 많이 실어 간다' },
+  { id: 'fixit', cat: 'drive', name: '시설관리·수리', card: 're_repair', pay: 'contract', lo: 35, hi: 110, need: { skill: 40 }, health: -2, stress: 2, big: 0.04, bigText: '건물 긴급 수리 의뢰', tip: '현장 경험이 있으면 유리' },
+  { id: 'tutor', cat: 'skill', name: '강의·과외', card: 'place_academy', pay: 'contract', lo: 30, hi: 120, need: { skill: 50 }, health: -1, stress: 2, season: { 5: 1.3, 6: 1.3, 10: 1.3, 11: 1.3 }, big: 0.03, bigText: '기업 특강 제안', tip: '시험 기간에 수요가 몰린다' },
+  { id: 'design', cat: 'skill', name: '디자인 외주', card: 'side_blog', pay: 'contract', lo: 20, hi: 150, need: { skill: 45 }, health: -1, stress: 4, big: 0.05, bigText: '기업 브랜드 리뉴얼 계약', risk: { p: 0.04, cost: 0, stress: 8, text: '수정 요청이 끝없이 이어졌다' }, tip: '포트폴리오가 쌓일수록 단가가 오른다' },
+  { id: 'devout', cat: 'skill', name: '개발·자동화 외주', card: 'item_laptop', pay: 'contract', lo: 50, hi: 220, need: { skill: 65 }, health: -1, stress: 5, big: 0.05, bigText: '기업 홈페이지 2개월 프로젝트', risk: { p: 0.04, cost: 0, stress: 10, text: '납기에 쫓겨 밤을 새웠다' }, tip: '돈은 크지만 번아웃 위험' },
+  { id: 'paper', cat: 'skill', name: '문서·자료 정리', card: 'item_binder', pay: 'fixed', lo: 20, hi: 90, need: { skill: 40 }, health: 0, stress: 2, season: { 1: 1.4, 2: 1.3, 12: 1.3 }, tip: '연초·결산철에 일이 많다' },
+  { id: 'photo', cat: 'skill', name: '사진·영상 촬영', card: 'fur_painting', pay: 'contract', lo: 25, hi: 140, need: { skill: 45, gear: 150 }, health: -1, stress: 2, season: { 4: 1.4, 5: 1.5, 9: 1.3, 10: 1.5 }, big: 0.05, bigText: '주말 웨딩 촬영 계약', tip: '카메라(150만원) 필요. 결혼식 시즌이 대목' },
+  { id: 'blog', cat: 'online', name: '블로그 운영', card: 'side_views', pay: 'grow', lo: 5, hi: 130, health: 0, stress: 1, big: 0.03, bigText: '블로그 협찬 문의', tip: '처음엔 거의 못 벌지만 꾸준히 쌓이면 커진다' },
+  { id: 'video', cat: 'online', name: '영상 크리에이터', card: 'side_content', pay: 'grow', lo: 5, hi: 260, health: -1, stress: 2, big: 0.04, bigText: '영상 하나가 크게 퍼졌다', risk: { p: 0.03, cost: 0, stress: 10, text: '악성 댓글에 시달렸다' }, tip: '가장 오래 걸리지만 가장 크게 자랄 수 있다' },
+  { id: 'ebook', cat: 'online', name: '전자책·디지털 자료', card: 'side_lecture', pay: 'grow', lo: 5, hi: 120, need: { skill: 35 }, health: 0, stress: 1, residual: 0.35, tip: '한 번 만든 자료는 쉬는 달에도 조금씩 팔린다' },
+  { id: 'store', cat: 'online', name: '온라인 판매', card: 'side_order', pay: 'biz', lo: 15, hi: 320, need: { skill: 20 }, seed: 300, health: -1, stress: 3, risk: { p: 0.04, cost: 120, text: '재고가 안 팔려 떨이로 넘겼다' }, tip: '첫 재고 300만원. 경기와 마진에 따라 크게 흔들린다' },
+  { id: 'resell', cat: 'small', name: '중고 리셀', card: 'side_settle', pay: 'biz', lo: 10, hi: 150, seed: 200, health: -1, stress: 2, risk: { p: 0.05, cost: 100, text: '가품을 사들여 손해를 봤다' }, tip: '첫 매입 200만원. 감별 실력이 곧 마진' },
+  { id: 'flea', cat: 'small', name: '주말 플리마켓', card: 'side_store', pay: 'per', lo: 10, hi: 90, seed: 100, health: -1, stress: 0, season: { 4: 1.4, 5: 1.5, 9: 1.3, 10: 1.5, 12: 1.2 }, tip: '첫 물건 100만원. 날 좋은 계절에 잘 팔린다. SUV·트럭이면 더 많이 싣는다' },
+  { id: 'rentgear', cat: 'small', name: '캠핑 장비 대여', card: 'fur_chair', pay: 'per', lo: 10, hi: 70, seed: 300, health: 0, stress: 1, season: { 5: 1.5, 6: 1.4, 7: 1.6, 8: 1.6, 9: 1.3 }, residual: 0.3, tip: '장비 300만원. 여름 캠핑철엔 손이 덜 가도 돌아간다' },
+];
+// 부업 시너지: from(숙련 3 이상인 부업 또는 차 종류) → to 부업 수입 배수. 가장 큰 것 1개 + 보조 1개만 적용
+export const GIG_SYNERGY = [
+  { from: 'blog', to: 'store', mult: 1.15, text: '블로그 손님 유입' }, { from: 'video', to: 'store', mult: 1.15, text: '영상으로 판매 전환' },
+  { from: 'design', to: 'ebook', mult: 1.2, text: '디자인 실력으로 자료 제작' }, { from: 'devout', to: 'store', mult: 1.15, text: '자동화로 운영 효율' },
+  { from: 'photo', to: 'video', mult: 1.15, text: '촬영 장비 활용' }, { from: 'photo', to: 'blog', mult: 1.15, text: '사진이 좋은 블로그' },
+  { from: 'tutor', to: 'ebook', mult: 1.2, text: '강의 자료 활용' }, { from: 'resell', to: 'store', mult: 1.1, text: '상품 보는 눈' },
+  { from: 'car:ev', to: 'delivery', mult: 1.15, text: '전기차라 연료비↓' }, { from: 'car:truck', to: 'flea', mult: 1.3, text: '트럭에 가득 싣고' },
+  { from: 'car:suv', to: 'flea', mult: 1.2, text: 'SUV에 넉넉히' }, { from: 'car:truck', to: 'carwash', mult: 1.2, text: '장비를 넉넉히 싣고' },
+  { from: 'car:suv', to: 'rentgear', mult: 1.15, text: '배송까지 직접' }, { from: 'daeri', to: 'consign', mult: 1.1, text: '운전 경력' },
 ];
 
 // 창업 6종(가상). cost 창업비, mu 평소 월 순이익, sd 흔들림, crises 업종별 위기
