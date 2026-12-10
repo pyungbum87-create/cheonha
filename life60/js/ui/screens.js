@@ -214,7 +214,7 @@ export class EndingScreen extends Screen {
         el('div', { cls: 'bucket' }, ...r.bucket.all.map((b) => el('span', { cls: 'bk' + (r.bucket.done.includes(b.id) ? ' on' : '') }, (r.bucket.done.includes(b.id) ? '✓ ' : '') + b.name))),
         el('div', { cls: 'facts life-rec' }, el('div', {}, el('small', {}, '여행'), el('b', {}, `${g.flags.abroad || 0}번 해외`)), el('div', {}, el('small', {}, '소중한 추억'), el('b', {}, `${g.flags.mem || 0}개`)), el('div', {}, el('small', {}, '오랜 친구와'), el('b', {}, `친밀 ${Math.round(g.people.get('friend').close)}`))),
         el('h4', {}, '60세 이후 계산 (가상)'),
-        row('필요한 월 생활비', won(r.need)),
+        row('필요한 월 생활비(의료비 포함)', won(r.need)),
         row('65세부터 공적연금', `월 ${won(r.publicP)}`), r.privateP ? row('개인연금', `월 ${won(r.privateP)}`) : null, r.homeP ? row('주택연금', `월 ${won(r.homeP)}`) : null,
         r.shop ? row('가게 수입', `월 ${won(r.shop)}`) : null, r.work ? row('60세 이후 일', `월 ${won(r.work)}`) : null,
         row('65세 이후 월 소득', `월 ${won(r.after65)}`, r.after65 >= r.need ? 'pos' : 'neg'),

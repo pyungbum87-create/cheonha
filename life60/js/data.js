@@ -11,7 +11,7 @@ export const FEATURES = { stocks: false, rentals: false };
 
 // 생활비(가족 수·물가 반영), 교육비(자녀 나이별)
 // creep: 고정비를 내고 남는 돈이 기준(물가 반영 120)을 넘으면 넘는 돈의 60%만큼 생활 수준도 오른다
-export const LIVING = { single: 100, married: 165, perKid: 35, creep: 0.6, creepBase: 120, car: 35 };
+export const LIVING = { single: 115, married: 180, perKid: 40, creep: 0.6, creepBase: 120, car: 35 };
 export const EDU_BY_AGE = [[0, 6, 25], [7, 12, 55], [13, 18, 80], [19, 24, 70], [25, 99, 0]];
 
 export const NAMES = { m: '김준호', f: '이수진', n1: '박민석', n2: '정태현', n3: '한지영', n4: '최서윤', wife: '박지은', husband: '정민수', son: '준서', daughter: '하은', babies: ['서윤', '도윤', '하준', '지우'] };
@@ -40,7 +40,7 @@ export const ORIGINS = {
   n2: { title: '꿈꾸는 디자이너', home: 'parents', bgName: '부모님과 동거', job: 'designer', salary: 220, cash: 500,
     debts: [], burden: { name: '집에 생활비', amt: 30 }, parents: 'normal', diff: 1.2, diffName: '보통',
     story: '부모님 집에서 지내며 에이전시에 다닌다. 언젠가 내 작업실을 갖는 게 꿈이다.' },
-  n3: { title: '잘나가는 개발자', home: 'officetel', bgName: '경제적 지원 가정', job: 'dev', salary: 380, cash: 3000,
+  n3: { title: '잘나가는 개발자', home: 'officetel', bgName: '경제적 지원 가정', job: 'dev', salary: 340, cash: 1800,
     debts: [], burden: null, parents: 'rich', diff: 1.0, diffName: '쉬움',
     story: '넉넉한 집에서 자라 IT 대기업에 들어갔다. 월급은 많지만 일이 끝이 없다.' },
   n4: { title: '승부사 영업왕', home: 'oneroom', bgName: '빚 있는 가정', job: 'sales', salary: 230, cash: 500,
@@ -51,17 +51,17 @@ export const ORIGINS = {
 // 직업: 장점과 붙어 있는 위험(고소득 = 고위험)
 // raise: 해마다 기본 인상, maxLevel: 오를 수 있는 마지막 직급 번호
 export const JOBS = {
-  office: { gigBonus: { paper: 1.1, ebook: 1.1 }, capMult: 1.5, name: '중견기업 사무직', raise: 0.03, maxLevel: 5, plus: '안정적인 승진', minus: '승진 정체, 월급 상승이 느림' },
-  accounting: { gigBonus: { paper: 1.15, store: 1.15 }, capMult: 1.3, name: '중소기업 경리', raise: 0.025, maxLevel: 3, livingMult: 0.9, closeRisk: 0.0015, plus: '지출 관리에 강함(생활비 −10%)', minus: '작은 회사라 승진·월급 한계, 회사 폐업 위험' },
-  field: { gigBonus: { delivery: 1.15, logistics: 1.2, cargo: 1.15, consign: 1.15, fixit: 1.2 }, capMult: 1.35, name: '물류 현장 관리', raise: 0.03, maxLevel: 4, healthDrain: 0.25, accident: 0.004, plus: '야근·교대 수당이 큼', minus: '건강이 빨리 줄고 사고 위험' },
-  designer: { capMult: 1.5, name: '디자인 에이전시', raise: 0.03, maxLevel: 4, perfMult: 0.85, sideMult: 1.1, gigBonus: { design: 1.2, photo: 1.2, video: 1.2 }, swing: 0.15, plus: '디자인·촬영·영상 부업 +20%, 창업 효율 +10%', minus: '회사 성과 −15%, 수입이 들쭉날쭉' },
-  dev: { gigBonus: { devout: 1.2, store: 1.15, blog: 1.1 }, capMult: 1.45, name: 'IT 대기업 개발자', raise: 0.04, maxLevel: 4, stressAdd: 0.6, restructureAge: 40, jobBonus: 0.08, plus: '기술 성장·이직으로 월급이 크게 오름', minus: '스트레스↑, 40대 구조조정' },
-  sales: { gigBonus: { resell: 1.15, flea: 1.2, store: 1.15 }, capMult: 1.45, name: '영업직', raise: 0.025, maxLevel: 5, stressAdd: 0.6, bonus: 600, plus: '성과가 좋으면 억대 연봉', minus: '실적이 나쁜 달은 기본급만' },
+  office: { gigBonus: { paper: 1.1, ebook: 1.1 }, capMult: 1.35, name: '중견기업 사무직', raise: 0.03, maxLevel: 5, plus: '안정적인 승진', minus: '승진 정체, 월급 상승이 느림' },
+  accounting: { gigBonus: { paper: 1.15, store: 1.15 }, capMult: 1.17, name: '중소기업 경리', raise: 0.025, maxLevel: 3, livingMult: 0.9, closeRisk: 0.0015, plus: '지출 관리에 강함(생활비 −10%)', minus: '작은 회사라 승진·월급 한계, 회사 폐업 위험' },
+  field: { gigBonus: { delivery: 1.15, logistics: 1.2, cargo: 1.15, consign: 1.15, fixit: 1.2 }, capMult: 1.22, name: '물류 현장 관리', raise: 0.03, maxLevel: 4, healthDrain: 0.25, accident: 0.004, plus: '야근·교대 수당이 큼', minus: '건강이 빨리 줄고 사고 위험' },
+  designer: { capMult: 1.35, name: '디자인 에이전시', raise: 0.03, maxLevel: 4, perfMult: 0.85, sideMult: 1.1, gigBonus: { design: 1.2, photo: 1.2, video: 1.2 }, swing: 0.15, plus: '디자인·촬영·영상 부업 +20%, 창업 효율 +10%', minus: '회사 성과 −15%, 수입이 들쭉날쭉' },
+  dev: { gigBonus: { devout: 1.2, store: 1.15, blog: 1.1 }, capMult: 1.2, name: 'IT 대기업 개발자', raise: 0.03, maxLevel: 4, stressAdd: 0.6, restructureAge: 40, jobBonus: 0.08, plus: '기술 성장·이직으로 월급이 크게 오름', minus: '스트레스↑, 40대 구조조정' },
+  sales: { gigBonus: { resell: 1.15, flea: 1.2, store: 1.15 }, capMult: 1.3, name: '영업직', raise: 0.025, maxLevel: 5, stressAdd: 0.6, bonus: 600, plus: '성과가 좋으면 억대 연봉', minus: '실적이 나쁜 달은 기본급만' },
 };
 // 직급: 이름, 월급 배율, 그 직급에서 최소 몇 년
 export const CAREER = [
   { name: '사원', mult: 1.0, years: 3, odds: 1 }, { name: '대리', mult: 1.14, years: 4, odds: 0.8 }, { name: '과장', mult: 1.3, years: 5, odds: 0.6 },
-  { name: '차장', mult: 1.46, years: 5, odds: 0.4 }, { name: '부장', mult: 1.64, years: 6, odds: 0.12 }, { name: '임원', mult: 2.1, years: 99, odds: 0 },
+  { name: '차장', mult: 1.42, years: 5, odds: 0.4 }, { name: '부장', mult: 1.56, years: 6, odds: 0.12 }, { name: '임원', mult: 1.9, years: 99, odds: 0 },
 ];
 // 가상 공적연금: 일한 해마다 그해 평균 월급의 1%가 65세부터 받을 월 연금으로 쌓인다(상한 있음)
 export const PUBLIC_PENSION = { perYear: 0.01, salaryCap: 600, startAge: 65 };

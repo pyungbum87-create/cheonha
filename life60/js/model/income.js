@@ -5,7 +5,7 @@ import { Loan } from './property.js?v=6';
 // 부업: 숙련(lv)은 쉬어도 그대로, 손님·평판(rep)과 구독자(aud)는 쉬면 줄어든다
 // 수입 = 범위(lo~hi) × 숙련 × 성수기 × 경기 × 직업 보너스 × 시너지, 가끔 큰 의뢰. 위험은 일할 때 굴린다
 export class SideJobs {
-  #lv = {}; #rep = {}; #aud = {}; #seeded = {}; #gear = {}; #worked = new Set(); #last = {};
+  #lv = {}; #rep = {}; #aud = {}; #pot = {}; #seeded = {}; #gear = {}; #worked = new Set(); #last = {};
   level(id) { return this.#lv[id] || 0; }
   rep(id) { return this.#rep[id] ?? 40; }
   aud(id) { return this.#aud[id] || 0; }
@@ -50,7 +50,11 @@ export class SideJobs {
         if (s.big && rng.chance(s.big + this.rep(s.id) / 1500 + (s.pay === 'grow' ? this.aud(s.id) / 1000 : 0))) { inc = Math.round(inc * 2.5 + 30 * g.econ.inflIndex); notes.push(`🎉 ${s.name}: ${s.bigText}! 이번 달 ${inc.toLocaleString()}만원`); this.#rep[s.id] = Math.min(100, this.rep(s.id) + 8); }
         lines.push([s.name, inc]); this.#last[s.id] = inc;
         this.#lv[s.id] = this.level(s.id) + 1; this.#rep[s.id] = Math.min(100, this.rep(s.id) + 4);
-        if (s.pay === 'grow') this.#aud[s.id] = Math.min(100, this.aud(s.id) + 2.2 * (1 - this.aud(s.id) / 120));
+        if (s.pay === 'grow') {
+          // 콘텐츠는 운이 크다: 처음 시작할 때 이 채널이 클 수 있는 한계(숨은 값)가 정해진다. 대부분은 작게, 가끔 크게
+          if (this.#pot[s.id] == null) this.#pot[s.id] = rng.pick([18, 22, 26, 30, 35, 40, 50, 60, 80, 100]);
+          const pot = this.#pot[s.id]; this.#aud[s.id] = Math.min(pot, this.aud(s.id) + 1.6 * Math.max(0.15, 1 - this.aud(s.id) / pot));
+        }
         g.stats.change({ health: s.health, stress: s.stress });
         if (s.risk && rng.chance(s.risk.p)) { cost += Math.round((s.risk.cost || 0) * g.econ.inflIndex); g.stats.change({ health: s.risk.health || 0, stress: s.risk.stress || 4 }); notes.push(`⚠️ ${s.name}: ${s.risk.text}${s.risk.cost ? ` (−${Math.round(s.risk.cost * g.econ.inflIndex)}만원)` : ''}`); }
       } else {
@@ -62,8 +66,8 @@ export class SideJobs {
     }
     this.#worked.clear(); return { lines, notes, cost };
   }
-  toJSON() { return { l: this.#lv, r: this.#rep, a: this.#aud, s: this.#seeded, g: this.#gear, t: this.#last }; }
-  load(o) { this.#lv = o.l || {}; this.#rep = o.r || {}; this.#aud = o.a || {}; this.#seeded = o.s || {}; this.#gear = { ...(o.s || {}), ...(o.g || {}) }; this.#last = o.t || {}; }
+  toJSON() { return { l: this.#lv, r: this.#rep, a: this.#aud, p: this.#pot, s: this.#seeded, g: this.#gear, t: this.#last }; }
+  load(o) { this.#lv = o.l || {}; this.#rep = o.r || {}; this.#aud = o.a || {}; this.#pot = o.p || {}; this.#seeded = o.s || {}; this.#gear = { ...(o.s || {}), ...(o.g || {}) }; this.#last = o.t || {}; }
 }
 
 // 가게: 상태 5개(수요·운영 효율·평판·운영자금·사장 피로) + 업종별 위기

@@ -43,7 +43,7 @@ export class Housing {
   get equity() { return this.#value + this.#deposit - this.#loan.balance; }
   // 월세는 물가를 따라 오른다
   monthlyRent(infl = 1) { return Math.round(this.home.rent * infl); }
-  grow(econ, rng) { if (this.owned) this.#value *= 1 + econ.phase.re + rng.normal(0, 0.006); }
+  grow(econ, rng) { if (this.owned) this.#value *= 1 + econ.reMonthly + rng.normal(0, 0.006); }
   // 다른 집으로 옮길 때 필요한 현금 계산(미리보기)
   quote(target, econ) {
     const price = target.price ? Math.round(target.price * econ.reIndex) : 0;
@@ -74,7 +74,7 @@ export class Housing {
 export class Rental {
   constructor(spec, value, loan) { this.spec = spec; this.value = value; this.loan = loan; }
   income(rng) { return this.spec.vacancy && rng.chance(this.spec.vacancy) ? 0 : this.value * this.spec.yieldM; }
-  grow(econ, rng) { this.value *= 1 + econ.phase.re * 0.8 + rng.normal(0, 0.005); }
+  grow(econ, rng) { this.value *= 1 + econ.reMonthly * 0.8 + rng.normal(0, 0.005); }
   get equity() { return this.value - this.loan.balance; }
   toJSON() { return { id: this.spec.id, v: this.value, l: this.loan.toJSON() }; }
   static from(o) { return new Rental(RENTALS.find((r) => r.id === o.id), o.v, Loan.from(o.l)); }

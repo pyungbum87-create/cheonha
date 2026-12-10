@@ -2,6 +2,7 @@
 import { PHASES, PHASE_NEXT, EVENTS, ENDINGS, CHAPTER_GOALS, PUBLIC_PENSION, BUCKET } from '../data.js?v=6';
 
 export class Economy {
+  static RE_DRIFT = 0.0012; // 집값의 장기 상승분(국면 평균에 더해 연 4% 안팎)
   #phaseId = 'normal'; #left = 14; #rate = 0.045; #prevRate = 0.045; #infl = 1; #re = 1; #idx = 1;
   get phaseId() { return this.#phaseId; }
   get phase() { return PHASES[this.#phaseId]; }
@@ -9,6 +10,7 @@ export class Economy {
   get rateChange() { return this.#rate - this.#prevRate; }
   get inflIndex() { return this.#infl; }
   get reIndex() { return this.#re; }
+  get reMonthly() { return this.phase.re + Economy.RE_DRIFT; }
   get stockIndex() { return this.#idx; }
   // 한 달 진행. 국면이 바뀌면 true
   step(rng) {
@@ -16,7 +18,7 @@ export class Economy {
     if (--this.#left <= 0) { this.#phaseId = rng.pick(PHASE_NEXT[this.#phaseId]); this.#left = rng.int(9, 22); changed = true; }
     const p = this.phase;
     this.#prevRate = this.#rate; this.#rate += (p.rate - this.#rate) * 0.15;
-    this.#infl *= 1 + p.infl; this.#re *= 1 + p.re; this.#idx *= 1 + p.idx;
+    this.#infl *= 1 + p.infl; this.#re *= 1 + this.reMonthly; this.#idx *= 1 + p.idx;
     return changed;
   }
   toJSON() { return { p: this.#phaseId, l: this.#left, r: this.#rate, pr: this.#prevRate, i: this.#infl, re: this.#re, x: this.#idx }; }
@@ -97,16 +99,18 @@ export class EventDeck {
 // 60세 노후 결산: "60세 이후를 버틸 수 있는가"를 본다(모든 제도·수치는 가상)
 export class Retirement {
   static LIFE_AFTER = 30; // 60~90세를 기준으로 계산
+  static CARE = 1.15; // 나이 들수록 느는 의료·돌봄비(생활비의 15% 가정)
   // project: 60세 전이면 지금 속도로 60세까지 간다고 보고 계산(연금은 계속 쌓이고 순자산은 최근 추세대로)
   static review(g, project = false) {
     const infl = g.econ.inflIndex; const yearsLeft = project ? Math.max(0, g.monthsLeft / 12) : 0;
-    const need = Math.round(g.family.livingCost(infl, g.surplus * 0.6) * (g.flags.retirePlan ? 0.8 : 0.85) + g.stuff.upkeep(infl) + (g.housing.owned ? 0 : g.housing.monthlyRent(infl)) + g.housing.loanMonthly(g.econ));
+    const need = Math.round(g.family.livingCost(infl, g.surplus * 0.6) * (g.flags.retirePlan ? 0.8 : 0.85) * Retirement.CARE + g.stuff.upkeep(infl) + (g.housing.owned ? 0 : g.housing.monthlyRent(infl) + g.housing.loanMonthly(g.econ)));
+    // 내 집 대출은 주택연금을 받을 때 집값으로 먼저 갚는다고 본다(아래 homeP가 대출을 뺀 집값으로 계산)
     const publicP = Math.round(g.career.publicPension + (g.career.employed ? Math.min(PUBLIC_PENSION.salaryCap, g.career.salary) * PUBLIC_PENSION.perYear * yearsLeft : 0));
     const privateP = Math.round(g.pension.annuity + (project ? g.pension.monthly * 12 * yearsLeft / 240 : 0));
     const shop = Math.round(g.biz.shops.reduce((s, b) => s + Math.max(0, b.avg) * 0.6, 0)); // 은퇴 뒤엔 사람을 써서 평균 이익의 60%
     const work = g.flags.newChallenge && g.stats.get('skill') >= 50 ? Math.round(80 * infl * (0.5 + g.stats.get('skill') / 100)) : 0;
     // 가상 주택연금: 내 집에 살면서 집값의 일부를 매달 받는다(대출을 뺀 집값 × 0.18%)
-    const homeP = g.housing.owned ? Math.round(Math.max(0, g.housing.value - g.housing.loan.balance) * 0.0018) : 0;
+    const homeP = g.housing.owned ? Math.round(Math.max(0, g.housing.value - g.housing.loan.balance) * 0.0021) : 0;
     const after65 = publicP + privateP + shop + work + homeP;
     const before65 = privateP + shop + work + homeP; // 60~65세: 공적연금 전
     const otherDebt = g.debt - g.housing.loan.balance;

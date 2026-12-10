@@ -8,7 +8,7 @@ const N = +process.argv[3] || 100;
 const STRATS = {
   work: (g) => ['hard', 'study', g.stats.get('health') < 55 ? 'rest' : 'network'],
   saver: (g) => ['study', 'network', 'rest'],
-  balance: (g) => ['network', g.stats.get('health') < 60 ? 'exercise' : 'study', 'family'],
+  balance: (g) => ['network', g.stats.get('health') < 60 ? 'exercise' : 'study', g.cash < 0 ? 'rest' : 'family'],
   random: (g) => [null, null, null],
   side: (g) => ['gig', 'gig', g.stats.get('health') < 55 ? 'rest' : 'study'],
   biz: (g) => [g.biz.count ? 'manage' : 'study', 'network', g.stats.get('health') < 60 ? 'exercise' : 'family'],
@@ -34,7 +34,7 @@ function play(hero, strat, seed) {
     if (strat !== 'random' && g.loans.balance > 0 && g.cash > keep) g.repayPersonal(g.cash - keep);
     // 집: 순자산 여유 있으면 전세→내 집
     if (strat !== 'random') for (const id of ['apt', 'jeonse']) { const h = g.housing.home; if ((id === 'apt' && !h.price) || (id === 'jeonse' && h.tier < 2)) { const q = g.homeQuote(id); if (q.cashNeed < g.cash + g.portfolio.get('index').value * 0.9) { if (q.cashNeed > g.cash) g.sell('index', q.cashNeed - g.cash + 50); const r = g.moveHome(id); if (r.ok) break; } } }
-    if (strat === 'balance' && g.month % 24 === 6) { g.buyItem(g.parents.alive && g.age > 35 ? 'tripParents' : 'tripLocal'); if (!g.stuff.car && g.family.married && g.cash > 5000) g.buyItem('car2'); }
+    if (strat === 'balance' && g.month % 24 === 6 && g.cash > g.living * 6) { g.buyItem(g.parents.alive && g.age > 35 ? 'tripParents' : 'tripLocal'); if (!g.stuff.car && g.family.married && g.cash > 5000) g.buyItem('car2'); }
     if (strat === 'biz') { const want = g.hero === 'n2' ? 'service' : g.hero === 'n3' ? 'online' : g.rng.pick(['chicken', 'conv', 'cafe', 'unmanned']); if (g.biz.count < 1 + (g.age >= 40 ? 1 : 0) && g.age >= 30) { const q = g.shopQuote(want); if (g.cash + g.portfolio.get('index').value > q.own * 1.5) { if (g.cash < q.own) g.sell('index', q.own - g.cash + 100); g.openShop(want); } } g.biz.shops.forEach((sh, i) => { if (sh.lossRun >= 8 && sh.fund <= 0) g.closeShop(i); }); }
     const rep = g.endMonth(); { const inc = rep.income.reduce((a, x) => a + x[1], 0); g.__inc = (g.__inc || 0) + inc; g.__net = (g.__net || 0) + rep.net; } if (globalThis.TRACE && g.monthOfYear === 1 && g.age % 3 === 0) console.log(g.age, Math.round(g.cash), 'inc', rep.income.map(x=>x.join(':')).join(','), '| exp', rep.expense.map(x=>x.join(':')).join(','), rep.event?.id || '', rep.notes.join('/'));
     if (g.pending && g.pending.id === 'bizCrisis') { const o = g.pending.opts; g.resolveChoice(g.cash > -o[0].cash + 500 ? 'fix' : 'wait'); }
@@ -46,6 +46,7 @@ function play(hero, strat, seed) {
 if (process.argv[4] === 'trace') { globalThis.TRACE = 1; play(process.argv[5], process.argv[6], +process.argv[7]); process.exit(); }
 if (process.argv[4] === 'find') { for (let i = 0; i < 40; i++) { const g = play(process.argv[5], process.argv[6], 1000 + i * 7919); if (g.flags.ended.end.id === process.argv[7]) { console.log('seed', 1000 + i * 7919, g.age, g.netSeries.filter((_, j) => j % 12 === 0).join(' ')); console.log(g.housing.home.id, Math.round(g.housing.loan.balance), g.career.title, g.career.salary, g.family.married, g.family.kids.length, Math.round(g.cash), g.biz.count); break; } } process.exit(); }
 if (process.argv[4]) { const g = play(process.argv[4], process.argv[5], 1000); console.log(g.netSeries.filter((_, i) => i % 24 === 0).join(" ")); console.log(g.flags.ended.s.r, g.portfolio.list.map(h=>h.id+":"+Math.round(h.value)).join(" "), g.cash, g.biz.count, g.side, g.career.salary); process.exit(); }
+if (process.env.SCORES) { for (const s of process.env.SCORES.split(",")) { const acc = {}; for (let i = 0; i < N; i++) { const g = play(process.env.HERO || "m", s, 1000 + i * 7919); const sc = g.flags.ended.s.r.scores; for (const k in sc) acc[k] = (acc[k] || 0) + sc[k] / N; acc.own = (acc.own || 0) + (g.housing.owned ? 1 : 0) / N; acc.homeP = (acc.homeP||0) + g.flags.ended.s.r.homeP / N; acc.need = (acc.need||0) + g.flags.ended.s.r.need / N; acc.after = (acc.after||0) + g.flags.ended.s.r.after65 / N; acc.left = (acc.left||0) + g.flags.ended.s.r.left / N; acc.mar = (acc.mar || 0) + (g.family.married ? 1 : 0) / N; acc.kids = (acc.kids || 0) + g.family.kids.length / N; acc.bucket = (acc.bucket||0) + g.flags.ended.s.r.bucket.done.length / N; } console.log(s, JSON.stringify(Object.fromEntries(Object.entries(acc).map(([k, v]) => [k, +v.toFixed(1)])))); } process.exit(); }
 const out = {};
 for (const hero of ['m', 'f', 'n1', 'n2', 'n3', 'n4']) for (const s of (process.env.ST || Object.keys(STRATS).join(',')).split(',')) {
   const ends = {}; let raw = 0, net = 0, cov = 0, early = 0; const nets = [];
