@@ -18,6 +18,7 @@ export class Rng {
   chance(p) { return this.next() < p; }
   normal(mu = 0, sd = 1) { const u = Math.max(1e-9, this.next()), v = this.next(); return mu + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   pick(arr) { return arr[Math.floor(this.next() * arr.length)]; }
+  shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(this.next() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
   weighted(items, w) { const tot = items.reduce((s, it) => s + w(it), 0); let r = this.next() * tot; for (const it of items) { r -= w(it); if (r <= 0) return it; } return items[items.length - 1]; }
 }
 

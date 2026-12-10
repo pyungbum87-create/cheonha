@@ -2,7 +2,7 @@
 import { el, img, Sheet } from './kit.js?v=6';
 import { sparkline, lineChart } from './charts.js?v=6';
 import { won } from '../core/core.js?v=6';
-import { ACTIONS, SIDEJOBS, BUSINESSES, BIZ_CRISES, PRODUCTS, HOMES, RENTALS, FEATURES, PARENTS } from '../data.js?v=6';
+import { LIFE_ITEMS, BUCKET, ACTIONS, SIDEJOBS, BUSINESSES, BIZ_CRISES, PRODUCTS, HOMES, RENTALS, FEATURES, PARENTS } from '../data.js?v=6';
 
 const STAT_NAMES = { health: '건강', stress: '스트레스', family: '가족', skill: '기술', perf: '성과' };
 export const statName = (g, k) => (k === 'family' ? (g.family.married ? '가족' : '관계') : STAT_NAMES[k]);
@@ -24,6 +24,7 @@ const HINTS = {
   health: '건강이 낮으면 병원비 사건, 스트레스가 높으면 번아웃이 와요. 나이가 들수록 건강의 최고치가 낮아지니 꾸준히 챙겨요. 건강이 0이 되면 게임이 끝나요.',
   money: '고정비를 줄이면 1년 동안 생활비가 8% 줄어요. 작은 절약이 35년 동안 크게 쌓여요. 생활비는 고정비를 내고 남는 돈이 많을수록 함께 늘어나요.',
   trade: '시즌 소식을 보고 상품 하나와 수량을 골라요. 모든 정보는 공개돼요. 많이 사면 잘 팔릴 때 크게 벌지만 남으면 싸게 정리해야 해요. 온라인 쇼핑몰이 있으면 더 잘 팔려요.',
+  life: '돈을 벌어 차·여행·취미·집 꾸미기를 즐겨요. 차는 해마다 가치가 줄고 유지비가 들어요. 버킷리스트는 60세 결산에 들어가요.',
   assets: '<b>순자산</b> = 가진 것 전부 − 빚. 그래프는 시작부터 매달의 순자산이에요.',
   members: '가족과 곁에 있는 사람들이에요. 친구·동료·동생은 인생 내내 다시 등장하고, 믿음과 형편에 따라 빌려준 돈의 결과가 달라져요. 아이는 해마다 자라고, 부모님은 내가 나이 들수록 건강이 약해지세요.',
 };
@@ -180,6 +181,33 @@ export class TradeSheet extends GameSheet {
         el('p', { cls: 'after' }, `사입 비용 ${won(cost)} · 다 팔리면 매출 ${won(Math.round(o.sell * this.#qty))}(수수료 ${Math.round(g.trade.fee * 100)}% 별도)`),
         el('button', { cls: 'btn primary big', disabled: g.cash < cost || g.time <= 0 ? 'true' : null, on: { click: () => this.act(g.startTrade(o.id, this.#qty)) } }, g.time <= 0 ? '이번 달 행동을 다 썼어요' : g.cash < cost ? '돈이 모자라요' : '사입하고 판매 시작'));
     }
+  }
+}
+
+// 소비·버킷리스트: 돈을 벌어 사는 재미. 여행은 행동 1번, 나머지는 행동을 쓰지 않는다
+export class LifeSheet extends GameSheet {
+  #cat = '차';
+  constructor(...a) { super(...a); this.sheet.classList.add('tall'); }
+  render() {
+    const g = this.game; this.fill(this.statusStrip()); const infl = g.econ.inflIndex;
+    const r = g.retirementPreview();
+    this.body.append(el('h4', {}, `버킷리스트 ${r.bucket.done.length} / ${BUCKET.length}`),
+      el('div', { cls: 'bucket' }, ...BUCKET.map((b) => el('span', { cls: 'bk' + (r.bucket.done.includes(b.id) ? ' on' : '') }, (r.bucket.done.includes(b.id) ? '✓ ' : '') + b.name))),
+      el('p', { cls: 'note' }, `추억 ${g.flags.mem || 0}개 · 해외여행 ${g.flags.abroad || 0}번 · 취미 ${g.flags.hobby || 0}단계. 60세 결산에서 6개 이상 이루면 ‘꿈·목표’ 점수를 가득 받아요.`));
+    const owned = g.stuff.list;
+    if (owned.length) {
+      this.body.append(el('h4', {}, '가진 것'));
+      owned.forEach((x) => this.body.append(this.card(x.item.art, x.item.name, `${x.value ? `지금 가치 ${won(Math.round(x.value))}` : '함께하는 중'}${x.item.upkeep ? ` · 매달 ${Math.round(x.item.upkeep * infl)}만원` : ''}`, null, x.value ? '팔기' : '', () => this.act(g.sellItem(x.id)), !x.value)));
+    }
+    const cats = [...new Set(LIFE_ITEMS.map((x) => x.cat))];
+    this.body.append(el('div', { cls: 'seg cats' }, ...cats.map((c) => el('button', { cls: 'btn' + (c === this.#cat ? ' primary' : ''), on: { click: () => { this.#cat = c; this.render(); } } }, c))));
+    for (const it of LIFE_ITEMS.filter((x) => x.cat === this.#cat)) {
+      const price = Math.round(it.price * infl); const trip = !!it.trip;
+      const blocked = it.need === 'parents' && !g.parents.alive ? '부모님이 계셔야 해요' : it.need === 'ownHome' && !g.housing.owned ? '내 집이 있어야 해요' : it.once && g.stuff.has(it.id) ? '이미 함께해요' : g.cash < price ? `${won(price - g.cash)} 더 필요해요` : trip && g.time <= 0 ? '이번 달 행동을 다 썼어요' : '';
+      const sub = `${won(price)}${it.upkeep ? ` · 매달 ${Math.round(it.upkeep * infl)}만원` : ''}${it.car ? ' · 해마다 가치 약 13%↓' : it.keep ? ` · 되팔면 ${Math.round(it.resale * 100)}%` : ''}${trip ? ' · 행동 1번' : ''}`;
+      this.body.append(this.card(it.art, it.name, sub, chips(it.effect || {}), trip ? '다녀오기' : '사기', () => this.act(g.buyItem(it.id)), !!blocked, blocked));
+    }
+    this.body.append(el('p', { cls: 'note' }, '비싼 걸 많이 산다고 점수가 오르지는 않아요. 경험과 관계, 그리고 노후 준비 사이에서 균형을 잡아요.'));
   }
 }
 

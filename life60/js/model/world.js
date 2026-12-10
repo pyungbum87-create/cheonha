@@ -1,5 +1,5 @@
 // 세상 쪽: 경제 국면, 사건 뽑기, 엔딩 판정
-import { PHASES, PHASE_NEXT, EVENTS, ENDINGS, CHAPTER_GOALS, PUBLIC_PENSION } from '../data.js?v=6';
+import { PHASES, PHASE_NEXT, EVENTS, ENDINGS, CHAPTER_GOALS, PUBLIC_PENSION, BUCKET } from '../data.js?v=6';
 
 export class Economy {
   #phaseId = 'normal'; #left = 14; #rate = 0.045; #prevRate = 0.045; #infl = 1; #re = 1; #idx = 1;
@@ -58,7 +58,19 @@ const CONDS = {
   earlyRetireAge: (g) => g.career.employed && !g.career.reemployed && g.age >= 52 && g.age <= 57,
   kidGrown: (g) => g.family.kidsAtHome.some((k) => k.age >= 25),
   lastYear: (g) => g.age === 59 && g.monthOfYear >= 6,
+  hasCar: (g) => !!g.stuff.car,
+  oldCar: (g) => (g.stuff.car?.months || 0) >= 96,
+  ownHome: (g) => g.housing.owned,
+  notMarried: (g) => !g.family.married,
+  married: (g) => g.family.married,
+  dual: (g) => g.family.dualIncome,
+  kidYoung: (g) => g.family.kidsAtHome.some((k) => k.age >= 5 && k.age <= 12),
+  kidAdult: (g) => g.family.kids.some((k) => k.age >= 27) && !g.flags.kidWed,
+  hasHobby: (g) => (g.flags.hobby || 0) >= 1,
+  healthWarn: (g) => g.age >= 40 && g.stats.get('health') < 65,
 };
+// 나이대별 한 달 사건 확률(사람·기회 사건은 따로)
+const DENSITY = [[30, 0.4], [40, 0.38], [50, 0.42], [99, 0.46]];
 
 export class EventDeck {
   #cool = {};
@@ -68,11 +80,13 @@ export class EventDeck {
     if (due >= 0) { const [x] = q.splice(due, 1); const ev = EVENTS.find((e) => e.id === x.id); if (ev) return ev; }
     const must = EVENTS.find((e) => e.weight >= 40 && !(this.#cool[e.id] > game.month) && CONDS[e.cond]?.(game));
     if (must) { this.#cool[must.id] = 9999; return must; }
-    if (!rng.chance(0.33)) return null;
-    const ok = EVENTS.filter((e) => !e.chain && e.weight > 0 && (!e.cond || CONDS[e.cond](game)) && !(this.#cool[e.id] > game.month));
+    if (!rng.chance(DENSITY.find(([a]) => game.age < a)[1])) return null;
+    const mo = game.monthOfYear;
+    const ok = EVENTS.filter((e) => !e.chain && e.weight > 0 && (!e.cond || CONDS[e.cond](game)) && !(this.#cool[e.id] > game.month)
+      && (!e.band || (game.age >= e.band[0] && game.age <= e.band[1])) && (!e.season || e.season.includes(mo)));
     if (!ok.length) return null;
     const e = rng.weighted(ok, (x) => x.weight);
-    this.#cool[e.id] = e.once ? 9999 : game.month + 10;
+    this.#cool[e.id] = e.once ? 9999 : game.month + (e.cool ?? 18);
     return e;
   }
   byId(id) { return EVENTS.find((e) => e.id === id) || null; }
@@ -86,7 +100,7 @@ export class Retirement {
   // project: 60세 전이면 지금 속도로 60세까지 간다고 보고 계산(연금은 계속 쌓이고 순자산은 최근 추세대로)
   static review(g, project = false) {
     const infl = g.econ.inflIndex; const yearsLeft = project ? Math.max(0, g.monthsLeft / 12) : 0;
-    const need = Math.round(g.family.livingCost(infl, g.surplus * 0.6) * 0.85 + (g.housing.owned ? 0 : g.housing.monthlyRent(infl)) + g.housing.loanMonthly(g.econ));
+    const need = Math.round(g.family.livingCost(infl, g.surplus * 0.6) * (g.flags.retirePlan ? 0.8 : 0.85) + g.stuff.upkeep(infl) + (g.housing.owned ? 0 : g.housing.monthlyRent(infl)) + g.housing.loanMonthly(g.econ));
     const publicP = Math.round(g.career.publicPension + (g.career.employed ? Math.min(PUBLIC_PENSION.salaryCap, g.career.salary) * PUBLIC_PENSION.perYear * yearsLeft : 0));
     const privateP = Math.round(g.pension.annuity + (project ? g.pension.monthly * 12 * yearsLeft / 240 : 0));
     const shop = Math.round(g.biz.shops.reduce((s, b) => s + Math.max(0, b.avg) * 0.6, 0)); // 은퇴 뒤엔 사람을 써서 평균 이익의 60%
@@ -105,17 +119,28 @@ export class Retirement {
     const coverage = need > 0 ? after65 / need : 1;
     // 남은 돈을 25년에 나눠 쓴다고 보고 충당률을 보탠다
     const effective = need > 0 ? (after65 + Math.max(0, left) / ((Retirement.LIFE_AFTER - 5) * 12)) / need : 1;
+    const bucket = Bucket.check(g, effective);
     const scores = {
-      cover: Math.round(35 * Math.min(1, effective)),
-      safety: Math.round(10 * (otherDebt <= 0 && g.housing.loan.balance < need * 24 ? 1 : Math.max(0, 1 - g.debt / Math.max(1, g.assets))) + 10 * Math.min(1, Math.max(0, g.cash + g.portfolio.get('deposit').value) / (need * 6))),
+      cover: Math.round(30 * Math.min(1, effective)),
+      safety: Math.round(7 * (otherDebt <= 0 && g.housing.loan.balance < need * 24 ? 1 : Math.max(0, 1 - g.debt / Math.max(1, g.assets))) + 8 * Math.min(1, Math.max(0, g.cash + g.portfolio.get('deposit').value) / (need * 6))),
       health: Math.round(20 * Math.min(1, g.stats.get('health') / g.healthCap) - (g.flags.bigIllness ? 3 : 0)),
-      people: Math.round(15 * g.relationScore / 100),
-      goals: Math.round(10 * ChapterGoals.ratio(g)),
+      people: Math.round(20 * g.relationScore / 100),
+      life: Math.round(10 * Math.min(1, bucket.done.length / 6) + 5 * ChapterGoals.ratio(g)),
     };
     Object.keys(scores).forEach((k) => { scores[k] = Math.max(0, scores[k]); });
     const raw = Object.values(scores).reduce((a, b) => a + b, 0);
-    return { need, publicP, privateP, shop, work, homeP, after65, before65, usable: Math.round(usable), gap: Math.round(gap), left: Math.round(left), monthlyShort, yearsOk, coverage, effective, scores, raw, score: Math.round(raw * g.origin.diff), startAge: PUBLIC_PENSION.startAge };
+    return { bucket, need, publicP, privateP, shop, work, homeP, after65, before65, usable: Math.round(usable), gap: Math.round(gap), left: Math.round(left), monthlyShort, yearsOk, coverage, effective, scores, raw, score: Math.round(raw * g.origin.diff), startAge: PUBLIC_PENSION.startAge };
   }
+}
+
+// 버킷리스트 12개 판정(60세 결산)
+export class Bucket {
+  static TEST = {
+    home: (g) => g.housing.owned, dreamCar: (g) => (g.flags.carTier || 0) >= 2, abroad3: (g) => (g.flags.abroad || 0) >= 3, parentsTrip: (g) => !!g.flags.parentsTrip,
+    memories: (g) => (g.flags.mem || 0) >= 15, shop3y: (g) => (g.flags.shopMonths || 0) >= 36, noDebt: (g) => g.debt <= 1, healthy: (g) => g.stats.get('health') >= g.healthCap * 0.85,
+    friendship: (g) => g.people.get('friend').close >= 75, hobby: (g) => (g.flags.hobby || 0) >= 3, challenge: (g) => !!g.flags.challenge, fund: (g, eff) => eff >= 1,
+  };
+  static check(g, eff) { const done = BUCKET.filter((b) => Bucket.TEST[b.id](g, eff)).map((b) => b.id); return { done, all: BUCKET }; }
 }
 
 // 장 결산 목표: 고른 목표를 5년 뒤에 판정한다
@@ -146,8 +171,8 @@ export class EndingJudge {
     ['bankrupt', (s) => s.bankrupt],
     ['health', (s) => s.healthEnd],
     ['boss', (s) => s.bossShop && s.r.effective >= 0.8],
-    ['ready', (s) => s.r.effective >= 1 && s.raw >= 80],
-    ['expert', (s) => s.skill >= 85 && (s.employed || s.newChallenge) && s.r.effective >= 0.6],
+    ['ready', (s) => s.r.effective >= 1 && s.raw >= 72],
+    ['expert', (s) => s.skill >= 88 && (s.employed || s.newChallenge) && s.r.effective >= 0.6],
     ['comeback', (s) => s.hadSetback && s.r.effective >= 0.7],
     ['challenge', (s) => s.newChallenge && s.r.effective >= 0.5],
     ['happy', (s) => s.healthRatio >= 0.8 && s.family >= 70 && s.r.effective >= 0.5],

@@ -2,7 +2,7 @@
 import { el, img } from './kit.js?v=6';
 import { won } from '../core/core.js?v=6';
 import { lineChart } from './charts.js?v=6';
-import { CHAPTER_GOALS } from '../data.js?v=6';
+import { CHAPTER_GOALS, ART_SEX } from '../data.js?v=6';
 
 class Overlay {
   constructor(ui, cls) { this.ui = ui; this.node = el('div', { cls: 'overlay ' + cls }); }
@@ -29,22 +29,34 @@ export class EventCard extends Overlay {
     proposal: [['yes', '결혼한다', '−1,200만원'], ['no', '지금은 아니다', '']], baby: [['yes', '아이를 갖는다', '지출↑ 행복↑'], ['no', '아직은 둘이서', '']],
   };
   constructor(ui, rep) { super(ui, 'story'); this.rep = rep; }
+  // 그림 속 사람이 내 주인공과 성별이 다르면 내 얼굴 표정으로 바꾼다
+  static artFor(g, art) {
+    if (art.startsWith('m_')) art = g.gender + art.slice(1);
+    const s = ART_SEX[art]; if (!s || s[0] === g.gender) return art;
+    const emo = g.hero.startsWith('n') && !['joy', 'neutral', 'smile', 'tired', 'worried'].includes(s[1]) ? 'neutral' : s[1];
+    return `${g.hero}_${emo}`;
+  }
   open(done) {
     const g = this.ui.game; const e = this.rep.event;
-    const art = e.art.startsWith('m_') ? g.gender + e.art.slice(1) : e.art;
+    const art = EventCard.artFor(g, e.art);
     const foot = el('div', { cls: 'story-opts' });
+    const title = el('h3', {}, e.title); const msg = el('p', { cls: 'story-msg' }, e.msg || ''); if (!e.msg) msg.hidden = true;
     const card = el('div', { cls: 'story-card' + (e.chain ? ' chain' : '') },
       el('div', { cls: 'story-art' }, img(art, '')),
       el('small', { cls: 'story-kicker' }, e.chain ? '📌 예전 선택이 돌아왔다' : g.pending ? '선택의 순간' : '이번 달 일어난 일'),
-      el('h3', {}, e.title), e.msg ? el('p', { cls: 'story-msg' }, e.msg) : null, foot);
+      title, msg, foot);
     const finish = (text) => { foot.replaceChildren(...[text ? el('p', { cls: 'story-result' }, text) : null, el('button', { cls: 'btn primary big', on: { click: () => this.close(done) } }, '계속')].filter(Boolean)); this.ui.sound.tap(); };
-    if (g.pending) {
-      const p = g.pending;
+    // 선택지 그리기. 조사처럼 선택 뒤에 새 선택이 이어지면 결과를 보여 주고 다시 그린다
+    const choose = () => {
+      const p = g.pending; foot.replaceChildren();
       const opts = p.opts ? p.opts.map((o) => [o.k, o.label, o.note || '', g.canAfford(o)]) : EventCard.CHOICES[p.choice].map(([k, t, n]) => [k, t, n, true]);
       const safe = p.opts ? p.safe : EventCard.SAFE_NO.includes(p.choice) ? 'no' : null;
-      opts.forEach(([k, t, n, can]) => foot.append(el('button', { cls: 'btn opt' + (k === safe ? ' primary' : ''), disabled: can ? null : 'true', on: { click: () => { this.ui.platform.vibrate(); finish(g.resolveChoice(k)); this.ui.refresh(); } } },
-        el('b', {}, t), n || !can ? el('small', {}, can ? n : '돈이 모자라요') : null)));
-    } else finish('');
+      opts.forEach(([k, t, n, can]) => foot.append(el('button', { cls: 'btn opt' + (k === safe ? ' primary' : ''), disabled: can ? null : 'true', on: { click: () => {
+        this.ui.platform.vibrate(); const text = g.resolveChoice(k); this.ui.refresh();
+        if (g.pending) { title.textContent = g.pending.title; msg.textContent = text; msg.hidden = false; this.ui.sound.tap(); choose(); } else finish(text);
+      } } }, el('b', {}, t), n || !can ? el('small', {}, can ? n : '돈이 모자라요') : null)));
+    };
+    if (g.pending) choose(); else finish('');
     this.node.append(card); this.mount();
   }
 }
@@ -55,7 +67,7 @@ export class Celebrate extends Overlay {
   open(done) {
     const colors = ['#D6AD55', '#71977C', '#607D96', '#BF7068', '#8B859D'];
     const bits = Array.from({ length: 28 }, (_, i) => el('i', { cls: 'confetti', style: `left:${(i * 37) % 100}%;background:${colors[i % 5]};animation-delay:${(i % 7) * 0.08}s;animation-duration:${1.6 + (i % 5) * 0.25}s` }));
-    this.node.append(...bits, el('div', { cls: 'cele-card' }, el('div', { cls: 'cele-art' }, img(this.ms.art, '')), el('b', {}, this.ms.title),
+    this.node.append(...bits, el('div', { cls: 'cele-card' }, el('div', { cls: 'cele-art' }, img(EventCard.artFor(this.ui.game, this.ms.art), '')), el('b', {}, this.ms.title),
       el('button', { cls: 'btn primary big', on: { click: () => this.close(done) } }, '좋아요!')));
     this.ui.sound.fanfare(); this.ui.platform.vibrate(40); this.mount();
   }

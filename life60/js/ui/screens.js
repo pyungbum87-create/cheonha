@@ -1,9 +1,10 @@
 // 화면들: 공통 틀(Screen) + 타이틀·선택·인트로·집·월말 보고·엔딩
 import { el, img, artUrl, countTo } from './kit.js?v=6';
 import { won } from '../core/core.js?v=6';
+import { EventCard } from './flow.js?v=6';
 import { NAMES, HEROES, ORIGINS, JOBS, HOMES, CHAPTER_GOALS, heroOf } from '../data.js?v=6';
 import { HeroAnimator } from './animator.js?v=6';
-import { ActionSheet, SideSheet, TradeSheet, BizSheet, InvestSheet, EstateSheet, AssetSheet, FamilySheet, statName, STAT_ICONS } from './panels.js?v=6';
+import { ActionSheet, SideSheet, TradeSheet, LifeSheet, BizSheet, InvestSheet, EstateSheet, AssetSheet, FamilySheet, statName, STAT_ICONS } from './panels.js?v=6';
 import { lineChart } from './charts.js?v=6';
 
 class Screen {
@@ -83,7 +84,7 @@ export class HomeScreen extends Screen {
     this.sheets = {
       work: () => new ActionSheet(ui, 'work', '직장'), family: () => new ActionSheet(ui, 'family', statName(ui.game, 'family')),
       health: () => new ActionSheet(ui, 'health', '건강'), money: () => new ActionSheet(ui, 'money', '가계'),
-      side: () => new SideSheet(ui, '부업', 'side'), trade: () => new TradeSheet(ui, '장사 미니게임', 'trade'), biz: () => new BizSheet(ui, '창업', 'biz'), invest: () => new InvestSheet(ui, '투자·연금', 'invest'),
+      side: () => new SideSheet(ui, '부업', 'side'), trade: () => new TradeSheet(ui, '장사 미니게임', 'trade'), life: () => new LifeSheet(ui, '소비·버킷리스트', 'life'), biz: () => new BizSheet(ui, '창업', 'biz'), invest: () => new InvestSheet(ui, '투자·연금', 'invest'),
       estate: () => new EstateSheet(ui, '집·부동산', 'estate'), assets: () => new AssetSheet(ui, '내 자산', 'assets'), members: () => new FamilySheet(ui, '우리 가족', 'members'),
     };
   }
@@ -153,7 +154,7 @@ export class HomeScreen extends Screen {
         el('div', { cls: 'dock-head time' }, el('span', {}, '이번 달 행동'), el('span', { cls: 'tdots' }, ...dots), el('b', {}, `${g.time}/3`), g.time === 3 && g.lastActions.length && !this.ui.tutorial?.active ? el('button', { cls: 'repeat', on: { click: () => { const r = g.repeatLast(); this.ui.acted(r); this.render(); } } }, '↻ 지난달처럼') : el('small', {}, g.time ? '아래 메뉴에서 1번씩 써요' : '다 썼어요 · 다음 달로!')),
         el('div', { cls: 'tabs' }, tab('work', 'menu_work', '직장'), tab('side', 'menu_sidejob', '부업'), tab('biz', 'menu_startup', '창업'),
           tab('family', 'menu_family', statName(g, 'family')), tab('health', 'menu_health', '건강'), tab('money', 'menu_assets', '가계')),
-        el('div', { cls: 'free-row' }, el('small', {}, '행동\n안 씀'), ftab('invest', 'menu_invest', '투자·연금'), ftab('estate', 'menu_realestate', '부동산'), ftab('assets', 'fin_networth', '내 자산')),
+        el('div', { cls: 'free-row' }, el('small', {}, '행동\n안 씀'), ftab('invest', 'menu_invest', '투자·연금'), ftab('estate', 'menu_realestate', '부동산'), ftab('assets', 'fin_networth', '내 자산'), ftab('life', 'menu_achieve', '소비·꿈')),
         el('button', { cls: 'btn next' + (g.time ? '' : ' ready'), on: { click: () => this.ui.nextMonth() } }, el('span', {}, `다음 달로 ▶ ${nextM}월`), el('small', {}, `이번 달 예상 ${won(fc, { sign: true })}`))));
     if (prev && prev.cash !== now.cash) countTo(cashNode, prev.cash, now.cash, won);
     if (prev && prev.net !== now.net) countTo(netNode, prev.net, now.net, won);
@@ -205,10 +206,13 @@ export class EndingScreen extends Screen {
     this.node.replaceChildren(
       el('small', { cls: 'kicker end-kicker' }, end.early ? `${s.age}세, 인생이 멈췄다` : `${g.name}, 60세`),
       el('h2', { cls: 'end-q' }, '꿈꾸던 노후가 되었나요?'),
-      img(end.art, 'end-art'),
+      img(EventCard.artFor(g, end.art), 'end-art'),
       el('div', { cls: 'end-box' }, el('span', { cls: 'grade g' + end.grade }, end.grade), el('h2', {}, end.title), el('p', {}, end.text),
         el('div', { cls: 'score-big' }, el('small', {}, `노후 준비 점수 (${g.origin.diffName} ×${g.origin.diff})`), el('b', {}, score)),
-        bar('노후 생활비', r.scores.cover, 35), bar('빚·비상금', r.scores.safety, 20), bar('건강', r.scores.health, 20), bar('사람 관계', r.scores.people, 15), bar('5년 목표', r.scores.goals, 10),
+        bar('노후 생활비', r.scores.cover, 30), bar('빚·비상금', r.scores.safety, 15), bar('건강', r.scores.health, 20), bar('사람 관계', r.scores.people, 20), bar('꿈·목표', r.scores.life, 15),
+        el('h4', {}, `나의 버킷리스트 ${r.bucket.done.length} / ${r.bucket.all.length}`),
+        el('div', { cls: 'bucket' }, ...r.bucket.all.map((b) => el('span', { cls: 'bk' + (r.bucket.done.includes(b.id) ? ' on' : '') }, (r.bucket.done.includes(b.id) ? '✓ ' : '') + b.name))),
+        el('div', { cls: 'facts life-rec' }, el('div', {}, el('small', {}, '여행'), el('b', {}, `${g.flags.abroad || 0}번 해외`)), el('div', {}, el('small', {}, '소중한 추억'), el('b', {}, `${g.flags.mem || 0}개`)), el('div', {}, el('small', {}, '오랜 친구와'), el('b', {}, `친밀 ${Math.round(g.people.get('friend').close)}`))),
         el('h4', {}, '60세 이후 계산 (가상)'),
         row('필요한 월 생활비', won(r.need)),
         row('65세부터 공적연금', `월 ${won(r.publicP)}`), r.privateP ? row('개인연금', `월 ${won(r.privateP)}`) : null, r.homeP ? row('주택연금', `월 ${won(r.homeP)}`) : null,
