@@ -352,6 +352,20 @@ button.money{display:flex;align-items:flex-end;gap:8px;width:100%;border:none;ba
 .celebrate.bad .cele-card{background:#f4ece6}
 @media (prefers-reduced-motion:reduce){.bg.kb,.amb i,.amb-light,.story-art img,.cele-art img{animation:none}}
 .rep-wrap{margin-left:auto;display:flex;gap:6px}.rep-wrap .repeat{margin-left:0}.repeat.ff{background:#F3E8C8;color:#8a6a1e}
+/* 제목 화면 겹 그림 */
+.tl-scene{position:absolute;inset:0;overflow:hidden}
+.tl-back{animation:tlBack 40s ease-in-out infinite alternate;transform-origin:50% 40%}
+@keyframes tlBack{0%{transform:scale(1.04) translateX(-1.5%)}100%{transform:scale(1.08) translateX(1.5%)}}
+.tl-front{animation:tlFront 40s ease-in-out infinite alternate,stillBreath 4.2s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes tlFront{0%{transform:scale(1.02) translateX(1%)}100%{transform:scale(1.03) translateX(-1%)}}
+.tl-clouds i{position:absolute;left:-30%;width:var(--w);height:calc(var(--w)*.32);border-radius:99px;background:rgba(255,255,255,.75);filter:blur(1px);box-shadow:30px -10px 0 4px rgba(255,255,255,.7);animation:cloud 46s linear infinite}
+@keyframes cloud{to{transform:translateX(150vw)}}
+@media (prefers-reduced-motion:reduce){.tl-back,.tl-front,.tl-clouds i,.hero.still{animation:none}}
+/* 나이 든 주인공: 그림 한 장을 숨쉬기·흔들기로 */
+.hero.still{width:auto;height:100%;max-height:330px;object-fit:contain;transform-origin:50% 100%;animation:stillBreath 3.8s ease-in-out infinite,stillSway 9s ease-in-out infinite}
+@keyframes stillBreath{0%,100%{scale:1 1}50%{scale:1.008 1.016}}
+@keyframes stillSway{0%,100%{rotate:-.5deg}50%{rotate:.5deg}}
+.hero.still.react{animation:hop .55s var(--spring),stillBreath 3.8s ease-in-out infinite}
 /* 가족·친구 메시지 알림 */
 .msg-pop{position:absolute;left:12px;right:12px;bottom:calc(300px + env(safe-area-inset-bottom));z-index:45;display:flex;align-items:center;gap:10px;padding:10px 14px;border:none;border-radius:18px;background:rgba(255,252,245,.97);box-shadow:0 10px 30px rgba(40,34,28,.25);font:inherit;text-align:left;color:inherit;animation:msgIn .45s var(--spring)}
 .msg-pop .msg-face{width:44px;height:44px;flex:none;border-radius:50%;object-fit:cover;object-position:top;background:#F4EFE6}

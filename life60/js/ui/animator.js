@@ -1,3 +1,4 @@
+import { artUrl } from './kit.js?v=6';
 // 주인공 움직임: 런팟 영상에서 뽑은 프레임 묶음(art/hero/<주인공>/<동작>.webp)을 캔버스에 재생한다.
 // 바깥에는 node, setStage(), react()만 보인다. 그림 불러오기·대기 동작 고르기·눈 깜빡임은 안에서 처리한다.
 
@@ -128,4 +129,21 @@ export class HeroAnimator {
     this.#ctx.clearRect(0, 0, w, h);
     this.#ctx.drawImage(rec.img, frame * w, 0, w, h, 0, 0, w, h);
   }
+}
+
+// 나이 든 주인공(45세 이상): 그림 한 장을 숨쉬기·살짝 흔들기로 살아 있게 보인다. 바깥에 보이는 것은 HeroAnimator와 같다(node, setStage, react)
+export class StillHero {
+  static ART = (hero, age) => `${hero}_body${age >= 53 ? 56 : 47}`;
+  #hero; #art; #img;
+  constructor(hero, age) {
+    this.#hero = hero; this.#art = StillHero.ART(hero, age);
+    this.#img = document.createElement('img'); this.#img.className = 'hero still'; this.#img.alt = '';
+    this.#img.src = artUrl(this.#art);
+  }
+  get hero() { return this.#hero; }
+  get node() { return this.#img; }
+  get art() { return this.#art; }
+  static has(hero, age) { return !!artUrl(StillHero.ART(hero, age)); }
+  setStage() {}
+  react() { this.#img.classList.remove('react'); void this.#img.offsetWidth; this.#img.classList.add('react'); }
 }

@@ -6,4 +6,8 @@ export class WebPlatform {
   load(key) { try { const s = localStorage.getItem(PREFIX + key); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
   remove(key) { try { localStorage.removeItem(PREFIX + key); } catch (e) { /* 무시 */ } }
   vibrate(ms = 15) { try { navigator.vibrate?.(ms); } catch (e) { /* 무시 */ } }
+  async init() {}
+  onBack() {}
+  exit() {}
+  get isToss() { return false; }
 }

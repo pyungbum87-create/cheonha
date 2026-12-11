@@ -2,6 +2,7 @@
 import { EventBus } from './core/core.js?v=6';
 import { Game } from './model/Game.js?v=6';
 import { WebPlatform } from './platform/WebPlatform.js?v=6';
+import { TossPlatform } from './platform/TossPlatform.js?v=6';
 import { loadManifest, el, img, Toast } from './ui/kit.js?v=6';
 import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=6';
 import { SoundSystem } from './ui/sound.js?v=6';
@@ -87,6 +88,14 @@ class App {
     const close = () => { pop.classList.add('out'); setTimeout(() => pop.remove(), 400); };
     pop.addEventListener('click', close); this.root.append(pop); this.sound.page(); setTimeout(close, 5200);
   }
+  // 뒤로 가기: 맨 위 안내창 → 메뉴 창 → (집·제목 화면이면) 종료 확인. 사건·결산 카드는 선택을 끝내야 닫힌다
+  back() {
+    const modal = [...this.root.querySelectorAll('.modal')].pop(); if (modal) { modal.remove(); return; }
+    const sheet = [...this.root.querySelectorAll('.sheet-wrap.on')].pop(); if (sheet) { sheet.querySelector('.x')?.click(); return; }
+    if (this.root.querySelector('.overlay')) return;
+    if (this.current === 'select' || this.current === 'intro') { this.go('title'); return; }
+    this.confirm('게임을 종료할까요?<br><small>지금까지의 인생은 자동으로 저장돼요.</small>', '종료', () => { this.save(); this.platform.exit(); });
+  }
   #recordEnding(id) { const seen = new Set(this.platform.load('endings') || []); seen.add(id); this.platform.save('endings', [...seen]); }
   get endingsSeen() { return (this.platform.load('endings') || []).length; }
   get endingsTotal() { return ENDINGS.length; }
@@ -152,8 +161,11 @@ class App {
 }
 
 (async () => {
-  await loadManifest();
-  const app = new App(document.getElementById('app'), new WebPlatform());
+  // 토스 앱 안이면 toss/bridge.js가 window.__AIT를 만들어 둔다
+  const platform = window.__AIT ? new TossPlatform(window.__AIT) : new WebPlatform();
+  await Promise.all([loadManifest(), platform.init()]);
+  const app = new App(document.getElementById('app'), platform);
+  platform.onBack(() => app.back());
   window.__app = app; // 자동 테스트용
   app.go('title');
 })();

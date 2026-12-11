@@ -6,7 +6,7 @@ import { NAMES, HEROES, ORIGINS, JOBS, HOMES, CHAPTER_GOALS, CAREER, heroOf } fr
 // 시작 월급(직급 배수 반영)과 첫 중간 결산 나이(시작하고 3년 뒤 이후의 5의 배수)
 const originPay = (o) => Math.round(o.salary * CAREER[o.level || 0].mult);
 const firstReviewAge = (age) => { let a = Math.ceil((age + 3) / 5) * 5; return Math.min(a, 60); };
-import { HeroAnimator } from './animator.js?v=6';
+import { HeroAnimator, StillHero } from './animator.js?v=6';
 import { ActionSheet, SideSheet, TradeSheet, LifeSheet, BizSheet, InvestSheet, EstateSheet, AssetSheet, FamilySheet, statName, STAT_ICONS } from './panels.js?v=6';
 import { lineChart } from './charts.js?v=6';
 
@@ -20,12 +20,18 @@ export class TitleScreen extends Screen {
   render() {
     const hasSave = !!this.ui.hasSave;
     this.node.className = 'screen title on';
-    this.node.replaceChildren(el('img', { src: artUrl('bg_title'), cls: 'full' }),
+    // 겹 그림(뒤 배경·구름·앞 인물)이 있으면 서로 다른 속도로 움직여 깊이감을 준다
+    const layered = artUrl('title_back') && artUrl('title_front');
+    const scene = layered
+      ? el('div', { cls: 'tl-scene' }, el('img', { src: artUrl('title_back'), cls: 'full tl-back' }),
+        el('div', { cls: 'tl-clouds' }, ...[0, 1, 2, 3].map((i) => el('i', { style: `top:${6 + i * 7}%;animation-delay:-${i * 11}s;--w:${90 + i * 30}px` }))),
+        el('img', { src: artUrl('title_front'), cls: 'full tl-front' }))
+      : el('img', { src: artUrl('bg_title'), cls: 'full' });
+    this.node.replaceChildren(scene,
       el('div', { cls: 'title-box' }, el('small', { cls: 'kicker' }, '26세부터 40세까지, 저마다 다른 나이에서 60세까지'), el('h1', {}, '60세의 나'), el('p', {}, '내 선택이 쌓여 어떤 60세가 될까?'),
         hasSave ? el('button', { cls: 'btn primary big', on: { click: () => this.ui.continueGame() } }, '이어하기') : null,
         el('button', { cls: 'btn big' + (hasSave ? '' : ' primary'), on: { click: () => (hasSave ? this.ui.confirm('새로 시작하면 지금까지 하던 인생이 지워져요.<br>정말 새로 시작할까요?', '새로 시작', () => this.ui.go('select')) : this.ui.go('select')) } }, hasSave ? '새 인생 시작' : '인생 시작하기'),
-        el('p', { cls: 'dex' }, `엔딩 도감 ${this.ui.endingsSeen} / ${this.ui.endingsTotal}`),
-        el('small', { cls: 'fine' }, '게임 속 금융 수치·상품·제도는 모두 가상입니다. 실제 투자 조언이 아닙니다.')));
+        el('p', { cls: 'dex' }, `엔딩 도감 ${this.ui.endingsSeen} / ${this.ui.endingsTotal}`)));
   }
 }
 
@@ -103,7 +109,10 @@ export class HomeScreen extends Screen {
   #anim = null;
   // 주인공 움직임(대기 동작은 계속 이어지고, 행동을 하면 반응 동작)
   heroNode(g) {
-    if (!this.#anim || this.#anim.hero !== g.hero) this.#anim = new HeroAnimator(g.hero, g.wealthStage);
+    // 45세부터는 나이 든 모습(그림 한 장 + 숨쉬기·흔들기)
+    const old = g.age >= 45 && StillHero.has(g.hero, g.age);
+    if (old && (!(this.#anim instanceof StillHero) || this.#anim.art !== StillHero.ART(g.hero, g.age))) this.#anim = new StillHero(g.hero, g.age);
+    if (!old && (!this.#anim || this.#anim instanceof StillHero || this.#anim.hero !== g.hero)) this.#anim = new HeroAnimator(g.hero, g.wealthStage);
     this.#anim.setStage(g.wealthStage);
     const pose = this.ui.takePose(); if (pose) setTimeout(() => this.#anim.react(pose), 150);
     return this.#anim.node;
