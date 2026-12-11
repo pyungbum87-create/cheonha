@@ -17,7 +17,11 @@ export class Stats {
 export class Career {
   #job; #level = 0; #base; #employed = true; #negotiatedYear = -1; #unempMonths = 0; #yearsAtLevel = 0; #bonus = 0;
   #pensionMonthly = 0; #yearPay = 0; #yearMonths = 0; #reemployed = false; #lastTry = -99; #start; #capped = false; #months = 0; #self = false;
-  constructor(jobId = 'office', salary = 260) { this.#job = jobId; this.#base = salary; this.#start = salary; }
+  // level: 시작 직급, priorMonths: 이 게임 전에 일한 개월(그만큼 가상 공적연금이 쌓여 있다)
+  constructor(jobId = 'office', salary = 260, level = 0, priorMonths = 0) {
+    this.#job = jobId; this.#base = salary; this.#start = salary; this.#level = level;
+    this.#pensionMonthly = salary * 0.85 * (priorMonths / 12) * PUBLIC_PENSION.perYear;
+  }
   // 기본급 상한: 출발 월급 × 직업별 배수(물가는 해마다 인상에 포함)
   // 경력이 쌓일수록(그리고 물가만큼) 상한도 오른다. capMult = 35년 뒤 실질 최고 배수
   get #cap() { const y = this.#months / 12; return Math.round(this.#start * Math.pow(1.024, y) * Math.min(this.job.capMult, 1.25 + 0.04 * y)); }
@@ -115,6 +119,8 @@ export class Family {
   toggleDual() { this.#dual = !this.#dual; return this.#dual; }
   date() { this.#dates++; }
   marry() { this.#married = true; this.#dual = true; this.#dates = 0; }
+  // 이미 가정을 꾸린 채 시작하는 인생
+  setup(f, rng) { if (f.married) { this.marry(); this.#dual = f.dual ?? true; } (f.kids || []).forEach((k) => this.#kids.push({ ...k, name: rng.pick(NAMES.babies) })); }
   haveBaby(rng) { const boy = rng.chance(0.5); const k = { id: boy ? 'son' : 'daughter', age: 0, name: rng.pick(NAMES.babies) }; this.#kids.push(k); return k; }
   kidOut() { const k = this.#kids.find((x) => !x.out && x.age >= 24); if (k) k.out = true; return k; }
   startFrugal() { this.#frugal = 12; }
@@ -123,7 +129,8 @@ export class Family {
   livingCost(inflIndex, surplus = 0) {
     const f = (this.#frugal > 0 ? 0.92 : 1) * this.#livingMult;
     const base = ((this.#married ? LIVING.married : LIVING.single) + LIVING.perKid * this.kidsAtHome.length) * inflIndex;
-    const creep = Math.max(0, surplus - LIVING.creepBase * inflIndex) * LIVING.creep * (this.#frugal > 0 ? 0.5 : 1);
+    // 기본 생활비까지 내고도 남는 돈이 있어야 생활 수준이 오른다(외벌이 가족이 빚지며 씀씀이가 커지지 않게)
+    const creep = Math.max(0, surplus - base - LIVING.creepBase * inflIndex) * LIVING.creep * (this.#frugal > 0 ? 0.5 : 1);
     return Math.round((base + creep) * f);
   }
   eduCost(inflIndex) {
@@ -141,7 +148,7 @@ export class Family {
 // 부모님: 주인공이 나이 들수록 건강이 약해지고, 형편에 따라 부양·상속이 달라진다
 export class Parents {
   #type; #health = 85; #care = false; #carePaid = false; #inherited = false; #alive = true;
-  constructor(type = 'normal') { this.#type = type; }
+  constructor(type = 'normal', heroAge = 25) { this.#type = type; this.#health = Math.max(55, 85 - Math.max(0, heroAge - 25) * 1.6); }
   get type() { return this.#type; }
   get info() { return PARENTS[this.#type]; }
   get health() { return this.#health; }

@@ -17,9 +17,11 @@ export class Game {
   constructor(bus, hero = 'm', seed) {
     const h = heroOf(hero); const o = ORIGINS[h.id];
     this.bus = bus; this.hero = h.id; this.gender = h.sex; this.rng = new Rng(seed);
-    this.month = 0; this.cash = o.cash; this.time = START.timePerMonth;
-    this.stats = new Stats({ ...START.stats }); this.career = new Career(o.job, o.salary);
-    this.family = new Family(this.career.job.livingMult || 1); this.parents = new Parents(o.parents); this.loans = new PersonalDebts(o.debts);
+    this.month = 0; this.cash = o.cash; this.time = START.timePerMonth; this.startAge = o.age || START.age;
+    this.stats = new Stats({ ...START.stats }); this.career = new Career(o.job, o.salary, o.level || 0, (this.startAge - (o.workFrom || this.startAge)) * 12);
+    this.family = new Family(this.career.job.livingMult || 1); this.parents = new Parents(o.parents, this.startAge); this.loans = new PersonalDebts(o.debts);
+    if (o.family) { this.family.setup(o.family, this.rng); this.stats.change({ family: 10 }); }
+    this.stats.cap('health', this.healthCap);
     this.housing = new Housing(o.home); this.rentals = new RentalSet(); this.portfolio = new Portfolio();
     this.side = new SideJobs(); this.biz = new Businesses(); this.pension = new Pension();
     this.econ = new Economy(); this.deck = new EventDeck(); this.people = new People(); this.trade = new Trading(); this.opps = new Opportunities(); this.stuff = new Possessions();
@@ -30,10 +32,14 @@ export class Game {
   // ---------- 읽기 ----------
   get origin() { return ORIGINS[this.hero]; }
   get netSeries() { return [this.startNet, ...this.history]; }
-  get age() { return START.age + Math.floor(this.month / 12); }
+  get age() { return this.startAge + Math.floor(this.month / 12); }
+  get totalMonths() { return (START.endAge - this.startAge) * 12; }
+  // 중간 결산: 5의 배수 나이(30·35·…·55세)의 첫 달. 시작하고 3년이 안 됐으면 건너뛴다
+  isReviewMonth(m) { const a = this.startAge + m / 12; return m % 12 === 0 && m >= 36 && a % 5 === 0 && m < this.totalMonths; }
+  nextReviewMonth(from = this.month) { let m = Math.ceil((from + 1) / 12) * 12; while (m < this.totalMonths && !this.isReviewMonth(m)) m += 12; return Math.min(m, this.totalMonths); }
   get name() { return NAMES[this.hero]; }
-  get chapter() { return CHAPTERS[Math.min(6, Math.floor(this.month / 60))]; }
-  get monthsLeft() { return START.months - this.month; }
+  get chapter() { return [...CHAPTERS].reverse().find((c) => this.age >= c.from) || CHAPTERS[0]; }
+  get monthsLeft() { return this.totalMonths - this.month; }
   get spouse() { return this.family.married ? (this.gender === 'm' ? { art: 'wife', name: NAMES.wife, title: '아내' } : { art: 'husband', name: NAMES.husband, title: '남편' }) : null; }
   get monthOfYear() { return (this.month % 12) + 1; }
   get year() { return Math.floor(this.month / 12) + 1; }
@@ -430,8 +436,8 @@ export class Game {
     this.month++; this.time = START.timePerMonth;
     this.flags.broke = this.netWorth < -5000 * infl ? this.flags.broke + 1 : 0;
     const early = this.flags.broke >= 6 || this.stats.get('health') <= 0;
-    if (early || this.month >= START.months) rep.ending = this.finish(early);
-    else if (this.month % 60 === 0) rep.chapter = this.#chapterReview();
+    if (early || this.month >= this.totalMonths) rep.ending = this.finish(early);
+    else if (this.isReviewMonth(this.month)) rep.chapter = this.#chapterReview();
     this.history.push(this.netWorth); rep.netAfter = this.netWorth;
     this.flags.last = this.flags.cur?.length ? this.flags.cur : this.flags.last || []; this.flags.cur = [];
     rep.milestones = this.#milestones(rep);
@@ -442,11 +448,11 @@ export class Game {
 
   // 5년마다: 순자산 그래프, 60세 예상, 다음 목표 고르기
   #chapterReview() {
-    const done = CHAPTERS[this.month / 60 - 1]; const next = CHAPTERS[this.month / 60];
-    const from = this.netSeries[Math.max(0, this.netSeries.length - 61)];
-    const r = Retirement.review(this, true);
+    const next = this.chapter; const done = CHAPTERS[CHAPTERS.indexOf(next) - 1] || next;
     const last = (this.flags.goals || []).slice(-1)[0];
-    return { done, next, age: START.age + this.month / 12, from, to: this.netWorth, proj: this.projectNet(), review: r, lastGoal: last && last.due <= this.month + 1 ? last : null };
+    const from = this.netSeries[last ? last.from : 0];
+    const r = Retirement.review(this, true);
+    return { done, next, age: this.age, from, to: this.netWorth, proj: this.projectNet(), review: r, lastGoal: last && last.due <= this.month + 1 ? last : null };
   }
 
   #coverShortfall(rep) {
@@ -534,14 +540,14 @@ export class Game {
   // ---------- 저장 ----------
   toJSON() {
     return {
-      v: 6, g: this.hero, seed: this.rng.seed, m: this.month, c: this.cash, t: this.time, st: this.stats, ca: this.career, fa: this.family, pa: this.parents, pd: this.loans, pp: this.people, tr: this.trade, op: this.opps, su: this.stuff,
+      v: 6, sa: this.startAge, g: this.hero, seed: this.rng.seed, m: this.month, c: this.cash, t: this.time, st: this.stats, ca: this.career, fa: this.family, pa: this.parents, pd: this.loans, pp: this.people, tr: this.trade, op: this.opps, su: this.stuff,
       ho: this.housing, re: this.rentals, po: this.portfolio, sj: this.side, bz: this.biz, pe: this.pension, ec: this.econ, dk: this.deck, f: this.flags, h: this.history, sn: this.startNet, pend: this.pending || null,
     };
   }
   static load(bus, o) {
     if (o.v !== 6) return null;
     const g = new Game(bus, o.g, o.seed);
-    g.month = o.m; g.cash = o.c; g.time = o.t; g.stats.load(o.st); g.career.load(o.ca); g.family.load(o.fa); g.parents.load(o.pa); g.loans.load(o.pd); g.people.load(o.pp); g.trade.load(o.tr); g.opps.load(o.op); g.stuff.load(o.su); g.housing.load(o.ho);
+    g.startAge = o.sa ?? START.age; g.month = o.m; g.cash = o.c; g.time = o.t; g.stats.load(o.st); g.career.load(o.ca); g.family.load(o.fa); g.parents.load(o.pa); g.loans.load(o.pd); g.people.load(o.pp); g.trade.load(o.tr); g.opps.load(o.op); g.stuff.load(o.su); g.housing.load(o.ho);
     g.rentals.load(o.re); g.portfolio.load(o.po); g.side.load(o.sj); g.biz.load(o.bz); g.pension.load(o.pe); g.econ.load(o.ec); g.deck.load(o.dk);
     g.flags = o.f; g.pending = o.pend || null; g.history = o.h || []; g.startNet = o.sn ?? g.netWorth; g.flags.queue ||= []; g.flags.ms ||= {}; g.flags.goals ||= [];
     return g;

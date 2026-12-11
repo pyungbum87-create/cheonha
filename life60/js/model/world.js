@@ -161,7 +161,7 @@ export class ChapterGoals {
   static info(id) { return CHAPTER_GOALS.find((x) => x.id === id); }
   static make(g, id) {
     const target = id === 'grow' ? Math.round(Math.max(g.netWorth * 1.5, g.netWorth + 3000)) : id === 'pension' ? Math.round(g.pension.balance + 2000) : 0;
-    return { id, from: g.month, due: g.month + 60, target, done: null };
+    return { id, from: g.month, due: g.nextReviewMonth(), target, done: null };
   }
   static check(g, goal) { return !!ChapterGoals.TEST[goal.id]?.(g, goal); }
   // 지금 진행 중인 목표 하나(집 화면 표시용)

@@ -21,7 +21,7 @@ const HINTS = {
   biz: '가게는 <b>수요·평판·운영 효율·운영자금·사장 피로</b>로 돌아가요. 매달 <b>직접 관리</b>(행동 1번)하면 평판이 오르지만 피로가 쌓여요. 업종마다 다른 위기가 오고, 대응을 고를 수 있어요. 폐업은 실패가 아니라 정산이에요.',
   family: '가족(관계) 수치는 두 달 넘게 챙기지 않으면 줄어요. 낮아지면 갈등·외로움 사건이 생겨요.',
   health: '건강이 낮으면 병원비 사건, 스트레스가 높으면 번아웃이 와요. 나이가 들수록 건강의 최고치가 낮아지니 꾸준히 챙겨요. 건강이 0이 되면 게임이 끝나요.',
-  money: '고정비를 줄이면 1년 동안 생활비가 8% 줄어요. 작은 절약이 35년 동안 크게 쌓여요. 생활비는 고정비를 내고 남는 돈이 많을수록 함께 늘어나요.',
+  money: '고정비를 줄이면 1년 동안 생활비가 8% 줄어요. 작은 절약이 60세까지 크게 쌓여요. 생활비는 고정비를 내고 남는 돈이 많을수록 함께 늘어나요.',
   side: '부업은 다섯 갈래예요. 몸으로(바로 시작), 운전·자격(차·경력 필요), 기술·재능(평판이 쌓이면 큰 의뢰), 콘텐츠·온라인(처음엔 적지만 쌓임), 소자본(재고 위험). 숙련은 쉬어도 남지만 손님·구독자는 줄어요. 성수기·내 직업·다른 부업과의 시너지로 수입이 달라져요.',
   trade: '시즌 소식을 보고 상품 하나와 수량을 골라요. 모든 정보는 공개돼요. 많이 사면 잘 팔릴 때 크게 벌지만 남으면 싸게 정리해야 해요. 온라인 쇼핑몰이 있으면 더 잘 팔려요.',
   life: '돈을 벌어 차·여행·취미·집 꾸미기를 즐겨요. 차는 해마다 가치가 줄고 유지비가 들어요. 버킷리스트는 60세 결산에 들어가요.',
@@ -337,7 +337,7 @@ export class AssetSheet extends GameSheet {
     const series = g.netSeries;
     this.fill(
       el('div', { cls: 'sumcard' }, el('div', {}, el('small', {}, '내 순자산'), el('b', { cls: 'big-num' }, won(s.net)), el('span', { cls: diff >= 0 ? 'pos' : 'neg' }, `시작 대비 ${won(diff, { sign: true })}${start > 0 ? ` (${pctText(s.net, start)})` : ''}`))),
-      lineChart(series, { startLabel: '25세 시작', endLabel: `${g.age}세 ${g.monthOfYear}월` }),
+      lineChart(series, { startLabel: `${g.startAge}세 시작`, endLabel: `${g.age}세 ${g.monthOfYear}월` }),
       series.length < 2 ? el('p', { cls: 'note center' }, '오늘이 첫날이에요. 한 달을 보내면 자산 변화가 기록돼요.') : null,
       el('div', { cls: 'tiles' },
         el('div', {}, el('small', {}, '일하지 않아도 들어오는 돈'), el('b', {}, `월 ${won(s.passive)}`)),

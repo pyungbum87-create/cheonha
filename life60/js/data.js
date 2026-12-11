@@ -2,7 +2,7 @@
 // 단위: 만원. 모든 금융 수치·제도는 "가상"이며 실제 투자 조언이 아니다.
 
 export const START = {
-  age: 25, months: 420, timePerMonth: 3,
+  age: 25, endAge: 60, timePerMonth: 3, // age: 예전 저장 파일용 기본 시작 나이. 실제 시작 나이는 ORIGINS[].age
   stats: { health: 80, stress: 30, family: 55, skill: 20, perf: 35 },
   spouseSalary: 250,
 };
@@ -11,7 +11,7 @@ export const FEATURES = { stocks: false, rentals: false };
 
 // 생활비(가족 수·물가 반영), 교육비(자녀 나이별)
 // creep: 고정비를 내고 남는 돈이 기준(물가 반영 120)을 넘으면 넘는 돈의 60%만큼 생활 수준도 오른다
-export const LIVING = { single: 115, married: 180, perKid: 40, creep: 0.6, creepBase: 120, car: 35 };
+export const LIVING = { single: 115, married: 180, perKid: 40, creep: 0.7, creepBase: 20, car: 35 };
 export const EDU_BY_AGE = [[0, 6, 25], [7, 12, 55], [13, 18, 80], [19, 24, 70], [25, 99, 0]];
 
 export const NAMES = { m: '김준호', f: '이수진', n1: '박민석', n2: '정태현', n3: '한지영', n4: '최서윤', wife: '박지은', husband: '정민수', son: '준서', daughter: '하은', babies: ['서윤', '도윤', '하준', '지우'] };
@@ -28,24 +28,28 @@ export const heroOf = (id) => HEROES.find((h) => h.id === id) || HEROES[0];
 // 출발 인생 6가지: 얼굴(주인공)마다 하나로 고정. 금액은 만원, 월급은 세후
 // diff: 결산 점수 배율(쉬움 1.0, 보통 1.2, 어려움 1.5)
 export const ORIGINS = {
-  m: { title: '꾸준한 직장인', home: 'oneroom', bgName: '평범한 가정', job: 'office', salary: 260, cash: 800,
-    debts: [{ id: 'student', name: '학자금', bal: 1200, pay: 20, rate: 0.017 }], burden: null, parents: 'normal', diff: 1.2, diffName: '보통',
-    story: '평범한 집에서 자라 중견기업에 들어갔다. 학자금이 조금 남았다.' },
-  f: { title: '집안의 기둥', home: 'oneroom', bgName: '가족 부양형', job: 'accounting', salary: 230, cash: 300,
-    debts: [{ id: 'student', name: '학자금', bal: 600, pay: 15, rate: 0.017 }], burden: { name: '부모님 생활비', amt: 30 }, parents: 'poor', diff: 1.5, diffName: '어려움',
-    story: '매달 부모님께 생활비를 보낸다. 작은 회사 경리라 지출 관리만큼은 자신 있다.' },
-  n1: { title: '현장의 에이스', home: 'dorm', bgName: '자수성가형', job: 'field', salary: 300, cash: 1000,
-    debts: [], burden: null, parents: 'normal', diff: 1.2, diffName: '보통',
-    story: '고등학교를 마치고 일찍 일을 시작했다. 교대 근무라 수당은 많지만 몸이 고되다.' },
-  n2: { title: '꿈꾸는 디자이너', home: 'parents', bgName: '부모님과 동거', job: 'designer', salary: 220, cash: 500,
+  // age: 시작 나이(60세까지), level: 시작 직급(0 사원·1 대리·2 과장), workFrom: 일을 시작한 나이(그동안 쌓인 가상 공적연금)
+  // family: 시작 때 가족(결혼·아이). salary는 직급 배수를 곱하기 전 기본급
+  n2: { age: 26, title: '꿈꾸는 디자이너', home: 'parents', bgName: '부모님과 동거', job: 'designer', level: 0, workFrom: 25, salary: 220, cash: 500,
     debts: [], burden: { name: '집에 생활비', amt: 30 }, parents: 'normal', diff: 1.2, diffName: '보통',
-    story: '부모님 집에서 지내며 에이전시에 다닌다. 언젠가 내 작업실을 갖는 게 꿈이다.' },
-  n3: { title: '잘나가는 개발자', home: 'officetel', bgName: '경제적 지원 가정', job: 'dev', salary: 340, cash: 1800,
+    story: '스물여섯, 부모님 집에서 지내며 에이전시에 다닌다. 시간은 가장 많다. 언젠가 내 작업실을 갖는 게 꿈이다.' },
+  m: { age: 29, title: '꾸준한 직장인', home: 'oneroom', bgName: '평범한 가정', job: 'office', level: 1, workFrom: 26, salary: 255, cash: 2500,
+    debts: [{ id: 'student', name: '학자금', bal: 500, pay: 20, rate: 0.017 }], burden: null, parents: 'normal', diff: 1.2, diffName: '보통',
+    story: '스물아홉, 중견기업 4년 차 대리. 학자금이 조금 남았고 슬슬 결혼과 집 이야기가 나온다.' },
+  n3: { age: 31, title: '잘나가는 개발자', home: 'officetel', bgName: '경제적 지원 가정', job: 'dev', level: 1, workFrom: 27, salary: 350, cash: 4000,
     debts: [], burden: null, parents: 'rich', diff: 1.0, diffName: '쉬움',
-    story: '넉넉한 집에서 자라 IT 대기업에 들어갔다. 월급은 많지만 일이 끝이 없다.' },
-  n4: { title: '승부사 영업왕', home: 'oneroom', bgName: '빚 있는 가정', job: 'sales', salary: 230, cash: 500,
-    debts: [{ id: 'family', name: '가족 빚', bal: 2000, pay: 40, rate: 0.03 }], burden: null, parents: 'debt', diff: 1.5, diffName: '어려움',
-    story: '집안 빚을 나눠 갚고 있다. 기본급은 적지만 실적만 내면 크게 번다.' },
+    story: '서른하나, IT 대기업 5년 차. 넉넉한 집에서 자랐고 월급도 많지만 일이 끝이 없다.' },
+  f: { age: 33, title: '집안의 기둥', home: 'oneroom', bgName: '가족 부양형', job: 'accounting', level: 1, workFrom: 25, salary: 235, cash: 1500,
+    debts: [], burden: { name: '부모님 생활비', amt: 40 }, parents: 'poor', diff: 1.5, diffName: '어려움',
+    story: '서른셋, 작은 회사 경리 8년 차. 매달 부모님께 생활비를 보내느라 모은 돈이 적다. 지출 관리만큼은 자신 있다.' },
+  n1: { age: 37, title: '현장의 에이스', home: 'jeonse', bgName: '외벌이 가장', job: 'field', level: 2, workFrom: 20, salary: 300, cash: 1200,
+    family: { married: true, dual: false, kids: [{ id: 'son', age: 7 }] },
+    debts: [{ id: 'jeonseLoan', name: '전세대출', bal: 7000, pay: 45, rate: 0.04 }], burden: null, parents: 'normal', diff: 1.5, diffName: '어려움',
+    story: '서른일곱, 고등학교를 마치고 바로 일을 시작해 물류 현장 과장이 됐다. 아내와 일곱 살 아들이 있고, 교대 근무라 몸이 고되다.' },
+  n4: { age: 40, title: '승부사 영업왕', home: 'jeonse', bgName: '빚 있는 맞벌이', job: 'sales', level: 2, workFrom: 26, salary: 250, cash: 2500,
+    family: { married: true, dual: true, kids: [{ id: 'daughter', age: 12 }, { id: 'son', age: 8 }] },
+    debts: [{ id: 'family', name: '가족 빚', bal: 1500, pay: 40, rate: 0.03 }, { id: 'jeonseLoan', name: '전세대출', bal: 8000, pay: 50, rate: 0.04 }], burden: null, parents: 'debt', diff: 1.2, diffName: '보통',
+    story: '마흔, 맞벌이에 아이 둘. 집안 빚과 전세대출을 함께 갚고 있다. 기본급은 적지만 실적만 내면 크게 번다. 노후까지 20년이 남았다.' },
 };
 
 // 직업: 장점과 붙어 있는 위험(고소득 = 고위험)

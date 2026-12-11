@@ -2,7 +2,10 @@
 import { el, img, artUrl, countTo } from './kit.js?v=6';
 import { won } from '../core/core.js?v=6';
 import { EventCard } from './flow.js?v=6';
-import { NAMES, HEROES, ORIGINS, JOBS, HOMES, CHAPTER_GOALS, heroOf } from '../data.js?v=6';
+import { NAMES, HEROES, ORIGINS, JOBS, HOMES, CHAPTER_GOALS, CAREER, heroOf } from '../data.js?v=6';
+// 시작 월급(직급 배수 반영)과 첫 중간 결산 나이(시작하고 3년 뒤 이후의 5의 배수)
+const originPay = (o) => Math.round(o.salary * CAREER[o.level || 0].mult);
+const firstReviewAge = (age) => { let a = Math.ceil((age + 3) / 5) * 5; return Math.min(a, 60); };
 import { HeroAnimator } from './animator.js?v=6';
 import { ActionSheet, SideSheet, TradeSheet, LifeSheet, BizSheet, InvestSheet, EstateSheet, AssetSheet, FamilySheet, statName, STAT_ICONS } from './panels.js?v=6';
 import { lineChart } from './charts.js?v=6';
@@ -18,7 +21,7 @@ export class TitleScreen extends Screen {
     const hasSave = !!this.ui.hasSave;
     this.node.className = 'screen title on';
     this.node.replaceChildren(el('img', { src: artUrl('bg_title'), cls: 'full' }),
-      el('div', { cls: 'title-box' }, el('small', { cls: 'kicker' }, '25세부터 60세까지, 35년 인생 시뮬레이션'), el('h1', {}, '60세의 나'), el('p', {}, '내 선택이 쌓여 어떤 60세가 될까?'),
+      el('div', { cls: 'title-box' }, el('small', { cls: 'kicker' }, '26세부터 40세까지, 저마다 다른 나이에서 60세까지'), el('h1', {}, '60세의 나'), el('p', {}, '내 선택이 쌓여 어떤 60세가 될까?'),
         hasSave ? el('button', { cls: 'btn primary big', on: { click: () => this.ui.continueGame() } }, '이어하기') : null,
         el('button', { cls: 'btn big' + (hasSave ? '' : ' primary'), on: { click: () => (hasSave ? this.ui.confirm('새로 시작하면 지금까지 하던 인생이 지워져요.<br>정말 새로 시작할까요?', '새로 시작', () => this.ui.go('select')) : this.ui.go('select')) } }, hasSave ? '새 인생 시작' : '인생 시작하기'),
         el('p', { cls: 'dex' }, `엔딩 도감 ${this.ui.endingsSeen} / ${this.ui.endingsTotal}`),
@@ -38,21 +41,21 @@ export class SelectScreen extends Screen {
     if (step === 1) {
       const card = (h) => { const o = ORIGINS[h.id]; return el('button', { cls: 'origin', on: { click: () => { this.ui.sound.tap(); this.#hero = h.id; this.render(); } } },
         img(h.icon, 'origin-face'), el('div', { cls: 'origin-info' }, el('div', { cls: 'origin-top' }, el('b', {}, o.title), el('span', { cls: 'diff d' + o.diffName }, o.diffName)),
-          el('small', {}, `${NAMES[h.id]} · ${JOBS[o.job].name}`), el('small', { cls: 'origin-nums' }, `월급 ${o.salary}만 · 현금 ${won(o.cash)} · ${debtText(o)}`))); };
-      this.node.replaceChildren(dots, el('h2', {}, '어떤 25세로 시작할까요?'), el('p', { cls: 'note' }, '같은 나이, 다른 출발선. 사람마다 가정환경·직업·돈 사정이 달라요.'),
-        el('div', { cls: 'origins' }, ...HEROES.map(card)));
+          el('small', {}, `${o.age}세 · ${NAMES[h.id]} · ${JOBS[o.job].name}${o.family ? ` · 기혼·아이 ${o.family.kids.length}` : ''}`), el('small', { cls: 'origin-nums' }, `월급 ${originPay(o)}만 · 현금 ${won(o.cash)} · ${debtText(o)}`))); };
+      this.node.replaceChildren(dots, el('h2', {}, '누구의 인생으로 시작할까요?'), el('p', { cls: 'note' }, '나이도 출발선도 다 달라요. 일찍 시작하면 시간이 많고, 늦게 시작하면 가진 게 많지만 남은 시간이 짧아요.'),
+        el('div', { cls: 'origins' }, ...[...HEROES].sort((a, b) => ORIGINS[a.id].age - ORIGINS[b.id].age).map(card)));
     } else {
       const h = heroOf(this.#hero); const o = ORIGINS[h.id]; const j = JOBS[o.job]; const home = HOMES.find((x) => x.id === o.home);
       const row = (k, v) => el('div', { cls: 'row between' }, el('span', {}, k), el('b', {}, v));
-      this.node.replaceChildren(dots, el('h2', {}, `${o.title}, ${NAMES[h.id]}`),
+      this.node.replaceChildren(dots, el('h2', {}, `${o.title}, ${NAMES[h.id]} (${o.age}세)`),
         el('div', { cls: 'profile' }, img(h.full, 'profile-art'), el('div', { cls: 'profile-info' },
           el('p', { cls: 'origin-story' }, o.story),
-          row('가정환경', o.bgName), row('직장', j.name), row('월급(세후)', `${o.salary}만원${j.bonus ? ' + 성과급' : ''}`), row('통장', won(o.cash)), row('빚', debtText(o)),
+          row('가정환경', o.bgName), row('직장', `${j.name} · ${CAREER[o.level || 0].name}`), row('가족', o.family ? `${o.family.dual ? '맞벌이' : '외벌이'} · 아이 ${o.family.kids.map((k) => k.age + '세').join('·')}` : '미혼'), row('월급(세후)', `${originPay(o)}만원${j.bonus ? ' + 성과급' : ''}`), row('통장', won(o.cash)), row('빚', debtText(o)),
           row('집', home.name), row('매달 부담', o.burden ? `${o.burden.name} ${o.burden.amt}만` : '없음'), row('난이도', `${o.diffName} (점수 ×${o.diff})`))),
         el('div', { cls: 'jobbox' }, el('small', { cls: 'pos' }, '장점 · ' + j.plus), el('small', { cls: 'neg' }, '위험 · ' + j.minus)),
-        el('h3', { cls: 'goal-h' }, '🎯 첫 5년(30세까지) 목표'),
+        el('h3', { cls: 'goal-h' }, `🎯 첫 목표(${firstReviewAge(o.age)}세까지)`),
         el('div', { cls: 'goal-grid' }, ...CHAPTER_GOALS.filter((x) => x.id !== 'home').map((x) => el('button', { cls: 'goal-card' + (this.#goal === x.id ? ' on' : ''), on: { click: () => { this.ui.sound.tap(); this.#goal = x.id; this.render(); } } }, img(x.icon, 'goal-icon'), el('b', {}, x.name), el('small', {}, x.desc)))),
-        el('p', { cls: 'note' }, '5년마다 중간 결산에서 다음 목표를 골라요. 60세 결산 점수에 함께 들어가요.'),
+        el('p', { cls: 'note' }, '30·35·40…55세에 중간 결산을 하고 다음 목표를 골라요. 60세 결산 점수에 함께 들어가요.'),
         el('button', { cls: 'btn primary big', disabled: this.#goal ? null : 'true', on: { click: () => this.ui.newGame(h.id, this.#goal) } }, this.#goal ? '이 인생으로 시작' : '목표를 골라 주세요'),
         el('button', { cls: 'btn ghost', on: { click: () => { this.#hero = null; this.#goal = null; this.render(); } } }, '← 다른 인생 보기'));
     }
@@ -62,17 +65,18 @@ export class SelectScreen extends Screen {
 export class IntroScreen extends Screen {
   #i = 0;
   show() { this.#i = 0; super.show(); }
-  static TEXT = ['스물다섯. 첫 출근 날 아침.', '첫 월급날. 생각보다 빨리 사라지는 돈.', '이대로 35년이 지나면… 60세의 나는 어떨까?', '꿈꾸던 노후를 향해, 오늘부터 한 달씩.'];
+  static text(i, age) { return [`${age}세. 오늘도 출근하는 아침.`, '월급날. 생각보다 빨리 사라지는 돈.', `이대로 ${60 - age}년이 지나면… 60세의 나는 어떨까?`, '꿈꾸던 노후를 향해, 오늘부터 한 달씩.'][i]; }
+  static COUNT = 4;
   static ART = { m: ['load_morning', 'load_payday', 'load_evening', 'load_night'], f: ['f_commute', 'f_phone', 'f_work', 'f_think'] };
   static TINT = ['#dfe8ef', '#efe6d6', '#f0d6c8', '#3e4560'];
   render() {
     const game = this.ui.game; const g = game.gender; const own = game.hero !== g;
-    const art = own ? heroOf(game.hero).full : IntroScreen.ART[g][this.#i]; const text = IntroScreen.TEXT[this.#i];
+    const art = own ? heroOf(game.hero).full : IntroScreen.ART[g][this.#i]; const text = IntroScreen.text(this.#i, game.startAge);
     this.node.className = 'screen intro on';
     this.node.style.background = IntroScreen.TINT[this.#i];
     const pic = g === 'm' && !own ? el('img', { src: artUrl(art), cls: 'full fade' }) : el('img', { src: artUrl(art), cls: 'intro-fig fade' });
     this.node.replaceChildren(pic, el('div', { cls: 'caption' }, text, el('small', {}, '화면을 누르세요')));
-    this.node.onclick = () => { this.#i++; if (this.#i >= IntroScreen.TEXT.length) this.ui.go('home'); else this.render(); };
+    this.node.onclick = () => { this.#i++; if (this.#i >= IntroScreen.COUNT) this.ui.go('home'); else this.render(); };
   }
 }
 
@@ -142,7 +146,7 @@ export class HomeScreen extends Screen {
           el('div', { cls: 'who-text' }, el('b', {}, `${g.name} · ${g.age}세`), el('small', {}, `${g.chapter.n}장 ${g.chapter.name} · ${g.monthOfYear}월 · ${g.career.title} · ${g.econ.phase.label}`)),
           el('button', { cls: 'icon-btn', title: '소리', on: { click: () => { this.ui.sound.toggle(); this.render(); } } }, this.ui.sound.muted ? '🔇' : '🔊'),
           el('button', { cls: 'icon-btn', title: '도움말', on: { click: () => this.ui.help() } }, img('menu_help', 'ib'))),
-        el('div', { cls: 'life' }, el('span', {}, '25세'), el('div', { cls: 'lifebar' }, ...[1, 2, 3, 4, 5, 6].map((i) => el('b', { cls: 'tick', style: `left:${i / 7 * 100}%` })), el('i', { style: `width:${(g.month / 420) * 100}%` })), el('span', {}, '60세'), el('small', {}, `남은 ${g.monthsLeft}개월`)),
+        el('div', { cls: 'life' }, el('span', {}, `${g.startAge}세`), el('div', { cls: 'lifebar' }, ...[30, 35, 40, 45, 50, 55].filter((a) => a > g.startAge).map((a) => el('b', { cls: 'tick', style: `left:${(a - g.startAge) / (60 - g.startAge) * 100}%` })), el('i', { style: `width:${(g.month / g.totalMonths) * 100}%` })), el('span', {}, '60세'), el('small', {}, `남은 ${g.monthsLeft}개월`)),
         el('button', { cls: 'money', on: { click: () => this.ui.tip('<b>순자산</b>: 현금·투자·집·가게·연금을 모두 더하고 빚을 뺀 값(학자금·가족 빚 포함)<br><b>현금</b>: 통장에 바로 쓸 수 있는 돈<br><b>이번 달 예상</b>: 월급 등 들어올 돈 − 생활비·교육비·주거비·대출(사건·투자 변동 제외)<br>단위는 모두 <b>만원</b>이에요.') } },
           el('div', { cls: 'net' }, el('small', {}, '내 순자산 ⓘ'), netNode),
           el('div', { cls: 'sub' }, el('div', {}, el('small', {}, '현금'), cashNode), el('div', {}, el('small', {}, '이번 달 예상'), el('b', { cls: fc >= 0 ? 'pos' : 'neg' }, won(fc, { sign: true }))))),
@@ -221,8 +225,8 @@ export class EndingScreen extends Screen {
         row('60~65세 공백 메우는 돈', won(r.gap)), row('쓸 수 있는 노후자금', won(r.usable)),
         row('노후 생활비 충당', `${pct}%`, pct >= 100 ? 'pos' : 'neg'),
         el('p', { cls: 'note' }, r.monthlyShort > 0 ? (r.left > 0 ? `연금만으로는 매달 ${won(r.monthlyShort)}이 부족하지만, 모아 둔 돈으로 약 ${Math.min(40, Math.round(r.yearsOk))}년 버틸 수 있어요.` : `60~65세를 지나면 모아 둔 돈이 바닥나요. 매달 ${won(r.monthlyShort)}이 부족해요.`) : '연금 소득만으로 생활비를 충당할 수 있어요.'),
-        row('순자산', won(s.net)), el('small', { cls: 'note' }, `오늘 돈 가치로는 약 ${won(real)} (35년 물가 ${g.econ.inflIndex.toFixed(1)}배)`),
-        lineChart(g.netSeries, { startLabel: '25세', endLabel: `${g.age}세` }),
+        row('순자산', won(s.net)), el('small', { cls: 'note' }, `오늘 돈 가치로는 약 ${won(real)} (${60 - g.startAge}년 물가 ${g.econ.inflIndex.toFixed(1)}배)`),
+        lineChart(g.netSeries, { startLabel: `${g.startAge}세`, endLabel: `${g.age}세` }),
         el('button', { cls: 'btn primary big', on: { click: () => { this.ui.platform.remove('save'); this.ui.go('title'); } } }, '다른 인생 살아보기')));
   }
 }
