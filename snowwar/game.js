@@ -128,7 +128,7 @@ const GRAV = 9;
 const clampN = n => Math.max(4, Math.min(40, n | 0));
 let N_A = clampN(Number(Q.get('n')) || store.get('sw_na', store.get('sw_n', COARSE ? 12 : 30))), N_E = clampN(Number(Q.get('n')) || store.get('sw_ne', store.get('sw_n', COARSE ? 12 : 30))); // our village / the other village
 let MATCH_MIN = store.get('sw_min', 3), DIFF_K = store.get('sw_diff', 'normal');
-const DIFFS = { easy: { name: '쉬움', err: 1.6, fire: 0.7, dmg: 0.7, hp: 0.8 }, normal: { name: '보통', err: 1, fire: 1, dmg: 1, hp: 1 }, hard: { name: '어려움', err: 0.65, fire: 1.3, dmg: 1.25, hp: 1.3 } };
+const DIFFS = { easy: { name: '쉬움', err: 1.2, fire: 0.9, dmg: 0.9, hp: 0.85 }, normal: { name: '보통', err: 1, fire: 1, dmg: 1, hp: 1 }, hard: { name: '어려움', err: 0.92, fire: 1.05, dmg: 1.05, hp: 1.25 } };
 const DIFF = () => DIFFS[DIFF_K] || DIFFS.normal; const isFoe = c => c.team !== (chars[0] ? chars[0].team : 0);
 let START_N = [1, 1];
 
@@ -455,7 +455,8 @@ function start() {
   lead = 0; leadCd = 0; lastOne = [false, false]; streak = 0; streakT = 0; $('big').className = '';
   const mix = (k, n) => k < Math.round(n * 0.4) ? 'assault' : k < Math.round(n * 0.6) ? 'sniper' : k < Math.round(n * 0.8) ? 'bomber' : 'rudolf';
   let id = 0;
-  START_N = [N_A, MODE === 'thief' ? 1 : N_E];
+  START_N = [N_A, MODE === 'thief' ? 1 : N_E]; HABIT.pts = []; HABIT.spot = null; STANCE = [0, 0];
+  TEAM_TAC = [TACTICS[Q.get('ta')] || TACTICS.normal, TACTICS[Q.get('tb')] || TACTICS[DIFF_K] || TACTICS.normal]; // enemy village thinks at the chosen difficulty
   for (const t of MODE === 'thief' ? [0] : [0, 1]) for (let k = 0, NT = t === 0 ? N_A : N_E; k < NT; k++) {
     const [x, z] = spawnPoint(t, k);
     if (t === 0 && k === 4) { chars.unshift(mkChar(id++, 0, modeCls(myCls), false, x, z)); continue; }
@@ -579,7 +580,7 @@ function dmgScale(c) { const mine = teamCount(c.team), other = chars.length - mi
 function damage(c, b, head, amt) {
   if (c.down > 0 || c.prot > 0) return;
   const raw = amt != null ? amt : head ? b.cls.head : b.cls.dmg, dmg = raw * dmgScale(c) * ((b.o.bot || b.o.thief) && isFoe(b.o) ? DIFF().dmg : 1);
-  c.takeDamage(dmg); c.hurtT = 0; c.flash = 0.12; c.flinch = 0.32; c.flinchS = Math.random() < 0.5 ? -1 : 1; b.o.hitsN++;
+  c.takeDamage(dmg); if (c.bot && b.o && b.o !== c) c.ai.hitBy = b.o; c.hurtT = 0; c.flash = 0.12; c.flinch = 0.32; c.flinchS = Math.random() < 0.5 ? -1 : 1; b.o.hitsN++;
   const push = b.v.clone().setY(0).normalize(); c.vx += push.x * 2.5; c.vz += push.z * 2.5;
   puff(b.m.position, head ? 22 : 14, '#ffffff'); { const q = b.m.position; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; emit(q.x, q.y, q.z, Math.cos(a) * 6, rnd(0.5, 2.5), Math.sin(a) * 6, 0.3, '#e8f2ff', 6); } }
   if (head && !b.cls.splash) { b.o.heads++; if (!c.model.ai3d) { c.hatPop = 1.4; c.model.hat.visible = c.model.pom.visible = false; popHat(c, push); } else puff(new THREE.Vector3(c.x, 2.2 + (c.cls.key === 'rudolf' ? 0.7 : 0), c.z), 14, '#ffd23f'); }
@@ -646,39 +647,94 @@ function puffOld(pos, n, col = '#ffffff') { for (let i = 0; i < n && parts.lengt
 function ribbonsOld(pos, n, team) { const cols = [TEAM[team].glow, '#fff4c8', '#f0b429']; for (let i = 0; i < n && parts.length < 500; i++) { const m = new THREE.Mesh(RIB_GEO, pm(cols[i % 3]).clone()); m.position.copy(pos); scene.add(m); parts.push({ m, v: new THREE.Vector3(rnd(-4, 4), rnd(3, 7), rnd(-4, 4)), t: rnd(0.8, 1.3), spin: rnd(5, 15) }); } }
 
 // ---------- AI ----------
+// ---------- bot brains ----------
+// Difficulty switches tactics on, it does not just raise numbers. Our village's bots always think at 'normal'.
+//  peek: shoot from behind a wall and duck back · dodge: sidestep / jump incoming snowballs · retreat: pull back hurt, return healed
+//  flank: one attacker circles round while others pin the target · focus: gang up on weak targets · role: each class plays its part
+//  react: turn on whoever hit you, even unseen · stance: push when ahead, hold when behind · read: hunt the player's favourite spots
+const TACTICS = {
+  old: { peek: 0, role: 0, dodge: 0, retreat: 0, flank: 0, focus: 0, react: 0, stance: 0, read: 0, think: 1 },
+  easy: { peek: 1, role: 1, dodge: 0, retreat: 0, flank: 0, focus: 0, react: 0, stance: 0, read: 0, think: 1.35 },
+  normal: { peek: 1, role: 1, dodge: 0.45, retreat: 1, flank: 1, focus: 1, react: 0, stance: 0, read: 0, think: 1 },
+  hard: { peek: 1, role: 1, dodge: 0.8, retreat: 1, flank: 1, focus: 1, react: 1, stance: 1, read: 1, think: 0.6 } };
+let TEAM_TAC = [TACTICS.normal, TACTICS.normal], STANCE = [0, 0], squadT = 0;
+const tac = c => TEAM_TAC[c.team] || TACTICS.normal;
+const ROLE = { assault: { pref: 1, relocate: 0 }, sniper: { pref: 1.2, relocate: 3 }, bomber: { pref: 0.85, relocate: 0, lob: 1 }, rudolf: { pref: 1, relocate: 0, flanker: 1 } };
+// where the player likes to stand still (for 'read')
+const HABIT = { pts: [], t: 0, spot: null };
+function habitTick(dt) { const me = chars[0]; HABIT.t += dt; if (HABIT.t < 0.5 || !me || me.down > 0) return; HABIT.t = 0;
+  if (Math.hypot(me.vx, me.vz) < 1.2) { HABIT.pts.push([me.x, me.z]); if (HABIT.pts.length > 40) HABIT.pts.shift(); }
+  let best = null, bn = 3; for (const p of HABIT.pts) { let n = 0; for (const q of HABIT.pts) if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 5) n++; if (n > bn) { bn = n; best = p; } } HABIT.spot = best; }
+function crowdAt(o, team) { let n = 0; for (const q of chars) if (q !== o && q.team === o.team && q.down <= 0 && Math.abs(q.x - o.x) + Math.abs(q.z - o.z) < 4.5) n++; return n; }
+function incomingBall(c) { // a snowball that will pass within ~1 m in the next 0.7 s
+  for (const b of balls) { if (b.dead || b.team === c.team || b.o === c) continue; const p = b.m.position, vx = b.v.x, vz = b.v.z, v2 = vx * vx + vz * vz; if (v2 < 1) continue;
+    const rx = c.x - p.x, rz = c.z - p.z; if (rx * rx + rz * rz > 400) continue; const t = (rx * vx + rz * vz) / v2; if (t < 0 || t > 0.7) continue;
+    const cx = p.x + vx * t - c.x, cz = p.z + vz * t - c.z; if (cx * cx + cz * cz < 1.2) return b; }
+  return null; }
 function think(c) {
-  const ai = c.ai, C = c.cls, me = chars[0];
-  // pick a target: nearest visible enemy, spread fire (fewer shooters on the same target)
+  const ai = c.ai, C = c.cls, me = chars[0], T = tac(c);
+  const hitBy = T.react && c.hurtT < 2.5 && ai.hitBy && ai.hitBy.down <= 0 && !ai.hitBy.gone && ai.hitBy.team !== c.team ? ai.hitBy : null;
   let best = null, bv = -1e9;
-  for (const o of chars) { if (o.team === c.team || o.down > 0) continue; const d = Math.hypot(o.x - c.x, o.z - c.z); if (d > 48) continue;
-    let v = -d - (o.focus || 0) * 4 + (o.hp < o.cls.hp * 0.4 ? 4 : 0) - (o === me ? 3 : 0); if (v > bv) { bv = v; best = o; } }
+  for (const o of chars) { if (o.team === c.team || o.down > 0) continue; const d = Math.hypot(o.x - c.x, o.z - c.z); if (d > 48 && o !== hitBy) continue;
+    let v = -d + (o.hp < o.cls.hp * 0.4 ? 4 : 0) - (o === me ? 3 : 0);
+    v += T.focus ? (o.hp < o.cls.hp * 0.5 ? 7 : 0) + Math.min(o.focus || 0, 2) * 2.5 - Math.max(0, (o.focus || 0) - 3) * 4 : -(o.focus || 0) * 4;
+    if (o === hitBy) v += 18;
+    if (T.role && ROLE[C.key] && ROLE[C.key].lob) v += crowdAt(o) * 5; // snow bombs go where they are bunched up
+    if (v > bv) { bv = v; best = o; } }
   for (const o of thieves) { if (o.gone) continue; const d = Math.hypot(o.x - c.x, o.z - c.z), mine = o.tgt === c.team, def = ai.defend > 0 && mine; if (d > (MODE === 'thief' ? 80 : def ? 90 : 24)) continue;
     const v = -d * (def ? 0.4 : 1) - (o.focus || 0) * 3 + (mine ? 4 : 0) + (def ? 12 : 0) + (mine && o.carry > 0 ? 4 : 0); if (v > bv) { bv = v; best = o; } }
   if (ai.tgt) ai.tgt.focus = Math.max(0, (ai.tgt.focus || 1) - 1);
   ai.tgt = best; if (best) best.focus = (best.focus || 0) + 1;
   const bh = best && best.cls.key === 'rudolf' ? 0.85 : 0;
   ai.see = !best ? 0 : clearShot(c.x, c.z, eyeY(c), best.x, best.z, 1.3 + bh) ? 1 : clearShot(c.x, c.z, eyeY(c), best.x, best.z, 1.62 + bh) ? 2 : 0; // 2 = only the head pokes out
+  // dodge: sidestep (and sometimes jump) a snowball about to hit
+  if (T.dodge && !((ai.dodgeT || 0) > 0)) { const b = incomingBall(c); if (b && Math.random() < T.dodge) { const n = Math.hypot(b.v.x, b.v.z) || 1, sd = Math.random() < 0.5 ? -1 : 1; ai.dodgeT = 0.38; ai.dodgeX = -b.v.z / n * sd; ai.dodgeZ = b.v.x / n * sd; if (T.read && !(c.y > 0) && Math.random() < 0.35) { c.vy = 5.2; c.y = 0.001; } } }
+  // retreat when badly hurt, come back once healed
+  if (T.retreat) { if (!ai.retreat && c.hp < C.hp * 0.35 && c.hurtT < 2) { ai.retreat = true; dropCover(c); ai.flankT = 0; } else if (ai.retreat && c.hp > C.hp * 0.8) ai.retreat = false; }
+  // nobody in sight: go and look where the player likes to hide
+  ai.hunt = T.read && (!best || !ai.see) && HABIT.spot && me.team !== c.team && me.down <= 0 ? HABIT.spot : null;
 }
+// every 1.5 s each village coordinates: who flanks whom, and whether to push or hold
+function squadTick() {
+  for (const team of [0, 1]) { const T = TEAM_TAC[team]; if (!T) continue;
+    const mine = teamCount(team), other = chars.length - mine, pm = mine / Math.max(1, START_N[team]), po = other / Math.max(1, START_N[1 - team]);
+    STANCE[team] = T.stance ? (pm > po * 1.3 ? 1 : pm * 1.3 < po ? -1 : 0) : 0;
+    if (!T.flank) continue; const by = new Map();
+    for (const c of chars) if (c.bot && c.team === team && c.down <= 0 && c.ai.tgt && !c.ai.tgt.thief && !c.ai.retreat) { const a = by.get(c.ai.tgt) || []; a.push(c); by.set(c.ai.tgt, a); }
+    for (const [o, list] of by) { if (list.length < 2 || list.some(c => c.ai.flankT > 0)) continue;
+      const f = list.slice().sort((a, b) => ((b.cls.key === 'rudolf') - (a.cls.key === 'rudolf')) || ((a.cls.key === 'sniper') - (b.cls.key === 'sniper')) || (Math.hypot(b.x - o.x, b.z - o.z) - Math.hypot(a.x - o.x, a.z - o.z)))[0];
+      if (f.cls.key === 'sniper') continue; f.ai.flankT = rnd(5, 8); f.ai.flankSide = Math.random() < 0.5 ? -1 : 1; dropCover(f); } } }
 const cent = [{ x: 0, z: 0 }, { x: 0, z: 0 }];
 function pickCover(c, E) {
-  const C = c.cls, pref = (C.range[0] + C.range[1]) / 2, low = c.hp < C.hp * 0.4; let best = null, bv = -1e9;
+  const C = c.cls, T = tac(c), R = (T.role && ROLE[C.key]) || ROLE.assault, st = STANCE[c.team], pref = (C.range[0] + C.range[1]) / 2 * R.pref * (st > 0 ? 0.75 : st < 0 ? 1.2 : 1), low = c.hp < C.hp * 0.4 || c.ai.retreat, home = c.team === 0 ? 1 : -1; let best = null, bv = -1e9;
   for (const cp of covers) {
     if (cp.by && cp.by !== c && cp.by.down <= 0 && cp.by.team === c.team) continue;
     if ((E.x - cp.wx) * cp.nx + (E.z - cp.wz) * cp.nz > -0.5) continue; // the wall must be between us and them
     const dE = Math.hypot(cp.x - E.x, cp.z - E.z), dS = Math.hypot(cp.x - c.x, cp.z - c.z); if (dS > 32) continue;
-    const v = low ? dE * 0.6 - dS * 0.5 + rnd(0, 3) : -Math.abs(dE - pref) - dS * 0.35 + rnd(0, 4);
+    let v = low ? dE * 0.6 - dS * 0.5 + rnd(0, 3) : -Math.abs(dE - pref) - dS * 0.35 + rnd(0, 4);
+    if (cp === c.ai.lastCover) v -= 12; if (st < 0) v -= Math.max(0, -cp.z * home) * 0.4; // holding: stay on our half
     if (v > bv) { bv = v; best = cp; }
   }
   return best;
 }
 function dropCover(c) { if (c.ai.cover && c.ai.cover.by === c) c.ai.cover.by = null; c.ai.cover = null; }
 function botMove(c, dt) {
-  const ai = c.ai, C = c.cls, t = ai.tgt, dir = c.team === 0 ? -1 : 1;
+  const ai = c.ai, C = c.cls, t = ai.tgt, dir = c.team === 0 ? -1 : 1, T = tac(c), me = chars[0];
+  if ((ai.dodgeT || 0) > 0) { ai.dodgeT -= dt; return [ai.dodgeX, ai.dodgeZ]; } // sidestep
   let gx, gz;
-  const E = t || cent[1 - c.team];
+  const shooter = T.react && c.hurtT < 2.5 && ai.hitBy && ai.hitBy.down <= 0 && !ai.hitBy.gone ? ai.hitBy : null;
+  const E = shooter || t || cent[1 - c.team];
+  if ((ai.flankT || 0) > 0) ai.flankT -= dt;
   if (ai.defend > 0) ai.defend -= dt;
   if (MODE === 'thief' && !t) { dropCover(c); const a = c.i * 2.4; gx = Math.sin(a) * 15; gz = stores[0].z - 10 - Math.abs(Math.cos(a)) * 16; } // horde: wait on the guard line
   else if (c.regroup > 0) { dropCover(c); gx = c.x * 0.8; gz = c.z - dir * 10; } // just switched sides: run back to the new team
+  else if (ai.retreat && !(t && t.thief)) { // hurt: fall back to a safe wall (or toward home) and heal
+    if (!ai.cover) { ai.cover = pickCover(c, E); if (ai.cover) ai.cover.by = c; }
+    if (ai.cover) { gx = ai.cover.x + ai.cover.nx * 0.5; gz = ai.cover.z + ai.cover.nz * 0.5; } else { gx = c.x * 0.7; gz = -dir * 44; } }
+  else if (ai.flankT > 0 && t && !t.thief) { // circle round to the target's side while the others keep it busy
+    const d = Math.hypot(t.x - c.x, t.z - c.z) || 1, px = -(t.z - c.z) / d, pz = (t.x - c.x) / d;
+    if (d < 9) ai.flankT = 0; const arc = d > 16 ? 11 : 6; gx = t.x + px * ai.flankSide * arc; gz = t.z + pz * ai.flankSide * arc; }
+  else if (ai.hunt && !t) { const d = Math.hypot(ai.hunt[0] - c.x, ai.hunt[1] - c.z) || 1; gx = ai.hunt[0] + (-(ai.hunt[1] - c.z) / d) * ai.side * 5; gz = ai.hunt[1] + ((ai.hunt[0] - c.x) / d) * ai.side * 5; } // check the player's favourite spot
   else if (t && t.thief) { dropCover(c); const d = Math.hypot(t.x - c.x, t.z - c.z); if (d > C.range[1] * 0.8 || !ai.see) { gx = t.x; gz = t.z; } else { const px = -(t.z - c.z) / d, pz = (t.x - c.x) / d; gx = c.x + px * ai.side * 3; gz = c.z + pz * ai.side * 3; } } // thieves: run them down
   else if (C.key !== 'rudolf' && E) {
     // take cover behind a low wall, shoot over it, then move up to the next one
@@ -688,21 +744,25 @@ function botMove(c, dt) {
     if (cv && !ai.see) ai.blind = (ai.blind || 0) + dt * (Math.hypot(cv.x - c.x, cv.z - c.z) < 2 ? 1 : 0.4); else ai.blind = Math.max(0, (ai.blind || 0) - dt * 0.5);
     if (ai.blind > 1.6) { dropCover(c); ai.blind = 0; ai.advT = rnd(1.8, 3); ai.side = Math.random() < 0.5 ? -1 : 1; }
     if (ai.advT > 0) ai.advT -= dt;
-    else if (!cv || ai.coverT <= 0 || exposed || (c.hurtT < 0.2 && c.hp < C.hp * 0.4)) { dropCover(c); ai.cover = pickCover(c, E); if (ai.cover) { ai.cover.by = c; ai.coverT = rnd(4, 9); } }
+    else if (!cv || ai.coverT <= 0 || exposed || (c.hurtT < 0.2 && c.hp < C.hp * 0.4) || (T.role && ROLE[C.key] && ROLE[C.key].relocate && (ai.coverShots || 0) >= ROLE[C.key].relocate)) { ai.lastCover = cv; dropCover(c); ai.coverShots = 0; ai.peekOut = false; ai.cover = pickCover(c, E); if (ai.cover) { ai.cover.by = c; ai.coverT = rnd(4, 9) * (STANCE[c.team] > 0 ? 0.6 : STANCE[c.team] < 0 ? 1.5 : 1); } }
     if (ai.advT > 0) { const d = Math.hypot(E.x - c.x, E.z - c.z) || 1; gx = E.x + (-(E.z - c.z) / d) * ai.side * 6; gz = E.z + ((E.x - c.x) / d) * ai.side * 6; }
     else if (ai.cover) { gx = ai.cover.x; gz = ai.cover.z;
       const cb = ai.cover.cab, here = cabins.find(k => inCabin(c, k));
       if (cb && here !== cb) { const out = (here || cb).door; const tgtDoor = here ? out.in : out.out; if (here) { [gx, gz] = Math.hypot(out.in[0] - c.x, out.in[1] - c.z) > 0.7 ? out.in : out.out; } else { [gx, gz] = Math.hypot(cb.door.out[0] - c.x, cb.door.out[1] - c.z) > 0.9 ? cb.door.out : cb.door.in; } }
-      else if (!cb && here) { [gx, gz] = Math.hypot(here.door.in[0] - c.x, here.door.in[1] - c.z) > 0.7 ? here.door.in : here.door.out; } if (Math.hypot(gx - c.x, gz - c.z) < 1.2) { ai.peek = (ai.peek || 0) + dt; const tx = -ai.cover.nz, tz = ai.cover.nx, k = Math.sin(ai.peek * 1.3 + c.i) * 0.9; gx += tx * k; gz += tz * k; } }
+      else if (!cb && here) { [gx, gz] = Math.hypot(here.door.in[0] - c.x, here.door.in[1] - c.z) > 0.7 ? here.door.in : here.door.out; } if (T.peek && !cb && (Math.hypot(gx - c.x, gz - c.z) < 1.6 || ai.peekOut)) { ai.peekT = (ai.peekT || 0) - dt; const cv2 = ai.cover, tx = -cv2.nz, tz = cv2.nx;
+        if (ai.peekT <= 0) { ai.peekOut = !ai.peekOut; ai.peekT = ai.peekOut ? rnd(0.9, 1.7) : rnd(0.6, 1.3) + Math.max(0, c.reloadT); if (ai.peekOut) ai.peekSide = Math.random() < 0.5 ? -1 : 1; }
+        if (ai.peekOut) { gx = cv2.x + tx * ai.peekSide * 1.3 - cv2.nx * 0.1; gz = cv2.z + tz * ai.peekSide * 1.3 - cv2.nz * 0.1; } else { gx = cv2.x + cv2.nx * 0.45; gz = cv2.z + cv2.nz * 0.45; if (C.mag && c.ammo < C.mag) startReload(c); } }
+      else if (Math.hypot(gx - c.x, gz - c.z) < 1.2) { ai.peek = (ai.peek || 0) + dt; const tx = -ai.cover.nz, tz = ai.cover.nx, k = Math.sin(ai.peek * 1.3 + c.i) * 0.9; gx += tx * k; gz += tz * k; } }
     else { gx = E.x; gz = E.z; }
   }
   else if (c.hp < C.hp * 0.35 && c.hurtT < 3) { gx = c.x + ai.side * 3; gz = c.z - dir * 6; } // back off
   else if (t) {
     const d = Math.hypot(t.x - c.x, t.z - c.z), [r0, r1] = C.range;
-    if (d > r1 * ai.aggro || !ai.see) { gx = C.key === 'rudolf' && d > 12 ? t.x + ai.flank * 0.4 : t.x; gz = t.z; }
+    if (d > r1 * ai.aggro || !ai.see) { gx = C.key === 'rudolf' && d > 12 ? t.x + ai.flank * (T.role ? 0.7 : 0.4) : t.x; gz = t.z; }
     else if (d < r0) { gx = c.x - (t.x - c.x); gz = c.z - (t.z - c.z); }
     else { const px = -(t.z - c.z) / d, pz = (t.x - c.x) / d; gx = c.x + px * ai.side * 4; gz = c.z + pz * ai.side * 4; }
   } else { gx = ai.flank; gz = c.z + dir * 8; }
+  if (T.read && t === me && me.cls.scope && gx !== undefined) { const d = Math.hypot(t.x - c.x, t.z - c.z) || 1, w = Math.sin(performance.now() / 380 + c.i * 1.7) * 4; gx += -(t.z - c.z) / d * w; gz += (t.x - c.x) / d * w; } // zigzag in on a sniping player
   ai.strafeT -= dt; if (ai.strafeT <= 0) { ai.strafeT = rnd(1, 2.5); ai.side *= -1; }
   let mx = gx - c.x, mz = gz - c.z; const m = Math.hypot(mx, mz); if (m < 0.35) return [0, 0]; mx /= m; mz /= m; if (m < 1.5) { mx *= m / 1.5; mz *= m / 1.5; }
   // keep apart from teammates
@@ -711,13 +771,21 @@ function botMove(c, dt) {
   if (solidAt(c.x + mx * 1.3, c.z + mz * 1.3, 0.5)) { for (const a of [0.7, -0.7, 1.4, -1.4, 2.1, -2.1]) { const ca = Math.cos(a * ai.side), sa = Math.sin(a * ai.side), tx = mx * ca - mz * sa, tz = mx * sa + mz * ca; if (!solidAt(c.x + tx * 1.3, c.z + tz * 1.3, 0.5)) { mx = tx; mz = tz; break; } } }
   return [mx, mz];
 }
+function aimAt(c, x, y, z, spd) { const d = Math.max(0.5, Math.hypot(x - c.x, z - c.z)), t = d / spd, y0 = eyeY(c) - 0.1; return new THREE.Vector3((x - c.x) / d * spd, (y - y0) / t + 0.5 * GRAV * c.cls.g * t, (z - c.z) / d * spd); }
+function wallNear(o) { for (const cp of covers) if (!cp.cab && Math.abs(cp.x - o.x) + Math.abs(cp.z - o.z) < 2.2) return cp; return null; }
 function botFire(c) {
-  if (c.cls.mag && c.ammo < c.cls.mag && (!c.ai.tgt || !c.ai.see) && Math.random() < 0.02) startReload(c);
-  const t = c.ai.tgt; if (!t || !c.ai.see || !canFire(c) || countdown > 0 || c.regroup > 0) return;
+  const ai = c.ai, T = tac(c);
+  if (c.cls.mag && c.ammo < c.cls.mag && (!ai.tgt || !ai.see) && Math.random() < 0.02) startReload(c);
+  const t = ai.tgt; if (!t || !canFire(c) || countdown > 0 || c.regroup > 0) return;
   const d = Math.hypot(t.x - c.x, t.z - c.z); if (d > c.cls.range[1] * 1.25) return;
-  const me = chars[0], D = isFoe(c) ? DIFF() : DIFFS.normal; const err = c.cls.err * D.err * (t === me ? 1.5 : 1.1) * (c.cls.key === 'sniper' ? 1 + d / 40 : 1);
-  if (Math.random() > (c.cls.key === 'sniper' ? 0.35 : 0.45) * D.fire) { c.cd = rnd(0.25, 0.6); return; } // bots hesitate
-  throwSpread(c, leadVel(c, t, c.cls.spd, c.ai.see === 2 ? err * 0.6 : err, c.ai.see === 2));
+  const me = chars[0], D = isFoe(c) ? DIFF() : DIFFS.normal;
+  // snow bomb over the wall someone hides behind
+  if (!ai.see) { if (T.role && ROLE[c.cls.key] && ROLE[c.cls.key].lob && !t.thief && d < c.cls.range[1] && Math.random() < 0.5) { const w = wallNear(t); if (w) { const k = 1 / (Math.hypot(c.x - t.x, c.z - t.z) || 1); throwSpread(c, aimAt(c, t.x + (c.x - t.x) * k * 0.6 + rnd(-0.5, 0.5), 1.45, t.z + (c.z - t.z) * k * 0.6 + rnd(-0.5, 0.5), c.cls.spd)); ai.coverShots = (ai.coverShots || 0) + 1; } } return; }
+  if (T.peek && ai.cover && !ai.cover.cab && !ai.peekOut && ai.see === 1 && Math.hypot(ai.cover.x - c.x, ai.cover.z - c.z) < 1.8) return; // ducking: wait to pop out
+  if (ai.retreat && d > 12) return;
+  const err = c.cls.err * D.err * (t === me ? 1.5 : 1.1) * (c.cls.key === 'sniper' ? 1 + d / 40 : 1);
+  if (Math.random() > (c.cls.key === 'sniper' ? 0.35 : 0.45) * D.fire * (T.peek && ai.peekOut ? 1.6 : 1)) { c.cd = rnd(0.25, 0.6); return; } // bots hesitate (less when out of cover on purpose)
+  throwSpread(c, leadVel(c, t, c.cls.spd, ai.see === 2 ? err * 0.6 : err, ai.see === 2)); if (ai.cover) ai.coverShots = (ai.coverShots || 0) + 1;
 }
 
 // ---------- invasion mode: Frost Snatcher thieves raid both gift warehouses ----------
@@ -875,7 +943,7 @@ function update(dt) {
     else if (c.hurtT > 5 && c.hp < c.cls.hp) c.regen(12 * dt);
     let mx = 0, mz = 0;
     if (c.down <= 0) {
-      if (c.bot) { c.ai.t -= dt; if (c.ai.t <= 0 && thinkBudget-- > 0) { c.ai.t = rnd(0.25, 0.45); think(c); } [mx, mz] = botMove(c, dt); botFire(c);
+      if (c.bot) { c.ai.t -= dt; if (c.ai.t <= 0 && thinkBudget-- > 0) { c.ai.t = rnd(0.25, 0.45) * tac(c).think; think(c); } [mx, mz] = botMove(c, dt); botFire(c);
         const t = c.ai.tgt; if (t && c.ai.see) { const ty = Math.atan2(-(t.x - c.x), -(t.z - c.z)); let d = ty - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); c.yaw += d * Math.min(1, dt * 7); }
         else if (Math.hypot(c.vx, c.vz) > 0.5) { const ty = Math.atan2(-c.vx, -c.vz); let d = ty - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); c.yaw += d * Math.min(1, dt * 7); } }
       else {
@@ -917,7 +985,7 @@ function update(dt) {
     if (c.mound && c.down > 0) { const k = clamp(1 - (c.down - 0.25) / 1.0, 0, 1), e = 1 - (1 - k) * (1 - k); c.mound.scale.set(1.1 * e + 0.01, 0.95 * e + 0.01, 1.25 * e + 0.01); c.mound.position.set(c.x, 0, c.z); }
     if (c.hatPop > 0) { c.hatPop -= dt; if (c.hatPop <= 0) md.hat.visible = md.pom.visible = true; }
   }
-  stepThieves(dt);
+  stepThieves(dt); habitTick(dt); squadT -= dt; if (squadT <= 0) { squadT = 1.5; squadTick(); }
   // balls
   const camPos = camera.position;
   for (const b of balls) {
