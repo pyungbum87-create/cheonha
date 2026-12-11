@@ -22,7 +22,7 @@ function perfReport() {
   const thAvg = PERF.thMs.length ? PERF.thMs.reduce((x, y) => x + y, 0) / PERF.thMs.length : 0;
   const ua = navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 150);
   return [`SW-PERF v1 · ${new Date().toISOString().slice(0, 16)}`,
-    `모드 ${{ thief: '도둑5분', sniper: '저격전3분', classic: '클래식3분' }[MODE]} · ${N_PER}대${N_PER} · 도둑상한 ${THIEF_CAP()} · 최대동시도둑 ${PERF.maxTh}`,
+    `모드 ${{ thief: '도둑5분', sniper: '저격전3분', classic: '클래식3분' }[MODE]} · ${N_A}대${N_E} · 난이도 ${DIFF().name} · ${MODE === 'thief' ? 5 : MATCH_MIN}분 · 도둑상한 ${THIEF_CAP()} · 최대동시도둑 ${PERF.maxTh}`,
     !PERF.ms.length ? '프레임 기록 없음 (판이 너무 짧았어요)' : `평균 ${fps(avg)}fps · 중간 ${fps(pct(0.5))} · 하위5% ${fps(pct(0.95))} · 하위1% ${fps(low1)} · 최악 ${Math.round(a[n - 1])}ms`,
     `느린프레임 33ms+ ${(a.filter(x => x > 33.4).length / n * 100).toFixed(1)}% · 50ms+ ${(a.filter(x => x > 50).length / n * 100).toFixed(1)}% · 프레임수 ${n}`,
     `도둑 있을 때 평균 ${thAvg ? fps(thAvg) + 'fps' : '-'} (${PERF.thMs.length}프레임)`,
@@ -125,7 +125,12 @@ const CLS = {
   rudolf: { key: 'rudolf', icon: '🦌', name: '루돌프산타', hp: 170, speed: 8.2, cd: 0.75, dmg: 35, head: 45, pellets: 3, spread: 0.105, mag: 4, reload: 0.9, spd: 40, g: 0.8, err: 1.4, range: [3, 12], ride: true, desc: '산탄형 · 가장 빠름, 가까이서 3발' },
 };
 const GRAV = 9;
-let N_PER = Math.max(4, Math.min(40, Number(Q.get('n')) || store.get('sw_n', COARSE ? 12 : 30))); // PC 30 vs 30 (20 selectable), phones 12 vs 12
+const clampN = n => Math.max(4, Math.min(40, n | 0));
+let N_A = clampN(Number(Q.get('n')) || store.get('sw_na', store.get('sw_n', COARSE ? 12 : 30))), N_E = clampN(Number(Q.get('n')) || store.get('sw_ne', store.get('sw_n', COARSE ? 12 : 30))); // our village / the other village
+let MATCH_MIN = store.get('sw_min', 3), DIFF_K = store.get('sw_diff', 'normal');
+const DIFFS = { easy: { name: '쉬움', err: 1.6, fire: 0.7, dmg: 0.7, hp: 0.8 }, normal: { name: '보통', err: 1, fire: 1, dmg: 1, hp: 1 }, hard: { name: '어려움', err: 0.65, fire: 1.3, dmg: 1.25, hp: 1.3 } };
+const DIFF = () => DIFFS[DIFF_K] || DIFFS.normal; const isFoe = c => c.team !== (chars[0] ? chars[0].team : 0);
+let START_N = [1, 1];
 
 // ---------- map ----------
 const HALF = 52;
@@ -291,6 +296,21 @@ function makeSanta(team, cls) {
   return { g, body, coat, hat, pom, armL, armR, legL, legR, ring, deer };
 }
 const DUMMY = () => new THREE.Object3D();
+// ---------- snow guns in every santa's hands: the real model up close, a light stand-in far away ----------
+const HELD_LEN = { assault: 0.85, rudolf: 0.85, bomber: 1.0, sniper: 1.35 }, HELD_COL = { assault: '#2f8a4f', rudolf: '#d9a35a', bomber: '#7fb48a', sniper: '#7a4a24' };
+const HELD_FAR_GEO = (() => { const a = new THREE.BoxGeometry(0.11, 0.13, 0.62); a.translate(0, 0, 0.05); const b = new THREE.CylinderGeometry(0.04, 0.04, 0.34, 6); b.rotateX(Math.PI / 2); b.translate(0, 0.02, 0.5); return mergeGeometries([a, b]); })();
+const HELD_FAR_MAT = {}; for (const k in HELD_COL) HELD_FAR_MAT[k] = M(HELD_COL[k]);
+const HELD = {}, GUN_CFG = { x: 0.0, y: 0.0, z: 0.12, pitch: 0.0, near: 34 };
+function heldTemplate(k) { if (k in HELD) return HELD[k]; const G = GUN_SPEC[k] || BASE_GUN, src = LAUNCH[G.src]; if (!src) return (HELD[k] = null);
+  const root = new THREE.Group(), m = src.clone(true); m.rotation.y = GUN_DIR > 0 ? Math.PI : 0; root.add(m);
+  const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), L = Math.max(sz.x, sz.z) || 1, c = bb.getCenter(new THREE.Vector3()); m.position.sub(c); root.scale.setScalar(HELD_LEN[k] / L);
+  m.traverse(o => { if (o.isMesh) { if (G.tint) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(G.tint)); } o.castShadow = false; } });
+  const w = new THREE.Group(); w.add(root); return (HELD[k] = w); }
+const _hv = new THREE.Vector3();
+function holdGun(md, dd, show) { // place the gun at the right hand, pointing where the santa faces
+  if (!md.gun) return; md.gun.visible = show; if (!show) return;
+  const near = dd < GUN_CFG.near && md.gunNear; if (md.gunNear) md.gunNear.visible = near; md.gunFar.visible = !near;
+  md.hand.getWorldPosition(_hv); md.body.worldToLocal(_hv); md.gun.position.set(_hv.x + GUN_CFG.x, _hv.y + GUN_CFG.y, _hv.z + GUN_CFG.z); md.gun.rotation.x = GUN_CFG.pitch; }
 function makeSantaModel(team, cls) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const S = SANTAS[cls] || SANTA; const m = SkeletonUtils.clone(S.scene); m.scale.setScalar(cls === 'bomber' ? 2.2 : 2.05); body.add(m);
@@ -304,8 +324,10 @@ function makeSantaModel(team, cls) {
   if (!SANTAS[cls] && cls === 'sniper') { const lens = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 8), M('#2b2b33'), 1, 1, 1, 0.22, 1.62, 0.34, body, false); lens.rotation.x = Math.PI / 2; }
   if (!SANTAS[cls] && cls === 'bomber') { mesh(SPHG, WHITE, 0.5, 0.5, 0.42, 0, 1.15, -0.5, body, false); }
   const cur = cls === 'rudolf' ? 'idle' : 'idle'; if (act.idle) act.idle.play();
+  const hand = m.getObjectByName('Hand_R'); let gun = null, gunNear = null, gunFar = null;
+  if (hand) { gun = new THREE.Group(); body.add(gun); const t = heldTemplate(cls); if (t) { gunNear = t.clone(); gun.add(gunNear); } gunFar = new THREE.Mesh(HELD_FAR_GEO, HELD_FAR_MAT[cls] || HELD_FAR_MAT.assault); gunFar.scale.setScalar(HELD_LEN[cls] / 0.85); gun.add(gunFar); }
   scene.add(g);
-  return { g, body, skin, mixer, act, cur, ring, deer, ai3d: true, S, coat: DUMMY(), hat: DUMMY(), pom: DUMMY(), armL: DUMMY(), armR: DUMMY(), legL: DUMMY(), legR: DUMMY() };
+  return { g, body, skin, mixer, act, cur, ring, deer, ai3d: true, S, hand, gun, gunNear, gunFar, coat: DUMMY(), hat: DUMMY(), pom: DUMMY(), armL: DUMMY(), armR: DUMMY(), legL: DUMMY(), legR: DUMMY() };
 }
 function animTo(md, name, fade = 0.2) { if (!md.act || md.cur === name || !md.act[name]) return; const a = md.act[name], b = md.act[md.cur]; a.reset(); a.play(); if (b) a.crossFadeFrom(b, fade, false); md.cur = name; }
 function paintSanta(c) { if (c.model.ai3d) { c.model.skin.material = c.model.S.mats[c.team]; c.model.ring.material = RING_MAT[c.team]; return; } const md = c.model; for (const m of [md.coat, md.hat, md.armL, md.armR]) m.material = COAT_MAT[c.team]; md.ring.material = RING_MAT[c.team]; }
@@ -327,7 +349,7 @@ function mkChar(i, team, cls, bot, x, z) {
     ai: { t: rnd(0, 0.4), tgt: null, side: Math.random() < 0.5 ? -1 : 1, strafeT: 0, flank: cls === 'rudolf' ? (Math.random() < 0.5 ? -1 : 1) * rnd(14, 26) : rnd(-8, 8), aggro: rnd(0.6, 1.2), st: 0 } });
   c.model = makeSanta(team, cls); return c;
 }
-function spawnPoint(team, k) { const rows = N_PER > 30 ? 3 : 2, cols = Math.ceil(N_PER / rows), row = k % rows, col = Math.floor(k / rows) % cols; return [(col - (cols - 1) / 2) * 3.4 + rnd(-0.4, 0.4), (team === 0 ? 1 : -1) * ((rows === 3 ? 42.6 : 44.5) + row * 2.4)]; }
+function spawnPoint(team, k) { const NT = team === 0 ? N_A : N_E, rows = NT > 30 ? 3 : 2, cols = Math.ceil(NT / rows), row = k % rows, col = Math.floor(k / rows) % cols; return [(col - (cols - 1) / 2) * 3.4 + rnd(-0.4, 0.4), (team === 0 ? 1 : -1) * ((rows === 3 ? 42.6 : 44.5) + row * 2.4)]; }
 function teamCount(t) { let n = 0; for (const c of chars) if (c.team === t) n++; return n; }
 
 // ---------- first-person view ----------
@@ -407,7 +429,7 @@ const RULES0 = $('rules').innerHTML;
 let pendingCls = null, rr = 0, state = 'title', timeLeft = 180, countdown = 0, msgT = 0, endT = 0, shake = 0, hitMark = 0, hitHead = false, scoped = false, zoomed = false, zoomT = 0, scopeT = 0, myCls = store.get('sw_cls', 'assault'), dmgDirs = [], frost = 0, rulesT = 0, best = store.get('sw_best', { conv: 0, heads: 0 }), result = null;
 const MODES = ['classic', 'sniper', 'thief']; let MODE = store.get('sw_mode2', 'classic'); if (!MODES.includes(MODE)) MODE = 'classic'; if (Q.get('mode')) MODE = MODES.includes(Q.get('mode')) ? Q.get('mode') : 'classic';
 const modeCls = k => MODE === 'sniper' ? 'sniper' : k; // sniper mode: everyone carries a sniper
-const matchLen = () => MODE === 'thief' ? 300 : 180;
+const matchLen = () => MODE === 'thief' ? 300 : MATCH_MIN * 60;
 function say(s, t = 1.6, col = '#ff5263') { const m = $('msg'); m.textContent = s; m.style.color = '#f1f6fc'; m.style.borderLeftColor = col; msgT = t; }
 function addFeed(html) { feed.unshift({ html, t: 5 }); feed = feed.slice(0, 6); }
 // big centre banner (comeback, last one standing, final countdown, streaks)
@@ -431,12 +453,13 @@ function start() {
   if (BENCH.run) benchEnd(false);
   clearThieves(); for (const c of chars) { scene.remove(c.model.g); if (c.mound) scene.remove(c.mound); } for (const f of fxs) scene.remove(f.m); fxs = []; for (const b of balls) scene.remove(b.m); balls = []; chars = []; feed = [];
   lead = 0; leadCd = 0; lastOne = [false, false]; streak = 0; streakT = 0; $('big').className = '';
-  const mix = k => k < Math.round(N_PER * 0.4) ? 'assault' : k < Math.round(N_PER * 0.6) ? 'sniper' : k < Math.round(N_PER * 0.8) ? 'bomber' : 'rudolf';
+  const mix = (k, n) => k < Math.round(n * 0.4) ? 'assault' : k < Math.round(n * 0.6) ? 'sniper' : k < Math.round(n * 0.8) ? 'bomber' : 'rudolf';
   let id = 0;
-  for (const t of MODE === 'thief' ? [0] : [0, 1]) for (let k = 0; k < N_PER; k++) {
+  START_N = [N_A, MODE === 'thief' ? 1 : N_E];
+  for (const t of MODE === 'thief' ? [0] : [0, 1]) for (let k = 0, NT = t === 0 ? N_A : N_E; k < NT; k++) {
     const [x, z] = spawnPoint(t, k);
     if (t === 0 && k === 4) { chars.unshift(mkChar(id++, 0, modeCls(myCls), false, x, z)); continue; }
-    chars.push(mkChar(id++, t, modeCls(mix(k)), true, x, z));
+    chars.push(mkChar(id++, t, modeCls(mix(k, NT)), true, x, z));
   }
   timeLeft = matchLen(); clearThieves(); perfReset(); document.body.classList.toggle('thiefmode', MODE === 'thief'); stores[1].g.visible = MODE !== 'thief'; $('convl').textContent = MODE === 'thief' ? '퇴치' : '전향'; unitedT = MODE === 'thief' ? 1 : 0; countdown = 3; rulesT = 8; endT = 0; result = null; dmgDirs = []; frost = 0; scoped = false;
   $('rules').innerHTML = MODE === 'thief' ? '🦹 <b style="color:#d9b8ff">도둑 대군</b>이 6번 몰려와요 · 마을 산타 모두가 한편!<br>🎁 창고에 닿은 도둑은 선물을 담아 뒤 울타리로 도망가요 · 맞혀서 쫓아내면 되찾아요<br>❄ 도둑도 얼음덩이를 던져요 · 5분 뒤 지킨 선물이 점수!' : MODE === 'sniper' ? '🎯 <b style="color:#ffc857">저격전</b> · 모두 저격산타! 머리는 한 방, 몸은 두 방<br>❄ 쓰러뜨린 상대는 우리 편 · 렌즈로 멀리, 눈벽 뒤로 숨어요<br>한쪽 마을이 모두 사라지면 끝!' : RULES0;
@@ -552,10 +575,10 @@ function leadVel(c, o, spd, err, head) {
 }
 
 // ---------- damage / convert ----------
-function dmgScale(c) { const mine = teamCount(c.team), other = chars.length - mine, r = other / Math.max(1, mine); let k = r >= 2.5 ? 0.55 : r >= 1.8 ? 0.68 : r >= 1.3 ? 0.82 : 1; if (mine <= 3) k = Math.min(k, 0.5); return k; }
+function dmgScale(c) { const mine = teamCount(c.team), other = chars.length - mine, r = (other / START_N[1 - c.team]) / Math.max(0.01, mine / START_N[c.team]); let k = r >= 2.5 ? 0.55 : r >= 1.8 ? 0.68 : r >= 1.3 ? 0.82 : 1; if (mine <= 3) k = Math.min(k, 0.5); return k; }
 function damage(c, b, head, amt) {
   if (c.down > 0 || c.prot > 0) return;
-  const raw = amt != null ? amt : head ? b.cls.head : b.cls.dmg, dmg = raw * dmgScale(c);
+  const raw = amt != null ? amt : head ? b.cls.head : b.cls.dmg, dmg = raw * dmgScale(c) * ((b.o.bot || b.o.thief) && isFoe(b.o) ? DIFF().dmg : 1);
   c.takeDamage(dmg); c.hurtT = 0; c.flash = 0.12; c.flinch = 0.32; c.flinchS = Math.random() < 0.5 ? -1 : 1; b.o.hitsN++;
   const push = b.v.clone().setY(0).normalize(); c.vx += push.x * 2.5; c.vz += push.z * 2.5;
   puff(b.m.position, head ? 22 : 14, '#ffffff'); { const q = b.m.position; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; emit(q.x, q.y, q.z, Math.cos(a) * 6, rnd(0.5, 2.5), Math.sin(a) * 6, 0.3, '#e8f2ff', 6); } }
@@ -692,8 +715,8 @@ function botFire(c) {
   if (c.cls.mag && c.ammo < c.cls.mag && (!c.ai.tgt || !c.ai.see) && Math.random() < 0.02) startReload(c);
   const t = c.ai.tgt; if (!t || !c.ai.see || !canFire(c) || countdown > 0 || c.regroup > 0) return;
   const d = Math.hypot(t.x - c.x, t.z - c.z); if (d > c.cls.range[1] * 1.25) return;
-  const me = chars[0]; const err = c.cls.err * (t === me ? 1.5 : 1.1) * (c.cls.key === 'sniper' ? 1 + d / 40 : 1);
-  if (Math.random() > (c.cls.key === 'sniper' ? 0.35 : 0.45)) { c.cd = rnd(0.25, 0.6); return; } // bots hesitate
+  const me = chars[0], D = isFoe(c) ? DIFF() : DIFFS.normal; const err = c.cls.err * D.err * (t === me ? 1.5 : 1.1) * (c.cls.key === 'sniper' ? 1 + d / 40 : 1);
+  if (Math.random() > (c.cls.key === 'sniper' ? 0.35 : 0.45) * D.fire) { c.cd = rnd(0.25, 0.6); return; } // bots hesitate
   throwSpread(c, leadVel(c, t, c.cls.spd, c.ai.see === 2 ? err * 0.6 : err, c.ai.see === 2));
 }
 
@@ -729,13 +752,13 @@ function makeThiefModel() {
 function spawnThief(t) {
   const side = Math.random() < 0.5 ? -1 : 1, st = stores[t], far = Math.random() < 0.55; let x = side * (HALF - 0.5), z = st.z * rnd(-0.7, 0.6);
   if (far) { x = rnd(-42, 42); z = -Math.sign(st.z) * (HALF - 0.5); } // most pour in over the far fence and cross the whole field
-  const th = new Fighter({ thief: true, team: -1, cls: THIEF, name: '도둑', x, z, vx: 0, vz: 0, yaw: side > 0 ? Math.PI / 2 : -Math.PI / 2, hp: THIEF.hp, down: 0, hurtT: 9, flash: 0, walk: 0, tgt: t, side, mode: 'in', carry: 0, grabT: 0, focus: 0, zig: rnd(0, 6) });
+  const th = new Fighter({ thief: true, team: -1, cls: THIEF, name: '도둑', x, z, vx: 0, vz: 0, yaw: side > 0 ? Math.PI / 2 : -Math.PI / 2, hp: THIEF.hp * DIFF().hp, down: 0, hurtT: 9, flash: 0, walk: 0, tgt: t, side, mode: 'in', carry: 0, grabT: 0, focus: 0, zig: rnd(0, 6) });
   if (solidAt(th.x, th.z, 0.5)) th.z += st.z > 0 ? -3 : 3;
   th.model = thiefPool.pop() || makeThiefModel(); th.model.g.position.set(th.x, 0, th.z); th.model.body.scale.setScalar(1); scene.add(th.model.g); thieves.push(th); thiefSpawned++;
   puff(new THREE.Vector3(th.x, 0.6, th.z), 8, '#c9a6ff');
 }
 function startWave() {
-  waveNo++; const n = Math.round(WAVE_N[waveNo - 1] * (0.6 + N_PER / 30 * 0.6)); // waves keep growing; only THIEF_CAP are on the field at once
+  waveNo++; const n = Math.round(WAVE_N[waveNo - 1] * (0.6 + N_A / 30 * 0.6) * DIFF().hp); // waves keep growing; only THIEF_CAP are on the field at once
   for (let k = 0; k < n; k++) spawnQ.push({ t: 0 }); spawnCd = 0; firstBatch = Math.round(THIEF_CAP() * 0.6); reinfN = 0;
   banner(waveNo === WAVES.length ? '🦹 마지막 대침공!' : `🦹 ${waveNo}번째 침공!`, THIEF_COL); play('bell', { vol: 0.5, rate: 0.7 });
   setTimeout(() => state === 'play' && say(`도둑 ${n}명이 몰려와요! 선물 창고를 지켜요`, 2.4, THIEF_COL), 1300);
@@ -884,7 +907,7 @@ function update(dt) {
     if (md.deer) md.deer.position.y = Math.abs(Math.sin(c.walk * 2.2)) * 0.12 * Math.min(1, spd / 4);
     if (md.ai3d) { const want = c.down > 0 ? 'death' : c.cls.key === 'rudolf' ? 'idle' : spd < 0.6 ? 'idle' : spd < 4.8 ? 'walk' : 'jog'; animTo(md, want, want === 'death' ? 0.1 : 0.25);
       if (md.act.walk) md.act.walk.timeScale = clamp(spd / 3.2, 0.6, 1.6); if (md.act.jog) md.act.jog.timeScale = clamp(spd / 6, 0.7, 1.4);
-      if (c !== me) { const dd = Math.abs(c.x - me.x) + Math.abs(c.z - me.z), every = scoped || dd < 28 ? 1 : dd < 60 ? 2 : 4; c.mixAcc = (c.mixAcc || 0) + dt; if (c.down > 0 || (frameNo + c.i) % every === 0) { md.mixer.update(c.mixAcc); c.mixAcc = 0; } }
+      if (c !== me) { const dd = Math.abs(c.x - me.x) + Math.abs(c.z - me.z), every = scoped || dd < 28 ? 1 : dd < 60 ? 2 : 4; c.mixAcc = (c.mixAcc || 0) + dt; if (c.down > 0 || (frameNo + c.i) % every === 0) { md.mixer.update(c.mixAcc); c.mixAcc = 0; holdGun(md, dd, c.down <= 0); } }
       if (c.throwAnim > 0) { c.throwAnim -= dt; md.body.rotation.x = -Math.sin((0.2 - c.throwAnim) / 0.2 * Math.PI) * 0.25; } else md.body.rotation.x = 0; }
     else md.body.rotation.x = c.down > 0 ? -Math.min(1.45, (c.bot ? 1.3 - c.down : 2.6 - c.down) * 5) : 0;
     md.g.visible = c !== me;
@@ -1054,17 +1077,26 @@ function benchStep(raw) { BENCH.t += raw; for (const md of BENCH.models) if (md.
 function benchEnd(done) { BENCH.run = false; for (const md of BENCH.models) scene.remove(md.g); BENCH.models = []; if (!done) return;
   const a = BENCH.ms.length ? BENCH.ms.sort((x, y) => x - y) : [200], med = Math.round(1000 / a[a.length >> 1]), p95 = Math.round(1000 / a[Math.floor(a.length * 0.95)]); // too slow to collect frames = a weak device
   const rec = med >= 55 && p95 >= 45 ? 40 : med >= 45 ? 30 : med >= 32 ? 20 : 12; BENCH.res = { med, p95, rec }; BENCH.rec = rec; store.set('sw_bench', BENCH.res);
-  if (!store.get('sw_npick', 0) && !Q.get('n')) { N_PER = rec; store.set('sw_n', N_PER); }
-  document.querySelectorAll('.cls div[data-n]').forEach(x => { const n = +x.dataset.n; x.classList.toggle('on', n === N_PER); const bb = x.querySelector('b'); if (bb) bb.textContent = `${n} vs ${n}${n === rec ? ' ⭐' : ''}`; const sm = x.querySelector('small'); if (sm) sm.textContent = n === rec ? '⭐ 이 기기 추천' : { 12: '가벼움', 20: '보통', 30: '많음', 40: '대규모' }[n]; });
+  if (!store.get('sw_npick', 0) && !Q.get('n')) { N_A = N_E = rec; store.set('sw_na', rec); store.set('sw_ne', rec); }
+  syncChips(); document.querySelectorAll('.cls div[data-na],.cls div[data-ne]').forEach(x => { const n = +(x.dataset.na || x.dataset.ne); const bb = x.querySelector('b'); if (bb) bb.textContent = `${n}명${n === rec ? ' ⭐' : ''}`; });
   const e = $('benchline'); if (e) e.textContent = benchText(); }
 // after a match: nudge the battle size up or down from what this phone actually did
 function perfAdvice() { if (!PERF.ms.length) return ''; const a = PERF.ms.slice().sort((x, y) => x - y), avg = 1000 / (a.reduce((x, y) => x + y, 0) / a.length), low = 1000 / (a.slice(Math.floor(a.length * 0.99)).reduce((x, y) => x + y, 0) / Math.max(1, a.length - Math.floor(a.length * 0.99)));
-  const steps = [12, 20, 30, 40], i = steps.indexOf(N_PER); let tip = '지금 규모가 딱 좋아요';
-  if (avg < 45 || low < 22) tip = i > 0 ? `조금 버벅였어요 · 다음엔 ${steps[i - 1]} vs ${steps[i - 1]} 추천` : '조금 버벅였어요';
-  else if (avg >= 57 && low >= 35 && i >= 0 && i < steps.length - 1) tip = `여유 있어요 · ${steps[i + 1]} vs ${steps[i + 1]}도 괜찮아요`;
+  const tot = N_A + (MODE === 'thief' ? 0 : N_E), steps = [24, 40, 60, 80], i = steps.findIndex(v => tot <= v); let tip = '지금 규모가 딱 좋아요';
+  if (avg < 45 || low < 22) tip = i > 0 ? `조금 버벅였어요 · 다음엔 전체 ${steps[i - 1]}명 이하(예: ${steps[i - 1] / 2} vs ${steps[i - 1] / 2}) 추천` : '조금 버벅였어요';
+  else if (avg >= 57 && low >= 35 && i >= 0 && i < steps.length - 1) tip = `여유 있어요 · 전체 ${steps[i + 1]}명(${steps[i + 1] / 2} vs ${steps[i + 1] / 2})도 괜찮아요`;
   return `<p style="color:var(--mint)">📊 이 판 평균 ${Math.round(avg)}fps · ${tip}</p>`; }
-function classPicker() { return `<div class="lbl">모드</div><div class="cls">${[['classic', '❄ 클래식', '3분 · 쓰러뜨리면 우리 편'], ['sniper', '🎯 저격전', '3분 · 모두 저격산타, 머리 한 방'], ['thief', '🦹 도둑 대침공', '5분 · 몰려오는 도둑 대군을 막아요']].map(([k, a, b]) => `<div data-m="${k}" class="${k === MODE ? 'on' : ''}"><b>${a}</b><small>${b}</small></div>`).join('')}</div>` +
-  `<div class="lbl">전투 규모 <span id="benchline" style="letter-spacing:0;font-weight:600;color:var(--mint)">${benchText()}</span></div><div class="cls">${[12, 20, 30, 40].map(n => `<div data-n="${n}" class="np${n === N_PER ? ' on' : ''}"><b class="num">${n} vs ${n}${BENCH.rec === n ? ' ⭐' : ''}</b><small>${BENCH.rec === n ? '⭐ 이 기기 추천' : { 12: '가벼움', 20: '보통', 30: '많음', 40: '대규모' }[n]}</small></div>`).join('')}</div>` +
+const SIZES = [6, 12, 20, 30, 40];
+// highlight current choices; the other village's size and the time are fixed in the horde mode
+function syncChips() { const H = MODE === 'thief';
+  document.querySelectorAll('.cls div[data-na]').forEach(x => x.classList.toggle('on', +x.dataset.na === N_A)); document.querySelectorAll('.cls div[data-ne]').forEach(x => x.classList.toggle('on', +x.dataset.ne === N_E));
+  document.querySelectorAll('.cls div[data-tm]').forEach(x => x.classList.toggle('on', +x.dataset.tm === (H ? 5 : MATCH_MIN))); document.querySelectorAll('.cls div[data-df]').forEach(x => x.classList.toggle('on', x.dataset.df === DIFF_K));
+  for (const id of ['nerow', 'tmrow']) { const r = $(id); if (r) { r.style.opacity = H ? '.35' : ''; r.style.pointerEvents = H ? 'none' : ''; } } }
+function classPicker() { return `<div class="lbl">모드</div><div class="cls">${[['classic', '❄ 클래식', '쓰러뜨린 상대는 우리 편'], ['sniper', '🎯 저격전', '모두 저격산타, 머리 한 방'], ['thief', '🦹 도둑 대침공', '5분 · 몰려오는 도둑 대군을 막아요']].map(([k, a, b]) => `<div data-m="${k}" class="${k === MODE ? 'on' : ''}"><b>${a}</b><small>${b}</small></div>`).join('')}</div>` +
+  `<div class="lbl">전투 규모 <span id="benchline" style="letter-spacing:0;font-weight:600;color:var(--mint)">${benchText()}</span></div>` +
+  `<div class="row2"><span class="rl" style="color:var(--red)">우리 편</span><div class="cls">${SIZES.map(n => `<div data-na="${n}"><b class="num">${n}명${BENCH.rec === n ? ' ⭐' : ''}</b></div>`).join('')}</div></div>` +
+  `<div class="row2" id="nerow"><span class="rl" style="color:var(--blue)">상대 편</span><div class="cls">${SIZES.map(n => `<div data-ne="${n}"><b class="num">${n}명${BENCH.rec === n ? ' ⭐' : ''}</b></div>`).join('')}</div></div>` +
+  `<div class="row2"><span class="rl">시간</span><div class="cls" id="tmrow">${[3, 5, 7, 10].map(m => `<div data-tm="${m}"><b class="num">${m}분</b></div>`).join('')}</div><span class="rl" style="margin-left:6px">난이도</span><div class="cls">${Object.entries(DIFFS).map(([k, d]) => `<div data-df="${k}"><b>${d.name}</b></div>`).join('')}</div></div>` +
   `<div class="lbl">병과 <span id="clsnote" style="letter-spacing:0;color:var(--gold)">${MODE === 'sniper' ? '· 저격전은 모두 저격산타' : ''}</span></div><div class="cls" id="clsrow" style="${MODE === 'sniper' ? 'opacity:.35;pointer-events:none' : ''}">${Object.values(CLS).map(c => `<div data-k="${c.key}" class="${c.key === myCls ? 'on' : ''}"><span class="ic">${c.icon}</span><b>${c.name}</b><small>${c.desc}</small></div>`).join('')}</div>` +
   `<details class="adv"><summary>고급 설정</summary>${perfRow()}</details>`; }
 function bindPerf() {
@@ -1072,12 +1104,15 @@ function bindPerf() {
 }
 function bindPicker() {
   bindPerf();
-  document.querySelectorAll('.cls div[data-m]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); MODE = d.dataset.m; store.set('sw_mode2', MODE); { const r = $('clsrow'), n = $('clsnote'), sn = MODE === 'sniper'; if (r) { r.style.opacity = sn ? '.35' : ''; r.style.pointerEvents = sn ? 'none' : ''; } if (n) n.textContent = sn ? '· 저격전은 모두 저격산타' : ''; } document.querySelectorAll('.cls div[data-m]').forEach(x => x.classList.toggle('on', x === d)); audioInit(); play('pick', { vol: 0.5 }); }));
-  document.querySelectorAll('.cls div[data-n]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); N_PER = +d.dataset.n; store.set('sw_n', N_PER); store.set('sw_npick', 1); document.querySelectorAll('.cls div[data-n]').forEach(x => x.classList.toggle('on', x === d)); play('pick', { vol: 0.5 }); }));
+  document.querySelectorAll('.cls div[data-m]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); MODE = d.dataset.m; store.set('sw_mode2', MODE); { const r = $('clsrow'), n = $('clsnote'), sn = MODE === 'sniper'; if (r) { r.style.opacity = sn ? '.35' : ''; r.style.pointerEvents = sn ? 'none' : ''; } if (n) n.textContent = sn ? '· 저격전은 모두 저격산타' : ''; } document.querySelectorAll('.cls div[data-m]').forEach(x => x.classList.toggle('on', x === d)); syncChips(); audioInit(); play('pick', { vol: 0.5 }); }));
+  const chip = (sel, fn) => document.querySelectorAll(sel).forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); fn(d.dataset); syncChips(); audioInit(); play('pick', { vol: 0.5 }); }));
+  chip('.cls div[data-na]', ds => { N_A = +ds.na; store.set('sw_na', N_A); store.set('sw_npick', 1); }); chip('.cls div[data-ne]', ds => { N_E = +ds.ne; store.set('sw_ne', N_E); store.set('sw_npick', 1); });
+  chip('.cls div[data-tm]', ds => { MATCH_MIN = +ds.tm; store.set('sw_min', MATCH_MIN); }); chip('.cls div[data-df]', ds => { DIFF_K = ds.df; store.set('sw_diff', DIFF_K); });
+  syncChips();
   document.querySelectorAll('.cls div[data-k]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); myCls = d.dataset.k; store.set('sw_cls', myCls); document.querySelectorAll('.cls div[data-k]').forEach(x => x.classList.toggle('on', x === d)); audioInit(); play('pick', { vol: 0.5 }); }));
   $('go').addEventListener('pointerdown', e => { e.stopPropagation(); audioInit(); if (state === 'title' || (state === 'end' && endT > 0.8)) start(); });
 }
-$('card').innerHTML = `<div class="eyebrow">WINTER SNOWBALL WAR</div><h1>SANTA <span class="r">SNOW</span> <span class="b">WAR</span></h1><p><b style="color:${TEAM[0].css}">빨강 마을</b> vs <b style="color:${TEAM[1].css}">파랑 마을</b> · 올해 선물은 1000개뿐! 이긴 마을이 더 가져가요</p>` +
+$('card').innerHTML = `<div class="eyebrow">WINTER SNOWBALL WAR</div><h1>SANTA <span class="r">SNOW</span> <span class="b">WAR</span></h1><p class="sub-title"><b style="color:${TEAM[0].css}">빨강 마을</b> vs <b style="color:${TEAM[1].css}">파랑 마을</b> · 올해 선물은 1000개뿐! 이긴 마을이 더 가져가요</p>` +
   (LOADLOG.fail.length ? `<p style="color:#ffc857">⚠ 3D 캐릭터 일부를 못 받았어요(인터넷). 새로고침하면 다시 받아요 · ${LOADLOG.ok.length}/5</p>` : '') +
   classPicker() + `<div class="startbtn" id="go">전투 시작 ▶</div><p class="hint intro">${COARSE ? '왼쪽 엄지 이동 · 오른쪽 끌어 조준 · 던지기 버튼을 누른 채 끌면 조준하며 던지기' : 'WASD 이동 · 스페이스 점프 · 마우스 조준 · 클릭 던지기 · R 눈 뭉치기 · 오른쪽 클릭 줌(저격은 렌즈)'}</p>`;
 bindPicker(); setTimeout(benchStart, 900);
@@ -1098,4 +1133,4 @@ function renderAll() {
 }
 function frame(t) { const raw = (t - last) / 1000; if (PERF.on && state === 'play' && countdown <= 0 && raw > 0 && raw < 2) { PERF.ms.push(raw * 1000); { const si = Math.floor((matchLen() - timeLeft) / 30), sg = PERF.seg[si] || (PERF.seg[si] = [0, 0]); sg[0] += raw * 1000; sg[1]++; } if (thieves.length) PERF.thMs.push(raw * 1000); PERF.maxTh = Math.max(PERF.maxTh, thieves.length); if (frameNo % 30 === 0) { const i = renderer.info.render; PERF.calls += i.calls; PERF.tris += i.triangles; PERF.samp++; } } let dt = Math.min(0.05, raw); if (hitStop > 0) { hitStop -= dt; dt *= 0.15; } last = t; adapt(raw); if (BENCH.run) benchStep(Math.min(0.1, raw)); try { update(dt); updateCamera(); updateHud(); renderAll(); drawFx(); } catch (e) { console.error(e); window.__err = (window.__err || 0) + 1; window.__lastErr = String(e && e.stack || e); } requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
-window.__sw = { get state() { return state; }, bench: () => ({ run: BENCH.run, t: BENCH.t, n: BENCH.ms.length, res: BENCH.res, models: BENCH.models.length, fn: frameNo }), clsStats: () => { const o = {}; for (const c of chars) { if (!c.bot) continue; const k = c.cls.key; o[k] = o[k] || { n: 0, conv: 0, shots: 0, hits: 0, falls: 0 }; const r = o[k]; r.n++; r.conv += c.conv; r.shots += c.shots; r.hits += c.hitsN; r.falls += c.falls; } return o; }, thief3d: () => !!THIEF3D, thiefSize: () => { if (!thieves[0]) return null; const bb = new THREE.Box3().setFromObject(thieves[0].model.g); return [bb.min.y, bb.max.y, bb.max.x - bb.min.x].map(v => +v.toFixed(2)); }, th: () => ({ TS, sp: thiefSpawned, n: thieves.length, wave: waveNo, taken: stores.map(s => s.taken), lost: stores.map(s => s.lost), g: [giftsNow(0), giftsNow(1)], pos: thieves.map(t => [+t.x.toFixed(1), +t.z.toFixed(1), t.mode, t.carry, t.hp]), defenders: chars.filter(c => c.ai.defend > 0).length, chasing: chars.filter(c => c.ai.tgt && c.ai.tgt.thief).length, chased: chars.reduce((a, c) => a + (c.chased || 0), 0) }), setTime: v => { timeLeft = v; }, mode: m => { MODE = m; }, card: () => $('card').innerText, camY: () => { updateCamera(); return camera.position.y; }, pos: () => chars.slice(1).map(c => [c.x, c.z, c.down > 0, c.ai.see, !!c.ai.cover, c.ai.tgt ? Math.hypot(c.ai.tgt.x - c.x, c.ai.tgt.z - c.z) : -1]), downed: () => { const c = chars.find(c => c.bot && c.down > 0); return c ? [c.x, c.z, c.down, !!c.mound] : null; }, popping: () => { const c = chars.find(c => c.popT > 0); return c ? [c.x, c.z] : null; }, bsph: () => chars.slice(1, 3).map(c => { const s = c.model.skin; s.computeBoundingSphere(); const sc = new THREE.Vector3(); s.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), sc); const ws = s.boundingSphere.clone().applyMatrix4(s.matrixWorld); return [s.boundingSphere.center.toArray().map(v => +v.toFixed(2)), +s.boundingSphere.radius.toFixed(2), sc.toArray().map(v => +v.toFixed(3)), ws.center.toArray().map(v => +v.toFixed(2)), +ws.radius.toFixed(2), c.x.toFixed(1), c.z.toFixed(1)]; }), start, step: (dt, n = 1) => { for (let i = 0; i < n; i++) update(dt); }, inCab: () => chars.filter(c => cabins.some(k => inCabin(c, k))).length, snd: () => [Object.keys(BUF).length, Object.values(SND_FILES).flat().length, Object.keys(loops)], findCls: k => { const c = chars.find(c => c.bot && c.cls.key === k && c.team === 0); return { x: c.x, z: c.z }; }, dbg: () => chars.filter(c => c.cls.key === 'rudolf').slice(0, 3).map(c => { const md = c.model; let arm = null; md.body.traverse(o => { if (o.isBone && o.name === 'UpperArm_L') arm = o.quaternion.toArray().map(v => +v.toFixed(2)); }); return [c.cls.key, md.cur, md.act.idle && md.act.idle.isRunning(), md.act.idle && md.act.idle.getEffectiveWeight(), arm, md.S.clips.idle && md.S.clips.idle.duration]; }), camAt: null, render: () => { updateCamera(); if (window.__sw.camAt) { const [a, b2, c2, d, e, f] = window.__sw.camAt; camera.position.set(a, b2, c2); camera.lookAt(d, e, f); fpRig.visible = false; } updateHud(); renderAll(); drawFx(); }, counts: () => [teamCount(0), chars.length - teamCount(0)], time: () => timeLeft, me: () => { const m = chars[0]; return { conv: m.conv, heads: m.heads, falls: m.falls, shots: m.shots, hits: m.hitsN, hp: m.hp }; }, botMe: () => { chars[0].bot = true; }, cls: k => { myCls = k; }, yaw: v => { chars[0].yaw += v; }, scope: v => setScope(v), info: () => renderer.info.render, me2: () => { const m = chars[0]; return { x: m.x, z: m.z, down: m.down, vx: m.vx, vz: m.vz, team: m.team, cls: m.cls.key }; }, hitMe: () => { const me = chars[0], o = chars.find(c => c.team !== me.team); me.takeDamage(me.hp - 1); damage(me, { cls: o.cls, o, v: new THREE.Vector3(0, 0, 1), m: { position: new THREE.Vector3(me.x, 1.5, me.z) } }, false); } };
+window.__sw = { get state() { return state; }, showcase: (k, anim, x, z, ry, t) => { const md = makeSanta(0, k); md.g.position.set(x, 0, z); md.g.rotation.y = ry; if (anim) animTo(md, anim, 0); md.mixer.update(t || 0.3); scene.updateMatrixWorld(true); holdGun(md, 0, true); scene.updateMatrixWorld(true); return !!md.gun; }, bench: () => ({ run: BENCH.run, t: BENCH.t, n: BENCH.ms.length, res: BENCH.res, models: BENCH.models.length, fn: frameNo }), clsStats: () => { const o = {}; for (const c of chars) { if (!c.bot) continue; const k = c.cls.key; o[k] = o[k] || { n: 0, conv: 0, shots: 0, hits: 0, falls: 0 }; const r = o[k]; r.n++; r.conv += c.conv; r.shots += c.shots; r.hits += c.hitsN; r.falls += c.falls; } return o; }, thief3d: () => !!THIEF3D, thiefSize: () => { if (!thieves[0]) return null; const bb = new THREE.Box3().setFromObject(thieves[0].model.g); return [bb.min.y, bb.max.y, bb.max.x - bb.min.x].map(v => +v.toFixed(2)); }, th: () => ({ TS, sp: thiefSpawned, n: thieves.length, wave: waveNo, taken: stores.map(s => s.taken), lost: stores.map(s => s.lost), g: [giftsNow(0), giftsNow(1)], pos: thieves.map(t => [+t.x.toFixed(1), +t.z.toFixed(1), t.mode, t.carry, t.hp]), defenders: chars.filter(c => c.ai.defend > 0).length, chasing: chars.filter(c => c.ai.tgt && c.ai.tgt.thief).length, chased: chars.reduce((a, c) => a + (c.chased || 0), 0) }), setTime: v => { timeLeft = v; }, mode: m => { MODE = m; }, card: () => $('card').innerText, camY: () => { updateCamera(); return camera.position.y; }, pos: () => chars.slice(1).map(c => [c.x, c.z, c.down > 0, c.ai.see, !!c.ai.cover, c.ai.tgt ? Math.hypot(c.ai.tgt.x - c.x, c.ai.tgt.z - c.z) : -1]), downed: () => { const c = chars.find(c => c.bot && c.down > 0); return c ? [c.x, c.z, c.down, !!c.mound] : null; }, popping: () => { const c = chars.find(c => c.popT > 0); return c ? [c.x, c.z] : null; }, bsph: () => chars.slice(1, 3).map(c => { const s = c.model.skin; s.computeBoundingSphere(); const sc = new THREE.Vector3(); s.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), sc); const ws = s.boundingSphere.clone().applyMatrix4(s.matrixWorld); return [s.boundingSphere.center.toArray().map(v => +v.toFixed(2)), +s.boundingSphere.radius.toFixed(2), sc.toArray().map(v => +v.toFixed(3)), ws.center.toArray().map(v => +v.toFixed(2)), +ws.radius.toFixed(2), c.x.toFixed(1), c.z.toFixed(1)]; }), start, step: (dt, n = 1) => { for (let i = 0; i < n; i++) update(dt); }, inCab: () => chars.filter(c => cabins.some(k => inCabin(c, k))).length, snd: () => [Object.keys(BUF).length, Object.values(SND_FILES).flat().length, Object.keys(loops)], findCls: k => { const c = chars.find(c => c.bot && c.cls.key === k && c.team === 0); return c ? { x: c.x, z: c.z, yaw: c.yaw } : null; }, dbg: () => chars.filter(c => c.cls.key === 'rudolf').slice(0, 3).map(c => { const md = c.model; let arm = null; md.body.traverse(o => { if (o.isBone && o.name === 'UpperArm_L') arm = o.quaternion.toArray().map(v => +v.toFixed(2)); }); return [c.cls.key, md.cur, md.act.idle && md.act.idle.isRunning(), md.act.idle && md.act.idle.getEffectiveWeight(), arm, md.S.clips.idle && md.S.clips.idle.duration]; }), camAt: null, render: () => { updateCamera(); if (window.__sw.camAt) { const [a, b2, c2, d, e, f] = window.__sw.camAt; camera.position.set(a, b2, c2); camera.lookAt(d, e, f); fpRig.visible = false; } updateHud(); renderAll(); drawFx(); }, counts: () => [teamCount(0), chars.length - teamCount(0)], time: () => timeLeft, me: () => { const m = chars[0]; return { conv: m.conv, heads: m.heads, falls: m.falls, shots: m.shots, hits: m.hitsN, hp: m.hp }; }, botMe: () => { chars[0].bot = true; }, cls: k => { myCls = k; }, yaw: v => { chars[0].yaw += v; }, scope: v => setScope(v), info: () => renderer.info.render, me2: () => { const m = chars[0]; return { x: m.x, z: m.z, down: m.down, vx: m.vx, vz: m.vz, team: m.team, cls: m.cls.key }; }, hitMe: () => { const me = chars[0], o = chars.find(c => c.team !== me.team); me.takeDamage(me.hp - 1); damage(me, { cls: o.cls, o, v: new THREE.Vector3(0, 0, 1), m: { position: new THREE.Vector3(me.x, 1.5, me.z) } }, false); } };
