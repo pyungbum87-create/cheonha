@@ -22,7 +22,7 @@ function perfReport() {
   const thAvg = PERF.thMs.length ? PERF.thMs.reduce((x, y) => x + y, 0) / PERF.thMs.length : 0;
   const ua = navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 150);
   return [`SW-PERF v1 · ${new Date().toISOString().slice(0, 16)}`,
-    `모드 ${MODE === 'thief' ? '도둑5분' : '클래식3분'} · ${N_PER}대${N_PER} · 도둑상한 ${THIEF_CAP()} · 최대동시도둑 ${PERF.maxTh}`,
+    `모드 ${{ thief: '도둑5분', sniper: '저격전3분', classic: '클래식3분' }[MODE]} · ${N_PER}대${N_PER} · 도둑상한 ${THIEF_CAP()} · 최대동시도둑 ${PERF.maxTh}`,
     !PERF.ms.length ? '프레임 기록 없음 (판이 너무 짧았어요)' : `평균 ${fps(avg)}fps · 중간 ${fps(pct(0.5))} · 하위5% ${fps(pct(0.95))} · 하위1% ${fps(low1)} · 최악 ${Math.round(a[n - 1])}ms`,
     `느린프레임 33ms+ ${(a.filter(x => x > 33.4).length / n * 100).toFixed(1)}% · 50ms+ ${(a.filter(x => x > 50).length / n * 100).toFixed(1)}% · 프레임수 ${n}`,
     `도둑 있을 때 평균 ${thAvg ? fps(thAvg) + 'fps' : '-'} (${PERF.thMs.length}프레임)`,
@@ -397,15 +397,16 @@ function setMyClass(k) {
   const me = chars[0]; const old = me.model; scene.remove(old.g); me.cls = CLS[k]; me.model = makeSanta(me.team, k); me.model.g.visible = false; myCls = k; store.set('sw_cls', k);
   deerHead.visible = !!CLS[k].ride; showGun(k); me.ammo = me.cls.mag; me.reloadT = 0; $('cname').textContent = me.cls.name; scopeBtn(k);
 }
-function showPick() { const el = $('pick'); el.innerHTML = '<div class="pt">다시 일어날 병과를 고르세요 (1~4)</div>' + Object.values(CLS).map((c, i) => `<div class="pb${c.key === pendingCls ? ' on' : ''}" data-k="${c.key}"><b>${i + 1}</b> ${c.icon} ${c.name}</div>`).join(''); el.style.display = 'flex';
+function showPick() { if (MODE === 'sniper') return; const el = $('pick'); el.innerHTML = '<div class="pt">다시 일어날 병과를 고르세요 (1~4)</div>' + Object.values(CLS).map((c, i) => `<div class="pb${c.key === pendingCls ? ' on' : ''}" data-k="${c.key}"><b>${i + 1}</b> ${c.icon} ${c.name}</div>`).join(''); el.style.display = 'flex';
   el.querySelectorAll('.pb').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); choosePending(d.dataset.k); })); }
-function choosePending(k) { pendingCls = k; document.querySelectorAll('#pick .pb').forEach(x => x.classList.toggle('on', x.dataset.k === k)); play('pick', { vol: 0.5 }); }
+function choosePending(k) { if (MODE === 'sniper') return; pendingCls = k; document.querySelectorAll('#pick .pb').forEach(x => x.classList.toggle('on', x.dataset.k === k)); play('pick', { vol: 0.5 }); }
 const deerHead = new THREE.Group(); fpRig.add(deerHead); { const d = inst('reindeer', 1.6); d.rotation.y = Math.PI; d.position.set(0, -2.05, -0.9); deerHead.add(d); } deerHead.visible = false;
 
 // ---------- state ----------
 const RULES0 = $('rules').innerHTML;
 let pendingCls = null, rr = 0, state = 'title', timeLeft = 180, countdown = 0, msgT = 0, endT = 0, shake = 0, hitMark = 0, hitHead = false, scoped = false, zoomed = false, zoomT = 0, scopeT = 0, myCls = store.get('sw_cls', 'assault'), dmgDirs = [], frost = 0, rulesT = 0, best = store.get('sw_best', { conv: 0, heads: 0 }), result = null;
-let MODE = store.get('sw_mode2', 'classic'); if (Q.get('mode')) MODE = Q.get('mode') === 'thief' ? 'thief' : 'classic';
+const MODES = ['classic', 'sniper', 'thief']; let MODE = store.get('sw_mode2', 'classic'); if (!MODES.includes(MODE)) MODE = 'classic'; if (Q.get('mode')) MODE = MODES.includes(Q.get('mode')) ? Q.get('mode') : 'classic';
+const modeCls = k => MODE === 'sniper' ? 'sniper' : k; // sniper mode: everyone carries a sniper
 const matchLen = () => MODE === 'thief' ? 300 : 180;
 function say(s, t = 1.6, col = '#ff5263') { const m = $('msg'); m.textContent = s; m.style.color = '#f1f6fc'; m.style.borderLeftColor = col; msgT = t; }
 function addFeed(html) { feed.unshift({ html, t: 5 }); feed = feed.slice(0, 6); }
@@ -434,11 +435,11 @@ function start() {
   let id = 0;
   for (const t of MODE === 'thief' ? [0] : [0, 1]) for (let k = 0; k < N_PER; k++) {
     const [x, z] = spawnPoint(t, k);
-    if (t === 0 && k === 4) { chars.unshift(mkChar(id++, 0, myCls, false, x, z)); continue; }
-    chars.push(mkChar(id++, t, mix(k), true, x, z));
+    if (t === 0 && k === 4) { chars.unshift(mkChar(id++, 0, modeCls(myCls), false, x, z)); continue; }
+    chars.push(mkChar(id++, t, modeCls(mix(k)), true, x, z));
   }
   timeLeft = matchLen(); clearThieves(); perfReset(); document.body.classList.toggle('thiefmode', MODE === 'thief'); stores[1].g.visible = MODE !== 'thief'; $('convl').textContent = MODE === 'thief' ? '퇴치' : '전향'; unitedT = MODE === 'thief' ? 1 : 0; countdown = 3; rulesT = 8; endT = 0; result = null; dmgDirs = []; frost = 0; scoped = false;
-  $('rules').innerHTML = MODE === 'thief' ? '🦹 <b style="color:#d9b8ff">도둑 대군</b>이 6번 몰려와요 · 마을 산타 모두가 한편!<br>🎁 창고에 닿은 도둑은 선물을 담아 뒤 울타리로 도망가요 · 맞혀서 쫓아내면 되찾아요<br>❄ 도둑도 얼음덩이를 던져요 · 5분 뒤 지킨 선물이 점수!' : RULES0;
+  $('rules').innerHTML = MODE === 'thief' ? '🦹 <b style="color:#d9b8ff">도둑 대군</b>이 6번 몰려와요 · 마을 산타 모두가 한편!<br>🎁 창고에 닿은 도둑은 선물을 담아 뒤 울타리로 도망가요 · 맞혀서 쫓아내면 되찾아요<br>❄ 도둑도 얼음덩이를 던져요 · 5분 뒤 지킨 선물이 점수!' : MODE === 'sniper' ? '🎯 <b style="color:#ffc857">저격전</b> · 모두 저격산타! 머리는 한 방, 몸은 두 방<br>❄ 쓰러뜨린 상대는 우리 편 · 렌즈로 멀리, 눈벽 뒤로 숨어요<br>한쪽 마을이 모두 사라지면 끝!' : RULES0;
   state = 'play'; $('overlay').style.display = 'none'; $('hud').style.display = 'block'; $('rules').classList.remove('small');
   const me = chars[0]; fpRig.visible = true; me.model.g.visible = false; deerHead.visible = me.cls.key === 'rudolf'; showGun(me.cls.key); paintArms(); $('pick').style.display = 'none'; pendingCls = null;
   $('cname').textContent = me.cls.name; scopeBtn(me.cls.key);
@@ -698,7 +699,7 @@ function botFire(c) {
 
 // ---------- invasion mode: Frost Snatcher thieves raid both gift warehouses ----------
 const THIEF = { key: 'thief', name: '도둑', hp: 100, speed: 6.0, slow: 4.6, sack: 20, rate: 5 };  // horde mobs: weak one by one, dangerous in numbers
-const THIEF_CAP = () => PERF.on && PERF.cap ? PERF.cap : COARSE ? 24 : 36; // most thieves on screen at once; the rest wait and come in as reinforcements
+const THIEF_CAP = () => COARSE ? 24 : 36; // most thieves on screen at once; the rest wait and come in as reinforcements
 const thiefPool = [];
 const WAVES = [8, 55, 105, 155, 205, 255], WAVE_N = [18, 28, 38, 50, 64, 80], THIEF_COL = '#b388ff';
 const ICE = { key: 'ice', dmg: 20, head: 30, g: 0.8, spd: 24 }, ICE_MAT = M('#d6f2ff', { emissive: '#7fd3ff', emissiveIntensity: 0.6 });
@@ -940,7 +941,7 @@ function finish(nr, nb) {
   const acc = me.shots ? Math.round(me.hitsN / me.shots * 100) : 0;
   const mine = win === me.team ? '나는 이긴 편! ' : win < 0 ? '' : '아쉽게 진 편… ';
   const wcol = win < 0 ? '#c9d3e0' : TEAM[win].css;
-  $('card').innerHTML = `<div class="eyebrow">${TH ? '도둑 침공' : '클래식'} · 경기 종료</div><h1 class="res-title" style="color:${wcol};text-shadow:0 0 22px ${wcol}66">${win < 0 ? '무승부' : TEAM[win].name + ' 마을 승리!'}</h1>` +
+  $('card').innerHTML = `<div class="eyebrow">${TH ? '도둑 침공' : MODE === 'sniper' ? '저격전' : '클래식'} · 경기 종료</div><h1 class="res-title" style="color:${wcol};text-shadow:0 0 22px ${wcol}66">${win < 0 ? '무승부' : TEAM[win].name + ' 마을 승리!'}</h1>` +
     `<p>${mine}나는 <b style="color:${TEAM[me.team].css}">${TEAM[me.team].name} 마을</b> 산타${TH ? ' · 끝날 때 인원만큼 선물을 나누고 도둑맞은 만큼 빠져요' : ''}</p>` +
     `<div class="vs"><div class="vill r"><div class="nm">빨강 마을</div><div class="g num">🎁 <span id="gcR">0</span></div><div class="s num">생존 ${nr}명</div><div class="stack" id="gsR"></div></div>` +
     `<div class="vsmid">VS<br><span class="num">선물 1000</span>${TH ? `<br><span style="color:${THIEF_COL}">🦹 도난 ${stolen}</span>` : ''}</div>` +
@@ -1042,7 +1043,7 @@ function drawRadar(me) {
 }
 
 // ---------- title ----------
-function perfRow() { return `<div class="cls" style="margin:4px 0"><div data-perf="1" class="${PERF.on ? 'on' : ''}"><b style="font-size:13px">📊 폰 성능 기록 ${PERF.on ? '켜짐' : '꺼짐'}</b></div>${PERF.on ? [0, 8, 14, 20].map(c => `<div data-pcap="${c}" class="${(PERF.cap || 0) === c ? 'on' : ''}"><b style="font-size:12px">도둑 동시 ${c || '기본'}</b></div>`).join('') : ''}</div>`; }
+function perfRow() { return `<div class="cls" style="margin:4px 0"><div data-perf="1" class="${PERF.on ? 'on' : ''}"><b style="font-size:13px">📊 폰 성능 기록 ${PERF.on ? '켜짐' : '꺼짐'}</b></div></div>`; }
 // ---------- device check: draw 80 animated 3D santas (a 40 vs 40 battle's load) for ~3 s on the title screen, then recommend a battle size ----------
 const BENCH = { run: false, t: 0, ms: [], models: [], res: store.get('sw_bench', null), rec: (store.get('sw_bench', null) || {}).rec || 0 };
 function benchText() { return BENCH.run ? '· 기기 점검 중…' : BENCH.res ? `· 이 기기 추천 ${BENCH.rec} vs ${BENCH.rec} (점검 ${BENCH.res.med}fps)` : ''; }
@@ -1062,17 +1063,16 @@ function perfAdvice() { if (!PERF.ms.length) return ''; const a = PERF.ms.slice(
   if (avg < 45 || low < 22) tip = i > 0 ? `조금 버벅였어요 · 다음엔 ${steps[i - 1]} vs ${steps[i - 1]} 추천` : '조금 버벅였어요';
   else if (avg >= 57 && low >= 35 && i >= 0 && i < steps.length - 1) tip = `여유 있어요 · ${steps[i + 1]} vs ${steps[i + 1]}도 괜찮아요`;
   return `<p style="color:var(--mint)">📊 이 판 평균 ${Math.round(avg)}fps · ${tip}</p>`; }
-function classPicker() { return `<div class="lbl">모드</div><div class="cls">${[['classic', '❄ 클래식', '3분 · 쓰러뜨리면 우리 편'], ['thief', '🦹 도둑 대침공', '5분 · 몰려오는 도둑 대군을 막아요']].map(([k, a, b]) => `<div data-m="${k}" class="${k === MODE ? 'on' : ''}"><b>${a}</b><small>${b}</small></div>`).join('')}</div>` +
+function classPicker() { return `<div class="lbl">모드</div><div class="cls">${[['classic', '❄ 클래식', '3분 · 쓰러뜨리면 우리 편'], ['sniper', '🎯 저격전', '3분 · 모두 저격산타, 머리 한 방'], ['thief', '🦹 도둑 대침공', '5분 · 몰려오는 도둑 대군을 막아요']].map(([k, a, b]) => `<div data-m="${k}" class="${k === MODE ? 'on' : ''}"><b>${a}</b><small>${b}</small></div>`).join('')}</div>` +
   `<div class="lbl">전투 규모 <span id="benchline" style="letter-spacing:0;font-weight:600;color:var(--mint)">${benchText()}</span></div><div class="cls">${[12, 20, 30, 40].map(n => `<div data-n="${n}" class="np${n === N_PER ? ' on' : ''}"><b class="num">${n} vs ${n}${BENCH.rec === n ? ' ⭐' : ''}</b><small>${BENCH.rec === n ? '⭐ 이 기기 추천' : { 12: '가벼움', 20: '보통', 30: '많음', 40: '대규모' }[n]}</small></div>`).join('')}</div>` +
-  `<div class="lbl">병과</div><div class="cls">${Object.values(CLS).map(c => `<div data-k="${c.key}" class="${c.key === myCls ? 'on' : ''}"><span class="ic">${c.icon}</span><b>${c.name}</b><small>${c.desc}</small></div>`).join('')}</div>` +
+  `<div class="lbl">병과 <span id="clsnote" style="letter-spacing:0;color:var(--gold)">${MODE === 'sniper' ? '· 저격전은 모두 저격산타' : ''}</span></div><div class="cls" id="clsrow" style="${MODE === 'sniper' ? 'opacity:.35;pointer-events:none' : ''}">${Object.values(CLS).map(c => `<div data-k="${c.key}" class="${c.key === myCls ? 'on' : ''}"><span class="ic">${c.icon}</span><b>${c.name}</b><small>${c.desc}</small></div>`).join('')}</div>` +
   `<details class="adv"><summary>고급 설정</summary>${perfRow()}</details>`; }
 function bindPerf() {
   document.querySelectorAll('.cls div[data-perf]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); PERF.on = !PERF.on; store.set('sw_perf2', PERF.on); d.parentElement.outerHTML = perfRow(); bindPerf(); play('pick', { vol: 0.5 }); }));
-  document.querySelectorAll('.cls div[data-pcap]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); PERF.cap = +d.dataset.pcap; store.set('sw_perfcap', PERF.cap); document.querySelectorAll('.cls div[data-pcap]').forEach(x => x.classList.toggle('on', x === d)); play('pick', { vol: 0.5 }); }));
 }
 function bindPicker() {
   bindPerf();
-  document.querySelectorAll('.cls div[data-m]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); MODE = d.dataset.m; store.set('sw_mode2', MODE); document.querySelectorAll('.cls div[data-m]').forEach(x => x.classList.toggle('on', x === d)); audioInit(); play('pick', { vol: 0.5 }); }));
+  document.querySelectorAll('.cls div[data-m]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); MODE = d.dataset.m; store.set('sw_mode2', MODE); { const r = $('clsrow'), n = $('clsnote'), sn = MODE === 'sniper'; if (r) { r.style.opacity = sn ? '.35' : ''; r.style.pointerEvents = sn ? 'none' : ''; } if (n) n.textContent = sn ? '· 저격전은 모두 저격산타' : ''; } document.querySelectorAll('.cls div[data-m]').forEach(x => x.classList.toggle('on', x === d)); audioInit(); play('pick', { vol: 0.5 }); }));
   document.querySelectorAll('.cls div[data-n]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); N_PER = +d.dataset.n; store.set('sw_n', N_PER); store.set('sw_npick', 1); document.querySelectorAll('.cls div[data-n]').forEach(x => x.classList.toggle('on', x === d)); play('pick', { vol: 0.5 }); }));
   document.querySelectorAll('.cls div[data-k]').forEach(d => d.addEventListener('pointerdown', e => { e.stopPropagation(); myCls = d.dataset.k; store.set('sw_cls', myCls); document.querySelectorAll('.cls div[data-k]').forEach(x => x.classList.toggle('on', x === d)); audioInit(); play('pick', { vol: 0.5 }); }));
   $('go').addEventListener('pointerdown', e => { e.stopPropagation(); audioInit(); if (state === 'title' || (state === 'end' && endT > 0.8)) start(); });
