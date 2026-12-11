@@ -372,7 +372,7 @@ export class FamilySheet extends GameSheet {
     f.kids.forEach((k) => this.body.append(member(f.kidArt(k), `${k.id === 'son' ? '아들' : '딸'} ${k.name} (${k.age}세)`, k.age < 7 ? '어린이집·유치원' : k.age < 13 ? '초등학생' : k.age < 19 ? '중·고등학생' : k.age < 25 ? '대학생' : k.out ? '독립함' : '사회인(같이 삶)')));
     if (!sp) this.body.append(el('p', { cls: 'note' }, f.dates >= 2 ? '요즘 만나는 사람이 있다. 곧 좋은 소식이 있을지도?' : '‘소개팅·새로운 만남’을 하면 결혼할 기회가 생겨요(선택은 자유).'));
     this.body.append(el('h4', {}, '곁에 있는 사람들'));
-    g.people.list.forEach((x) => this.body.append(member(x.info.art, x.label, `친밀 ${Math.round(x.close)} · 믿음 ${Math.round(x.trust)} · 형편 ${x.fortuneText}${x.loan ? ` · 빌려준 돈 ${won(x.loan.amt)}` : ''}${x.guar ? ' · 보증 서 줌' : ''}`)));
+    g.people.list.forEach((x) => this.body.append(member(x.info.art + '_face', x.label, `친밀 ${Math.round(x.close)} · 믿음 ${Math.round(x.trust)} · 형편 ${x.fortuneText}${x.loan ? ` · 빌려준 돈 ${won(x.loan.amt)}` : ''}${x.guar ? ' · 보증 서 줌' : ''}`)));
     const pa = g.parents;
     this.body.append(member(pa.art, '부모님', pa.alive ? `형편 ${pa.info.name} · 건강 ${Math.round(pa.health)}${pa.needsCare ? ' · 돌봄 필요' : ''}` : '하늘에서 지켜보고 계신다'));
     this.body.append(el('p', { cls: 'note' }, `이번 달 생활비 약 ${won(g.living)} · 교육비 ${won(f.eduCost(g.econ.inflIndex))}${g.burden ? ` · ${g.origin.burden.name} ${won(g.burden)}` : ''}`));

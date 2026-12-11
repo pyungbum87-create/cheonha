@@ -71,7 +71,7 @@ button.money{display:flex;align-items:flex-end;gap:8px;width:100%;border:none;ba
 .sname{width:58px;white-space:nowrap;overflow:hidden;text-overflow:clip}.bar{flex:1;height:8px;background:var(--grey);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green2);transition:width .45s cubic-bezier(.2,.8,.2,1)}.bar i.warn{background:var(--red)}
 .stat em{font-style:normal;font-weight:700;min-width:22px;text-align:right}
 .fam-strip{display:flex;align-items:center;gap:4px;width:100%;min-height:40px;margin-top:8px;border:1.5px solid var(--line);border-radius:30px;background:#fff;padding:2px 12px 2px 4px;font:inherit;font-size:14px;cursor:pointer}
-.fam-strip .mini{width:32px;height:32px;border-width:1.5px}.fam-strip span{flex:1;text-align:left;font-weight:700}.fam-strip small{color:var(--sub);font-size:13px}
+.fam-strip .mini{width:32px;height:32px;border-width:1.5px}.fam-strip span{flex:1;text-align:left;font-weight:700;word-break:keep-all;line-height:1.2}.fam-strip small{color:var(--sub);font-size:13px;white-space:nowrap}
 .hero-wrap{flex:1;min-height:0;position:relative;display:flex;justify-content:center;align-items:flex-end;padding-top:4px}
 .hero{height:100%;max-height:330px;max-width:90%;object-fit:contain;transform-origin:50% 100%}
 .hero.anim{width:auto;max-width:90%;object-fit:contain;object-position:50% 100%}
@@ -319,6 +319,46 @@ button.money{display:flex;align-items:flex-end;gap:8px;width:100%;border:none;ba
 .score-big{margin:10px auto;max-width:340px}.score-big small{display:block;color:var(--sub)}.score-big b{font-size:40px}
 .sbar{display:flex;align-items:center;gap:8px;max-width:340px;margin:6px auto;font-size:14px}.sbar span{width:78px;text-align:left;color:var(--sub)}.sbar .gb{flex:1}.sbar b{width:48px;text-align:right}
 .end-box h4{margin:16px 0 6px}
+/* v6-12 화면 다듬기 */
+.mstat small{font-size:11px;letter-spacing:-.6px;overflow:visible;text-overflow:clip}
+.toast{top:auto;bottom:118px}
+.end-art{max-height:52vh;object-fit:contain;object-position:50% 100%}
+/* 집 화면 분위기(계절 빛·입자·배경 천천히 움직이기) */
+.home{overflow:hidden}
+.bg.kb{animation:kb 80s ease-in-out infinite alternate;transform-origin:60% 40%}
+@keyframes kb{0%{transform:scale(1.02) translate(0,0)}50%{transform:scale(1.07) translate(-1.2%,.6%)}100%{transform:scale(1.04) translate(1%,-.4%)}}
+.amb{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.amb-light{position:absolute;inset:-20%;background:linear-gradient(115deg,rgba(255,236,190,.0) 30%,rgba(255,236,190,.28) 45%,rgba(255,236,190,0) 60%);animation:beam 14s ease-in-out infinite alternate;mix-blend-mode:soft-light}
+@keyframes beam{0%{transform:translateX(-8%);opacity:.6}100%{transform:translateX(8%);opacity:1}}
+.amb-winter{background:linear-gradient(180deg,rgba(190,210,235,.18),rgba(255,255,255,0) 60%)}
+.amb-spring{background:linear-gradient(180deg,rgba(255,225,225,.14),rgba(255,255,255,0) 60%)}
+.amb-summer{background:linear-gradient(180deg,rgba(255,240,190,.16),rgba(255,255,255,0) 60%)}
+.amb-rain{background:linear-gradient(180deg,rgba(120,140,160,.22),rgba(255,255,255,0) 70%)}
+.amb-autumn{background:linear-gradient(180deg,rgba(240,190,140,.18),rgba(255,255,255,0) 60%)}
+.amb i{position:absolute;top:-6%;display:block;will-change:transform;animation:drift linear infinite}
+.amb-winter,.amb-rain{-webkit-mask-image:linear-gradient(180deg,#000 0,#000 52%,transparent 66%);mask-image:linear-gradient(180deg,#000 0,#000 52%,transparent 66%)}
+.amb-winter i{width:calc(8px*var(--sz));height:calc(8px*var(--sz));border-radius:50%;background:#fff;opacity:.95;box-shadow:0 0 0 1px rgba(110,130,160,.35),0 0 4px rgba(255,255,255,.9)}
+.amb-spring i{width:calc(9px*var(--sz));height:calc(6px*var(--sz));border-radius:60% 0 60% 0;background:#f4c4c8;opacity:.9}
+.amb-autumn i{width:calc(11px*var(--sz));height:calc(8px*var(--sz));border-radius:70% 0 70% 0;background:#d99a55;opacity:.9}
+.amb-rain i{width:1.5px;height:calc(18px*var(--sz));background:rgba(190,210,230,.75);animation-name:rain}
+@keyframes drift{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(18px,52vh) rotate(160deg)}100%{transform:translate(-10px,108vh) rotate(340deg)}}
+@keyframes rain{0%{transform:translate(0,0) rotate(12deg)}100%{transform:translate(-60px,108vh) rotate(12deg)}}
+/* 사건 그림: 천천히 확대(켄 번스) + 좋은 일은 통통, 나쁜 일은 흔들 */
+.story-art img,.cele-art img{animation:kbArt 12s ease-in-out infinite alternate;transform-origin:50% 60%}
+@keyframes kbArt{0%{transform:scale(1)}100%{transform:scale(1.07) translateY(-1.5%)}}
+.story-art.good{animation:hop .6s var(--spring)}.story-art.bad{animation:shake .5s .25s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.cele-sub{white-space:pre-line;margin:6px 0 10px;color:var(--sub);font-size:15px;text-align:center}
+.celebrate.bad .cele-card{background:#f4ece6}
+@media (prefers-reduced-motion:reduce){.bg.kb,.amb i,.amb-light,.story-art img,.cele-art img{animation:none}}
+.rep-wrap{margin-left:auto;display:flex;gap:6px}.rep-wrap .repeat{margin-left:0}.repeat.ff{background:#F3E8C8;color:#8a6a1e}
+/* 가족·친구 메시지 알림 */
+.msg-pop{position:absolute;left:12px;right:12px;bottom:calc(300px + env(safe-area-inset-bottom));z-index:45;display:flex;align-items:center;gap:10px;padding:10px 14px;border:none;border-radius:18px;background:rgba(255,252,245,.97);box-shadow:0 10px 30px rgba(40,34,28,.25);font:inherit;text-align:left;color:inherit;animation:msgIn .45s var(--spring)}
+.msg-pop .msg-face{width:44px;height:44px;flex:none;border-radius:50%;object-fit:cover;object-position:top;background:#F4EFE6}
+.msg-pop small{color:var(--sub);font-size:12px;font-weight:700}.msg-pop p{margin:2px 0 0;font-size:15px;line-height:1.35}
+.msg-pop.news{background:rgba(54,52,58,.94);color:#fff}.msg-pop.news small{color:#D6AF60}
+.msg-pop.out{opacity:0;transform:translateY(10px);transition:.35s}
+@keyframes msgIn{0%{opacity:0;transform:translateY(24px) scale(.96)}100%{opacity:1;transform:none}}
 /* 소리 설정 */
 .modal-box.snd h3{margin:0 0 10px}.snd-row{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 16px;margin:0 0 8px;border:0;border-radius:14px;background:#F4EFE6;font:inherit;font-size:17px;color:inherit}
 .snd-row b{min-width:44px;padding:4px 10px;border-radius:99px;background:#C5C8C5;color:#fff;font-size:14px}.snd-row b.on{background:#71977C}

@@ -18,12 +18,12 @@ export class Opportunities {
     const w = [...K.odds]; if (K.friend) { w[0] += (friend.trust - 50) / 200 + friend.fortune * 0.05; w[3] -= (friend.trust - 50) / 400; }
     const state = STATES[pickIndex(w.map((x) => Math.max(0.02, x)), rng)];
     const tpl = rng.pick(K.items); const amt = Math.round(tpl.amt * g.econ.inflIndex / 10) * 10;
-    return { kind, state, name: tpl.name, amt, small: Math.round(amt * (K.smallShare || 0) / 10) * 10, look: Math.round(K.look * g.econ.inflIndex), month: g.month,
+    return { kind, state, name: tpl.name, art: tpl.art, amt, small: Math.round(amt * (K.smallShare || 0) / 10) * 10, look: Math.round(K.look * g.econ.inflIndex), month: g.month,
       free: rng.pick(K.clues[state].free), deep: rng.shuffle([...K.clues[state].deep]).slice(0, 2) };
   }
   // 투자(동업·지인 투자): 결과는 몇 달 뒤 정해진다(경기·내 기술도 반영)
   commit(o, amt, g, rng) {
-    const K = OPP_KINDS[o.kind]; this.#live.push({ kind: o.kind, state: o.state, name: o.name, amt, due: g.month + rng.int(...K.after), small: amt < o.amt });
+    const K = OPP_KINDS[o.kind]; this.#live.push({ kind: o.kind, state: o.state, name: o.name, art: o.art || K.art, from: g.month, amt, due: g.month + rng.int(...K.after), small: amt < o.amt });
   }
   // 중고거래: 바로 결과
   buyUsed(o, g, rng) {

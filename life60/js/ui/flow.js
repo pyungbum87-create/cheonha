@@ -43,7 +43,7 @@ export class EventCard extends Overlay {
     const foot = el('div', { cls: 'story-opts' });
     const title = el('h3', {}, e.title); const msg = el('p', { cls: 'story-msg' }, e.msg || ''); if (!e.msg) msg.hidden = true;
     const card = el('div', { cls: 'story-card' + (e.chain ? ' chain' : '') },
-      el('div', { cls: 'story-art' }, img(art, '')),
+      el('div', { cls: 'story-art' + (/^(crisis|bad)_/.test(e.art) ? ' bad' : /^(ach|ev_promotion|fam_happy|end_freedom)/.test(e.art) ? ' good' : '') }, img(art, '')),
       el('small', { cls: 'story-kicker' }, e.chain ? '📌 예전 선택이 돌아왔다' : g.pending ? '선택의 순간' : '이번 달 일어난 일'),
       title, msg, foot);
     const finish = (text) => { foot.replaceChildren(...[text ? el('p', { cls: 'story-result' }, text) : null, el('button', { cls: 'btn primary big', on: { click: () => this.close(done) } }, '계속')].filter(Boolean)); this.ui.sound.tap(); };
@@ -67,10 +67,13 @@ export class Celebrate extends Overlay {
   constructor(ui, ms) { super(ui, 'celebrate'); this.ms = ms; }
   open(done) {
     const colors = ['#D6AD55', '#71977C', '#607D96', '#BF7068', '#8B859D'];
-    const bits = Array.from({ length: 28 }, (_, i) => el('i', { cls: 'confetti', style: `left:${(i * 37) % 100}%;background:${colors[i % 5]};animation-delay:${(i % 7) * 0.08}s;animation-duration:${1.6 + (i % 5) * 0.25}s` }));
+    const bad = !!this.ms.bad;
+    const bits = bad ? [] : Array.from({ length: 28 }, (_, i) => el('i', { cls: 'confetti', style: `left:${(i * 37) % 100}%;background:${colors[i % 5]};animation-delay:${(i % 7) * 0.08}s;animation-duration:${1.6 + (i % 5) * 0.25}s` }));
     this.node.append(...bits, el('div', { cls: 'cele-card' }, el('div', { cls: 'cele-art' }, img(EventCard.artFor(this.ui.game, this.ms.art), '')), el('b', {}, this.ms.title),
-      el('button', { cls: 'btn primary big', on: { click: () => this.close(done) } }, '좋아요!')));
-    this.ui.sound.fanfare(); this.ui.platform.vibrate(40); this.mount();
+      this.ms.sub ? el('p', { cls: 'cele-sub' }, this.ms.sub) : null,
+      el('button', { cls: 'btn primary big', on: { click: () => this.close(done) } }, bad ? '그렇구나' : '좋아요!')));
+    if (bad) this.ui.sound.ending(false); else { this.ui.sound.fanfare(); this.ui.platform.vibrate(40); }
+    this.node.classList.toggle('bad', bad); this.mount();
   }
   // 여러 개를 차례로
   static chain(ui, list, done) { const [m, ...rest] = list; if (!m) return done(); new Celebrate(ui, m).open(() => Celebrate.chain(ui, rest, done)); }
@@ -82,7 +85,7 @@ export class ChapterReview extends Overlay {
   open(done) {
     const g = this.ui.game; const c = this.ch; const r = c.review; const pct = Math.round(Math.min(1.5, r.effective) * 100);
     const diff = c.to - c.from; let pick = null;
-    const series = g.netSeries.slice(-61);
+    const fromM = c.lastGoal ? c.lastGoal.from : 0; const series = g.netSeries.slice(fromM); const fromAge = g.startAge + Math.floor(fromM / 12);
     const lg = c.lastGoal ? CHAPTER_GOALS.find((x) => x.id === c.lastGoal.id) : null;
     const startBtn = el('button', { cls: 'btn primary big', disabled: 'true', on: { click: () => { if (!pick) return; g.chooseGoal(pick); this.ui.save(); this.close(done); } } }, '목표를 골라 주세요');
     const grid = el('div', { cls: 'goal-grid' });
@@ -90,16 +93,16 @@ export class ChapterReview extends Overlay {
     draw();
     this.node.append(el('div', { cls: 'chapter-card' },
       el('small', { cls: 'kicker' }, `${c.done.n}장 ${c.done.name} 끝 · ${c.age}세`),
-      el('h3', {}, '5년 중간 결산'),
+      el('h3', {}, `${c.age}세 중간 결산`),
       el('div', { cls: 'rep-net' }, el('small', {}, '순자산'), el('span', {}, won(c.from)), el('i', {}, '→'), el('b', {}, won(c.to)), el('em', { cls: diff >= 0 ? 'pos' : 'neg' }, won(diff, { sign: true }))),
-      lineChart(series, { startLabel: `${c.age - 5}세`, endLabel: `${c.age}세` }),
+      lineChart(series, { startLabel: `${fromAge}세`, endLabel: `${c.age}세` }),
       lg ? el('p', { cls: 'note hl' }, `지난 목표 ‘${lg.name}’ ${c.lastGoal.done ? '달성 🎉' : '미달'}`) : null,
       el('div', { cls: 'retire-box' }, el('b', {}, '🧓 지금 속도로 가면 60세에'),
         c.proj != null ? el('small', {}, `예상 순자산 약 ${won(c.proj)}`) : null,
         el('div', { cls: 'gb' }, el('i', { style: `width:${Math.min(100, pct)}%` })),
         el('small', {}, `노후 생활비 충당 ${pct}% · 65세부터 월 ${won(r.after65)} (필요 ${won(r.need)})`)),
       el('p', { cls: 'next-line' }, `다음 ${c.next.n}장 「${c.next.name}」 — ${c.next.next}`),
-      el('h4', {}, '다음 5년 목표 하나'), grid, startBtn));
+      el('h4', {}, `다음 목표 하나(${g.startAge + Math.floor(g.nextReviewMonth() / 12)}세까지)`), grid, startBtn));
     this.ui.sound.fanfare(); this.mount();
   }
 }

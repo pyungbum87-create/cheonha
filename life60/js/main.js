@@ -2,7 +2,7 @@
 import { EventBus } from './core/core.js?v=6';
 import { Game } from './model/Game.js?v=6';
 import { WebPlatform } from './platform/WebPlatform.js?v=6';
-import { loadManifest, el, Toast } from './ui/kit.js?v=6';
+import { loadManifest, el, img, Toast } from './ui/kit.js?v=6';
 import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=6';
 import { SoundSystem } from './ui/sound.js?v=6';
 import { Tutorial } from './ui/tutorial.js?v=6';
@@ -21,10 +21,11 @@ class App {
   }
   go(name) {
     this.current = name; this.screens[name].show();
+    if (this.game) this.sound.setAge(this.game.age);
     if (MOOD[name]) this.sound.play(MOOD[name]);
     if (name === 'home' && this.game.month === 0 && !this.platform.load('tut_done')) setTimeout(() => this.startTutorial(), 500);
   }
-  refresh() { if (this.current === 'home') this.screens.home.render(); }
+  refresh() { if (this.game) this.sound.setAge(this.game.age); if (this.current === 'home') this.screens.home.render(); }
   newGame(hero, goal) { this.game = new Game(this.bus, hero); this.game.chooseGoal(goal); this.save(); this.go('intro'); }
   get hasSave() { const o = this.platform.load('save'); return !!o && o.v === 6; }
   continueGame() { const o = this.platform.load('save'); const g = o && Game.load(this.bus, o); if (!g) return this.go('select'); this.game = g; this.go(g.flags.ended ? 'ending' : 'home'); }
@@ -75,9 +76,16 @@ class App {
   afterReport(rep) {
     this.save();
     if (rep.ending) { this.#recordEnding(rep.ending.end.id); const good = !['bankrupt', 'health', 'short'].includes(rep.ending.end.id); this.sound.play('end'); this.sound.ending(good); this.go('ending'); return; }
-    const done = () => { this.refresh(); this.tutorial?.signal('report'); };
+    const done = () => { this.refresh(); this.tutorial?.signal('report'); if (rep.message) this.showMessage(rep.message); };
     const chapter = () => (rep.chapter ? new ChapterReview(this, rep.chapter).open(() => { this.save(); done(); }) : done());
     rep.milestones?.length ? Celebrate.chain(this, rep.milestones, () => { this.save(); chapter(); }) : chapter();
+  }
+  // 가족·친구 메시지: 휴대폰 알림처럼 잠깐 떴다가 사라진다(누르면 바로 닫힘)
+  showMessage(m) {
+    this.root.querySelector('.msg-pop')?.remove();
+    const pop = el('button', { cls: 'msg-pop' + (m.news ? ' news' : '') }, img(m.face, 'msg-face'), el('div', {}, el('small', {}, m.news ? m.name : `💬 ${m.name}`), el('p', {}, m.text)));
+    const close = () => { pop.classList.add('out'); setTimeout(() => pop.remove(), 400); };
+    pop.addEventListener('click', close); this.root.append(pop); this.sound.page(); setTimeout(close, 5200);
   }
   #recordEnding(id) { const seen = new Set(this.platform.load('endings') || []); seen.add(id); this.platform.save('endings', [...seen]); }
   get endingsSeen() { return (this.platform.load('endings') || []).length; }

@@ -51,7 +51,7 @@ export class SelectScreen extends Screen {
         el('div', { cls: 'profile' }, img(h.full, 'profile-art'), el('div', { cls: 'profile-info' },
           el('p', { cls: 'origin-story' }, o.story),
           row('가정환경', o.bgName), row('직장', `${j.name} · ${CAREER[o.level || 0].name}`), row('가족', o.family ? `${o.family.dual ? '맞벌이' : '외벌이'} · 아이 ${o.family.kids.map((k) => k.age + '세').join('·')}` : '미혼'), row('월급(세후)', `${originPay(o)}만원${j.bonus ? ' + 성과급' : ''}`), row('통장', won(o.cash)), row('빚', debtText(o)),
-          row('집', home.name), row('매달 부담', o.burden ? `${o.burden.name} ${o.burden.amt}만` : '없음'), row('난이도', `${o.diffName} (점수 ×${o.diff})`))),
+          row('집', home.name), row('가족에게 보내는 돈', o.burden ? `${o.burden.name} 월 ${o.burden.amt}만` : '없음'), row('난이도', `${o.diffName} (점수 ×${o.diff})`))),
         el('div', { cls: 'jobbox' }, el('small', { cls: 'pos' }, '장점 · ' + j.plus), el('small', { cls: 'neg' }, '위험 · ' + j.minus)),
         el('h3', { cls: 'goal-h' }, `🎯 첫 목표(${firstReviewAge(o.age)}세까지)`),
         el('div', { cls: 'goal-grid' }, ...CHAPTER_GOALS.filter((x) => x.id !== 'home').map((x) => el('button', { cls: 'goal-card' + (this.#goal === x.id ? ' on' : ''), on: { click: () => { this.ui.sound.tap(); this.#goal = x.id; this.render(); } } }, img(x.icon, 'goal-icon'), el('b', {}, x.name), el('small', {}, x.desc)))),
@@ -97,7 +97,7 @@ export class HomeScreen extends Screen {
     if (g.spouse) faces.push(img(`${g.spouse.art}_neutral`, 'mini'));
     f.kids.forEach((k) => faces.push(img(f.kidArt(k), 'mini')));
     faces.push(img(g.parents.art, 'mini'));
-    const label = f.married ? `${g.spouse.title}${f.dualIncome ? '(맞벌이)' : ''}${f.kids.length ? ` · 아이 ${f.kids.length}` : ' · 아이 없음'}` : '미혼 · 1인 가구';
+    const label = f.married ? `${g.spouse.title}${f.dualIncome ? '(맞벌이)' : ''}${f.kids.length ? ` · 아이\u00a0${f.kids.length}` : ' · 아이\u00a0없음'}` : '미혼 · 1인 가구';
     return el('button', { cls: 'fam-strip', on: { click: () => this.sheets.members().open() } }, ...faces, el('span', {}, label), el('small', {}, '가족 보기 ›'));
   }
   #anim = null;
@@ -140,7 +140,8 @@ export class HomeScreen extends Screen {
     const dots = [0, 1, 2].map((i) => el('i', { cls: i < g.time ? 'on' : prev && i < prev.time ? 'spent' : '' }));
     const nextM = g.monthOfYear === 12 ? 1 : g.monthOfYear + 1;
     this.node.replaceChildren(
-      el('img', { src: artUrl(g.housing.home.bg), cls: 'full bg' }),
+      el('img', { src: artUrl(g.housing.home.bg), cls: 'full bg kb', style: `animation-delay:-${(performance.now() / 1000) % 80}s` }),
+      Ambience.node(g.monthOfYear),
       el('div', { cls: 'hud' },
         el('div', { cls: 'who' }, img(this.portrait(g), 'face'),
           el('div', { cls: 'who-text' }, el('b', {}, `${g.name} · ${g.age}세`), el('small', {}, `${g.chapter.n}장 ${g.chapter.name} · ${g.monthOfYear}월 · ${g.career.title} · ${g.econ.phase.label}`)),
@@ -155,13 +156,29 @@ export class HomeScreen extends Screen {
         this.familyStrip(g)),
       el('div', { cls: 'hero-wrap' }, char),
       el('div', { cls: 'dock' },
-        el('div', { cls: 'dock-head time' }, el('span', {}, '이번 달 행동'), el('span', { cls: 'tdots' }, ...dots), el('b', {}, `${g.time}/3`), g.time === 3 && g.lastActions.length && !this.ui.tutorial?.active ? el('button', { cls: 'repeat', on: { click: () => { const r = g.repeatLast(); this.ui.acted(r); this.render(); } } }, '↻ 지난달처럼') : el('small', {}, g.time ? '아래 메뉴에서 1번씩 써요' : '다 썼어요 · 다음 달로!')),
+        el('div', { cls: 'dock-head time' }, el('span', {}, '이번 달 행동'), el('span', { cls: 'tdots' }, ...dots), el('b', {}, `${g.time}/3`), g.time === 3 && g.lastActions.length && !this.ui.tutorial?.active ? el('span', { cls: 'rep-wrap' }, el('button', { cls: 'repeat', on: { click: () => { const r = g.repeatLast(); this.ui.acted(r); this.render(); } } }, '↻ 지난달처럼'), el('button', { cls: 'repeat ff', title: '지난달 행동으로 3개월 넘기기(사건이 생기면 멈춤)', on: { click: () => this.ui.fastForward(3) } }, '⏩ 3개월')) : el('small', {}, g.time ? '아래 메뉴에서 1번씩 써요' : '다 썼어요 · 다음 달로!')),
         el('div', { cls: 'tabs' }, tab('work', 'menu_work', '직장'), tab('side', 'menu_sidejob', '부업'), tab('biz', 'menu_startup', '창업'),
           tab('family', 'menu_family', statName(g, 'family')), tab('health', 'menu_health', '건강'), tab('money', 'menu_assets', '가계')),
         el('div', { cls: 'free-row' }, el('small', {}, '행동\n안 씀'), ftab('invest', 'menu_invest', '투자·연금'), ftab('estate', 'menu_realestate', '부동산'), ftab('assets', 'fin_networth', '내 자산'), ftab('life', 'menu_achieve', '소비·꿈')),
         el('button', { cls: 'btn next' + (g.time ? '' : ' ready'), on: { click: () => this.ui.nextMonth() } }, el('span', {}, `다음 달로 ▶ ${nextM}월`), el('small', {}, `이번 달 예상 ${won(fc, { sign: true })}`))));
     if (prev && prev.cash !== now.cash) countTo(cashNode, prev.cash, now.cash, won);
     if (prev && prev.net !== now.net) countTo(netNode, prev.net, now.net, won);
+  }
+}
+
+// 집 화면 분위기: 달(계절)에 따라 빛 색과 떠다니는 것(꽃잎·빗방울·낙엽·눈)이 바뀐다. 그림 한 장을 살아 있게 보이게 하는 장치
+export class Ambience {
+  static SEASON = { 1: 'winter', 2: 'winter', 3: 'spring', 4: 'spring', 5: 'spring', 6: 'summer', 7: 'rain', 8: 'summer', 9: 'autumn', 10: 'autumn', 11: 'autumn', 12: 'winter' };
+  static COUNT = { winter: 18, spring: 12, summer: 0, rain: 26, autumn: 10 };
+  static node(month) {
+    const s = Ambience.SEASON[month]; const n = Ambience.COUNT[s];
+    // 위치·속도는 정해진 수열로(다시 그려도 튀지 않게), 시작 시점은 지금 시각으로 이어 붙인다
+    const t = performance.now() / 1000;
+    const bits = Array.from({ length: n }, (_, i) => {
+      const x = (i * 53 + 11) % 100, d = 7 + ((i * 7) % 9), size = 0.7 + ((i * 13) % 7) / 10;
+      return el('i', { style: `left:${x}%;--sz:${size};animation-duration:${s === 'rain' ? 0.9 + (i % 5) * 0.12 : d}s;animation-delay:-${(t + i * 1.7) % d}s` });
+    });
+    return el('div', { cls: 'amb amb-' + s, 'aria-hidden': 'true' }, el('b', { cls: 'amb-light' }), ...bits);
   }
 }
 

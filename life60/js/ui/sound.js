@@ -7,17 +7,23 @@
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12); // MIDI 번호 → 주파수
 
 // 화면 분위기 → 배경음 파일. loop: 반복 구간 길이(초, 원본 길이 그대로)
+// 집 화면은 나이대마다 곡 두 개를 번갈아 튼다(한 곡을 두 번 돌면 다음 곡). 곡 이름은 sound/CREDITS.txt
+const T = (file, loop) => ({ file, loop });
 const TRACKS = {
-  title: { file: 'bgm_title', loop: 56.47059 }, // Abstraction - Sketchbook 2024-05-15
-  home: { file: 'bgm_home', loop: 61.333333 }, // Abstraction - Week 32 Washboard Blues
-  end: { file: 'bgm_end', loop: 28.8 }, // Abstraction - Week 34 Piecemeal (COLLECTED)
+  title: [T('bgm_title', 56.47059)],
+  home20: [T('bgm_20a', 72), T('bgm_20b', 43.8261)],
+  home30: [T('bgm_30a', 33.684218), T('bgm_30b', 43.636372)],
+  home40: [T('bgm_40a', 61.333333), T('bgm_40b', 31.764717)],
+  home50: [T('bgm_50a', 28.235306), T('bgm_50b', 21.333333)],
+  end: [T('bgm_end', 28.8)],
 };
+const LOOPS_PER_TRACK = 2;
 const JINGLES = { good: 'jg_good', bad: 'jg_bad', fanfare: 'jg_fanfare' };
 const LEVEL = { music: 0.24, duck: 0.4, sfx: 0.55, jingle: 0.5 }; // 0~1 게인(음원은 같은 크기로 맞춰 둠)
 
 export class SoundSystem {
   #ctx = null; #master = null; #musicBus = null; #sfxBus = null; #platform;
-  #musicOn; #sfxOn; #mood = null; #cur = null; #buffers = {}; #loading = {}; #ducked = false;
+  #musicOn; #sfxOn; #mood = null; #cur = null; #age = 30; #idx = 0; #timer = 0; #buffers = {}; #loading = {}; #ducked = false;
   constructor(platform) {
     this.#platform = platform;
     const old = platform.load('mute'); // 예전 저장값(전체 끄기)
@@ -31,7 +37,7 @@ export class SoundSystem {
   get musicOn() { return this.#musicOn; }
   get sfxOn() { return this.#sfxOn; }
   get muted() { return !this.#musicOn && !this.#sfxOn; }
-  setMusic(on) { this.#musicOn = on; this.#platform.save('bgm', on ? 1 : 0); if (this.#musicBus) this.#ramp(this.#musicBus.gain, this.#musicLevel(), 0.3); if (on && this.#mood) this.#startMusic(this.#mood); }
+  setMusic(on) { this.#musicOn = on; if (!on && this.#cur) { this.#cur.src.stop(); this.#cur = null; } this.#platform.save('bgm', on ? 1 : 0); if (this.#musicBus) this.#ramp(this.#musicBus.gain, this.#musicLevel(), 0.3); if (on && this.#mood) this.#startMusic(this.#mood); }
   setSfx(on) { this.#sfxOn = on; this.#platform.save('sfx', on ? 1 : 0); }
   toggle() { const on = this.muted; this.setMusic(on); this.setSfx(on); }
   #ensure() {
@@ -53,21 +59,31 @@ export class SoundSystem {
   }
 
   // ---------- 배경음 ----------
+  // 집 화면 곡은 나이대(20·30·40·50대)로 고른다
+  setAge(age) {
+    this.#age = age;
+    if (this.#mood === 'home' && this.#cur && this.#cur.key !== this.#key('home')) { this.#idx = 0; this.#startMusic('home'); }
+  }
+  #key(mood) { return mood === 'home' ? `home${Math.min(50, Math.max(20, Math.floor(this.#age / 10) * 10))}` : mood; }
   play(mood) {
-    if (this.#mood === mood) return; this.#mood = mood;
+    if (this.#mood === mood) return; this.#mood = mood; this.#idx = 0;
     if (this.#ctx) this.#startMusic(mood);
   }
-  async #startMusic(mood) {
-    const tr = TRACKS[mood]; if (!tr || !this.#musicOn) return;
-    if (this.#cur && this.#cur.mood === mood) return;
+  async #startMusic(mood, next = false) {
+    const key = this.#key(mood); const list = TRACKS[key]; if (!list || !this.#musicOn) return;
+    if (!next && this.#cur && this.#cur.key === key) return;
+    const tr = list[this.#idx % list.length];
     const buf = await this.#load(tr.file); if (!buf || this.#mood !== mood) return;
-    if (this.#cur && this.#cur.mood === mood) return;
+    if (!next && this.#cur && this.#cur.key === key) return;
     // 이전 곡은 0.8초에 걸쳐 줄이고, 새 곡은 0.8초에 걸쳐 키운다
     const old = this.#cur; if (old) { this.#ramp(old.g.gain, 0, 0.8); old.src.stop(this.#ctx.currentTime + 0.9); }
     const src = this.#ctx.createBufferSource(), g = this.#ctx.createGain();
     src.buffer = buf; src.loop = true; if (tr.loop) { src.loopStart = 0; src.loopEnd = Math.min(tr.loop, buf.duration); }
     g.gain.value = 0; src.connect(g); g.connect(this.#musicBus); src.start(); this.#ramp(g.gain, 1, 0.8);
-    this.#cur = { mood, src, g };
+    this.#cur = { key, src, g };
+    // 같은 곡을 두 번 돌면 같은 나이대의 다음 곡으로
+    clearTimeout(this.#timer);
+    if (list.length > 1) this.#timer = setTimeout(() => { if (this.#mood !== mood) return; this.#idx++; this.#startMusic(mood, true); }, (tr.loop || buf.duration) * LOOPS_PER_TRACK * 1000);
   }
   // 사건 카드·결산이 떠 있는 동안 배경음을 낮춘다
   duck(on) { this.#ducked = on; if (this.#musicBus) this.#ramp(this.#musicBus.gain, this.#musicLevel(), on ? 0.12 : 0.6); }

@@ -9,6 +9,7 @@ import { People, josa } from './people.js?v=6';
 import { Trading } from './trade.js?v=6';
 import { Opportunities } from './opps.js?v=6';
 import { Possessions } from './stuff.js?v=6';
+import { MessageBox } from './messages.js?v=6';
 import { Economy, EventDeck, EndingJudge, Retirement, ChapterGoals } from './world.js?v=6';
 
 const WEALTH_STEPS = [3000, 10000, 30000, 70000, 150000];
@@ -24,7 +25,7 @@ export class Game {
     this.stats.cap('health', this.healthCap);
     this.housing = new Housing(o.home); this.rentals = new RentalSet(); this.portfolio = new Portfolio();
     this.side = new SideJobs(); this.biz = new Businesses(); this.pension = new Pension();
-    this.econ = new Economy(); this.deck = new EventDeck(); this.people = new People(); this.trade = new Trading(); this.opps = new Opportunities(); this.stuff = new Possessions();
+    this.econ = new Economy(); this.deck = new EventDeck(); this.people = new People(); this.trade = new Trading(); this.opps = new Opportunities(); this.stuff = new Possessions(); this.msgs = new MessageBox();
     this.flags = { setback: false, broke: 0, ended: null, lastFamilyMonth: 0, queue: [], cur: [], last: [], ms: {}, goals: [] };
     this.pending = null; this.history = [];
     this.startNet = this.netWorth;
@@ -308,7 +309,7 @@ export class Game {
       : [{ k: 'all', label: '투자한다', note: `−${o.amt.toLocaleString()}만원 · 결과는 몇 년 뒤`, cash: -o.amt, minCash: o.amt, special: 'oppCommit', opp: o, amt: o.amt, msg: '계약서에 서명했다.' },
         { k: 'small', label: '조금만 넣어 본다', note: `−${o.small.toLocaleString()}만원`, cash: -o.small, minCash: o.small, special: 'oppCommit', opp: o, amt: o.small, msg: '작게 시작해 보기로 했다.' },
         ...look, { k: 'no', label: '거절한다', msg: '이번엔 지나가기로 했다.', special: K.friend ? 'pClose' : null, npc: 'friend', d: -3 }];
-    return { id: 'opp', art: K.art, title, msg, opts };
+    return { id: 'opp', art: o.art || K.art, title, msg, opts };
   }
   // 값(물가 반영, 전기차는 가상 보조금을 뺀 값)
   itemPrice(it) { return Math.round((it.price - (it.subsidy || 0)) * this.econ.inflIndex); }
@@ -381,7 +382,10 @@ export class Game {
     this.biz.shops.forEach((s) => { if (s.lossRun >= 3 && s.fund <= 0) rep.notes.push(`${s.spec.name}: ${s.lossRun}달째 적자. 운영자금이 바닥났다.`); });
     this.rentals.list.forEach((r) => { add(rep.income, `${r.spec.name} 임대료`, r.income(this.rng)); r.grow(this.econ, this.rng); });
     add(rep.income, '배당', this.portfolio.monthly(this.econ, this.rng));
-    for (const r of this.opps.settle(this, this.rng)) { add(rep.income, `${r.name} 회수`, r.back); rep.notes.push(`${r.good ? '📈' : '📉'} ${r.name}: ${r.text} ${r.amt.toLocaleString()}만원 → ${r.back.toLocaleString()}만원`); if (r.state === 'scam' || r.back < r.amt * 0.3) this.flags.setback = true; }
+    for (const r of this.opps.settle(this, this.rng)) {
+      // 몇 년 전의 선택이 돌아오는 순간은 따로 카드로 보여 준다
+      if (r.from != null) { const yrs = Math.max(1, Math.round((this.month - r.from) / 12)); (rep.recalls ||= []).push({ id: 'recall', title: `${yrs}년 전, ${this.startAge + Math.floor(r.from / 12)}세의 선택이 돌아왔다`, sub: `${r.name}: ${r.text}\n${r.amt.toLocaleString()}만원 → ${r.back.toLocaleString()}만원`, art: r.art || 'start_franchise', bad: !r.good }); }
+      add(rep.income, `${r.name} 회수`, r.back); rep.notes.push(`${r.good ? '📈' : '📉'} ${r.name}: ${r.text} ${r.amt.toLocaleString()}만원 → ${r.back.toLocaleString()}만원`); if (r.state === 'scam' || r.back < r.amt * 0.3) this.flags.setback = true; }
     this.stuff.monthTick(); this.flags.shopMonths = Math.max(this.flags.shopMonths || 0, ...this.biz.shops.map((s) => s.months));
     const tr = this.trade.settle(this, this.rng);
     if (tr) { add(rep.income, '장사 판매 대금', tr.revenue - tr.fee + tr.clear); rep.trade = tr; rep.notes.push(`📦 ${tr.name} ${tr.qty}개 중 ${tr.sold}개 판매 · 이익 ${tr.net >= 0 ? '+' : ''}${tr.net.toLocaleString()}만원. ${tr.why}`); }
@@ -441,6 +445,7 @@ export class Game {
     this.history.push(this.netWorth); rep.netAfter = this.netWorth;
     this.flags.last = this.flags.cur?.length ? this.flags.cur : this.flags.last || []; this.flags.cur = [];
     rep.milestones = this.#milestones(rep);
+    if (!rep.event && !rep.milestones.length && !rep.chapter && !rep.ending) rep.message = this.msgs.pick(this, this.rng);
     if (rep.year) Object.assign(rep.year, { end: this.netWorth, passive: this.passiveIncome, title: this.career.title });
     this.bus.emit('month', rep); this.bus.emit('changed');
     return rep;
@@ -510,7 +515,7 @@ export class Game {
   }
 
   #milestones(rep) {
-    const ms = (this.flags.ms ||= {}); const out = [];
+    const ms = (this.flags.ms ||= {}); const out = [...(rep.recalls || [])];
     const hit = (id, title, art) => { if (!ms[id]) { ms[id] = this.month; out.push({ id, title, art }); } };
     if (rep.notes.some((n) => n.includes('승진'))) out.push({ id: 'promo', title: `${this.career.title} 승진!`, art: 'job_promotion' });
     if (rep.notes.some((n) => n.includes('모두 갚았다')) && this.loans.balance < 1) hit('loanDone', '빚을 다 갚았다!', 'ach_loanpaid');
@@ -518,7 +523,7 @@ export class Game {
     if (this.netWorth >= 50000) hit('net5', '순자산 5억 돌파!', 'fin_cashstack');
     if (this.netWorth >= 100000) hit('net10', '순자산 10억 돌파!', 'ach_expand');
     if (this.passiveIncome >= 100) hit('passive', '일하지 않아도 월 100만원이 들어온다!', 'fin_dividend');
-    if (rep.notes.some((n) => n.startsWith('🎯'))) out.push({ id: 'goal', title: '5년 목표 달성!', art: 'ach_trip' });
+    if (rep.notes.some((n) => n.startsWith('🎯'))) out.push({ id: 'goal', title: '중간 목표 달성!', art: 'ach_trip' });
     return out;
   }
 
@@ -540,14 +545,14 @@ export class Game {
   // ---------- 저장 ----------
   toJSON() {
     return {
-      v: 6, sa: this.startAge, g: this.hero, seed: this.rng.seed, m: this.month, c: this.cash, t: this.time, st: this.stats, ca: this.career, fa: this.family, pa: this.parents, pd: this.loans, pp: this.people, tr: this.trade, op: this.opps, su: this.stuff,
+      v: 6, sa: this.startAge, mg: this.msgs, g: this.hero, seed: this.rng.seed, m: this.month, c: this.cash, t: this.time, st: this.stats, ca: this.career, fa: this.family, pa: this.parents, pd: this.loans, pp: this.people, tr: this.trade, op: this.opps, su: this.stuff,
       ho: this.housing, re: this.rentals, po: this.portfolio, sj: this.side, bz: this.biz, pe: this.pension, ec: this.econ, dk: this.deck, f: this.flags, h: this.history, sn: this.startNet, pend: this.pending || null,
     };
   }
   static load(bus, o) {
     if (o.v !== 6) return null;
     const g = new Game(bus, o.g, o.seed);
-    g.startAge = o.sa ?? START.age; g.month = o.m; g.cash = o.c; g.time = o.t; g.stats.load(o.st); g.career.load(o.ca); g.family.load(o.fa); g.parents.load(o.pa); g.loans.load(o.pd); g.people.load(o.pp); g.trade.load(o.tr); g.opps.load(o.op); g.stuff.load(o.su); g.housing.load(o.ho);
+    g.startAge = o.sa ?? START.age; g.msgs.load(o.mg); g.month = o.m; g.cash = o.c; g.time = o.t; g.stats.load(o.st); g.career.load(o.ca); g.family.load(o.fa); g.parents.load(o.pa); g.loans.load(o.pd); g.people.load(o.pp); g.trade.load(o.tr); g.opps.load(o.op); g.stuff.load(o.su); g.housing.load(o.ho);
     g.rentals.load(o.re); g.portfolio.load(o.po); g.side.load(o.sj); g.biz.load(o.bz); g.pension.load(o.pe); g.econ.load(o.ec); g.deck.load(o.dk);
     g.flags = o.f; g.pending = o.pend || null; g.history = o.h || []; g.startNet = o.sn ?? g.netWorth; g.flags.queue ||= []; g.flags.ms ||= {}; g.flags.goals ||= [];
     return g;

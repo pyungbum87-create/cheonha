@@ -2,12 +2,19 @@
 
 배경음악: Abstraction (Tallbeard Studios) - FREE Music Loop Bundle
   https://tallbeard.itch.io/music-loop-bundle  (CC0 1.0, 2026-12-11 받음)
-  bgm_title.m4a  = Sketchbook 2024-05-15
-  bgm_home.m4a   = Week 32 - Washboard Blues
-  bgm_end.m4a    = Week 34 - Piecemeal (COLLECTED)
+  bgm_title.m4a = Sketchbook 2024-05-15          (제목 화면)
+  bgm_20a.m4a   = Sketchbook 2024-04-24_01       (집, 20대)
+  bgm_20b.m4a   = Sketchbook 2024-05-29          (집, 20대)
+  bgm_30a.m4a   = Week 37 - Schmoovin            (집, 30대)
+  bgm_30b.m4a   = Sketchbook 2024-05-01_02       (집, 30대)
+  bgm_40a.m4a   = Week 32 - Washboard Blues      (집, 40대)
+  bgm_40b.m4a   = Week 39 - Homesteading (MAKING IT) (집, 40대)
+  bgm_50a.m4a   = Week 39 - Homesteading (MOVING IN) (집, 50대)
+  bgm_50b.m4a   = Week 36 - Unknown Lands (FINDING HOME) (집, 50대)
+  bgm_end.m4a   = Week 34 - Piecemeal (COLLECTED) (60세 결산)
   ※ 제작자 요청: NFT·AI 학습·원본 그대로 재판매에는 쓰지 말 것(법적 의무는 아님). 수익이 나면 후원 고려
 
 짧은 음악: Kenney - Music Jingles  https://kenney.nl/assets/music-jingles (CC0 1.0)
   jg_good.m4a = jingles_PIZZI02, jg_bad.m4a = jingles_PIZZI01, jg_fanfare.m4a = jingles_STEEL02
 
-변환: 같은 크기(-18 LUFS)로 맞춘 뒤 AAC 80kbps. 버튼·동전 소리는 브라우저 합성(js/ui/sound.js)
+변환: 같은 크기(-18 LUFS, 고정 음량)로 맞춘 뒤 AAC 80kbps. 버튼·동전 소리는 브라우저 합성(js/ui/sound.js)

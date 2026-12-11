@@ -78,10 +78,55 @@ export const PARENTS = {
 };
 // 인생 내내 다시 등장하는 고정 인물 3명
 export const PEOPLE = {
-  friend: { name: '오태준', title: '오랜 친구', art: 'npc_05' },
+  friend: { name: '오태준', title: '오랜 친구', art: 'npc_10' },
   coworker: { name: '한별', title: '직장 동료', art: 'npc_07' },
   sibling: { name: '정우', title: '동생', art: 'npc_03' },
 };
+// 가족·친구가 보내는 한 줄 메시지(js/model/messages.js). from: 보내는 사람, cond: 조건(없으면 언제나)
+export const MESSAGES = [
+  { from: 'spouse', text: '오늘 저녁은 내가 할게. 일찍 와.' },
+  { from: 'spouse', cond: 'overtime', text: '요즘 매일 늦네… 이번 주말엔 같이 있자.' },
+  { from: 'spouse', cond: 'stressHigh', text: '얼굴이 많이 안 좋아. 하루쯤 쉬어도 돼.' },
+  { from: 'spouse', cond: 'familyHigh', text: '요즘 우리 참 좋다. 고마워.' },
+  { from: 'spouse', cond: 'poor', text: '이번 달 카드값이 많이 나왔어. 같이 가계부 보자.' },
+  { from: 'spouse', cond: 'noHome', text: '우리도 언젠가 우리 집에서 살 수 있겠지?' },
+  { from: 'spouse', cond: 'ownHome', text: '베란다에 화분 하나 더 놓을까?' },
+  { from: 'spouse', cond: 'fifties', text: '우리 은퇴하면 어디서 살고 싶어?' },
+  { from: 'kid', text: '이번 주말에 놀이공원 가면 안 돼요?' },
+  { from: 'kid', cond: 'overtime', text: '오늘도 늦게 와요? 그림 그려 놨는데…' },
+  { from: 'kid', cond: 'familyHigh', text: '우리 가족 그림 그렸어요! 보여 줄게요.' },
+  { from: 'kid', cond: 'summer', text: '방학인데 바다 가요, 바다!' },
+  { from: 'teen', text: '용돈 조금만 올려 주시면 안 돼요?' },
+  { from: 'teen', cond: 'familyLow', text: '…아무것도 아니에요. 그냥 피곤해요.' },
+  { from: 'teen', text: '학원 하나 더 다니고 싶어요. 친구들 다 다녀요.' },
+  { from: 'adultKid', text: '첫 월급 받았어요! 이번 저녁은 제가 살게요.' },
+  { from: 'adultKid', cond: 'fifties', text: '요즘 무릎은 괜찮으세요? 운동 꼭 하세요.' },
+  { from: 'parent', text: '밥은 잘 챙겨 먹니? 김치 보냈다.' },
+  { from: 'parent', cond: 'singleOld', text: '좋은 사람은 아직이니? 엄마는 그냥 궁금해서.' },
+  { from: 'parent', cond: 'newYear', text: '새해 복 많이 받아라. 올해도 건강이 최고다.' },
+  { from: 'parent', cond: 'chuseok', text: '추석에 올 수 있니? 송편 잔뜩 빚어 놨다.' },
+  { from: 'parent', cond: 'healthLow', text: '목소리가 안 좋다. 병원 꼭 가 봐라.' },
+  { from: 'parent', cond: 'winter', text: '날 추운데 보일러 아끼지 말고 틀어라.' },
+  { from: 'friend', text: '야, 이번 주 한잔 어때? 얼굴 본 지 오래됐다.' },
+  { from: 'friend', cond: 'stressHigh', text: '요즘 힘들지? 언제든 연락해. 내가 들어 줄게.' },
+  { from: 'friend', cond: 'single', text: '소개팅 한번 해 볼래? 괜찮은 사람 있어.' },
+  { from: 'friend', cond: 'boom', text: '요즘 다들 투자 얘기뿐이더라. 너도 하냐?' },
+  { from: 'friend', cond: 'slump', text: '경기 진짜 안 좋다… 우리 회사도 분위기 별로야.' },
+  { from: 'friend', cond: 'fifties', text: '벌써 우리가 오십이라니. 20대 때 생각난다.' },
+  { from: 'friend', cond: 'hasBiz', text: '가게는 잘돼? 다음 주에 한번 들를게.' },
+  { from: 'coworker', text: '내일 회의 자료 같이 볼래요? 커피는 제가 살게요.' },
+  { from: 'coworker', cond: 'overtime', text: '오늘도 야근이에요? 저도요… 힘내요.' },
+  { from: 'coworker', cond: 'stressHigh', text: '팀장님 오늘 기분 별로래요. 조심해요.' },
+  { from: 'coworker', text: '점심 새로 생긴 국밥집 가 볼래요?' },
+  { from: 'sibling', text: '형편 괜찮아? 나 요즘 자격증 공부 시작했어.' },
+  { from: 'sibling', cond: 'chuseok', text: '이번 명절엔 내가 장 볼게. 너는 몸만 와.' },
+  { from: 'news', cond: 'winter', text: '올겨울 난방비 부담이 커졌다는 소식이에요.' },
+  { from: 'news', cond: 'summer', text: '폭염 특보. 에어컨 전기요금 걱정이 커졌어요.' },
+  { from: 'news', cond: 'boom', text: '경기가 살아난다는 뉴스가 연일 나와요.' },
+  { from: 'news', cond: 'slump', text: '경기 침체 우려. 지갑을 닫는 사람이 늘었대요.' },
+  { from: 'news', cond: 'hasCar', text: '기름값이 또 올랐다는 소식이에요.' },
+  { from: 'news', text: '평균 수명이 또 늘었대요. 노후는 생각보다 길어요.' },
+];
 // 그림 속 주인공 성별(성별이 다르면 사건 카드에 내 얼굴 표정을 대신 쓴다) — m 남자, f 여자, 값 뒤는 대신 쓸 표정
 export const ART_SEX = {
   ev_promotion: ['m', 'joy'], crisis_jobloss: ['m', 'worried'], crisis_scam: ['f', 'worried'], crisis_jeonse: ['m', 'worried'], crisis_illness: ['m', 'tired'],
@@ -95,7 +140,7 @@ export const ART_SEX = {
 // 기회 사건: 속사정 확률(좋음·보통·위험·사기, 게임용 추정값), 단서, 결과
 export const OPP_KINDS = {
   partner: { friend: true, lookLabel: '꼼꼼히 조사', age: [28, 52], cool: 60, odds: [0.3, 0.35, 0.25, 0.1], smallShare: 0.15, look: 20, after: [18, 36], art: 'start_franchise',
-    items: [{ name: '카페 동업', amt: 2000 }, { name: '온라인 쇼핑몰 동업', amt: 1500 }, { name: '보습 학원 동업', amt: 2500 }],
+    items: [{ name: '카페 동업', amt: 2000, art: 'start_cafe' }, { name: '온라인 쇼핑몰 동업', amt: 1500, art: 'biz_onlineshop' }, { name: '보습 학원 동업', amt: 2500, art: 'place_academy' }],
     clues: {
       good: { free: ['친구가 사업계획서와 그동안 모은 돈을 먼저 보여 줬다.', '친구가 열정적으로 설명한다.'], deep: ['같은 업종에서 5년 넘게 일한 경험이 있다.', '상권 유동인구가 꾸준히 늘고 있다.', '계약서에 지분과 손실 분담이 분명하다.'] },
       normal: { free: ['친구가 열정적으로 설명한다.', '계획은 평범해 보인다.'], deep: ['근처에 비슷한 가게가 두세 곳 있다.', '예상 매출이 업계 평균 수준이다.', '경험은 있지만 길지 않다.'] },
