@@ -144,7 +144,7 @@ export class HomeScreen extends Screen {
       el('div', { cls: 'hud' },
         el('div', { cls: 'who' }, img(this.portrait(g), 'face'),
           el('div', { cls: 'who-text' }, el('b', {}, `${g.name} · ${g.age}세`), el('small', {}, `${g.chapter.n}장 ${g.chapter.name} · ${g.monthOfYear}월 · ${g.career.title} · ${g.econ.phase.label}`)),
-          el('button', { cls: 'icon-btn', title: '소리', on: { click: () => { this.ui.sound.toggle(); this.render(); } } }, this.ui.sound.muted ? '🔇' : '🔊'),
+          el('button', { cls: 'icon-btn', title: '소리', on: { click: () => this.ui.soundMenu(() => this.render()) } }, this.ui.sound.muted ? '🔇' : '🔊'),
           el('button', { cls: 'icon-btn', title: '도움말', on: { click: () => this.ui.help() } }, img('menu_help', 'ib'))),
         el('div', { cls: 'life' }, el('span', {}, `${g.startAge}세`), el('div', { cls: 'lifebar' }, ...[30, 35, 40, 45, 50, 55].filter((a) => a > g.startAge).map((a) => el('b', { cls: 'tick', style: `left:${(a - g.startAge) / (60 - g.startAge) * 100}%` })), el('i', { style: `width:${(g.month / g.totalMonths) * 100}%` })), el('span', {}, '60세'), el('small', {}, `남은 ${g.monthsLeft}개월`)),
         el('button', { cls: 'money', on: { click: () => this.ui.tip('<b>순자산</b>: 현금·투자·집·가게·연금을 모두 더하고 빚을 뺀 값(학자금·가족 빚 포함)<br><b>현금</b>: 통장에 바로 쓸 수 있는 돈<br><b>이번 달 예상</b>: 월급 등 들어올 돈 − 생활비·교육비·주거비·대출(사건·투자 변동 제외)<br>단위는 모두 <b>만원</b>이에요.') } },

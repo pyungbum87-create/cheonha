@@ -1,93 +1,101 @@
-// 음악·효과음: 파일 없이 브라우저 소리 합성(Web Audio)으로 직접 연주 → 저작권 걱정 없음, 용량 0
-// 분위기(mood)마다 코드 진행·빠르기·악기가 다르다. 첫 터치 뒤에만 소리가 난다(브라우저 규칙).
+// 음악·효과음
+// - 배경음: sound/ 폴더의 음원 파일(CC0, 출처는 sound/CREDITS.txt). 첫 터치 뒤에 내려받아 끊김 없이 반복한다.
+// - 짧은 음악(좋은 일·나쁜 일·축하): 음원 파일. 버튼·동전 같은 아주 짧은 소리는 브라우저 합성.
+// - 크기: 배경음은 작게(게임을 방해하지 않게), 사건 카드가 뜨면 배경음을 잠깐 더 낮춘다(덕킹).
+// - 배경음·효과음을 따로 켜고 끌 수 있다(저장됨).
 
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12); // MIDI 번호 → 주파수
 
-// 코드: 근음(MIDI) + 구성음(반음 간격)
-const MAJ7 = [0, 4, 7, 11], MIN7 = [0, 3, 7, 10], DOM7 = [0, 4, 7, 10], ADD9 = [0, 4, 7, 14], MIN = [0, 3, 7], MAJ = [0, 4, 7];
-const MOODS = {
-  title: { bpm: 66, bars: [[53, MAJ7], [57, MIN7], [50, MIN7], [55, ADD9]], pad: 0.05, keys: 0.05, bass: 0.07, hat: 0, mel: 0.35 },
-  home: { bpm: 80, bars: [[53, MAJ7], [52, MIN7], [50, MIN7], [48, MAJ7]], pad: 0.035, keys: 0.06, bass: 0.08, hat: 0.018, mel: 0.5 },
-  good: { bpm: 92, bars: [[48, MAJ], [55, MAJ], [57, MIN], [53, MAJ7]], pad: 0.04, keys: 0.07, bass: 0.08, hat: 0.02, mel: 0.65 },
-  bad: { bpm: 62, bars: [[57, MIN], [53, MAJ], [48, MAJ], [52, MAJ]], pad: 0.05, keys: 0.04, bass: 0.07, hat: 0, mel: 0.25 },
+// 화면 분위기 → 배경음 파일. loop: 반복 구간 길이(초, 원본 길이 그대로)
+const TRACKS = {
+  title: { file: 'bgm_title', loop: 56.47059 }, // Abstraction - Sketchbook 2024-05-15
+  home: { file: 'bgm_home', loop: 61.333333 }, // Abstraction - Week 32 Washboard Blues
+  end: { file: 'bgm_end', loop: 28.8 }, // Abstraction - Week 34 Piecemeal (COLLECTED)
 };
-const PENTA = [0, 2, 4, 7, 9];
+const JINGLES = { good: 'jg_good', bad: 'jg_bad', fanfare: 'jg_fanfare' };
+const LEVEL = { music: 0.24, duck: 0.4, sfx: 0.55, jingle: 0.5 }; // 0~1 게인(음원은 같은 크기로 맞춰 둠)
 
 export class SoundSystem {
-  #ctx = null; #master = null; #music = null; #mood = null; #timer = null; #next = 0; #step = 0; #muted; #platform; #melNote = 72;
+  #ctx = null; #master = null; #musicBus = null; #sfxBus = null; #platform;
+  #musicOn; #sfxOn; #mood = null; #cur = null; #buffers = {}; #loading = {}; #ducked = false;
   constructor(platform) {
-    this.#platform = platform; this.#muted = !!platform.load('mute');
-    const unlock = () => { this.#ensure(); if (this.#mood) this.#startLoop(); window.removeEventListener('pointerdown', unlock); };
+    this.#platform = platform;
+    const old = platform.load('mute'); // 예전 저장값(전체 끄기)
+    this.#musicOn = (platform.load('bgm') ?? (old ? 0 : 1)) !== 0;
+    this.#sfxOn = (platform.load('sfx') ?? (old ? 0 : 1)) !== 0;
+    const unlock = () => { if (!this.#ensure()) return; this.#ctx.resume(); if (this.#mood) this.#startMusic(this.#mood); window.removeEventListener('pointerdown', unlock); };
     window.addEventListener('pointerdown', unlock);
     document.addEventListener('visibilitychange', () => { if (!this.#ctx) return; document.hidden ? this.#ctx.suspend() : this.#ctx.resume(); });
   }
-  get muted() { return this.#muted; }
-  toggle() { this.#muted = !this.#muted; this.#platform.save('mute', this.#muted ? 1 : 0); if (this.#master) this.#master.gain.value = this.#muted ? 0 : 0.9; }
+  // ---------- 설정 ----------
+  get musicOn() { return this.#musicOn; }
+  get sfxOn() { return this.#sfxOn; }
+  get muted() { return !this.#musicOn && !this.#sfxOn; }
+  setMusic(on) { this.#musicOn = on; this.#platform.save('bgm', on ? 1 : 0); if (this.#musicBus) this.#ramp(this.#musicBus.gain, this.#musicLevel(), 0.3); if (on && this.#mood) this.#startMusic(this.#mood); }
+  setSfx(on) { this.#sfxOn = on; this.#platform.save('sfx', on ? 1 : 0); }
+  toggle() { const on = this.muted; this.setMusic(on); this.setSfx(on); }
   #ensure() {
     if (this.#ctx) return true;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-    this.#ctx = new AC(); this.#master = this.#ctx.createGain(); this.#master.gain.value = this.#muted ? 0 : 0.9; this.#master.connect(this.#ctx.destination);
-    this.#music = this.#ctx.createGain(); this.#music.gain.value = 0.8;
-    const lp = this.#ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; this.#music.connect(lp); lp.connect(this.#master);
+    this.#ctx = new AC();
+    this.#master = this.#ctx.createGain(); this.#master.gain.value = 1; this.#master.connect(this.#ctx.destination);
+    this.#musicBus = this.#ctx.createGain(); this.#musicBus.gain.value = this.#musicLevel(); this.#musicBus.connect(this.#master);
+    this.#sfxBus = this.#ctx.createGain(); this.#sfxBus.gain.value = LEVEL.sfx; this.#sfxBus.connect(this.#master);
     return true;
+  }
+  #musicLevel() { return this.#musicOn ? LEVEL.music * (this.#ducked ? LEVEL.duck : 1) : 0; }
+  #ramp(param, v, sec) { const t = this.#ctx.currentTime; param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(v, t + sec); }
+  async #load(name) {
+    if (this.#buffers[name]) return this.#buffers[name];
+    this.#loading[name] ||= fetch(`sound/${name}.m4a`).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => this.#ctx.decodeAudioData(b, ok, no)))
+      .then((buf) => (this.#buffers[name] = buf)).catch(() => null);
+    return this.#loading[name];
   }
 
   // ---------- 배경음 ----------
   play(mood) {
     if (this.#mood === mood) return; this.#mood = mood;
-    if (this.#ctx) this.#startLoop();
+    if (this.#ctx) this.#startMusic(mood);
   }
-  #startLoop() {
-    clearInterval(this.#timer); this.#step = 0; this.#next = this.#ctx.currentTime + 0.15;
-    this.#timer = setInterval(() => this.#schedule(), 90);
+  async #startMusic(mood) {
+    const tr = TRACKS[mood]; if (!tr || !this.#musicOn) return;
+    if (this.#cur && this.#cur.mood === mood) return;
+    const buf = await this.#load(tr.file); if (!buf || this.#mood !== mood) return;
+    if (this.#cur && this.#cur.mood === mood) return;
+    // 이전 곡은 0.8초에 걸쳐 줄이고, 새 곡은 0.8초에 걸쳐 키운다
+    const old = this.#cur; if (old) { this.#ramp(old.g.gain, 0, 0.8); old.src.stop(this.#ctx.currentTime + 0.9); }
+    const src = this.#ctx.createBufferSource(), g = this.#ctx.createGain();
+    src.buffer = buf; src.loop = true; if (tr.loop) { src.loopStart = 0; src.loopEnd = Math.min(tr.loop, buf.duration); }
+    g.gain.value = 0; src.connect(g); g.connect(this.#musicBus); src.start(); this.#ramp(g.gain, 1, 0.8);
+    this.#cur = { mood, src, g };
   }
-  #schedule() {
-    const m = MOODS[this.#mood]; if (!m || !this.#ctx) return;
-    const eighth = 60 / m.bpm / 2;
-    while (this.#next < this.#ctx.currentTime + 0.35) {
-      const bar = Math.floor(this.#step / 8) % m.bars.length; const pos = this.#step % 8; const [root, chord] = m.bars[bar]; const t = this.#next;
-      if (pos === 0) { chord.forEach((iv) => this.#pad(NOTE(root + iv + 12), t, eighth * 8, m.pad)); this.#bass(NOTE(root - 12), t, eighth * 3, m.bass); }
-      if (pos === 4) this.#bass(NOTE(root - 12 + 7), t, eighth * 2, m.bass * 0.7);
-      if (pos % 2 === 1) { const iv = chord[(pos >> 1) % chord.length]; this.#keys(NOTE(root + iv + 24), t, eighth * 1.6, m.keys * 0.6); }
-      if (m.hat && pos % 2 === 1) this.#hat(t, m.hat);
-      if (Math.random() < m.mel * (pos % 2 === 0 ? 0.7 : 0.25)) this.#keys(NOTE(this.#melody(root)), t, eighth * 2.2, m.keys);
-      this.#next += eighth; this.#step++;
-    }
-  }
-  // 근음 위 5음계에서 조금씩 움직이는 멜로디(튀는 음 없이)
-  #melody(root) {
-    const scale = []; for (let o = 0; o < 2; o++) PENTA.forEach((p) => scale.push(root + 24 + o * 12 + p));
-    const near = scale.filter((n) => Math.abs(n - this.#melNote) <= 4);
-    this.#melNote = near[Math.floor(Math.random() * near.length)] || scale[2];
-    return this.#melNote;
-  }
-  #env(g, t, a, peak, dur) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
-  #osc(type, f, t, dur, peak, a, dest, detune = 0) {
-    const o = this.#ctx.createOscillator(), g = this.#ctx.createGain();
-    o.type = type; o.frequency.value = f; o.detune.value = detune; this.#env(g, t, a, peak, dur);
-    o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.05);
-  }
-  #pad(f, t, dur, v) { this.#osc('triangle', f, t, dur, v, 0.6, this.#music, -6); this.#osc('triangle', f, t, dur, v, 0.6, this.#music, 6); }
-  #keys(f, t, dur, v) { this.#osc('sine', f, t, dur, v, 0.01, this.#music); this.#osc('triangle', f * 2, t, dur * 0.4, v * 0.25, 0.005, this.#music); }
-  #bass(f, t, dur, v) { this.#osc('sine', f, t, dur, v, 0.02, this.#music); }
-  #hat(t, v) {
-    const len = 0.05, buf = this.#ctx.createBuffer(1, this.#ctx.sampleRate * len, this.#ctx.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-    const s = this.#ctx.createBufferSource(), hp = this.#ctx.createBiquadFilter(), g = this.#ctx.createGain();
-    hp.type = 'highpass'; hp.frequency.value = 7000; g.gain.value = v; s.buffer = buf; s.connect(hp); hp.connect(g); g.connect(this.#music); s.start(t);
-  }
+  // 사건 카드·결산이 떠 있는 동안 배경음을 낮춘다
+  duck(on) { this.#ducked = on; if (this.#musicBus) this.#ramp(this.#musicBus.gain, this.#musicLevel(), on ? 0.12 : 0.6); }
 
   // ---------- 효과음 ----------
-  #sfx(notes, type = 'sine', v = 0.12, gap = 0.07, dur = 0.18) {
-    if (!this.#ensure() || this.#muted) return;
-    const t0 = this.#ctx.currentTime + 0.01;
-    notes.forEach((n, i) => this.#osc(type, NOTE(n), t0 + i * gap, dur, v, 0.005, this.#master));
+  #osc(type, f, t, dur, peak) {
+    const o = this.#ctx.createOscillator(), g = this.#ctx.createGain();
+    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.#sfxBus); o.start(t); o.stop(t + dur + 0.05);
   }
-  tap() { this.#sfx([84], 'sine', 0.06, 0, 0.06); }
-  coin() { this.#sfx([88, 93], 'square', 0.035, 0.07, 0.12); }
-  good() { this.#sfx([72, 76, 79, 84], 'triangle', 0.09, 0.07, 0.25); }
-  bad() { this.#sfx([62, 58, 55], 'triangle', 0.09, 0.11, 0.3); }
-  event() { this.#sfx([79, 86], 'sine', 0.08, 0.12, 0.5); }
-  page() { this.#sfx([76, 79], 'sine', 0.05, 0.05, 0.12); }
-  fanfare() { this.#sfx([72, 76, 79, 84, 88], 'triangle', 0.1, 0.1, 0.45); }
+  #blip(notes, type, v, gap, dur) {
+    if (!this.#sfxOn || !this.#ensure()) return;
+    const t0 = this.#ctx.currentTime + 0.01; notes.forEach((n, i) => this.#osc(type, NOTE(n), t0 + i * gap, dur, v));
+  }
+  async #jingle(key) {
+    if (!this.#sfxOn || !this.#ensure()) return;
+    const buf = await this.#load(JINGLES[key]); if (!buf) return;
+    const src = this.#ctx.createBufferSource(), g = this.#ctx.createGain(); g.gain.value = LEVEL.jingle;
+    src.buffer = buf; src.connect(g); g.connect(this.#sfxBus); src.start();
+  }
+  tap() { this.#blip([84], 'sine', 0.06, 0, 0.06); }
+  coin() { this.#blip([88, 93], 'square', 0.03, 0.07, 0.12); }
+  page() { this.#blip([76, 79], 'sine', 0.05, 0.05, 0.12); }
+  event() { this.#blip([79, 86], 'sine', 0.07, 0.12, 0.4); }
+  // 행동 결과(자주 나는 소리): 아주 짧은 합성음
+  good() { this.#blip([72, 76, 79], 'triangle', 0.06, 0.06, 0.18); }
+  bad() { this.#blip([62, 58], 'triangle', 0.06, 0.1, 0.22); }
+  // 큰 순간(드물게): 짧은 음악
+  fanfare() { this.#jingle('fanfare'); }
+  ending(good) { this.#jingle(good ? 'good' : 'bad'); }
 }

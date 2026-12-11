@@ -9,7 +9,7 @@ import { Tutorial } from './ui/tutorial.js?v=6';
 import { MonthIntro, EventCard, Celebrate, ChapterReview } from './ui/flow.js?v=6';
 import { ENDINGS } from './data.js?v=6';
 
-const MOOD = { title: 'title', select: 'title', intro: 'title', home: 'home' };
+const MOOD = { title: 'title', select: 'title', intro: 'title', home: 'home', ending: 'end' };
 
 class App {
   constructor(root, platform) {
@@ -54,7 +54,7 @@ class App {
     this.tutorial?.signal('next'); this.sound.page(); this.refresh();
     new MonthIntro(this, rep).play(() => {
       const report = () => { rep.net >= 0 ? this.sound.coin() : this.sound.bad(); new ReportPopup(this, rep).open(); };
-      if (rep.event) { this.sound.event(); new EventCard(this, rep).open(() => { this.save(); report(); }); } else report();
+      if (rep.event) { this.sound.event(); this.sound.duck(true); new EventCard(this, rep).open(() => { this.sound.duck(false); this.save(); report(); }); } else report();
     });
   }
   // 빨리 넘기기(설정 안의 보조 기능): 지난달 행동으로 최대 n개월. 선택이 필요한 일이 생기면 그 달에서 멈춘다
@@ -74,7 +74,7 @@ class App {
   }
   afterReport(rep) {
     this.save();
-    if (rep.ending) { this.#recordEnding(rep.ending.end.id); this.sound.play(['bankrupt', 'health', 'short'].includes(rep.ending.end.id) ? 'bad' : 'good'); this.sound.fanfare(); this.go('ending'); return; }
+    if (rep.ending) { this.#recordEnding(rep.ending.end.id); const good = !['bankrupt', 'health', 'short'].includes(rep.ending.end.id); this.sound.play('end'); this.sound.ending(good); this.go('ending'); return; }
     const done = () => { this.refresh(); this.tutorial?.signal('report'); };
     const chapter = () => (rep.chapter ? new ChapterReview(this, rep.chapter).open(() => { this.save(); done(); }) : done());
     rep.milestones?.length ? Celebrate.chain(this, rep.milestones, () => { this.save(); chapter(); }) : chapter();
@@ -89,6 +89,16 @@ class App {
       el('div', { cls: 'modal-foot' }, el('button', { cls: 'btn', on: { click: () => m.remove() } }, '취소'),
         el('button', { cls: 'btn primary', on: { click: () => { m.remove(); onOk(); } } }, okText))));
     this.root.append(m);
+  }
+  // 소리 설정: 배경음·효과음 따로 켜고 끄기
+  soundMenu(onClose = () => {}) {
+    const s = this.sound;
+    const row = (label, on, set) => el('button', { cls: 'snd-row', on: { click: () => { set(!on()); this.sound.tap(); draw(); } } }, el('span', {}, label), el('b', { cls: on() ? 'on' : '' }, on() ? '켬' : '끔'));
+    const box = el('div', { cls: 'modal-box tip snd' });
+    const draw = () => box.replaceChildren(el('h3', {}, '소리'),
+      row('🎵 배경음악', () => s.musicOn, (v) => s.setMusic(v)), row('🔔 효과음', () => s.sfxOn, (v) => s.setSfx(v)),
+      el('button', { cls: 'btn primary big', on: { click: () => { t.remove(); onClose(); } } }, '닫기'));
+    const t = el('div', { cls: 'modal on' }, box); draw(); this.root.append(t);
   }
   tip(html) {
     const t = el('div', { cls: 'modal on' }, el('div', { cls: 'modal-box tip' }, el('p', { html }), el('button', { cls: 'btn primary big', on: { click: () => t.remove() } }, '알겠어요')));

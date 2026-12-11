@@ -1,0 +1,13 @@
+60세의 나 - 소리 출처 (모두 CC0, 출처 표기 의무 없음. 감사의 뜻으로 남김)
+
+배경음악: Abstraction (Tallbeard Studios) - FREE Music Loop Bundle
+  https://tallbeard.itch.io/music-loop-bundle  (CC0 1.0, 2026-12-11 받음)
+  bgm_title.m4a  = Sketchbook 2024-05-15
+  bgm_home.m4a   = Week 32 - Washboard Blues
+  bgm_end.m4a    = Week 34 - Piecemeal (COLLECTED)
+  ※ 제작자 요청: NFT·AI 학습·원본 그대로 재판매에는 쓰지 말 것(법적 의무는 아님). 수익이 나면 후원 고려
+
+짧은 음악: Kenney - Music Jingles  https://kenney.nl/assets/music-jingles (CC0 1.0)
+  jg_good.m4a = jingles_PIZZI02, jg_bad.m4a = jingles_PIZZI01, jg_fanfare.m4a = jingles_STEEL02
+
+변환: 같은 크기(-18 LUFS)로 맞춘 뒤 AAC 80kbps. 버튼·동전 소리는 브라우저 합성(js/ui/sound.js)
