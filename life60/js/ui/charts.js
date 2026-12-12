@@ -1,5 +1,5 @@
 // 그래프 도구: SVG 선 그래프(작은 줄 그래프 / 큰 그래프). 캔버스 없이 그린다
-import { won } from '../core/core.js?v=6';
+import { won } from '../core/core.js?v=7';
 
 const NS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };

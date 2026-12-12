@@ -1,4 +1,4 @@
-import { artUrl } from './kit.js?v=6';
+import { artUrl } from './kit.js?v=7';
 // 주인공 움직임: 런팟 영상에서 뽑은 프레임 묶음(art/hero/<주인공>/<동작>.webp)을 캔버스에 재생한다.
 // 바깥에는 node, setStage(), react()만 보인다. 그림 불러오기·대기 동작 고르기·눈 깜빡임은 안에서 처리한다.
 

@@ -1,6 +1,6 @@
 // 장사 미니게임: 시즌(3개월) 단위로 상품을 골라 사입하고, 시즌이 끝나면 팔린 만큼 정산한다
 // 뽑기 없음: 상품 정보(사는 값·판매가·수요·재고 위험)는 모두 공개하고, 결과에는 이유를 한 줄로 보여 준다
-import { TRADE_GOODS, TRADE_RULES } from '../data.js?v=6';
+import { TRADE_GOODS, TRADE_RULES } from '../data.js?v=7';
 
 export class Trading {
   #active = null; #comp = {}; #seasons = 0; #total = 0; #offer = null;

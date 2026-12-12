@@ -1,5 +1,5 @@
 // 소비로 산 것들: 차(해마다 가치가 줄고 유지비), 되팔 수 있는 물건, 반려동물(매달 비용)
-import { LIFE_ITEMS } from '../data.js?v=6';
+import { LIFE_ITEMS } from '../data.js?v=7';
 
 export class Possessions {
   #list = []; // { id, value, months }

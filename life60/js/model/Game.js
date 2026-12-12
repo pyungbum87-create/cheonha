@@ -1,16 +1,16 @@
 // 게임 진행 담당: 한 달 행동 → 월말 정산 → 사건 → 장 결산 → 60세 결산. 화면은 모름(이벤트로만 알림)
-import { Rng, clamp } from '../core/core.js?v=6';
-import { START, LIVING, LIFE_ITEMS, OPP_KINDS, ACTIONS, SIDEJOBS, BUSINESSES, BIZ_RULES, BIZ_CRISES, HOMES, RENTALS, PRODUCTS, NAMES, ORIGINS, CHAPTERS, FEATURES, heroOf } from '../data.js?v=6';
-import { Stats, Career, Family, Parents, PersonalDebts } from './life.js?v=6';
-import { Housing, RentalSet } from './property.js?v=6';
-import { Portfolio } from './holdings.js?v=6';
-import { SideJobs, Businesses, Pension } from './income.js?v=6';
-import { People, josa } from './people.js?v=6';
-import { Trading } from './trade.js?v=6';
-import { Opportunities } from './opps.js?v=6';
-import { Possessions } from './stuff.js?v=6';
-import { MessageBox } from './messages.js?v=6';
-import { Economy, EventDeck, EndingJudge, Retirement, ChapterGoals } from './world.js?v=6';
+import { Rng, clamp } from '../core/core.js?v=7';
+import { START, LIVING, LIFE_ITEMS, OPP_KINDS, ACTIONS, SIDEJOBS, BUSINESSES, BIZ_RULES, BIZ_CRISES, HOMES, RENTALS, PRODUCTS, NAMES, ORIGINS, CHAPTERS, FEATURES, heroOf } from '../data.js?v=7';
+import { Stats, Career, Family, Parents, PersonalDebts } from './life.js?v=7';
+import { Housing, RentalSet } from './property.js?v=7';
+import { Portfolio } from './holdings.js?v=7';
+import { SideJobs, Businesses, Pension } from './income.js?v=7';
+import { People, josa } from './people.js?v=7';
+import { Trading } from './trade.js?v=7';
+import { Opportunities } from './opps.js?v=7';
+import { Possessions } from './stuff.js?v=7';
+import { MessageBox } from './messages.js?v=7';
+import { Economy, EventDeck, EndingJudge, Retirement, ChapterGoals } from './world.js?v=7';
 
 const WEALTH_STEPS = [3000, 10000, 30000, 70000, 150000];
 

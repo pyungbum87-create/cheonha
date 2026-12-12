@@ -1,6 +1,6 @@
 // 가족·친구·동료가 보내는 한 줄 메시지. 숫자가 아니라 "사람의 인생"을 살고 있다는 느낌을 준다.
 // 보내는 사람(Speaker)과 조건(MSG_CONDS)은 표로 두고, 문장은 data.js MESSAGES에 있다.
-import { MESSAGES, PEOPLE, NAMES } from '../data.js?v=6';
+import { MESSAGES, PEOPLE, NAMES } from '../data.js?v=7';
 
 // 보내는 사람: 지금 그 사람이 있는지, 이름·얼굴
 const SPEAKERS = {

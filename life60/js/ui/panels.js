@@ -1,8 +1,8 @@
 // 행동 패널들: 모두 Sheet를 물려받아 render()만 다르게 그린다(다형성)
-import { el, img, Sheet } from './kit.js?v=6';
-import { sparkline, lineChart } from './charts.js?v=6';
-import { won } from '../core/core.js?v=6';
-import { LIFE_ITEMS, BUCKET, ACTIONS, SIDEJOBS, GIG_CATS, BUSINESSES, BIZ_CRISES, PRODUCTS, HOMES, RENTALS, FEATURES, PARENTS } from '../data.js?v=6';
+import { el, img, Sheet } from './kit.js?v=7';
+import { sparkline, lineChart } from './charts.js?v=7';
+import { won } from '../core/core.js?v=7';
+import { LIFE_ITEMS, BUCKET, ACTIONS, SIDEJOBS, GIG_CATS, BUSINESSES, BIZ_CRISES, PRODUCTS, HOMES, RENTALS, FEATURES, PARENTS } from '../data.js?v=7';
 
 const STAT_NAMES = { health: '건강', stress: '스트레스', family: '가족', skill: '기술', perf: '성과' };
 export const statName = (g, k) => (k === 'family' ? (g.family.married ? '가족' : '관계') : STAT_NAMES[k]);

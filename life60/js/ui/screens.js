@@ -1,14 +1,14 @@
 // 화면들: 공통 틀(Screen) + 타이틀·선택·인트로·집·월말 보고·엔딩
-import { el, img, artUrl, countTo } from './kit.js?v=6';
-import { won } from '../core/core.js?v=6';
-import { EventCard } from './flow.js?v=6';
-import { NAMES, HEROES, ORIGINS, JOBS, HOMES, CHAPTER_GOALS, CAREER, heroOf } from '../data.js?v=6';
+import { el, img, artUrl, countTo } from './kit.js?v=7';
+import { won } from '../core/core.js?v=7';
+import { EventCard } from './flow.js?v=7';
+import { NAMES, HEROES, ORIGINS, JOBS, HOMES, CHAPTER_GOALS, CAREER, heroOf } from '../data.js?v=7';
 // 시작 월급(직급 배수 반영)과 첫 중간 결산 나이(시작하고 3년 뒤 이후의 5의 배수)
 const originPay = (o) => Math.round(o.salary * CAREER[o.level || 0].mult);
 const firstReviewAge = (age) => { let a = Math.ceil((age + 3) / 5) * 5; return Math.min(a, 60); };
-import { HeroAnimator, StillHero } from './animator.js?v=6';
-import { ActionSheet, SideSheet, TradeSheet, LifeSheet, BizSheet, InvestSheet, EstateSheet, AssetSheet, FamilySheet, statName, STAT_ICONS } from './panels.js?v=6';
-import { lineChart } from './charts.js?v=6';
+import { HeroAnimator, StillHero } from './animator.js?v=7';
+import { ActionSheet, SideSheet, TradeSheet, LifeSheet, BizSheet, InvestSheet, EstateSheet, AssetSheet, FamilySheet, statName, STAT_ICONS } from './panels.js?v=7';
+import { lineChart } from './charts.js?v=7';
 
 class Screen {
   constructor(ui) { this.ui = ui; this.node = el('div', { cls: 'screen' }); }

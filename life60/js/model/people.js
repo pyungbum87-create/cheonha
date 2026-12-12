@@ -1,6 +1,6 @@
 // 고정 인물 3명(오랜 친구·직장 동료·동생): 신뢰·친밀·형편·미해결 약속으로 결과가 갈린다(확률보다 관계)
-import { clamp } from '../core/core.js?v=6';
-import { PEOPLE } from '../data.js?v=6';
+import { clamp } from '../core/core.js?v=7';
+import { PEOPLE } from '../data.js?v=7';
 
 // 받침에 맞는 조사(이/가, 과/와)
 export const josa = (s, a, b) => s + (((s.charCodeAt(s.length - 1) - 0xac00) % 28) ? a : b);

@@ -3,7 +3,7 @@
 // - 토스 계정이 바뀌면 다른 저장 칸을 쓴다(한 폰에서 다른 계정으로 들어와도 남의 인생이 이어지지 않게)
 // - 뒤로 가기: 열린 창 닫기 → 홈이면 "종료할까요?" 확인
 // - 진동: 토스 햅틱
-import { WebPlatform } from './WebPlatform.js?v=6';
+import { WebPlatform } from './WebPlatform.js?v=7';
 
 const KEYS = ['save', 'endings', 'tut_done', 'bgm', 'sfx'];
 

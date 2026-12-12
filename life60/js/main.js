@@ -1,14 +1,14 @@
 // 시작점: 화면 전환·저장·소리·안내만 담당하고, 규칙은 Game, 그리기는 각 Screen이 맡는다
-import { EventBus } from './core/core.js?v=6';
-import { Game } from './model/Game.js?v=6';
-import { WebPlatform } from './platform/WebPlatform.js?v=6';
-import { TossPlatform } from './platform/TossPlatform.js?v=6';
-import { loadManifest, el, img, Toast } from './ui/kit.js?v=6';
-import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=6';
-import { SoundSystem } from './ui/sound.js?v=6';
-import { Tutorial } from './ui/tutorial.js?v=6';
-import { MonthIntro, EventCard, Celebrate, ChapterReview } from './ui/flow.js?v=6';
-import { ENDINGS } from './data.js?v=6';
+import { EventBus } from './core/core.js?v=7';
+import { Game } from './model/Game.js?v=7';
+import { WebPlatform } from './platform/WebPlatform.js?v=7';
+import { TossPlatform } from './platform/TossPlatform.js?v=7';
+import { loadManifest, el, img, Toast } from './ui/kit.js?v=7';
+import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=7';
+import { SoundSystem } from './ui/sound.js?v=7';
+import { Tutorial } from './ui/tutorial.js?v=7';
+import { MonthIntro, EventCard, Celebrate, ChapterReview } from './ui/flow.js?v=7';
+import { ENDINGS } from './data.js?v=7';
 
 const MOOD = { title: 'title', select: 'title', intro: 'title', home: 'home', ending: 'end' };
 

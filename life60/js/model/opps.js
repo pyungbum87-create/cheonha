@@ -1,6 +1,6 @@
 // 기회 사건(동업·지인 투자·중고거래): 생길 때 속사정(좋음·보통·위험·사기)을 정해 두고, 조사하면 단서가 보인다
 // 조사해도 성공이 보장되지는 않는다. ‘원금 보장 고수익’ 같은 명백한 사기 신호는 data.js의 scam 사건으로 따로 남긴다
-import { OPP_KINDS } from '../data.js?v=6';
+import { OPP_KINDS } from '../data.js?v=7';
 
 const STATES = ['good', 'normal', 'risky', 'scam'];
 

@@ -1,5 +1,5 @@
 // 세상 쪽: 경제 국면, 사건 뽑기, 엔딩 판정
-import { PHASES, PHASE_NEXT, EVENTS, ENDINGS, CHAPTER_GOALS, PUBLIC_PENSION, BUCKET } from '../data.js?v=6';
+import { PHASES, PHASE_NEXT, EVENTS, ENDINGS, CHAPTER_GOALS, PUBLIC_PENSION, BUCKET } from '../data.js?v=7';
 
 export class Economy {
   static RE_DRIFT = 0.0012; // 집값의 장기 상승분(국면 평균에 더해 연 4% 안팎)
