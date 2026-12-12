@@ -10,8 +10,10 @@ function fit() {
   const vw = (window.visualViewport ? visualViewport.width : innerWidth), vh = (window.visualViewport ? visualViewport.height : innerHeight);
   const nw = Math.round(clamp(H * vw / Math.max(1, vh), 960, 1280));
   if (nw !== W) { W = nw; if (typeof JUMP_BTN !== 'undefined') { JUMP_BTN.x = W - 228; } if (PAPER_FX) initTextures(); }
-  dpr = Math.min(devicePixelRatio || 1, 2); scale = Math.min(vw / W, vh / H); cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px'; cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr); }
-addEventListener('resize', fit); if (window.visualViewport) visualViewport.addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
+  dpr = Math.min(devicePixelRatio || 1, 2); scale = Math.min(vw / W, vh / H); cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px';
+  const ox = window.visualViewport ? visualViewport.offsetLeft : 0, oy = window.visualViewport ? visualViewport.offsetTop : 0;
+  cv.style.left = Math.round(ox + (vw - W * scale) / 2) + 'px'; cv.style.top = Math.round(oy + (vh - H * scale) / 2) + 'px'; cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr); }
+addEventListener('resize', fit); if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); } addEventListener('orientationchange', () => setTimeout(fit, 250));
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[(Math.random() * a.length) | 0];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const store = { get(k, d) { try { const v = localStorage.getItem('mukcheon_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('mukcheon_' + k, JSON.stringify(v)); } catch (e) {} } };
