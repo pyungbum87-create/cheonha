@@ -48,15 +48,32 @@ html,body{overscroll-behavior:none;-webkit-touch-callout:none}#hud,#hud *{touch-
 #me b{color:var(--gold)}
 #hp{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:6px}
 #hp i{display:block;height:100%;width:100%;background:var(--mint)}
-.btn{position:absolute;pointer-events:auto;background:rgba(14,24,38,.55);border:1.5px solid rgba(255,255,255,.28);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;font-weight:700;color:#fff;touch-action:none}
-.btn:active,.btn.on{background:rgba(56,217,181,.35);border-color:var(--mint)}
+.btn{position:absolute;pointer-events:auto;background:rgba(10,18,30,.42);border:1px solid rgba(255,255,255,.24);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;font-weight:700;color:#fff;touch-action:none;-webkit-tap-highlight-color:transparent;transition:transform .08s,background .12s,border-color .12s;box-shadow:0 4px 14px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.12)}
+.btn:active,.btn.on{background:rgba(56,217,181,.3);border-color:var(--mint)}
+.btn:active{transform:scale(.92)}
 .btn svg{width:46%;height:46%}
-.btn small{font-size:10px;font-weight:600;opacity:.8;margin-top:1px}
-#throw{right:calc(var(--sr) + 18px);bottom:calc(var(--sb) + 22px);width:104px;height:104px}
-#throw svg{width:44px;height:44px}
-#jump{right:calc(var(--sr) + 30px);bottom:calc(var(--sb) + 142px);width:58px;height:58px;display:none}
-.coarse #jump{display:flex}
-#scope{right:calc(var(--sr) + 136px);bottom:calc(var(--sb) + 30px);width:60px;height:60px;font-size:13px;display:none}
+.btn small{font-size:9px;font-weight:700;letter-spacing:.3px;opacity:.85;margin-top:1px}
+/* right-hand action cluster (phone): one big throw button with a ring showing shots left / reload, smaller buttons around it */
+#throw{right:calc(var(--sr) + 20px);bottom:calc(var(--sb) + 24px);width:100px;height:100px;border:none;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.2),rgba(10,18,30,.42) 62%,rgba(10,18,30,.62) 100%)}
+#throw .ring{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);transform:rotate(-90deg);pointer-events:none}
+#throw .ring circle{fill:none;stroke-width:5}
+#throw .ring .bg{stroke:rgba(255,255,255,.16)}
+#throw .ring .fg{stroke:var(--gold);stroke-linecap:round;transition:stroke-dashoffset .12s,stroke .2s}
+#throw.reload .ring .fg{stroke:var(--mint);transition:none}
+#throw.empty .ring .fg{stroke:#ff5263}
+#throw .ico{width:42px;height:42px;transition:transform .1s}
+#throw.pop .ico{transform:scale(.8) translate(4px,-4px)}
+#throw:active{background:radial-gradient(circle at 50% 32%,rgba(255,200,87,.45),rgba(255,200,87,.1) 55%,rgba(10,18,30,.55) 100%)}
+#ammo{position:absolute;right:calc(var(--sr) + 128px);bottom:calc(var(--sb) + 112px);padding:4px 10px 5px;border-radius:12px;font-weight:800;display:none;align-items:baseline;gap:2px;line-height:1;pointer-events:none}
+#ammo b{font-size:20px;color:#fff}#ammo span{font-size:11px;color:var(--dim)}#ammo em{font-style:normal;font-size:10px;color:var(--mint);margin-left:6px;font-weight:700}
+#ammo.low b{color:#ff8a96}
+#jump{right:calc(var(--sr) + 36px);bottom:calc(var(--sb) + 146px);width:54px;height:54px;display:none}
+#scope{right:calc(var(--sr) + 136px);bottom:calc(var(--sb) + 26px);width:58px;height:58px;font-size:12px;display:none}
+#scope svg{width:44%;height:44%}
+.coarse #jump{display:flex}.coarse #ammo{display:flex}
+body:not(.coarse) #throw,body:not(.coarse) #scope{display:none!important}
+body:not(.coarse) #ammo{display:flex;right:calc(var(--sr) + 18px);bottom:calc(var(--sb) + 18px);padding:8px 14px}
+body:not(.coarse) #ammo b{font-size:28px}
 #mute{right:var(--sr);top:var(--st);width:40px;height:40px;border-radius:var(--r)}
 #mute svg{width:20px;height:20px}
 #big{position:absolute;left:50%;top:26%;transform:translateX(-50%) scale(0);font-size:54px;font-weight:900;letter-spacing:-.5px;white-space:nowrap;color:#fff;-webkit-text-stroke:0;text-shadow:0 0 18px currentColor,0 3px 0 rgba(0,0,0,.35);pointer-events:none;opacity:0}
@@ -114,7 +131,7 @@ details.adv summary{font-size:12px;color:var(--dim);cursor:pointer;font-weight:6
   #top .n{font-size:19px;min-width:46px;padding:2px 8px}#time{font-size:15px;min-width:54px}#bar{top:calc(var(--st) + 34px);width:150px}
   #gift{top:calc(var(--st) + 42px);font-size:11px;padding:2px 10px}#gift span{font-size:10px}
   #rules{font-size:11px;top:calc(var(--st) + 44px);padding:4px 10px}.thiefmode #rules{top:calc(var(--st) + 66px)}
-  #me{font-size:11px;min-width:130px;padding:5px 10px}#throw{width:92px;height:92px}#throw svg{width:38px;height:38px}#jump{width:52px;height:52px;bottom:calc(var(--sb) + 124px)}#scope{width:52px;height:52px;right:calc(var(--sr) + 120px)}
+  #me{font-size:11px;min-width:130px;padding:5px 10px}#throw{width:88px;height:88px}#throw .ico{width:36px;height:36px}#jump{width:48px;height:48px;bottom:calc(var(--sb) + 128px);right:calc(var(--sr) + 30px)}#scope{width:52px;height:52px;right:calc(var(--sr) + 122px)}#ammo{right:calc(var(--sr) + 116px);bottom:calc(var(--sb) + 96px)}#ammo b{font-size:17px}
   #feed{font-size:10px}#msg{font-size:13px}#big{font-size:38px}#big.sm{font-size:24px}#pick .pb{font-size:12px;padding:5px 8px}}
 
 /* ---------- lobby ---------- */
@@ -180,14 +197,15 @@ details.adv summary{font-size:12px;color:var(--dim);cursor:pointer;font-weight:6
   <div id="big"></div>
   <div id="lockhint" class="glass">화면을 클릭하면 마우스로 조준할 수 있어요</div>
   <div id="me" class="glass"><span id="cname">돌격산타</span> · <span id="convl">전향</span> <b id="conv" class="num">0</b><div id="hp"><i></i></div></div>
-  <div id="throw" class="btn"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="27" cy="21" r="11" fill="rgba(255,255,255,.9)" stroke="none"/><path d="M8 36l9-6M6 28l8-2M12 42l7-8" opacity=".85"/></svg><small>던지기</small></div>
-  <div id="scope" class="btn">줌</div>
-  <div id="jump" class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 11l6-6 6 6"/></svg></div>
+  <div id="ammo" class="glass num"><b id="ammoN">8</b><span id="ammoM">/8</span><em id="ammoT"></em></div>
+  <div id="throw" class="btn"><svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="46"/><circle class="fg" id="ring" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="0"/></svg><svg class="ico" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="28" cy="20" r="11" fill="#fff" stroke="none"/><circle cx="24.5" cy="17" r="2.2" fill="rgba(120,170,220,.55)" stroke="none"/><circle cx="31" cy="24" r="1.6" fill="rgba(120,170,220,.45)" stroke="none"/><path d="M8 37l9-6M6 29l7-2M13 43l6-7" opacity=".8"/></svg></div>
+  <div id="scope" class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="1.3" fill="#fff" stroke="none"/></svg><small id="scopeL">줌</small></div>
+  <div id="jump" class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V7M6.5 12l5.5-5.5 5.5 5.5"/><path d="M7 21h10" opacity=".6"/></svg></div>
   <div id="mute" class="btn"></div>
 </div>
 <div id="overlay"><div class="card" id="card"></div><div id="lobby"></div><div id="sheet"></div></div>
 <div id="rot">휴대폰을 가로로 돌려 주세요</div>
 <script type="importmap">{"imports":{"three":"./three.module.min.js?v=170"}}</script>
-<script type="module" src="game.js?v=1212snd1"></script>
+<script type="module" src="game.js?v=1212ui1"></script>
 </body>
 </html>
