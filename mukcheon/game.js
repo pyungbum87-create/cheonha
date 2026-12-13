@@ -268,7 +268,6 @@ class Hero extends Actor {
         const ox = this.x, oy = this.y;
         this.x += mv.x * sp * dt; this.y += mv.y * 180 * dt;
         if (this.air) this.state = 'air';
-        if (Math.hypot(mv.x, mv.y) > 0.2 && (this.trailT = (this.trailT || 0) - dt) <= 0) { this.trailT = 0.055; this.ghosts.push({ x: this.x - this.face * 6, y: this.y, z: this.z, pose: this.curPose === undefined ? HP.idle : this.curPose, face: this.face, a: 0.2, rot: 0, trail: true }); }
         else if (this.state === 'land' && this.t < 0.09) { this.x = ox; this.y = oy; }
         else { const w = Math.hypot(mv.x, mv.y) > 0.2; if (w && this.state !== 'walk') this.walkT = 0; this.state = w ? 'walk' : 'idle'; if (w) this.walkT += Math.hypot(this.x - ox, (this.y - oy) * 1.3); }
         if (this.buffer && this.air) { const b = this.buffer; this.buffer = null; this.handle(b); }
@@ -352,13 +351,10 @@ class Hero extends Actor {
     for (const gh of this.ghosts) SPR.draw(this.sheet, gh.pose, gh.x - cam - (gh.trail ? 0 : gh.face * 20), gh.y - gh.z, gh.face, this.s, gh.trail ? { alpha: gh.a, filter: 'brightness(0.25) contrast(0.8)' } : { alpha: gh.a * 0.55, filter: 'brightness(0.2) sepia(1) saturate(3) hue-rotate(-30deg)' });
     if (this.breath) { const b = this.breath, k = Math.min(1, b.t / b.dur), c = this.center(), hot = b.t >= b.dur - BREATH_WIN; ctx.save(); ctx.globalAlpha = hot ? 0.95 : 0.45; ctx.strokeStyle = hot ? RED : INK; ctx.lineWidth = hot ? 6 : 3; ctx.beginPath(); ctx.arc(c[0] - cam, c[1], lerp(120, 46, k), 0, 7); ctx.stroke(); if (this.yh) { ctx.fillStyle = hot ? RED : INK; ctx.font = "18px 'Noto Serif KR'"; ctx.textAlign = 'center'; ctx.fillText(NUM[Math.min(8, this.yh)] + '式', c[0] - cam, c[1] - lerp(120, 46, k) - 8); } ctx.restore(); }
     const [p, rot] = this.pose();
-    if (p !== this.curPose) { this.prevPose = this.curPose; this.curPose = p; this.poseAt = performance.now(); }
-    const fadeK = 1 - (performance.now() - (this.poseAt || 0)) / 90;
-    if (this.state === 'walk' && this.prevPose !== undefined && fadeK > 0 && this.z <= 2) SPR.draw(this.sheet, this.prevPose, this.x - cam, this.y - this.z, this.face, this.s, { alpha: fadeK * 0.55 });
     this.struckFx = this.state === 'attack' && this.t >= this.mv.act[0] ? this.struckFx : false;
     const blink = this.inv > 0 && this.state !== 'dodge' && ((performance.now() / 50) | 0) % 2;
     const bob = this.state === 'idle' ? Math.sin(performance.now() / 260) * 0.012 : 0;
-    const o = { alpha: blink ? 0.5 : 1, rot: rot * this.face, sy: 1 + bob, filter: performance.now() < (this.flashUntil || 0) ? 'brightness(1.35) contrast(1.15)' : undefined };
+    const o = { alpha: blink ? 0.5 : 1, rot: rot * this.face, sy: 1 + bob, filter: performance.now() < (this.flashUntil || 0) ? 'brightness(0.72) sepia(0.35) contrast(1.15)' : undefined };
     if (this.z > 2 || rot) { o.pivot = 'center'; const d = SPR.dims(this.sheet, p); SPR.draw(this.sheet, p, this.x - cam, this.y - this.z - (d.fy - d.cy) * this.s, this.face, this.s, o); }
     else SPR.draw(this.sheet, p, this.x - cam, this.y - this.z, this.face, this.s, o);
   }
@@ -503,7 +499,7 @@ class Enemy extends Actor {
   pose() {
     const P = this.P;
     switch (this.state) {
-      case 'walk': return EM.walk[Math.floor(this.walkT / 26) % 8];
+      case 'walk': return EM.walk[((Math.floor(this.walkT / 20) % 8) + 8) % 8];
       case 'windup': return EP.wind;
       case 'bossWind': return P ? P.windPose : EP.wind;
       case 'strike': return EP.strike;
@@ -522,14 +518,11 @@ class Enemy extends Actor {
   }
   draw() {
     const a = this.dead ? Math.max(0, this.fade) : 1; if (a <= 0) return;
-    const cam = game.cam, p = this.pose(), o = { native: -1, alpha: a, filter: this.dead ? `brightness(${0.2 + this.fade * 0.8})` : performance.now() < (this.flashUntil || 0) ? 'brightness(1.35) contrast(1.15)' : this.tint };
+    const cam = game.cam, p = this.pose(), o = { native: -1, alpha: a, filter: this.dead ? `brightness(${0.2 + this.fade * 0.8})` : performance.now() < (this.flashUntil || 0) ? 'brightness(0.72) sepia(0.35) contrast(1.15)' : this.tint };
     if (this.state === 'idle') o.sy = 1 + Math.sin(performance.now() / 300 + this.phase * 6) * 0.012;
     if (this.state === 'shield') { const c = this.center(); ctx.save(); ctx.globalAlpha = 0.35 + Math.sin(performance.now() / 90) * 0.1; ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(c[0] - cam, c[1], 90 * this.s, 0, 7); ctx.stroke(); ctx.restore(); }
     if (this.airborne) { o.pivot = 'center'; o.rot = p === EP.knock || p === EM.spin || p === EM.bounce ? clamp(-this.vz / 1600, -0.6, 0.6) * this.face + this.rot * 0.15 : this.rot; const d = SPR.dims(this.sheet, p); SPR.draw(this.sheet, p, this.x - cam, this.y - this.z - (d.fy - d.cy) * this.s, this.face, this.s, o); }
     else {
-      if (p !== this.curPose) { this.prevPose = this.curPose; this.curPose = p; this.poseAt = performance.now(); }
-      const fk = 1 - (performance.now() - (this.poseAt || 0)) / 90;
-      if (this.state === 'walk' && this.prevPose !== undefined && fk > 0) SPR.draw(this.sheet, this.prevPose, this.x - cam, this.y - this.z, this.face, this.s, Object.assign({}, o, { alpha: a * fk * 0.5 }));
       const hitK = (this.flashUntil || 0) + 60 - performance.now(); if (hitK > 0) { o.sx = 0.93; o.sy = 1.05; }
       SPR.draw(this.sheet, p, this.x - cam, this.y - this.z, this.face, this.s, o);
     }
@@ -636,7 +629,7 @@ class Director {
     const want = ranged ? 320 : attacker ? e.K.reach - 10 : 190 + e.phase * 110, side = e.x < h.x ? -1 : 1;
     const tx = h.x + side * want, ty = attacker ? h.y : clamp(h.y + (e.phase - 0.5) * 150, GT, GB);
     const mx = tx - e.x, my = ty - e.y, m = Math.hypot(mx, my);
-    if (m > 14) { const sp = e.K.speed * (attacker ? 1.4 : 0.8); e.x += mx / m * sp * dt; e.y += my / m * sp * 0.6 * dt; e.walkT += sp * dt; if (e.state !== 'walk') e.setState('walk'); }
+    if (m > 14) { const sp = e.K.speed * (attacker ? 1.4 : 0.8); e.x += mx / m * sp * dt; e.y += my / m * sp * 0.6 * dt; e.walkT += sp * dt * (Math.abs(mx) > Math.abs(my) && mx * e.face < 0 ? -0.8 : 1); if (Math.abs(mx) > Math.abs(my) && mx * e.face < 0) { e.x -= mx / m * sp * dt * 0.35; } if (e.state !== 'walk') e.setState('walk'); }
     else if (e.state !== 'idle') e.setState('idle');
     if (attacker && e.cool <= 0 && ady < 28 && (ranged ? d < 440 : d < e.K.reach + 12)) { e.setState('windup'); sound.warn(); }
   }
@@ -677,7 +670,7 @@ class Director {
     }
     if (e.state === 'shield') { e.shieldT -= dt; if (e.shieldT <= 0) { e.setState('idle'); e.cool = 0.6; } return; }
     const side = e.x < h.x ? -1 : 1, tx = h.x + side * B.chase, mx = tx - e.x, my = h.y - e.y, m = Math.hypot(mx, my);
-    if (m > 16) { e.x += mx / m * e.K.speed * dt; e.y += my / m * e.K.speed * 0.6 * dt; e.walkT += e.K.speed * dt; if (e.state !== 'walk') e.setState('walk'); } else if (e.state !== 'idle') e.setState('idle');
+    if (m > 16) { e.x += mx / m * e.K.speed * dt; e.y += my / m * e.K.speed * 0.6 * dt; e.walkT += e.K.speed * dt * (mx * e.face < 0 ? -0.8 : 1); if (e.state !== 'walk') e.setState('walk'); } else if (e.state !== 'idle') e.setState('idle');
     if (e.cool > 0 || (d > B.chase + 180 && e.cool > -2)) return;
     const opts = B.pats.filter(p => !p.when || p.when(e)), tot = opts.reduce((t, p) => t + p.w, 0);
     let r = Math.random() * tot, N = opts[0]; for (const p of opts) { r -= p.w; if (r <= 0) { N = p; break; } }
@@ -829,11 +822,11 @@ class FX {
           ctx.translate(x, f.y); const e = Math.min(1, k * 3), L = (34 + f.p * 46) * (0.5 + e * 0.5), th = (3 + f.p * 3) * (1 - k);
           ctx.globalAlpha = 1 - k * k;
           for (const st of f.streaks) { const d0 = st.d * (0.3 + e * 0.5), d1 = st.d * (0.55 + e); brush([Math.cos(st.a) * d0, Math.sin(st.a) * d0], [Math.cos(st.a) * d1, Math.sin(st.a) * d1], st.w * (1 - k), 0.4, f.col); }
-          ctx.save(); ctx.rotate(f.rot); brush([-L, 0], [L, 0], 0.5, th + 1.5, INK); brush([-L * 0.85, 0], [L * 0.85, 0], 0.3, th * 0.55, '#fffaf0'); ctx.restore();
+          ctx.save(); ctx.rotate(f.rot); brush([-L, 0], [L, 0], 0.5, th + 1.5, INK); brush([-L * 0.7, 0], [L * 0.7, 0], 0.3, th * 0.45, f.p >= 0.85 ? '#8f2a2e' : '#5a4a3a'); ctx.restore();
           if (f.p >= 0.6) { ctx.globalAlpha = (1 - k) * 0.7; ctx.strokeStyle = INK; ctx.lineWidth = 2.2 * (1 - k); ctx.beginPath(); ctx.ellipse(0, 0, 14 + k * (50 + f.p * 40), (14 + k * (50 + f.p * 40)) * 0.8, f.rot, 0, 7); ctx.stroke(); }
           break; }
         case 'text': { const sc = k < 0.12 ? 0.75 + k * 2.6 : 1.06 - (k - 0.12) * 0.12; ctx.translate(x, f.y - k * 26); ctx.rotate(f.rot * 0.5); ctx.scale(sc, sc); ctx.globalAlpha = k > 0.6 ? (1 - k) / 0.4 : 1;
-          ctx.font = `${20 + f.p * 18}px 'Black Han Sans'`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,250,240,0.92)'; ctx.strokeText(f.s, 0, 0); ctx.fillStyle = f.col; ctx.fillText(f.s, 0, 0); break; }
+          ctx.font = `${20 + f.p * 18}px 'Black Han Sans'`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(23,23,25,0.18)'; ctx.fillText(f.s, 2, 2); ctx.fillStyle = f.col; ctx.fillText(f.s, 0, 0); break; }
         case 'lines': { ctx.translate(x, f.y); ctx.strokeStyle = INK; ctx.globalAlpha = 0.8 - k * 4; ctx.lineWidth = 3; for (let i = 0; i < 30; i++) { const a = i / 30 * 6.28 + i; const r0 = 90 + (i % 3) * 22; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * 520, Math.sin(a) * 520); ctx.stroke(); } break; }
         case 'dust': { ctx.translate(x, f.y); ctx.globalAlpha = 0.5 * (1 - k); ctx.strokeStyle = '#5f5240'; ctx.lineCap = 'round'; ctx.lineWidth = 2.2 * (1 - k) + 0.6; const L = f.len * (0.4 + k); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(f.dir * L * 0.6, -2, f.dir * L, -L * f.curl * 0.5 - k * 6); ctx.stroke(); break; }
         case 'blot': ctx.globalAlpha = 1 - k; ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, f.y, f.r * (1 + k * 1.5), 0, 7); ctx.fill(); break;
@@ -852,7 +845,7 @@ class FX {
           for (let i = 1; i <= n; i++) { const t0 = (i - 1) / n * head, t1 = i / n * head, w = thick * Math.sin(Math.PI * i / n) * (1 - k * 0.6);
             ctx.globalAlpha = (1 - k) * (0.25 + 0.75 * i / n); ctx.fillStyle = col; const o0 = P(t0, R0 + w * 0.5), o1 = P(t1, R0 + w * 0.5), i1 = P(t1, R0 - w * 0.5), i0 = P(t0, R0 - w * 0.5);
             ctx.beginPath(); ctx.moveTo(o0[0], o0[1]); ctx.lineTo(o1[0], o1[1]); ctx.lineTo(i1[0], i1[1]); ctx.lineTo(i0[0], i0[1]); ctx.closePath(); ctx.fill(); }
-          ctx.globalAlpha = (1 - k) * 0.9; ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1.4; ctx.beginPath(); for (let i = Math.floor(n * 0.25); i <= n; i++) { const q = P(i / n * head, R0 + thick * 0.35 * Math.sin(Math.PI * i / n)); i === Math.floor(n * 0.25) ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); } ctx.stroke();
+          ctx.globalAlpha = (1 - k) * 0.6; ctx.strokeStyle = f.red ? '#5c1a1d' : '#6b5b48'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = Math.floor(n * 0.25); i <= n; i++) { const q = P(i / n * head, R0 + thick * 0.35 * Math.sin(Math.PI * i / n)); i === Math.floor(n * 0.25) ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); } ctx.stroke();
           break; }
         case 'banner': { const a = k < 0.12 ? k / 0.12 : k > 0.8 ? (1 - k) / 0.2 : 1; ctx.globalAlpha = a; ctx.fillStyle = 'rgba(23,23,25,0.86)'; ctx.fillRect(0, 196, W, 112); ctx.font = "86px 'Noto Serif KR'"; ctx.textAlign = 'center'; ctx.fillStyle = CREAM; ctx.fillText(f.big, W / 2 - 40 + k * 60, 280); ctx.font = "19px 'Noto Serif KR'"; ctx.fillStyle = '#e46a5e'; ctx.fillText(f.small, W / 2, 300); break; }
       }
@@ -1089,7 +1082,7 @@ class Game {
     this.stage.drawFore(this.cam);
     ctx.restore();
     if (PAPER_FX) ctx.drawImage(PAPER_FX, 0, 0);
-    if (this.flash > 0) { ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.restore(); this.flash = 0; }
+    if (this.flash > 0) { ctx.save(); const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.7); vg.addColorStop(0, 'rgba(23,23,25,0)'); vg.addColorStop(1, 'rgba(23,23,25,0.45)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); ctx.restore(); this.flash = 0; }
     if (this.mode !== 'title' && this.mode !== 'shop' && this.mode !== 'loading') this.drawUI();
     if (this.cut) this.drawCut();
     if (this.mode !== 'play') this.drawOverlay();
@@ -1105,8 +1098,8 @@ class Game {
     const boss = this.enemies.find(e => e.K.boss && !e.dead && e.active);
     if (boss) { const bw = 420, bx = W / 2 - bw / 2; ctx.fillStyle = INK; ctx.fillRect(bx, 66, bw, 14); ctx.fillStyle = RED; ctx.fillRect(bx + 3, 69, (bw - 6) * Math.max(0, boss.hp) / boss.maxhp, 8); if (boss.iron) { ctx.fillStyle = 'rgba(243,234,214,0.5)'; ctx.fillRect(bx + 3, 69, bw - 6, 3); } ctx.font = "13px 'Noto Serif KR'"; ctx.fillStyle = INK; ctx.fillText(boss.K.title + (boss.iron ? ' — ' + (boss.ironName || '방어') + ' 전' : ''), W / 2, 92); }
     const c = this.combo;
-    if (c.n > 1) { ctx.textAlign = 'right'; ctx.font = "52px 'Black Han Sans'"; const gx = W - 36 - ctx.measureText(c.grade).width; ctx.font = "56px 'Black Han Sans'"; ctx.lineWidth = 6; ctx.strokeStyle = '#fffaf0'; ctx.strokeText(c.n, gx, 108); ctx.fillStyle = INK; ctx.fillText(c.n, gx, 108); ctx.font = "15px 'Noto Serif KR'"; ctx.fillText('연격', gx, 142);
-      ctx.font = "52px 'Black Han Sans'"; ctx.fillStyle = RED; ctx.strokeText(c.grade, W - 24, 108); ctx.fillText(c.grade, W - 24, 108); if (c.tagT > 0) { ctx.font = "17px 'Noto Serif KR'"; ctx.fillText(c.tag + '!', W - 24, 174); } }
+    if (c.n > 1) { ctx.textAlign = 'right'; ctx.font = "52px 'Black Han Sans'"; const gx = W - 36 - ctx.measureText(c.grade).width; ctx.font = "56px 'Black Han Sans'"; ctx.fillStyle = 'rgba(23,23,25,0.15)'; ctx.fillText(c.n, gx + 2, 110); ctx.fillStyle = INK; ctx.fillText(c.n, gx, 108); ctx.font = "15px 'Noto Serif KR'"; ctx.fillText('연격', gx, 142);
+      ctx.font = "52px 'Black Han Sans'"; ctx.fillStyle = RED;  ctx.fillText(c.grade, W - 24, 108); if (c.tagT > 0) { ctx.font = "17px 'Noto Serif KR'"; ctx.fillText(c.tag + '!', W - 24, 174); } }
     const st = CHAPTERS[this.stage.chapter].story;
     if (this.storyT > 0 && st && this.storyT < 4.4) { ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, this.storyT, (4.4 - this.storyT) * 2); ctx.fillStyle = 'rgba(23,23,25,0.82)'; ctx.fillRect(W / 2 - 330, 104, 660, 62); ctx.fillStyle = CREAM; ctx.font = "16px 'Noto Serif KR'"; st.forEach((l, i) => ctx.fillText(l, W / 2, 128 + i * 24)); ctx.globalAlpha = 1; }
     else if (this.hint) { ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, this.hintT); ctx.fillStyle = 'rgba(23,23,25,0.78)'; ctx.fillRect(W / 2 - 330, 104, 660, 34); ctx.fillStyle = CREAM; ctx.font = "16px 'Noto Serif KR'"; ctx.fillText(this.hint.text, W / 2, 122); ctx.globalAlpha = 1; }
@@ -1124,7 +1117,7 @@ class Game {
     if (img) { const w = W * 0.9, hh = w * img.height / img.width, sl = Math.min(1, k / 0.16), x = (W - w) / 2 + (1 - sl) * W * 0.7 - Math.max(0, k - 0.16) * 22, y = H * 0.13;
       ctx.translate(x + w / 2, y + hh / 2); ctx.rotate(-0.035); ctx.fillStyle = INK; ctx.fillRect(-w / 2 - 10, -hh / 2 - 10, w + 20, hh + 20); ctx.drawImage(img, -w / 2, -hh / 2, w, hh); }
     ctx.restore();
-    if (k > 0.22) { ctx.save(); ctx.font = "64px 'Black Han Sans'"; ctx.textAlign = 'right'; ctx.lineWidth = 10; ctx.strokeStyle = '#fffaf0'; const s = 1 + Math.max(0, 0.34 - k) * 2; ctx.translate(W - 40, H - 46); ctx.scale(s, s); ctx.strokeText(this.cut.word, 0, 0); ctx.fillStyle = RED; ctx.fillText(this.cut.word, 0, 0); ctx.restore(); }
+    if (k > 0.22) { ctx.save(); ctx.font = "64px 'Black Han Sans'"; ctx.textAlign = 'right'; ctx.lineWidth = 10; ctx.strokeStyle = INK; const s = 1 + Math.max(0, 0.34 - k) * 2; ctx.translate(W - 40, H - 46); ctx.scale(s, s); ctx.strokeText(this.cut.word, 0, 0); ctx.fillStyle = RED; ctx.fillText(this.cut.word, 0, 0); ctx.restore(); }
   }
   drawOverlay() {
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
