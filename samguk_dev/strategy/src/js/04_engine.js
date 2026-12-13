@@ -14,13 +14,24 @@ const aliveFacs = () => Object.values(G.facs).filter(f => f.alive);
 const facName = f => { if (!f) return '무주지'; const F = G.facs[f]; if (!F) return '재야'; const r = F.ruler && person(F.ruler); return r ? `${r.n}군` : '옛 세력'; };
 const facColor = f => f && G.facs[f] ? G.facs[f].color : '#8f8574';
 const facSeal = f => f && G.facs[f] ? G.facs[f].seal : '야';
-const FAC_PAL = ['#2f5d9e','#c2412d','#a68a2a','#2f8a6a','#7a3f9a','#6f7d3a','#d27a1e','#3d3550','#b0457a','#4fa3c4','#8a4b22','#5a6a7a','#9aa52a','#c7656a','#1f6f8a','#6b2d2d'];
+/* 2026-12-14 세력 색: 서로 확실히 갈리는 14색(위 파랑·촉 초록·오 빨강 + 금·주황·청록·자홍·연두·보라·하늘·갈색·분홍·남색·올리브) */
+const FAC_PAL = ["#2f5d9e","#2f8a57","#c2412d","#e0b020","#e8731c","#18a8b0","#c8388a","#9cc22a","#7d3fb0","#78c4f0","#8a5426","#f09aa8","#1f2a6e","#5b6b1a"];
+/* 팔레트가 모자랄 때(세력 15개 넘음): 색상환 24칸 × 밝기 2단을 후보로 */
+let FAC_EX = null;
+const FAC_EXTRA = () => FAC_EX || (FAC_EX = [...Array(48)].map((_, k) => { const h = (k % 24) * 15, l = k < 24 ? .42 : .62, a = .55 * Math.min(l, 1 - l), f = n => { const q = (n + h / 30) % 12, v = l - a * Math.max(-1, Math.min(q - 3, 9 - q, 1)); return Math.round(v * 255).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); }));
 function colDist(a, b){ const [r1,g1,b1] = hexRgb(a), [r2,g2,b2] = hexRgb(b), rm = (r1+r2)/2; return Math.sqrt((2+rm/256)*(r1-r2)**2 + 4*(g1-g2)**2 + (2+(255-rm)/256)*(b1-b2)**2); }
 // 지도에서 세력이 잘 갈리도록: 큰 세력부터 색을 지키고, 이미 쓴 색과 가까우면 팔레트에서 가장 먼 색으로 바꾼다. 깃발 글자(flag)도 겹치지 않게 고른다
 function facDistinct(){
-  const fs = aliveFacs().filter(f => citiesOf(f.id).length).sort((a, b) => (b.id===G.pfac) - (a.id===G.pfac) || citiesOf(b.id).length - citiesOf(a.id).length), used = [], ch = new Set();
+  const BIG3 = { wei:3, shu:2, wu:1 }; // 위·촉·오는 익숙한 색을 먼저 지킴
+  const fs = aliveFacs().filter(f => citiesOf(f.id).length).sort((a, b) => (b.id===G.pfac) - (a.id===G.pfac) || (BIG3[b.id]||0) - (BIG3[a.id]||0) || citiesOf(b.id).length - citiesOf(a.id).length), used = [], ch = new Set();
+  // 2026-12-14 이웃한 세력끼리는 더 멀리 떨어진 색을: 이웃이면 거리 160, 아니면 90 넘게. 모자라면 '이웃은 거리 ×0.6'으로 쳐서 가장 먼 색
+  const nb = {}; for (const c of allCities()) if (c.owner) for (const a of c.adj){ const o = city(a).owner; if (o && o!==c.owner) (nb[c.owner] = nb[c.owner] || new Set()).add(o); }
+  const own = [];
   for (const f of fs){
-    if (used.some(c => colDist(c, f.color) < 110)){ const best = FAC_PAL.filter(c => !used.includes(c)).map(c => [c, Math.min(...used.map(u => colDist(u, c)))]).sort((a, b) => b[1] - a[1])[0]; if (best) f.color = best[0]; }
+    if (!f.base) f.base = f.color; // 처음 색을 기억해 두고 매번 그 색에서 다시 고름(색이 조금씩 떠돌지 않게)
+    f.color = f.base; const N = nb[f.id] || new Set(), score = c => Math.min(1e9, ...own.map(([u, id]) => colDist(u, c) * (N.has(id) ? .6 : 1)));
+    if (own.some(([u, id]) => colDist(u, f.color) < (N.has(id) && !BIG3[f.id] ? 160 : 90))){ /* 위·촉·오 끼리는 이웃이어도 익숙한 색 유지 */ const pool = FAC_PAL.concat(FAC_EXTRA()).filter(c => !used.includes(c)), best = pool.map(c => [c, score(c)]).sort((x, y) => y[1] - x[1])[0]; if (best) f.color = best[0]; }
+    own.push([f.color, f.id]);
     used.push(f.color);
     const r = person(f.ruler), cp = capitalOf(f.id) && city(capitalOf(f.id)), cand = [f.seal].concat(r ? [...r.n].reverse() : [], cp ? [...cp.n] : []).filter(Boolean); f.flag = f.flag && cand.includes(f.flag) && !ch.has(f.flag) ? f.flag : cand.find(c => !ch.has(c)) || f.seal; ch.add(f.flag);
   }

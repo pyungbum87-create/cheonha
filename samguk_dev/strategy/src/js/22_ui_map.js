@@ -121,7 +121,7 @@ function terrSvg(){
   const sites = cs.map(c => ({ x:c.x, y:c.y, w:w[c.id], c })), cells = powerCells(sites);
   const path = poly => 'M' + poly.map(p => f1(p.v[0]) + ' ' + f1(p.v[1])).join('L') + 'Z';
   let fill = `<defs><mask id="landm"><rect width="${MAP_W}" height="${MAP_H}" fill="#fff"/><path d="${SEA}" fill="#000"/></mask></defs><g mask="url(#landm)" pointer-events="none">`;
-  cells.forEach((poly, i) => { const c = cs[i]; if (!c.owner || poly.length < 3) return; fill += `<path d="${path(poly)}" fill="${facColor(c.owner)}" fill-opacity="${c.owner===G.pfac ? .2 : .14}"/>`; });
+  cells.forEach((poly, i) => { const c = cs[i]; if (!c.owner || poly.length < 3) return; fill += `<path d="${path(poly)}" fill="${facColor(c.owner)}" fill-opacity="${c.owner===G.pfac ? .42 : .36}"/>`; });
   // 세력 경계 (얇게)
   let border = '';
   const frontOf = {}; for (const F of fr) for (const a of F.my) for (const b of F.foe) frontOf[a + '|' + b] = F;
@@ -129,7 +129,7 @@ function terrSvg(){
   cells.forEach((poly, i) => { const ci = cs[i]; for (let k = 0; k < poly.length; k++){ const P = poly[k], Q = poly[(k + 1) % poly.length]; if (P.t==null) continue; const cj = cs[P.t]; if (!ci.owner || !cj.owner || ci.owner===cj.owner) continue;
     const F = frontOf[ci.id + '|' + cj.id];
     if (F){ (segs[F.id] = segs[F.id] || []).push([P.v, Q.v]); continue; }
-    if (i < P.t && !frontOf[cj.id + '|' + ci.id]) border += `<line x1="${f1(P.v[0])}" y1="${f1(P.v[1])}" x2="${f1(Q.v[0])}" y2="${f1(Q.v[1])}" stroke="${INK}" stroke-opacity=".28" stroke-width=".35" stroke-dasharray="1 .8"/>`; } });
+    if (i < P.t && !frontOf[cj.id + '|' + ci.id]) border += `<line x1="${f1(P.v[0])}" y1="${f1(P.v[1])}" x2="${f1(Q.v[0])}" y2="${f1(Q.v[1])}" stroke="${INK}" stroke-opacity=".55" stroke-width=".5"/>`; } });
   fill += border + '</g>';
   // 전선: 굵은 붉은 점선 + 이름표 + 화살표
   let front = '<g pointer-events="none">', labels = '';
