@@ -193,7 +193,7 @@ const ATK_KIND = {
   spike:  { spike: true },
   launch: {},
 };
-// ================= 연환(連環) =================
+// ================= 연환 =================
 // 타격 직후 먹 고리가 붉어질 때 누르면, 한 호흡에 다음 적에게 날아가 이어 친다. 끊기지 않고 아홉 번이면 구천묵화
 const BREATH_WIN = 0.18;
 const YH = [
@@ -201,7 +201,7 @@ const YH = [
   { n: '사방풍', move: 'palm', mul: 1.5 }, { n: '오행류', move: 'cross', mul: 1.6 }, { n: '육합단', move: 'kick', mul: 1.7 },
   { n: '칠성보', move: 'jab', mul: 1.8 }, { n: '팔황붕', move: 'palm', mul: 2.0 }, { n: '구천묵화', move: 'charge', mul: 2.6 },
 ];
-const NUM = '一二三四五六七八九';
+const NUM = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 // ================= 공통 인물 =================
 class Actor {
   constructor(sheet, x, y, size) { this.sheet = sheet; this.x = x; this.y = y; this.z = 0; this.vx = 0; this.vz = 0; this.face = 1; this.size = size; this.t = 0; this.state = 'idle'; this.flash = 0; this.rot = 0; }
@@ -296,8 +296,8 @@ class Hero extends Actor {
     for (let k = 1; k <= 3; k++) this.ghosts.push({ x: lerp(from[0], this.x, k / 4), y: lerp(from[1] + this.height * 0.55, this.y, k / 4), z: 0, pose: MP.dash, face: this.face, a: 0.5 - k * 0.08, rot: 0 });
     g.fx.path(from, [this.x, this.y - this.height * 0.55], this.yh >= 7);
     const st = YH[this.yh - 1]; this.attack(st.move);
-    this.atk = Object.assign({}, this.atk, { kind: 'light', kb: 150, multi: true, range: Math.max(this.atk.range, 150), dmg: this.atk.dmg * st.mul, guardBreak: this.yh >= 3 || this.atk.guardBreak, sfx: NUM[this.yh - 1] + '式', p: Math.min(1, 0.5 + this.yh * 0.06), stop: Math.min(this.atk.stop, 70) });
-    const c = this.center(); g.fx.text(c[0], c[1] - 130, NUM[this.yh - 1] + '式 ' + st.n, this.yh >= 7 ? RED : INK, 0.75 + this.yh * 0.03);
+    this.atk = Object.assign({}, this.atk, { kind: 'light', kb: 150, multi: true, range: Math.max(this.atk.range, 150), dmg: this.atk.dmg * st.mul, guardBreak: this.yh >= 3 || this.atk.guardBreak, sfx: NUM[this.yh - 1] + '식', p: Math.min(1, 0.5 + this.yh * 0.06), stop: Math.min(this.atk.stop, 70) });
+    const c = this.center(); g.fx.text(c[0], c[1] - 130, NUM[this.yh - 1] + '식 ' + st.n, this.yh >= 7 ? RED : INK, 0.75 + this.yh * 0.03);
     g.combo.bonus('연환 ' + this.yh + '식', this.yh * 2); this.addGauge(4); sound.tone(400 + this.yh * 60, 900 + this.yh * 80, 0.12, 0.08);
     if (this.yh >= 9) { g.finale(this); this.yh = 0; }
   }
@@ -349,7 +349,7 @@ class Hero extends Actor {
   draw() {
     const cam = game.cam;
     for (const gh of this.ghosts) SPR.draw(this.sheet, gh.pose, gh.x - cam - (gh.trail ? 0 : gh.face * 20), gh.y - gh.z, gh.face, this.s, gh.trail ? { alpha: gh.a, filter: 'brightness(0.25) contrast(0.8)' } : { alpha: gh.a * 0.55, filter: 'brightness(0.2) sepia(1) saturate(3) hue-rotate(-30deg)' });
-    if (this.breath) { const b = this.breath, k = Math.min(1, b.t / b.dur), c = this.center(), hot = b.t >= b.dur - BREATH_WIN; ctx.save(); ctx.globalAlpha = hot ? 0.95 : 0.45; ctx.strokeStyle = hot ? RED : INK; ctx.lineWidth = hot ? 6 : 3; ctx.beginPath(); ctx.arc(c[0] - cam, c[1], lerp(120, 46, k), 0, 7); ctx.stroke(); if (this.yh) { ctx.fillStyle = hot ? RED : INK; ctx.font = "18px 'Noto Serif KR'"; ctx.textAlign = 'center'; ctx.fillText(NUM[Math.min(8, this.yh)] + '式', c[0] - cam, c[1] - lerp(120, 46, k) - 8); } ctx.restore(); }
+    if (this.breath) { const b = this.breath, k = Math.min(1, b.t / b.dur), c = this.center(), hot = b.t >= b.dur - BREATH_WIN; ctx.save(); ctx.globalAlpha = hot ? 0.95 : 0.45; ctx.strokeStyle = hot ? RED : INK; ctx.lineWidth = hot ? 6 : 3; ctx.beginPath(); ctx.arc(c[0] - cam, c[1], lerp(120, 46, k), 0, 7); ctx.stroke(); if (this.yh) { ctx.fillStyle = hot ? RED : INK; ctx.font = "18px 'Noto Serif KR'"; ctx.textAlign = 'center'; ctx.fillText(NUM[Math.min(8, this.yh)] + '식', c[0] - cam, c[1] - lerp(120, 46, k) - 8); } ctx.restore(); }
     const [p, rot] = this.pose();
     this.struckFx = this.state === 'attack' && this.t >= this.mv.act[0] ? this.struckFx : false;
     const blink = this.inv > 0 && this.state !== 'dodge' && ((performance.now() / 50) | 0) % 2;
@@ -527,7 +527,7 @@ class Enemy extends Actor {
       SPR.draw(this.sheet, p, this.x - cam, this.y - this.z, this.face, this.s, o);
     }
     if (!this.dead && this.hp > 0 && this.hp < this.maxhp && !this.K.boss) { const h = this.head(), w = 50 * this.s / 0.68; ctx.fillStyle = INK; ctx.fillRect(h[0] - cam - w / 2, h[1] - 18, w, 5); ctx.fillStyle = '#6b8f7a'; ctx.fillRect(h[0] - cam - w / 2, h[1] - 18, w * Math.max(0, this.hp) / this.maxhp, 4); }
-    if (this.elite && !this.dead) { const h = this.head(); ctx.save(); ctx.fillStyle = RED; ctx.font = "14px 'Noto Serif KR'"; ctx.textAlign = 'center'; ctx.fillText('精', h[0] - cam, h[1] - 28); ctx.restore(); }
+    if (this.elite && !this.dead) { const h = this.head(); ctx.save(); ctx.fillStyle = RED; ctx.font = "14px 'Noto Serif KR'"; ctx.textAlign = 'center'; ctx.fillText('정예', h[0] - cam, h[1] - 28); ctx.restore(); }
     if (this.state === 'windup' || this.state === 'bossWind') { const h = this.head(); ctx.save(); ctx.fillStyle = RED; ctx.font = `${30}px 'Black Han Sans'`; ctx.textAlign = 'center'; ctx.fillText('!', h[0] - cam, h[1] - 26); ctx.restore(); }
     if (this.ring) { const rx = this.ring.fixed ? this.ring.x : this.x, ry = this.ring.fixed ? this.ring.y : this.y; ctx.save(); ctx.strokeStyle = RED; ctx.globalAlpha = 0.6; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(rx - cam, ry, this.ring.r, this.ring.r * 0.28, 0, 0, 7); ctx.stroke(); ctx.restore(); }
   }
@@ -686,19 +686,19 @@ class Director {
 // ================= 무대 =================
 // pool: 그 장에 나오는 적과 뽑힐 비중 / panels: 칸 수(마지막 칸은 보스) / waves: 칸마다 몰려오는 무리 수 / size: 한 무리 인원
 const CHAPTERS = [
-  { name: '一章 · 잔월객잔', bg: 'bg1', gf: 0.665, boss: 'danju', openCut: ['cut3', '다시, 붉은 띠'], bossCut: ['cut4', '단주악'], panels: 4, waves: 2, size: [3, 5], elite: 0,
+  { name: '1장 · 잔월객잔', bg: 'bg1', gf: 0.665, boss: 'danju', openCut: ['cut3', '다시, 붉은 띠'], bossCut: ['cut4', '단주악'], panels: 4, waves: 2, size: [3, 5], elite: 0,
     pool: { thug: 6, spear: 2 },
     story: ['흑천맹을 떠나 숨어 살던 진무혁의 객잔에 징세관 단주악이 들이닥친다.', '찻잔이 깨지던 밤, 그는 다시 붉은 띠를 맨다.'] },
-  { name: '二章 · 죽림추혼', bg: 'bg2', gf: 0.535, boss: 'cheongsa', openCut: ['cut5', '밀서'], bossCut: ['cut6', '청사령'], panels: 4, waves: 3, size: [4, 6], elite: 0.12,
+  { name: '2장 · 죽림추혼', bg: 'bg2', gf: 0.535, boss: 'cheongsa', openCut: ['cut5', '밀서'], bossCut: ['cut6', '청사령'], panels: 4, waves: 3, size: [4, 6], elite: 0.12,
     pool: { thug: 5, spear: 2, bigak: 2, thrower: 2, brute: 1 },
     story: ['단주악이 남긴 말 — 사부의 죽음은 사고가 아니었다.', '대나무 숲 너머, 그 밤의 밀서를 쫓는다.'] },
-  { name: '三章 · 흑천산문', bg: 'bg3', gf: 0.65, boss: 'boss', bossCut: ['cut2', '철산귀'], panels: 5, waves: 3, size: [4, 6], elite: 0.18,
+  { name: '3장 · 흑천산문', bg: 'bg3', gf: 0.65, boss: 'boss', bossCut: ['cut2', '철산귀'], panels: 5, waves: 3, size: [4, 6], elite: 0.18,
     pool: { thug: 4, spear: 2, shield: 2, monk: 2, brute: 2, thrower: 2, bigak: 1 },
     story: ['밀서가 가리킨 곳은 흑천맹 산문.', '그 앞을 막아선 것은 옛 동료 철산귀였다. "돌아올 줄 알았다."'] },
-  { name: '四章 · 무명비고', bg: 'bg4', gf: 0.64, boss: 'baekmuk', openCut: ['cut7', '지워진 이름'], bossCut: ['cut8', '백묵사'], panels: 5, waves: 3, size: [5, 7], elite: 0.24,
+  { name: '4장 · 무명비고', bg: 'bg4', gf: 0.64, boss: 'baekmuk', openCut: ['cut7', '지워진 이름'], bossCut: ['cut8', '백묵사'], panels: 5, waves: 3, size: [5, 7], elite: 0.24,
     pool: { thug: 4, shield: 2, monk: 2, bigak: 2, hook: 1, seal: 1, thrower: 2, spear: 1 },
     story: ['철산귀가 쓰러지며 말했다. "비고에 가 봐라."', '흑천맹은 무인들의 이름과 무공을 지워 왔다.'] },
-  { name: '五章 · 묵천대전', bg: 'bg5', gf: 0.64, boss: 'mukcheon', bossCut: ['cut9', '묵천존'], endCut: ['cut10', '破天'], panels: 6, waves: 3, size: [5, 8], elite: 0.32,
+  { name: '5장 · 묵천대전', bg: 'bg5', gf: 0.64, boss: 'mukcheon', bossCut: ['cut9', '묵천존'], endCut: ['cut10', '파천'], panels: 6, waves: 3, size: [5, 8], elite: 0.32,
     pool: { thug: 4, flash: 2, hook: 1, brute: 2, shield: 2, monk: 1, bigak: 2, thrower: 2, spear: 1, seal: 1 },
     story: ['지워진 명부에 사부의 이름이 있었다.', '검은 태양 아래, 맹주 묵천존이 기다린다.'] },
 ];
@@ -754,7 +754,7 @@ class Stage {
   breakBorder(i, y, big) {
     const b = this.borders[i]; if (!b || b.broken) return; b.broken = true; const g = game, x = this.panelX(i + 1);
     g.fx.shatter(x, y); g.hitstop(big ? 120 : 60); if (big) g.flash = 1; g.shake(12); sound.tear();
-    g.fx.banner('破界', big ? '파계 — 칸을 찢었다' : '칸이 열렸다'); g.combo.bonus('파계', 8);
+    g.fx.banner('파계', big ? '파계 — 칸을 찢었다' : '칸이 열렸다'); g.combo.bonus('파계', 8);
     g.hero.addGauge(g.has('onestroke') ? 50 : 20); g.stats.breaks++;
     for (const e of g.enemies) if (e.panel === i + 1) e.active = true;
     if (big && !g.seenBreakCut) { g.seenBreakCut = true; g.cutin('cut1', '파계!'); }
@@ -869,7 +869,7 @@ class Combo {
 // ================= 게임 =================
 const HINTS = [
   { id: 'tap', text: '오른쪽을 톡톡 — 쇄풍권 · 관산권 · 횡월각 · 진악장', when: g => g.time > 0.5 },
-  { id: 'jump', text: '跳 버튼(PC는 Space) — 점프. 공중에서 톡톡 연격, 아래로 밀면 낙천각', when: g => g.time > 9 },
+  { id: 'jump', text: '점프 버튼(PC는 Space) — 점프. 공중에서 톡톡 연격, 아래로 밀면 낙천각', when: g => g.time > 9 },
   { id: 'yh', text: '타격 직후 먹 고리가 붉어질 때 톡 — 연환! 다음 적에게 날아가 이어 친다 (아홉 번이면 구천묵화)', when: g => g.hero.breath && g.time > 4 },
   { id: 'palm', text: '4번째 진악장으로 적을 칸 테두리에 날려라', when: g => g.combo.best >= 4 },
   { id: 'hold', text: '길게 눌렀다 놓기 — 파계장', when: g => g.stats.breaks >= 1 },
@@ -924,8 +924,8 @@ class Game {
   }
   // 구천묵화: 화면의 모든 적을 한 획에
   finale(h) {
-    this.slow = 0.6; this.flash = 1; this.shake(16); sound.tear(); this.fx.banner('九天墨花', '연환 구식 — 구천묵화'); this.fx.add({ k: 'slash', x: this.cam, y: h.y - 90, life: 0.5 });
-    for (const e of this.enemies) if (!e.dead && Math.abs(e.x - this.cam - W / 2) < W / 2 + 40) { e.active = true; e.hit(h, { dmg: e.K.boss ? 45 : 30, kind: 'blast', vx: Math.sign(e.x - h.x || 1) * 900, vy: 520, stop: 0, sfx: '墨', p: 1, guardBreak: true }); }
+    this.slow = 0.6; this.flash = 1; this.shake(16); sound.tear(); this.fx.banner('구천묵화', '연환 9식 — 한 획에 모두 벤다'); this.fx.add({ k: 'slash', x: this.cam, y: h.y - 90, life: 0.5 });
+    for (const e of this.enemies) if (!e.dead && Math.abs(e.x - this.cam - W / 2) < W / 2 + 40) { e.active = true; e.hit(h, { dmg: e.K.boss ? 45 : 30, kind: 'blast', vx: Math.sign(e.x - h.x || 1) * 900, vy: 520, stop: 0, sfx: '묵', p: 1, guardBreak: true }); }
     this.combo.bonus('구천묵화', 20); this.stats.finales = (this.stats.finales || 0) + 1;
   }
   spawn(kind, x, y, p, active) {
@@ -1094,7 +1094,7 @@ class Game {
     ctx.font = "17px 'Noto Serif KR'"; ctx.fillStyle = INK; ctx.fillText('진무혁', 282, 34); ctx.font = "12px 'Noto Serif KR'"; ctx.fillText(h.gauge >= 100 ? '기 가득 — 1초 누르기: 묵천붕계' : '기', 210, 52);
     this.bigup.forEach((id, i) => drawIcon(BIGUP.findIndex(b => b.id === id), 24 + i * 30, 66, 26));
     const p = this.stage.panelOf(h.x); ctx.textAlign = 'center'; ctx.font = "15px 'Noto Serif KR'"; ctx.fillStyle = INK; ctx.fillText(CHAPTERS[this.stage.chapter].name, W / 2, 30);
-    for (let i = 0; i < this.stage.n; i++) { ctx.font = "18px 'Noto Serif KR'"; ctx.fillStyle = i === p ? RED : 'rgba(23,23,25,0.35)'; ctx.fillText('一二三四五六'[i], W / 2 - (this.stage.n - 1) * 15 + i * 30, 54); }
+    for (let i = 0; i < this.stage.n; i++) { ctx.font = "18px 'Noto Serif KR'"; ctx.fillStyle = i === p ? RED : 'rgba(23,23,25,0.35)'; ctx.fillText(String(i + 1), W / 2 - (this.stage.n - 1) * 15 + i * 30, 54); }
     const boss = this.enemies.find(e => e.K.boss && !e.dead && e.active);
     if (boss) { const bw = 420, bx = W / 2 - bw / 2; ctx.fillStyle = INK; ctx.fillRect(bx, 66, bw, 14); ctx.fillStyle = RED; ctx.fillRect(bx + 3, 69, (bw - 6) * Math.max(0, boss.hp) / boss.maxhp, 8); if (boss.iron) { ctx.fillStyle = 'rgba(243,234,214,0.5)'; ctx.fillRect(bx + 3, 69, bw - 6, 3); } ctx.font = "13px 'Noto Serif KR'"; ctx.fillStyle = INK; ctx.fillText(boss.K.title + (boss.iron ? ' — ' + (boss.ironName || '방어') + ' 전' : ''), W / 2, 92); }
     const c = this.combo;
@@ -1107,9 +1107,9 @@ class Game {
     if (inp.stick) { ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(inp.stick.ox, inp.stick.oy, 46, 0, 7); ctx.stroke(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(clamp(inp.stick.x, inp.stick.ox - 46, inp.stick.ox + 46), clamp(inp.stick.y, inp.stick.oy - 46, inp.stick.oy + 46), 20, 0, 7); ctx.fill(); }
     const bx = W - 104, by = H - 104; ctx.globalAlpha = 0.6; ctx.fillStyle = inp.pad || inp.kb ? RED : INK; ctx.beginPath(); ctx.arc(bx, by, 56, 0, 7); ctx.fill();
     if (inp.holding && inp.holdT > 0.22) { ctx.strokeStyle = h.gauge >= 100 && inp.holdT >= 1 ? '#f0d98a' : CREAM; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(bx, by, 64, -1.57, -1.57 + Math.min(1, inp.holdT) * 6.28); ctx.stroke(); }
-    ctx.globalAlpha = 1; ctx.fillStyle = CREAM; ctx.textAlign = 'center'; ctx.font = "26px 'Noto Serif KR'"; ctx.fillText('拳', bx, by);
+    ctx.globalAlpha = 1; ctx.fillStyle = CREAM; ctx.textAlign = 'center'; ctx.font = "26px 'Noto Serif KR'"; ctx.font = "22px 'Noto Serif KR'"; ctx.fillText('공격', bx, by);
     ctx.globalAlpha = 0.55; ctx.fillStyle = inp.jumpFlash > 0 ? RED : INK; ctx.beginPath(); ctx.arc(JUMP_BTN.x, JUMP_BTN.y, JUMP_BTN.r, 0, 7); ctx.fill();
-    ctx.globalAlpha = 1; ctx.fillStyle = CREAM; ctx.font = "22px 'Noto Serif KR'"; ctx.fillText('跳', JUMP_BTN.x, JUMP_BTN.y);
+    ctx.globalAlpha = 1; ctx.fillStyle = CREAM; ctx.font = "22px 'Noto Serif KR'"; ctx.font = "18px 'Noto Serif KR'"; ctx.fillText('점프', JUMP_BTN.x, JUMP_BTN.y);
     ctx.restore();
   }
   drawCut() {
@@ -1127,13 +1127,13 @@ class Game {
       const img = this.imgs.title || this.imgs.bg3; if (img) { const s = Math.max(W / img.width, H / img.height); ctx.drawImage(img, (W - img.width * s) / 2, (H - img.height * s) / 2, img.width * s, img.height * s); }
       const gr = ctx.createLinearGradient(0, 250, 0, H); gr.addColorStop(0, 'rgba(23,23,25,0)'); gr.addColorStop(0.35, 'rgba(23,23,25,0.8)'); gr.addColorStop(1, 'rgba(23,23,25,0.94)'); ctx.fillStyle = gr; ctx.fillRect(0, 250, W, H - 250);
       ctx.font = "92px 'Noto Serif KR'"; ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(233,223,198,0.9)'; ctx.strokeText('묵천파권', W / 2, 118); ctx.fillStyle = INK; ctx.fillText('묵천파권', W / 2, 118);
-      ctx.font = "20px 'Noto Serif KR'"; ctx.fillStyle = RED; ctx.fillText('墨天破拳 · 싸우며 완성하는 무협 만화', W / 2, 154);
+      ctx.font = "20px 'Noto Serif KR'"; ctx.fillStyle = RED; ctx.fillText('싸우며 완성하는 무협 만화', W / 2, 154);
       const m = this.meta;
       ctx.font = "15px 'Noto Serif KR'"; ctx.fillStyle = CREAM; ctx.fillText('화면을 누르면 1장부터 · 깬 장은 골라서 이어 할 수 있다', W / 2, 356);
       for (const b of this.titleButtons()) {
         if (b.id === 'ch') {
           btn(b.x, b.y, b.w, b.h, b.locked ? '#3a3834' : PAPER, b.locked ? '#55524c' : INK);
-          ctx.fillStyle = b.locked ? '#77736a' : INK; ctx.font = "22px 'Noto Serif KR'"; ctx.fillText(b.locked ? '封' : CHAPTERS[b.ch].name.split(' · ')[0], b.x + b.w / 2, b.y + 30);
+          ctx.fillStyle = b.locked ? '#77736a' : INK; ctx.font = "22px 'Noto Serif KR'"; ctx.fillText(b.locked ? '잠김' : CHAPTERS[b.ch].name.split(' · ')[0], b.x + b.w / 2, b.y + 30);
           ctx.font = "12px 'Noto Serif KR'"; ctx.fillStyle = b.locked ? '#77736a' : RED; ctx.fillText(b.locked ? '잠김' : (m.grades[b.ch] ? '최고 ' + m.grades[b.ch] : CHAPTERS[b.ch].name.split(' · ')[1]), b.x + b.w / 2, b.y + 50);
         } else {
           btn(b.x, b.y, b.w, b.h, '#2a2826', '#8a7a5c'); ctx.fillStyle = CREAM; ctx.font = "17px 'Noto Serif KR'";
