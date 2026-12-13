@@ -41,6 +41,18 @@ function tribeSt(id){ G.tribes = G.tribes || {}; if (!G.tribes[id]){ const r = G
 const tribeOwn = id => { const o = tribeSt(id).own; return o && fac(o) && fac(o).alive ? o : null; };
 const tribeAlly = id => { const T = tribeSt(id); return T.rel >= 60 || T.vas > 0 || tribeOwn(id)===G.pfac; };
 function tribeFriendOf(fid, tid){ if (fid===G.pfac) return tribeAlly(tid); const o = tribeOwn(tid); if (o) return o===fid; const f = fac(fid); return !!(f && (TRIBES[tid].friend[f.ruler]||0) >= 50); }
+/* 2026-12-14 지도 위 본채 자리: 부족 땅(성들) 가운데에서 지도 바깥쪽(변방)으로 조금 밀어낸 곳 */
+function tribeSpot(id){ const H = TRIBES[id].home.map(city).filter(Boolean); if (!H.length) return null;
+  let x = H.reduce((a, c) => a + c.x, 0)/H.length, y = H.reduce((a, c) => a + c.y, 0)/H.length; const dx = x - MAP_W/2, dy = y - MAP_H/2, d = Math.hypot(dx, dy) || 1;
+  x += dx/d*11; y += dy/d*11; return { x: clamp(x, 8, MAP_W - 8), y: clamp(y, 10, MAP_H - 6) }; }
+/* 지도에 그릴 본채 표시(누르면 부족·속국 창) */
+function tribeMapSvg(){ let o = '';
+  for (const [id, T] of Object.entries(TRIBES)){ const P = tribeSpot(id); if (!P) continue; const S = tribeSt(id), ow = tribeOwn(id), col = ow ? facColor(ow) : "#7a5a3a", w = 14, lw = T.n.length*3.4 + 8;
+    o += `<g class="citybtn" data-tribe="${id}" role="button" tabindex="0" aria-label="${T.n} 본채">` + icoS(P.x, P.y, `<rect x="${f1(P.x-7)}" y="${f1(P.y-9)}" width="14" height="14" fill="transparent"/>
+      <image href="art/ui/map_camp.webp" xlink:href="art/ui/map_camp.webp" x="${f1(P.x-w/2)}" y="${f1(P.y-w*.82)}" width="${w}" height="${f1(w*.82)}"/>
+      <rect x="${f1(P.x-lw/2)}" y="${f1(P.y+.6)}" width="${f1(lw)}" height="4.6" rx="2.3" fill="${col}" opacity=".95"/>
+      <text x="${f1(P.x)}" y="${f1(P.y+4)}" text-anchor="middle" font-size="3" font-weight="800" fill="#fff" font-family="Pretendard, sans-serif">${T.n}${ow===G.pfac ? ' ★' : ''}</text>`) + '</g>'; }
+  return o; }
 /* 부족 본채와 닿은 성(그 부족 땅이거나 그 옆) */
 const tribeTouch = (id, fid) => citiesOf(fid).filter(c => TRIBES[id].home.includes(c.id) || c.adj.some(a => TRIBES[id].home.includes(a)));
 /* 흡수: 부족이 그 세력의 깃발 아래로 들어간다. 본채 병력 절반이 가장 가까운 성으로 합류 */

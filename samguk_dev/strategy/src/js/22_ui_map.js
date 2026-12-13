@@ -171,6 +171,7 @@ function mapSvg(){
     if (G.ambush[c.id] >= mi()) mk += `<text x="${f1(c.x-s-1.8)}" y="${f1(c.y-s*1.1)}" font-size="2.6" fill="#3d7a52">▲</text>`;
     if (mk) o += icoS(c.x, c.y, mk);
   }
+  o += tribeMapSvg(); // 이민족 본채
   for (const a of G.armies) if (armyVisible(a)) o += armyMark(a);
   const m = mePos(), lab = m.army ? '원정 중' : '내 위치';
   o += `<g pointer-events="none">` + icoS(m.x, m.y, `<circle class="meping" cx="${f1(m.x)}" cy="${f1(m.y)}" r="6.4" fill="none" stroke="#b3352a" stroke-width=".8"/>

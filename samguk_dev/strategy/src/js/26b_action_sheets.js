@@ -391,6 +391,7 @@ function bind(){
   on('[data-vas]', b => { vasDemand(b.dataset.vas); save(); render(); });
   on('[data-corps]', b => openCorpsPick(b.dataset.corps));
   on('[data-mtribe]', () => openTribes());
+  on('[data-tribe]', () => openTribes());
   on('[data-role]', b => openRolePick(b.dataset.rf, b.dataset.role));
   on('[data-fgf]', b => { frGens(b.dataset.fgf, b.dataset.fg); save(); render(); });
   on('[data-tho]', b => { const id = G.thSel || (document.querySelector('.thl rect[stroke-width="2"]') && document.querySelector('.thl rect[stroke-width="2"]').closest('[data-ths]').dataset.ths); const F = id && frontsOf(G.pfac).find(f => f.id===id) || frontsOf(G.pfac).filter(f => f.ef===G.thEf).sort((a, b) => Math.abs(frState(b.id).p) - Math.abs(frState(a.id).p))[0]; if (!F) return;
