@@ -58,7 +58,7 @@ const TERRAIN = { yp:'plain', bp:'plain', ji:'plain', np:'plain', py:'plain', bh
   ly:'pass', hn:'pass', ca:'pass', ad:'plain', ts:'mountain', ww:'plain', xc:'plain', qi:'plain', rn:'plain', wn:'plain', xn:'plain', xy:'river', sy:'mountain', hz:'mountain',
   zt:'pass', cd:'mountain', jz:'river', ya:'river', jg:'mountain', jl:'river', jx:'river', wl:'mountain', chs:'river', ll:'mountain', gy:'mountain', sc:'river', lu:'river',
   cs:'river', yz:'river', jy:'river', wx:'river', kj:'mountain', nh:'river', jzh:'mountain' };
-const UNIFY_N = Math.ceil(CITY_RAW.length*.75);
+const UNIFY_N = CITY_RAW.length; /* 2026-12-14 사장님: 통일은 '일부'가 아니라 천하의 모든 성 (전에는 4분의 3) */
 // id, 인장, 색
 /*@@DATA_START@@*/
 // 아래는 tools/gen_data.js 가 data/ 폴더에서 만든다. 직접 고치지 말 것.
