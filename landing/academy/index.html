@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오르막 수학교실 샘플</title>
+<meta name="claude:search" content="가상의 중고등 수학학원을 위한 디럭스 등급 랜딩페이지 제작 샘플입니다. 방문자가 다섯 문제 레벨 진단을 풀면 맞는 반을 추천받고, 결과가 채워진 상담 신청 폼을 보내면 아래 관리자 화면 미리보기에 신청이 나타납니다. 파란 바탕에 계단을 오르는 캐릭터 그림이 있는 학원 홍보 원페이지, DB 수집형 랜딩페이지입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1630);--ink:light-dark(#151a2e,#eef1ff);--blue:#2346d6;--deep:light-dark(#1a33a8,#16245e);--sky:light-dark(#e8eeff,#182454);--coral:#ff6a45;--mute:light-dark(#4d5470,#b6bdda);--line:light-dark(#d5dcf5,#2a3a78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{font-family:"IBM Plex Sans KR","Noto Sans KR",sans-serif;line-height:1.15;margin:0}
+h2{font-size:clamp(26px,4vw,38px)}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+a{color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;border:0;font:700 16px "Noto Sans KR",sans-serif;cursor:pointer;text-decoration:none}
+.btn.hot{background:var(--coral);color:#fff}.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.btn:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--deep);color:#fff}
+nav .wrap{display:flex;align-items:center;gap:16px;min-height:60px;padding-inline:max(5vw,16px);max-width:none}
+nav b{white-space:nowrap;font:700 19px "IBM Plex Sans KR",sans-serif;margin-right:auto}
+nav a{text-decoration:none;font-size:15px;opacity:.9}
+nav .links{display:flex;gap:18px}
+nav .btn{min-height:40px;padding:0 14px;font-size:15px}
+@media(max-width:640px){nav .links{display:none}}
+.note{background:var(--sky);color:var(--mute);font-size:13px;text-align:center;padding:6px 16px}
+</style>
+<nav><div class="wrap"><b>오르막 수학교실</b><span class="links"><a href="#how">수업 방식</a><a href="#classes">반 안내</a><a href="#test">레벨 진단</a><a href="#admin">관리자 화면</a></span><a class="btn hot" href="#apply">상담 신청</a></div></nav>
+<div class="note">가상 브랜드 · 디럭스 패키지(레벨 진단 + 관리자 화면) 예시입니다. 이름·연락처·주소는 예시입니다.</div>
+
+<style>
+.hero{background:var(--blue);color:#fff;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(34px,5.2vw,54px)}
+.hero p{font-size:17px;max-width:34em;opacity:.95;margin:18px 0 26px}
+.hero .row{display:flex;flex-wrap:wrap;gap:12px}
+.hero .facts{display:flex;flex-wrap:wrap;gap:22px;margin-top:30px;font-size:15px}
+.hero .facts b{display:block;font:700 26px "IBM Plex Sans KR",sans-serif}
+.hero svg{width:100%;height:auto;display:block}
+@keyframes climb{0%{transform:translate(0,0)}25%{transform:translate(58px,-46px)}50%{transform:translate(116px,-92px)}75%{transform:translate(174px,-138px)}100%{transform:translate(174px,-138px)}}
+@keyframes bob{50%{transform:translateY(-4px)}}
+#kid{animation:climb 7s steps(1) infinite}#kid g{animation:bob .6s ease-in-out infinite}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.hero .art{order:-1;max-width:420px}}
+</style>
+<header class="band hero">
+  <div>
+    <h1>수학이 막히는 지점부터,<br>한 계단씩 다시 오릅니다</h1>
+    <p>중1~고2 소수정예 수학교실. 5분 레벨 진단으로 지금 실력에 맞는 반을 먼저 찾아 드리고, 첫 상담에서 아이가 어디서 막히는지 함께 짚어 드립니다.</p>
+    <div class="row"><a class="btn hot" href="#test">무료 레벨 진단 시작</a><a class="btn ghost" href="#apply">바로 상담 신청</a></div>
+    <div class="facts"><span><b>반당 6명</b>최대 정원</span><span><b>주 2회</b>정규 수업</span><span><b>매주</b>학부모 리포트</span></div>
+  </div>
+  <div class="art" aria-hidden="true">
+    <svg viewBox="0 0 420 340">
+      <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d63f0"/><stop offset="1" stop-color="#1c37b5"/></linearGradient></defs>
+      <rect width="420" height="340" rx="24" fill="url(#g1)"/>
+      <g stroke="#ffffff" stroke-opacity=".12">
+        <path d="M0 40H420M0 80H420M0 120H420M0 160H420M0 200H420M0 240H420M0 280H420M0 320H420"/>
+        <path d="M40 0V340M80 0V340M120 0V340M160 0V340M200 0V340M240 0V340M280 0V340M320 0V340M360 0V340M400 0V340"/>
+      </g>
+      <path d="M40 300 Q170 290 230 200 T390 60" fill="none" stroke="#ffd2c4" stroke-width="3" stroke-dasharray="6 7"/>
+      <g>
+        <path d="M60 300h58v-46h58v-46h58v-46h58v-46h58v184z" fill="#ffffff" fill-opacity=".14"/>
+        <path d="M60 300h58v-46h58v-46h58v-46h58v-46h58" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+        <g font-family="IBM Plex Sans KR,sans-serif" font-size="14" fill="#fff" font-weight="700">
+          <text x="74" y="322">기초</text><text x="132" y="276">개념</text><text x="190" y="230">유형</text><text x="248" y="184">내신</text><text x="306" y="138">심화</text>
+        </g>
+        <path d="M356 116 v-58" stroke="#fff" stroke-width="3"/><path d="M357 58 l34 11 -34 11z" fill="#ff6a45"/>
+      </g>
+      <g id="kid"><g>
+        <ellipse cx="89" cy="300" rx="16" ry="4" fill="#0b1a66" opacity=".35"/>
+        <rect x="80" y="268" width="18" height="26" rx="8" fill="#ff6a45"/>
+        <circle cx="89" cy="256" r="12" fill="#ffe1cf"/>
+        <path d="M77 253 q12 -16 24 0 q-6 -5 -12 -4 q-6 -1 -12 4z" fill="#22265a"/>
+        <circle cx="85" cy="257" r="1.6" fill="#22265a"/><circle cx="93" cy="257" r="1.6" fill="#22265a"/>
+        <rect x="96" y="272" width="10" height="13" rx="2" fill="#ffd54d" transform="rotate(12 101 278)"/>
+        <path d="M84 294v6M94 294v6" stroke="#22265a" stroke-width="4" stroke-linecap="round"/>
+      </g></g>
+    </svg>
+  </div>
+</header>
+
+<style>
+.how .wrap{display:grid;gap:28px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
+.step{background:var(--sky);border-radius:18px;padding:22px}
+.step span{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;margin-bottom:10px}
+.step h3{font-size:19px;margin-bottom:6px}.step p{margin:0;color:var(--mute)}
+</style>
+<section class="band how" id="how"><div class="wrap">
+  <h2>막힌 곳을 찾고, 거기서부터 다시 쌓습니다</h2>
+  <div class="steps" id="steps"></div>
+</div></section>
+
+<style>
+.classes{background:var(--deep);color:#fff}
+.cl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;margin-top:26px}
+.card{background:rgba(255,255,255,.08);border-radius:18px;padding:24px;display:grid;gap:10px;align-content:start}
+.card h3{font-size:22px}.card .who{color:#ffd2c4;font-weight:700;font-size:15px}
+.card ul{margin:0;padding-left:18px;opacity:.92}
+.card .time{font-size:15px;opacity:.85}
+.card.pick{background:#fff;color:#151a2e;box-shadow:0 0 0 4px var(--coral)}
+.card.pick .who{color:var(--coral)}
+</style>
+<section class="band classes" id="classes"><div class="wrap">
+  <h2>지금 실력에 맞춘 세 개의 반</h2>
+  <div class="cl" id="cl"></div>
+</div></section>
+
+<style>
+.test .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(20px,4vw,56px);align-items:start}
+.test p.lead{color:var(--mute);margin:14px 0 0}
+.box{background:var(--sky);border-radius:22px;padding:clamp(18px,3vw,30px)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:18px}.bar i{display:block;height:100%;width:0;background:var(--coral);transition:width .3s}
+.q{font:700 clamp(20px,2.6vw,26px) "IBM Plex Sans KR",sans-serif;margin:6px 0 18px}
+.qn{color:var(--mute);font-size:14px}
+.opts{display:grid;gap:10px}
+.opt{min-height:52px;text-align:left;padding:12px 16px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:500 17px "Noto Sans KR",sans-serif;cursor:pointer}
+.opt:hover{border-color:var(--blue)}
+.res h3{font-size:24px;margin:4px 0 8px}.res .score{font:700 44px "IBM Plex Sans KR",sans-serif;color:var(--coral)}
+.res p{margin:0 0 16px}
+.res .row{display:flex;flex-wrap:wrap;gap:10px}
+@media(max-width:760px){.test .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band test" id="test"><div class="wrap">
+  <div>
+    <h2>5문제 레벨 진단</h2>
+    <p class="lead">중2 과정까지의 핵심 개념 다섯 문제입니다. 다 풀면 맞는 반을 추천해 드리고, 결과가 상담 신청서에 자동으로 들어갑니다.</p>
+  </div>
+  <div class="box" id="quiz" aria-live="polite"></div>
+</div></section>
+
+<style>
+.apply{background:var(--sky)}
+.apply .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(20px,4vw,56px)}
+form{background:var(--bg);border-radius:22px;padding:clamp(18px,3vw,30px);display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+label{display:grid;gap:6px;font-weight:500;font-size:15px}
+label.full,.full{grid-column:1/-1}
+input,select{font:16px "Noto Sans KR",sans-serif;min-height:48px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.agree{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;color:var(--mute)}
+.agree input{width:22px;min-height:22px;margin-top:2px}
+.done{grid-column:1/-1;background:var(--sky);border-radius:12px;padding:14px;display:none}
+.contact{margin-top:18px;color:var(--mute);display:grid;gap:4px}
+@media(max-width:760px){.apply .wrap,form{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band apply" id="apply"><div class="wrap">
+  <div>
+    <h2>첫 상담은 무료입니다</h2>
+    <p style="color:var(--mute)">남겨 주신 번호로 하루 안에 연락드려 상담 시간을 잡아 드립니다. 상담 때 진단 결과를 바탕으로 아이가 막힌 단원을 함께 확인합니다.</p>
+    <div class="contact"><span>전화 02-555-0123</span><span>평일 14:00~22:00 · 토 10:00~17:00</span><span>서울 ○○구 ○○로 12, 3층 (예시 주소)</span></div>
+  </div>
+  <form id="f" novalidate>
+    <label>학생 이름<input id="name" autocomplete="off" required></label>
+    <label>학년<select id="grade"><option>중1</option><option selected>중2</option><option>중3</option><option>고1</option><option>고2</option></select></label>
+    <label>학부모 연락처<input id="phone" inputmode="tel" placeholder="010-0000-0000" required></label>
+    <label>희망 반<select id="want"><option>기초 다지기반</option><option>내신 완성반</option><option>심화 선행반</option><option>상담 후 결정</option></select></label>
+    <label class="full">진단 결과<input id="result" readonly placeholder="레벨 진단을 풀면 자동으로 채워집니다"></label>
+    <label class="agree full"><input type="checkbox" id="ok"> 상담 연락을 위한 이름·연락처 수집에 동의합니다. 상담 후 3개월 뒤 파기합니다.</label>
+    <button class="btn hot full" type="submit">상담 신청하기</button>
+    <div class="done" id="done"></div>
+  </form>
+</div></section>
+
+
+<style>
+.admin .wrap{display:grid;gap:16px}
+.admin .bar2{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.admin input{max-width:280px}
+.tbl{overflow-x:auto;border:2px solid var(--line);border-radius:14px}
+.tbl table{border-collapse:collapse;width:100%;font-size:15px}
+.tbl th,.tbl td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th{background:var(--sky);font-weight:700}
+.empty{padding:22px;color:var(--mute)}
+.small{color:var(--mute);font-size:14px;margin:0}
+.btn.sm{min-height:44px;padding:0 16px;font-size:15px}
+</style>
+<section class="band admin" id="admin"><div class="wrap">
+  <h2>원장님이 보는 관리자 화면</h2>
+  <p class="small">디럭스 패키지에 들어가는 신청 관리 화면 미리보기입니다. 위에서 시험 삼아 신청하면 여기에 바로 나타납니다. 이 브라우저에만 저장되는 예시이고, 실제 납품 때는 원장님 계정으로만 열립니다.</p>
+  <div class="bar2"><input id="q" placeholder="이름·연락처 검색" aria-label="신청 검색"><button class="btn ghost sm" id="copy" type="button">엑셀용으로 복사</button><button class="btn ghost sm" id="clear" type="button">예시 지우기</button><span class="small" id="cnt"></span></div>
+  <div class="tbl"><table><thead><tr><th>신청 시각</th><th>학생</th><th>학년</th><th>연락처</th><th>희망 반</th><th>진단 결과</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty">아직 신청이 없습니다. 위 상담 신청 폼으로 시험 신청을 해 보세요.</div></div>
+</div></section>
+
+<style>
+footer{background:var(--deep);color:#fff;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;opacity:.85}
+.float{position:fixed;right:16px;bottom:16px;z-index:6;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+</style>
+<footer class="band"><div class="wrap"><span>오르막 수학교실 (가상의 학원)</span><span>랜딩페이지 제작 샘플 · 사업자 정보와 실제 연락처는 납품 시 의뢰인 정보로 교체됩니다</span></div></footer>
+<a class="btn hot float" href="#apply">상담 신청</a>
+
+<script>
+{
+const steps=[
+ ['5분 레벨 진단','핵심 개념 문제로 지금 위치를 먼저 확인합니다.'],
+ ['막힌 단원 찾기','틀린 문제를 거슬러 올라가 처음 막힌 개념을 찾습니다.'],
+ ['반 배정과 계획','실력에 맞는 반과 4주 학습 계획을 정합니다.'],
+ ['매주 리포트','숙제·테스트 결과를 학부모님께 매주 보내 드립니다.']];
+document.getElementById('steps').innerHTML=steps.map((s,i)=>`<div class="step"><span>${i+1}</span><h3>${s[0]}</h3><p>${s[1]}</p></div>`).join('');
+
+const cls=[
+ {n:'기초 다지기반',w:'개념이 흔들리는 학생',l:['초등~중1 연산·방정식 다시 잡기','한 단원씩 확인 테스트','오답 노트 함께 정리'],t:'화·목 17:00~19:00'},
+ {n:'내신 완성반',w:'개념은 알지만 시험 점수가 아쉬운 학생',l:['학교 진도 맞춤 유형 훈련','시험 4주 전 내신 대비','서술형 풀이 쓰기 연습'],t:'월·수 19:00~21:00'},
+ {n:'심화 선행반',w:'다음 학년 과정을 준비하는 학생',l:['한 학기 선행 + 심화 문제','풀이 설명하기 수업','경시·심화 문제 맛보기'],t:'금 18:00~21:00'}];
+const clEl=document.getElementById('cl');
+function drawCl(pick){clEl.innerHTML=cls.map(c=>`<div class="card${c.n===pick?' pick':''}"><span class="who">${c.w}</span><h3>${c.n}${c.n===pick?' · 추천':''}</h3><ul>${c.l.map(x=>`<li>${x}</li>`).join('')}</ul><span class="time">${c.t} (예시 시간표)</span></div>`).join('')}
+drawCl('');
+
+const qs=[
+ {q:'3x − 7 = 11 일 때, x의 값은?',o:['4','6','8'],a:1},
+ {q:'일차함수 y = 2x + 1 의 기울기는?',o:['1','2','−2'],a:1},
+ {q:'(a + 3)² 을 전개하면?',o:['a² + 9','a² + 3a + 9','a² + 6a + 9'],a:2},
+ {q:'x + y = 10, x − y = 4 일 때, x의 값은?',o:['6','7','8'],a:1},
+ {q:'x² − 5x + 6 = 0 의 두 근은?',o:['2와 3','−2와 −3','1과 6'],a:0}];
+let i=0,score=0,miss=[];
+const box=document.getElementById('quiz');
+function ask(){
+ const c=qs[i];
+ box.innerHTML=`<div class="bar"><i style="width:${i/qs.length*100}%"></i></div><span class="qn">${i+1} / ${qs.length}</span><p class="q">${c.q}</p><div class="opts">${c.o.map((o,k)=>`<button class="opt" data-k="${k}">${o}</button>`).join('')}</div>`;
+}
+function result(){
+ const pick=score<=2?cls[0]:score<=4?cls[1]:cls[2];
+ const why=score<=2?'방정식과 식의 계산부터 다시 다지면 다음 단원이 훨씬 쉬워집니다.':score<=4?'개념은 잡혀 있습니다. 틀린 유형을 반복 훈련하면 내신 점수로 이어집니다.':'중2 핵심 개념이 탄탄합니다. 다음 학년 과정과 심화 문제로 넘어갈 때입니다.';
+ box.innerHTML=`<div class="res"><div class="bar"><i style="width:100%"></i></div><span class="score">${score} / ${qs.length}</span><h3>추천 반: ${pick.n}</h3><p>${why}${miss.length?` 다시 볼 문제: ${miss.join(', ')}번.`:''}</p><div class="row"><a class="btn hot" href="#apply">이 결과로 상담 신청</a><button class="btn ghost" id="again">다시 풀기</button></div></div>`;
+ document.getElementById('result').value=`${score}/${qs.length}점 · 추천 ${pick.n}`;
+ document.getElementById('want').value=pick.n;
+ drawCl(pick.n);
+}
+box.addEventListener('click',e=>{
+ if(e.target.id==='again'){i=0;score=0;miss=[];ask();return}
+ const b=e.target.closest('.opt');if(!b)return;
+ if(+b.dataset.k===qs[i].a)score++;else miss.push(i+1);
+ i++;i<qs.length?ask():result();
+});
+ask();
+
+const ENDPOINT='';/* 납품 시 원장님 구글 시트 주소를 넣으면 신청이 시트로도 저장됩니다 */
+const UTM=(()=>{try{return [...new URLSearchParams(location.search)].filter(([k])=>k.startsWith('utm_')).map(([k,v])=>k.slice(4)+'='+v).join(' ')}catch(e){return ''}})();
+const dupKey=p=>'sent-'+p.replace(/\D/g,'');
+const isDup=p=>{try{const t=+localStorage.getItem(dupKey(p));return t&&Date.now()-t<600000}catch(e){return false}};
+const markSent=p=>{try{localStorage.setItem(dupKey(p),Date.now())}catch(e){}};
+const KEY='orm-demo-apps';
+let apps=[];try{apps=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(apps))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mask=p=>p.replace(/(\d{3})-?(\d{2})\d{2}-?(\d{2})(\d{2})/,'$1-$2**-**$4');
+const q=document.getElementById('q');
+function draw(){
+ const k=q.value.trim();
+ const list=apps.filter(a=>!k||a.name.includes(k)||a.phone.includes(k));
+ document.getElementById('rows').innerHTML=list.map(a=>`<tr><td>${esc(a.time)}</td><td>${esc(a.name)}</td><td>${esc(a.grade)}</td><td>${esc(mask(a.phone))}</td><td>${esc(a.want)}</td><td>${esc(a.result||'-')}</td></tr>`).join('');
+ document.getElementById('empty').style.display=list.length?'none':'block';
+ document.getElementById('cnt').textContent=`총 ${apps.length}건`;
+}
+q.addEventListener('input',draw);
+document.getElementById('clear').addEventListener('click',()=>{apps=[];save();draw()});
+document.getElementById('copy').addEventListener('click',async e=>{
+ const t=['신청 시각\t학생\t학년\t연락처\t희망 반\t진단 결과',...apps.map(a=>[a.time,a.name,a.grade,a.phone,a.want,a.result].join('\t'))].join('\n');
+ try{await navigator.clipboard.writeText(t);e.target.textContent='복사했습니다'}catch(err){e.target.textContent='복사가 막혀 있습니다'}
+ setTimeout(()=>e.target.textContent='엑셀용으로 복사',1800);
+});
+draw();
+const f=document.getElementById('f'),done=document.getElementById('done');
+f.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const n=document.getElementById('name').value.trim(),p=document.getElementById('phone').value.trim(),ok=document.getElementById('ok').checked;
+ done.style.display='block';
+ if(!n||!p||!ok){done.textContent='학생 이름, 연락처, 수집 동의를 모두 채워 주세요.';return}
+ if(isDup(p)){done.textContent='이 번호로 방금 신청이 접수되었습니다. 10분 안에 같은 번호로 다시 보내면 중복으로 막아 둡니다.';return}
+ const row={utm:UTM,time:new Date().toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),name:n,phone:p,grade:document.getElementById('grade').value,want:document.getElementById('want').value,result:document.getElementById('result').value};
+ apps.unshift(row);save();draw();
+ markSent(p);
+ if(ENDPOINT){try{await fetch(ENDPOINT,{method:'POST',mode:'no-cors',body:JSON.stringify(row)})}catch(err){done.textContent='전송이 원활하지 않습니다. 번거로우시겠지만 전화 02-555-0123로 연락 주세요.';return}}
+ done.innerHTML=`${esc(n)} 학생 신청이 접수된 모습입니다. 아래 <a href="#admin">관리자 화면</a>에 방금 신청이 들어간 것을 확인해 보세요. 샘플이라 실제로 학원에 전송되지는 않습니다.`;
+});
+}
+</script>
+</body>
+</html>

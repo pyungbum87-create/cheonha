@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>숨결 필라테스 샘플</title>
+<meta name="claude:search" content="가상의 필라테스 스튜디오를 위한 프리미엄 등급 랜딩페이지 제작 샘플입니다. 움직이는 마스코트가 있는 첫 화면, 네 가지 질문으로 프로그램을 추천하는 진단, 체험 예약 폼, 실제 접수된 신청만 세는 현황판이 있습니다. 연어색과 짙은 청록색의 운동 스튜디오 원페이지, 상담 예약형 랜딩페이지입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1311);--ink:light-dark(#2b1814,#fbeee9);--sal:#ff9a85;--salbg:light-dark(#fff0ec,#2b1c18);--teal:#0e5c5a;--tealink:light-dark(#0e5c5a,#7fd3cf);--mute:light-dark(#6b524c,#cdb5ae);--line:light-dark(#f1d9d2,#3d2a25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400;line-height:1.12;margin:0}
+h2{font-size:clamp(30px,4.4vw,42px)}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:99px;border:0;font:700 16px "Noto Sans KR",sans-serif;cursor:pointer;text-decoration:none;background:var(--teal);color:#fff}
+.btn.line{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.btn:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.muted{color:var(--mute)}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:16px;min-height:60px;padding-inline:max(5vw,16px);max-width:none}
+nav b{font:28px "Do Hyeon",sans-serif;margin-right:auto;white-space:nowrap}
+nav .links{display:flex;gap:18px}nav .links a{text-decoration:none;font-size:15px;color:var(--mute)}
+nav .btn{min-height:40px;padding:0 16px;font-size:15px}
+@media(max-width:700px){nav .links{display:none}}
+.tag{background:var(--salbg);color:var(--mute);font-size:13px;text-align:center;padding:6px 16px}
+</style>
+<nav><div class="wrap"><b>숨결 필라테스</b><span class="links"><a href="#quiz">맞춤 진단</a><a href="#programs">프로그램</a><a href="#board">신청 현황</a></span><a class="btn" href="#book">체험 예약</a></div></nav>
+<div class="tag">가상 브랜드 · 프리미엄 패키지(진단 + 현황판) + 마스코트 옵션 예시입니다. 스튜디오명·가격·시간표는 예시입니다.</div>
+
+<style>
+.hero{background:var(--sal);color:#2b1814;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(40px,6vw,62px)}
+.hero p{font-size:17px;margin:16px 0 24px;max-width:30em}
+.hero .row{display:flex;flex-wrap:wrap;gap:12px}
+.hero .btn.line{color:#2b1814}
+.live{display:inline-flex;align-items:center;gap:10px;margin-top:24px;background:rgba(255,255,255,.55);padding:10px 16px;border-radius:14px;font-size:15px}
+.live b{font:30px "Do Hyeon",sans-serif;color:#0e5c5a}
+.hero svg{width:100%;max-width:460px;height:auto;display:block;margin:0 auto}
+@keyframes breathe{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-6px) scale(1.03,.98)}}
+@keyframes arms{0%,100%{transform:rotate(0)}50%{transform:rotate(75deg)}}
+@keyframes armsR{0%,100%{transform:rotate(0)}50%{transform:rotate(-75deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+#body{animation:breathe 3.2s ease-in-out infinite;transform-origin:230px 300px}
+#armL{animation:arms 3.2s ease-in-out infinite;transform-origin:162px 236px}
+#armR{animation:armsR 3.2s ease-in-out infinite;transform-origin:298px 236px}
+.eye{animation:blink 4s infinite;transform-box:fill-box;transform-origin:center}
+#bubble{animation:float 3.2s ease-in-out infinite}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.hero .art{order:-1}}
+</style>
+<header class="band hero">
+  <div>
+    <h1>굳은 몸을 천천히 깨우는<br>소그룹 필라테스</h1>
+    <p>처음 오시는 분도 4명 이하 소그룹에서 자세부터 차근차근 배웁니다. 1분 진단으로 지금 몸에 맞는 수업을 먼저 찾아보세요.</p>
+    <div class="row"><a class="btn" href="#quiz">1분 맞춤 진단</a><a class="btn line" href="#book">바로 체험 예약</a></div>
+    <div class="live">이번 달 체험 신청 <b id="liveN">0</b>건 <span style="font-size:13px;opacity:.8">실제 접수된 신청만 셉니다</span></div>
+  </div>
+  <div class="art">
+    <svg viewBox="0 0 460 400" role="img" aria-label="매트 위에서 팔을 올리며 숨쉬는 마스코트 숨이">
+      <ellipse cx="230" cy="352" rx="190" ry="26" fill="#e9705c"/>
+      <rect x="60" y="326" width="340" height="26" rx="13" fill="#0e5c5a"/>
+      <rect x="60" y="326" width="340" height="8" rx="4" fill="#1b7c78"/>
+      <g id="body">
+        <ellipse cx="230" cy="324" rx="70" ry="8" fill="#000" opacity=".12"/>
+        <path d="M150 268 q0 -120 80 -120 q80 0 80 120 q0 52 -80 52 q-80 0 -80 -52z" fill="#fff3ee"/>
+        <path d="M168 300 q62 26 124 0 q-6 22 -62 22 q-56 0 -62 -22z" fill="#f6d9cf"/>
+        <g id="armL"><path d="M162 236 q-22 14 -38 34" stroke="#fff3ee" stroke-width="20" stroke-linecap="round" fill="none"/><circle cx="122" cy="272" r="12" fill="#fff3ee" stroke="#f6d9cf" stroke-width="2"/></g>
+        <g id="armR"><path d="M298 236 q22 14 38 34" stroke="#fff3ee" stroke-width="20" stroke-linecap="round" fill="none"/><circle cx="338" cy="272" r="12" fill="#fff3ee" stroke="#f6d9cf" stroke-width="2"/></g>
+        <rect x="176" y="236" width="108" height="46" rx="20" fill="#0e5c5a"/>
+        <text x="230" y="266" text-anchor="middle" font-family="Do Hyeon,sans-serif" font-size="20" fill="#fff">숨이</text>
+        <ellipse class="eye" cx="206" cy="200" rx="7" ry="9" fill="#2b1814"/>
+        <ellipse class="eye" cx="254" cy="200" rx="7" ry="9" fill="#2b1814"/>
+        <ellipse cx="190" cy="220" rx="10" ry="6" fill="#ff9a85" opacity=".7"/><ellipse cx="270" cy="220" rx="10" ry="6" fill="#ff9a85" opacity=".7"/>
+        <path d="M220 222 q10 9 20 0" stroke="#2b1814" stroke-width="4" stroke-linecap="round" fill="none"/>
+        <path d="M222 150 q8 -26 26 -22 q-8 10 -10 24z" fill="#0e5c5a"/>
+      </g>
+      <g id="bubble">
+        <rect x="286" y="40" width="160" height="70" rx="22" fill="#fff"/>
+        <path d="M312 108 l-8 22 26 -22z" fill="#fff"/>
+        <text id="say1" x="366" y="70" text-anchor="middle" font-family="Noto Sans KR,sans-serif" font-size="15" font-weight="700" fill="#2b1814">들이마시고~</text>
+        <text id="say2" x="366" y="94" text-anchor="middle" font-family="Noto Sans KR,sans-serif" font-size="15" fill="#6b524c">천천히 내쉬어요</text>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<style>
+.quiz .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(20px,4vw,56px);align-items:start}
+.qbox{background:var(--salbg);border-radius:24px;padding:clamp(18px,3vw,30px)}
+.dots{display:flex;gap:6px;margin-bottom:16px}.dots i{flex:1;height:6px;border-radius:9px;background:var(--line)}.dots i.on{background:var(--teal)}
+.qt{font:clamp(24px,3vw,30px) "Do Hyeon",sans-serif;margin:0 0 16px}
+.ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.op{min-height:56px;padding:12px 16px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:500 16px "Noto Sans KR",sans-serif;text-align:left;cursor:pointer}
+.op:hover{border-color:var(--teal)}
+.rec h3{font-size:32px;color:var(--tealink);margin:6px 0 8px}
+.rec p{margin:0 0 16px}
+.rec .row{display:flex;flex-wrap:wrap;gap:10px}
+@media(max-width:760px){.quiz .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band quiz" id="quiz"><div class="wrap">
+  <div>
+    <h2>1분 맞춤 진단</h2>
+    <p class="muted">네 가지만 고르면 지금 몸과 일정에 맞는 수업을 추천해 드립니다. 결과는 체험 예약서에 자동으로 들어갑니다.</p>
+  </div>
+  <div class="qbox" id="qb" aria-live="polite"></div>
+</div></section>
+
+<style>
+.programs{background:var(--teal);color:#fff}
+.pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px;margin-top:26px}
+.pc{background:rgba(255,255,255,.08);border-radius:20px;padding:24px;display:grid;gap:8px;align-content:start}
+.pc h3{font-size:28px}.pc .who{color:#ffcabd;font-weight:700;font-size:15px}
+.pc .price{font:34px "Do Hyeon",sans-serif}.pc .price small{font:14px "Noto Sans KR",sans-serif;opacity:.8}
+.pc ul{margin:0;padding-left:18px;opacity:.92}
+.pc.pick{background:#fff;color:#2b1814;box-shadow:0 0 0 4px var(--sal)}.pc.pick .who{color:#c2523d}
+</style>
+<section class="band programs" id="programs"><div class="wrap">
+  <h2>세 가지 수업</h2>
+  <p style="opacity:.85;margin:10px 0 0">가격은 샘플 페이지를 위한 예시입니다.</p>
+  <div class="pg" id="pg"></div>
+</div></section>
+
+<style>
+.tt{overflow-x:auto;margin-top:22px;border-radius:16px;border:2px solid var(--line)}
+.tt table{border-collapse:collapse;width:100%;min-width:560px;text-align:center;font-size:15px}
+.tt th,.tt td{padding:12px 8px;border-bottom:1px solid var(--line)}
+.tt th{background:var(--salbg)}
+.tt td span{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--teal);color:#fff;font-size:13px}
+.tt td span.d{background:var(--sal);color:#2b1814}
+</style>
+<section class="band" id="time"><div class="wrap">
+  <h2>그룹 수업 시간표</h2>
+  <p class="muted" style="margin:10px 0 0">예시 시간표입니다. 개인 수업은 상담 후 시간을 정합니다.</p>
+  <div class="tt"><table id="tt"></table></div>
+</div></section>
+
+<style>
+.book{background:var(--salbg)}
+.book .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(20px,4vw,56px)}
+form{background:var(--bg);border-radius:24px;padding:clamp(18px,3vw,30px);display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+label{display:grid;gap:6px;font-weight:500;font-size:15px}
+.full{grid-column:1/-1}
+input,select{font:16px "Noto Sans KR",sans-serif;min-height:48px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.agree{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;color:var(--mute)}
+.agree input{width:22px;min-height:22px;margin-top:2px}
+.msg{grid-column:1/-1;background:var(--salbg);border-radius:12px;padding:12px;display:none}
+@media(max-width:760px){.book .wrap,form{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band book" id="book"><div class="wrap">
+  <div>
+    <h2>첫 체험 수업 예약</h2>
+    <p class="muted">원하시는 날짜와 시간대를 남겨 주시면 확정 연락을 드립니다. 체험 당일 상담에서 자세를 함께 살펴보고 수업을 정합니다.</p>
+    <p class="muted">전화 02-555-0186 · 평일 07:00~22:00 · 토 09:00~14:00</p>
+  </div>
+  <form id="f" novalidate>
+    <label>성함<input id="nm" autocomplete="off"></label>
+    <label>연락처<input id="ph" inputmode="tel" placeholder="010-0000-0000"></label>
+    <label>희망 날짜<input id="dt" type="date"></label>
+    <label>희망 시간대<select id="tm"><option>오전 (7~12시)</option><option>오후 (12~18시)</option><option selected>저녁 (18~22시)</option><option>주말</option></select></label>
+    <label class="full">진단 결과<input id="res" readonly placeholder="맞춤 진단을 하면 자동으로 채워집니다"></label>
+    <label class="agree full"><input type="checkbox" id="ok"> 예약 확인 연락을 위한 개인정보 수집·이용에 동의합니다. 상담 후 3개월 뒤 파기합니다.</label>
+    <button class="btn full" type="submit">체험 예약 신청</button>
+    <div class="msg" id="msg"></div>
+  </form>
+</div></section>
+
+<style>
+.board .wrap{display:grid;gap:22px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:16px}
+.stat{border-radius:18px;background:var(--salbg);padding:18px}
+.stat b{display:block;font:46px "Do Hyeon",sans-serif;color:var(--tealink)}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:16px;border-radius:9px;background:var(--sal)}
+.bar .tr{background:var(--line);border-radius:9px}
+</style>
+<section class="band board" id="board"><div class="wrap">
+  <div><h2>신청 현황판</h2><p class="muted" style="margin:10px 0 0">실제로 접수된 신청만 세어 보여 줍니다. 가짜 이름이나 부풀린 숫자는 쓰지 않습니다. 샘플에서는 이 브라우저에서 시험 삼아 넣은 신청이 집계됩니다.</p></div>
+  <div class="stats"><div class="stat"><b id="sMonth">0</b>이번 달 신청</div><div class="stat"><b id="sToday">0</b>오늘 신청</div><div class="stat"><b id="sTop">-</b>가장 많이 고른 수업</div></div>
+  <div><h3 style="font-size:24px;margin-bottom:10px">희망 시간대</h3><div class="bars" id="bars"></div></div>
+</div></section>
+
+<style>
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}
+.faq summary{cursor:pointer;font-weight:700;font-size:17px;min-height:32px}
+.faq p{margin:8px 0 0;color:var(--mute)}
+footer{background:#2b1814;color:#fbeee9;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;opacity:.85}
+.float{position:fixed;right:16px;bottom:16px;z-index:6;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+</style>
+<section class="band faq"><div class="wrap" id="faq">
+  <h2 style="margin-bottom:10px">자주 묻는 질문</h2>
+</div></section>
+<footer class="band" style="padding-block:24px"><div class="wrap"><span>숨결 필라테스 (가상 브랜드)</span><span>사업자 정보와 실제 연락처는 납품 시 의뢰인 정보로 교체됩니다</span></div></footer>
+<a class="btn float" href="#book">체험 예약</a>
+
+<script>
+{
+const ENDPOINT='';/* 납품 시 의뢰인 구글 시트 주소를 넣으면 신청이 시트로도 저장됩니다 */
+const UTM=(()=>{try{return [...new URLSearchParams(location.search)].filter(([k])=>k.startsWith('utm_')).map(([k,v])=>k.slice(4)+'='+v).join(' ')}catch(e){return ''}})();
+const dupKey=p=>'sent-'+p.replace(/\D/g,'');
+const isDup=p=>{try{const t=+localStorage.getItem(dupKey(p));return t&&Date.now()-t<600000}catch(e){return false}};
+const markSent=p=>{try{localStorage.setItem(dupKey(p),Date.now())}catch(e){}};
+const KEY='sumgyeol-demo-apps';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let apps=[];try{apps=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(apps))}catch(e){}};
+
+const progs=[
+ {n:'소그룹 기본',w:'처음 시작하는 분',p:'8회 ',pr:'240,000원',l:['4명 이하 기구 수업','호흡과 기본 자세부터','주 2회 권장']},
+ {n:'듀엣 수업',w:'친구·가족과 함께',p:'8회 ',pr:'320,000원',l:['2명이 함께 배우는 기구 수업','속도를 맞춘 진도','주 2회 권장']},
+ {n:'1:1 개인',w:'내 몸에 맞춘 집중 수업',p:'8회 ',pr:'480,000원',l:['체형 확인 후 맞춤 동작','원하는 시간 예약','주 1~2회 권장']}];
+const pg=document.getElementById('pg');
+function drawPg(pick){pg.innerHTML=progs.map(p=>`<div class="pc${p.n===pick?' pick':''}"><span class="who">${p.w}${p.n===pick?' · 추천':''}</span><h3>${p.n}</h3><span class="price">${p.pr} <small>${p.p}기준 (예시)</small></span><ul>${p.l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}
+drawPg('');
+
+const days=['월','화','수','목','금','토'],slots=[['07:00','기','기','기','기','기',''],['10:00','기','','기','','기','기'],['19:00','기','듀','기','듀','기',''],['20:30','기','기','기','기','','']];
+document.getElementById('tt').innerHTML=`<thead><tr><th>시간</th>${days.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>${slots.map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map(c=>`<td>${c==='기'?'<span>소그룹</span>':c==='듀'?'<span class="d">듀엣</span>':''}</td>`).join('')}</tr>`).join('')}</tbody>`;
+
+const qs=[
+ {q:'가장 바라는 변화는?',o:['바른 자세','굳은 몸 풀기','체력·근력','꾸준한 운동 습관']},
+ {q:'운동 경험은 어느 정도인가요?',o:['거의 없어요','가끔 해요','꾸준히 해요']},
+ {q:'혼자가 편한가요, 함께가 편한가요?',o:['혼자 집중','친구·가족과','여럿이 함께']},
+ {q:'주로 언제 오실 수 있나요?',o:['오전 (7~12시)','오후 (12~18시)','저녁 (18~22시)','주말']}];
+let i=0,ans=[];
+const qb=document.getElementById('qb');
+function ask(){
+ qb.innerHTML=`<div class="dots">${qs.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div><p class="qt">${qs[i].q}</p><div class="ops">${qs[i].o.map((o,k)=>`<button class="op" data-k="${k}">${o}</button>`).join('')}</div>`;
+}
+function say(a,b){document.getElementById('say1').textContent=a;document.getElementById('say2').textContent=b}
+function result(){
+ const pick=ans[2]===0?progs[2]:ans[2]===1?progs[1]:progs[0];
+ const why=ans[1]===0?'처음이시라면 호흡과 기본 자세부터 천천히 시작하는 게 좋습니다.':ans[1]===1?'몸이 기억하는 동작이 있으니 자세를 바로잡으며 강도를 올려 갑니다.':'꾸준히 운동하셨다면 기구를 활용해 한 단계 깊은 동작으로 넘어갑니다.';
+ const time=qs[3].o[ans[3]];
+ qb.innerHTML=`<div class="rec"><span class="muted">추천 수업</span><h3>${pick.n}</h3><p>${why} 희망 시간대는 ${time}로 예약서에 넣어 두었습니다.</p><div class="row"><a class="btn" href="#book">이 결과로 체험 예약</a><button class="btn line" id="again">다시 하기</button></div></div>`;
+ document.getElementById('res').value=`${qs[0].o[ans[0]]} · ${qs[1].o[ans[1]]} → ${pick.n}`;
+ document.getElementById('tm').value=time;
+ drawPg(pick.n);say(`${pick.n} 추천!`,'체험에서 만나요');
+}
+qb.addEventListener('click',e=>{
+ if(e.target.id==='again'){i=0;ans=[];ask();say('들이마시고~','천천히 내쉬어요');return}
+ const b=e.target.closest('.op');if(!b)return;
+ ans.push(+b.dataset.k);i++;
+ if(i<qs.length){ask();say(`좋아요! ${i}/4`,'거의 다 왔어요')}else result();
+});
+ask();
+
+function board(){
+ const now=new Date(),ym=now.getFullYear()+'-'+(now.getMonth()+1),td=now.toLocaleDateString('ko-KR');
+ const month=apps.filter(a=>a.ym===ym);
+ document.getElementById('sMonth').textContent=month.length;
+ document.getElementById('liveN').textContent=month.length;
+ document.getElementById('sToday').textContent=apps.filter(a=>a.day===td).length;
+ const cnt={};month.forEach(a=>cnt[a.prog]=(cnt[a.prog]||0)+1);
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+ document.getElementById('sTop').textContent=top?top[0]:'-';
+ const slots=['오전 (7~12시)','오후 (12~18시)','저녁 (18~22시)','주말'];
+ const mx=Math.max(1,...slots.map(s=>month.filter(a=>a.time===s).length));
+ document.getElementById('bars').innerHTML=slots.map(s=>{const n=month.filter(a=>a.time===s).length;return `<div class="bar"><span>${s}</span><span class="tr"><i style="width:${n/mx*100}%"></i></span><span>${n}건</span></div>`}).join('');
+}
+board();
+
+const f=document.getElementById('f'),m=document.getElementById('msg');
+f.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const v=id=>document.getElementById(id).value.trim();
+ m.style.display='block';
+ if(!v('nm')||!v('ph')||!document.getElementById('ok').checked){m.textContent='성함, 연락처, 개인정보 수집 동의를 확인해 주세요.';return}
+ if(isDup(v('ph'))){m.textContent='이 번호로 방금 신청이 접수되었습니다. 10분 안에 같은 번호로 다시 보내면 중복으로 막아 둡니다.';return}
+ const now=new Date(),res=v('res');
+ const row={utm:UTM,name:v('nm'),phone:v('ph'),date:v('dt'),time:v('tm'),result:res,prog:res.split('→ ')[1]||'상담 후 결정',ym:now.getFullYear()+'-'+(now.getMonth()+1),day:now.toLocaleDateString('ko-KR')};
+ apps.unshift(row);save();board();
+ markSent(v('ph'));
+ if(ENDPOINT){try{await fetch(ENDPOINT,{method:'POST',mode:'no-cors',body:JSON.stringify(row)})}catch(err){m.textContent='전송이 원활하지 않습니다. 번거로우시겠지만 전화 02-555-0186로 연락 주세요.';return}}
+ m.innerHTML=`${esc(row.name)}님 체험 예약이 접수된 모습입니다. 아래 <a href="#board">신청 현황판</a>의 숫자가 1 올라간 것을 확인해 보세요. 샘플이라 실제로 전송되지는 않습니다.`;
+ say('예약 고마워요!','곧 연락드릴게요');
+});
+
+const faq=[['운동을 전혀 안 해 봤는데 괜찮을까요?','네. 첫 체험에서 호흡과 기본 자세부터 시작하고, 4명 이하 소그룹이라 강사가 한 분씩 살펴봅니다.'],['무엇을 준비하면 되나요?','몸에 붙는 편한 운동복과 미끄럼 방지 양말이면 됩니다. 양말은 스튜디오에서도 판매합니다.'],['수강권 기간은 얼마인가요?','8회 수강권 기준 10주 안에 사용합니다. 정확한 조건은 상담 때 안내합니다.'],['주차가 되나요?','건물 지하 주차장을 이용할 수 있습니다. 시간은 상담 때 안내합니다.']];
+document.getElementById('faq').insertAdjacentHTML('beforeend',faq.map(x=>`<details><summary>${x[0]}</summary><p>${x[1]}</p></details>`).join(''));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>온결 인테리어 샘플</title>
+<meta name="claude:search" content="가상의 아파트 리모델링 업체를 위한 스탠다드 등급 랜딩페이지 제작 샘플입니다. 시공 사례와 진행 과정을 보여 주고, 평수·공사 범위·예산을 받는 상담 신청 폼이 있습니다. 흰 바탕에 나무색과 청록색, 거실 그림이 있는 인테리어 원페이지, DB 수집형 랜딩페이지입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141312);--ink:light-dark(#1d1c1a,#f1ede6);--oak:#c8894a;--oakbg:light-dark(#f6ede3,#2a2119);--teal:#0f7c86;--mute:light-dark(#5b5750,#b9b2a7);--line:light-dark(#e5ddd2,#3a332b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{font-family:"Gothic A1","Noto Sans KR",sans-serif;line-height:1.15;margin:0}
+h2{font-size:clamp(26px,4vw,38px)}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:10px;border:0;font:700 16px "Noto Sans KR",sans-serif;cursor:pointer;text-decoration:none;background:var(--teal);color:#fff}
+.btn.line{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--oak);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:16px;min-height:60px;padding-inline:max(5vw,16px);max-width:none}
+nav b{font:800 19px "Gothic A1",sans-serif;margin-right:auto;white-space:nowrap}
+nav .links{display:flex;gap:18px}nav .links a{text-decoration:none;font-size:15px;color:var(--mute)}
+nav .btn{min-height:40px;padding:0 14px;font-size:15px}
+@media(max-width:640px){nav .links{display:none}}
+.tag{background:var(--oakbg);color:var(--mute);font-size:13px;text-align:center;padding:6px 16px}
+</style>
+<nav><div class="wrap"><b>온결 인테리어</b><span class="links"><a href="#works">시공 사례</a><a href="#steps">진행 과정</a></span><a class="btn" href="#apply">무료 견적 상담</a></div></nav>
+<div class="tag">가상 브랜드 · 스탠다드 패키지(5섹션) 예시입니다. 업체명·연락처·사례는 예시입니다.</div>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(34px,5vw,52px)}
+.hero p{font-size:17px;color:var(--mute);margin:18px 0 26px;max-width:32em}
+.hero .row{display:flex;flex-wrap:wrap;gap:12px}
+.hero ul{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-wrap:wrap;gap:10px 22px;font-size:15px}
+.hero li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--oak);margin-right:8px;vertical-align:middle}
+.hero svg{width:100%;height:auto;display:block;border-radius:20px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.hero .art{order:-1}}
+</style>
+<header class="band hero">
+  <div>
+    <h1>살면서 하는 리모델링,<br>공사 기간부터 약속합니다</h1>
+    <p>30평대 아파트 부분·전체 리모델링 전문. 현장 실측 후 공정표와 항목별 견적서를 먼저 드리고, 계약한 일정대로 마무리합니다.</p>
+    <div class="row"><a class="btn" href="#apply">무료 견적 상담 신청</a><a class="btn line" href="#works">시공 사례 보기</a></div>
+    <ul><li>현장 실측 무료</li><li>항목별 견적서</li><li>시공 후 1년 A/S</li></ul>
+  </div>
+  <div class="art" aria-hidden="true">
+    <svg viewBox="0 0 480 360">
+      <rect width="480" height="360" fill="#efe4d6"/>
+      <rect y="262" width="480" height="98" fill="#c8894a"/>
+      <g stroke="#b37840" stroke-width="2" opacity=".5"><path d="M0 286H480M0 314H480M0 340H480"/><path d="M60 262v24M180 286v28M300 262v24M420 286v28M120 314v26M360 314v26"/></g>
+      <rect x="292" y="40" width="148" height="170" rx="6" fill="#fff"/>
+      <rect x="300" y="48" width="132" height="154" fill="#bfe1e4"/>
+      <path d="M300 160 q40 -30 70 -10 t62 -12 v64 h-132z" fill="#8ccbd0"/>
+      <path d="M366 48v154M300 124h132" stroke="#fff" stroke-width="5"/>
+      <rect x="40" y="70" width="110" height="74" rx="4" fill="#fff"/><rect x="48" y="78" width="94" height="58" fill="#0f7c86"/><circle cx="72" cy="100" r="10" fill="#f2c14e"/><path d="M48 136 l30 -24 22 16 18 -12 24 20z" fill="#0b5c63"/>
+      <ellipse cx="200" cy="300" rx="150" ry="10" fill="#7a5228" opacity=".35"/>
+      <rect x="62" y="206" width="260" height="70" rx="18" fill="#2f4f52"/>
+      <rect x="62" y="186" width="260" height="44" rx="16" fill="#3e6a6e"/>
+      <rect x="44" y="200" width="36" height="76" rx="14" fill="#2f4f52"/><rect x="304" y="200" width="36" height="76" rx="14" fill="#2f4f52"/>
+      <rect x="96" y="194" width="70" height="40" rx="12" fill="#f2c14e"/><rect x="212" y="194" width="70" height="40" rx="12" fill="#e9dccb"/>
+      <path d="M80 276v14M304 276v14" stroke="#1d1c1a" stroke-width="6"/>
+      <ellipse cx="400" cy="296" rx="44" ry="6" fill="#7a5228" opacity=".35"/>
+      <path d="M386 292h28l-6-42h-16z" fill="#fff"/>
+      <path d="M400 250c-30-20-26-58-4-70 4 18 10 26 22 30-16 8-14 24-18 40z" fill="#3c8a5a"/>
+      <path d="M400 250c20-26 40-30 52-24-14 6-20 16-22 30-10-6-20-6-30-6z" fill="#2e7049"/>
+      <path d="M200 0v60" stroke="#1d1c1a" stroke-width="2"/><path d="M178 60h44l-10 26h-24z" fill="#c8894a"/><ellipse cx="200" cy="96" rx="40" ry="8" fill="#fff6d8" opacity=".7"/>
+      <rect x="388" y="20" width="76" height="28" rx="14" fill="#0f7c86"/><text x="426" y="39" text-anchor="middle" font-family="Noto Sans KR,sans-serif" font-size="13" font-weight="700" fill="#fff">32평 · 5주</text>
+    </svg>
+  </div>
+</header>
+
+<style>
+.works{background:var(--oakbg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;margin-top:26px}
+.case{background:var(--bg);border-radius:16px;overflow:hidden}
+.case svg{display:block;width:100%;height:auto}
+.case div{padding:16px 18px 20px}
+.case h3{font-size:19px}.case p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.case .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.case .meta span{font-size:13px;background:var(--oakbg);padding:3px 10px;border-radius:99px}
+</style>
+<section class="band works" id="works"><div class="wrap">
+  <h2>최근 시공 사례</h2>
+  <p style="color:var(--mute);margin:10px 0 0">아래 사례는 샘플 페이지를 위한 예시입니다. 실제 납품 때는 업체의 시공 사진으로 바뀝니다.</p>
+  <div class="grid" id="cases"></div>
+</div></section>
+
+<style>
+.steps ol{list-style:none;padding:0;margin:26px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;counter-reset:s}
+.steps li{border-top:4px solid var(--oak);padding-top:14px;counter-increment:s}
+.steps li::before{content:counter(s) "단계";display:block;color:var(--teal);font-weight:700;font-size:14px}
+.steps h3{font-size:19px;margin:4px 0}.steps p{margin:0;color:var(--mute);font-size:15px}
+</style>
+<section class="band steps" id="steps"><div class="wrap">
+  <h2>상담부터 입주까지 5단계</h2>
+  <ol id="st"></ol>
+</div></section>
+
+<style>
+.apply{background:#1d1c1a;color:#f1ede6}
+.apply .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(20px,4vw,56px)}
+.apply p{color:#cfc7bb}
+form{background:#fff;color:#1d1c1a;border-radius:18px;padding:clamp(18px,3vw,28px);display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+label{display:grid;gap:6px;font-weight:500;font-size:15px}
+.full{grid-column:1/-1}
+input,select{font:16px "Noto Sans KR",sans-serif;min-height:48px;padding:0 12px;border-radius:10px;border:2px solid #e5ddd2;background:#fff;color:#1d1c1a;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:flex;align-items:center;gap:6px;border:2px solid #e5ddd2;border-radius:99px;padding:6px 12px;font-weight:400;cursor:pointer}
+.chips input{width:18px;min-height:18px}
+.agree{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;color:#5b5750}
+.agree input{width:22px;min-height:22px;margin-top:2px}
+.msg{grid-column:1/-1;background:#f6ede3;border-radius:10px;padding:12px;display:none}
+@media(max-width:760px){.apply .wrap,form{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band apply" id="apply"><div class="wrap">
+  <div>
+    <h2>무료 견적 상담 신청</h2>
+    <p>남겨 주신 내용으로 담당자가 하루 안에 연락드려 실측 일정을 잡습니다. 실측 후 항목별 견적서를 드리고, 계약 전까지 비용은 들지 않습니다.</p>
+    <p>전화 02-555-0147 · 평일 09:00~18:00</p>
+  </div>
+  <form id="f" novalidate>
+    <label>성함<input id="nm" autocomplete="off"></label>
+    <label>연락처<input id="ph" inputmode="tel" placeholder="010-0000-0000"></label>
+    <label>평형<select id="sz"><option>20평대</option><option selected>30평대</option><option>40평대 이상</option></select></label>
+    <label>예산<select id="bd"><option>2천만 원 미만</option><option selected>2천~4천만 원</option><option>4천~6천만 원</option><option>6천만 원 이상</option></select></label>
+    <div class="full"><span style="font-weight:500;font-size:15px">공사 범위 (여러 개 선택)</span><div class="chips" id="scope"></div></div>
+    <label class="full">입주 희망 시기<input id="mv" placeholder="예: 3월 중순"></label>
+    <label class="agree full"><input type="checkbox" id="ok"> 상담 연락을 위한 개인정보 수집·이용에 동의합니다. 상담 후 6개월 뒤 파기합니다.</label>
+    <button class="btn full" type="submit">무료 견적 상담 신청</button>
+    <div class="msg" id="msg"></div>
+  </form>
+</div></section>
+
+<style>
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
+</style>
+<footer class="band" style="padding-block:24px"><div class="wrap"><span>온결 인테리어 (가상 브랜드)</span><span>사업자 정보와 실제 연락처는 납품 시 의뢰인 정보로 교체됩니다</span></div></footer>
+
+<script>
+{
+const ENDPOINT='';/* 납품 시 의뢰인 구글 시트 주소를 넣으면 신청이 시트로 저장됩니다 */
+const UTM=(()=>{try{return [...new URLSearchParams(location.search)].filter(([k])=>k.startsWith('utm_')).map(([k,v])=>k.slice(4)+'='+v).join(' ')}catch(e){return ''}})();
+const dupKey=p=>'sent-'+p.replace(/\D/g,'');
+const isDup=p=>{try{const t=+localStorage.getItem(dupKey(p));return t&&Date.now()-t<600000}catch(e){return false}};
+const markSent=p=>{try{localStorage.setItem(dupKey(p),Date.now())}catch(e){}};
+const cases=[
+ {t:'거실 확장 · 화이트 오크',d:'베란다 확장과 원목 마루로 거실을 넓게',a:'32평',w:'5주',c:['#efe4d6','#c8894a','#3e6a6e']},
+ {t:'주방 전체 교체',d:'ㄷ자 주방과 아일랜드 식탁, 수납 2배',a:'34평',w:'3주',c:['#e8eef0','#0f7c86','#c8894a']},
+ {t:'욕실 2곳 리모델링',d:'건식 세면대 분리와 미끄럼 방지 타일',a:'29평',w:'2주',c:['#f1f1ee','#9aa6a8','#0f7c86']}];
+function room(c){return `<svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="${c[0]}"/><rect y="128" width="320" height="52" fill="${c[1]}"/><rect x="200" y="24" width="90" height="80" rx="4" fill="#fff"/><rect x="206" y="30" width="78" height="68" fill="#cfe7ea"/><rect x="30" y="92" width="140" height="40" rx="10" fill="${c[2]}"/><rect x="30" y="78" width="140" height="24" rx="9" fill="${c[2]}" opacity=".8"/><path d="M110 0v30" stroke="#333" stroke-width="2"/><path d="M98 30h24l-5 12h-14z" fill="${c[1]}"/></svg>`}
+document.getElementById('cases').innerHTML=cases.map(x=>`<article class="case">${room(x.c)}<div><h3>${x.t}</h3><p>${x.d}</p><div class="meta"><span>${x.a}</span><span>공사 ${x.w}</span></div></div></article>`).join('');
+const st=[['상담 신청','평형·예산·원하는 공사를 남겨 주세요.'],['현장 실측','방문해 치수와 상태를 확인합니다.'],['견적·공정표','항목별 견적서와 주차별 일정을 드립니다.'],['시공','매주 진행 사진으로 공정을 알려 드립니다.'],['입주·A/S','입주 후 1년 동안 하자를 보수합니다.']];
+document.getElementById('st').innerHTML=st.map(s=>`<li><h3>${s[0]}</h3><p>${s[1]}</p></li>`).join('');
+const sc=['도배·바닥','주방','욕실','샷시·창호','조명·전기','전체 리모델링'];
+document.getElementById('scope').innerHTML=sc.map((s,i)=>`<label><input type="checkbox" value="${s}" id="sc${i}">${s}</label>`).join('');
+const f=document.getElementById('f'),m=document.getElementById('msg');
+f.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const v=id=>document.getElementById(id).value.trim();
+ m.style.display='block';
+ if(!v('nm')||!v('ph')||!document.getElementById('ok').checked){m.textContent='성함, 연락처, 개인정보 수집 동의를 확인해 주세요.';return}
+ if(isDup(v('ph'))){m.textContent='이 번호로 방금 신청이 접수되었습니다. 10분 안에 같은 번호로 다시 보내면 중복으로 막아 둡니다.';return}
+ const row={utm:UTM,time:new Date().toLocaleString('ko-KR'),name:v('nm'),phone:v('ph'),size:v('sz'),budget:v('bd'),scope:[...document.querySelectorAll('#scope input:checked')].map(x=>x.value).join(', '),move:v('mv')};
+ markSent(v('ph'));
+ if(ENDPOINT){try{await fetch(ENDPOINT,{method:'POST',mode:'no-cors',body:JSON.stringify(row)});m.textContent='신청이 접수되었습니다. 하루 안에 연락드리겠습니다.';f.reset();return}catch(err){m.textContent='전송이 원활하지 않습니다. 번거로우시겠지만 전화 02-555-0147로 연락 주세요.';return}}
+ m.textContent=`${row.name}님 신청이 접수된 모습입니다. 샘플 페이지라 실제로 전송되지는 않습니다. 납품 시에는 신청 내용(평형·예산·공사 범위 포함)이 업체 구글 시트에 한 줄씩 쌓입니다.`;
+});
+}
+</script>
+</body>
+</html>
