@@ -291,6 +291,9 @@ const SHEET_FN = { forge: openForge,
       if (sameFac || p.custom){ const gro = Object.entries(p.gro||{}).filter(([, v]) => v > 0), xs = Object.entries(p.xp||{}).filter(([k]) => p[k] < 100);
         if (gro.length || xs.length) body += `<div class="relw"><span class="small muted">전공 성장${p.custom ? '(내 장수 · 세 배 빠름, 평생 +40)' : '(이번 판 +12까지)'}</span>${gro.map(([k, v]) => `<span class="chip up">${ST[k]} +${v}</span>`).join('')}${xs.sort((a, b) => b[1]/xpNeed(p[b[0]]) - a[1]/xpNeed(p[a[0]])).slice(0, 2).map(([k, v]) => `<span class="chip">${ST[k]} 다음 칸 ${Math.min(99, Math.round(v/xpNeed(p[k])*100))}%</span>`).join('')}</div>`; }
       if (G.role==='ruler' && sameFac){ const R = relList(p.id); if (R.length) body += `<div class="relw"><span class="small muted">동료 사이</span>${R.map(([o, v, pr]) => `<span class="chip ${v >= 0 ? 'up' : 'down'}">${pr==='sworn' ? '의형제 ' : pr==='feud' ? '반목 ' : ''}${esc(o.n)} ${v > 0 ? '+' : ''}${Math.round(v)}</span>`).join('')}</div>`; }
+      { const why = wedWhyNot(p); if (why !== 'x'){ const h = HUSBAND[p.id]; /* 2026-12-14 여장수·이름 있는 여인에게 청혼 (시기상 미혼일 때) */
+        body += `<div class="card" style="margin:8px 0;padding:10px"><div class="row between"><b>혼인</b><span class="small muted">${h && h[0]!=='xiandi' ? `역사: ${h[1]}년 ${esc(J(person(h[0]) ? person(h[0]).n : '', '과'))} 혼인` : '역사에 정해진 혼처 없음'}</span></div>
+          ${why ? `<p class="small muted" style="margin:6px 0 0">${why}</p>` : `<button class="btn2" id="wedP" style="margin-top:6px;width:100%" ${G.ap>0?'':'disabled'}>${esc(p.n)}에게 청혼 · 받아들일 가능성 약 ${Math.round(wedChance(p)*100)}%</button>`}</div>`; } }
       if (canTalk) body += `<div class="choices">${modes.map(([k,t,s])=>`<button class="choice" data-mode="${k}" ${G.ap>0&&(k!=='gift'||G.gold>=60)?'':'disabled'}><span>${t}</span>${s?`<span class="p">${ST[s]} ${Math.round(check(s,55)*100)}%</span>`:''}</button>`).join('')}</div>`;
       else body += '<p class="small muted">같은 세력이거나 같은 성에 있어야 교류할 수 있다.</p>';
       if (G.role==='ruler' && sameFac && !p.army && G.phase==='act'){
@@ -303,13 +306,13 @@ const SHEET_FN = { forge: openForge,
       }
       if (G.role==='ruler' && p.fac==='free' && !p.army && city(p.city).owner===G.pfac && G.phase==='act') body += `<button class="btn fac" id="recruit" ${G.ap>0?'':'disabled'}>등용한다 (${Math.round(clamp(.45+(me().c-60)/80+bond(p.id)/200,.05,.95)*100)}%)</button>`;
       if (G.role==='ruler' && p.fac!=='free' && p.fac!==G.pfac && !p.army && city(p.city).adj.some(a=>city(a).owner===G.pfac) && G.phase==='act') body += `<button class="btn2" id="recruit" ${G.ap>0&&G.gold>=100?'':'disabled'}>빼내 오기 (금 100 · ${Math.round(clamp(.1+(me().c-60)/100+bond(p.id)/150-p.loy/300,.03,.7)*100)}%)</button>`;
-      if (spList().length<MAXSP() && !isInlawId(p.id) && bond(p.id)>=50 && sameFac && !p.fam && ageOf(me())>=15 && G.phase==='act') body += `<button class="btn2" id="marryP" ${G.ap>0?'':'disabled'}>${esc(brideOf(p))}와(과) 혼인을 청한다</button>`;
+      if (!p.female && spList().length<MAXSP() && !isInlawId(p.id) && bond(p.id)>=50 && sameFac && !p.fam && ageOf(me())>=15 && G.phase==='act') body += `<button class="btn2" id="marryP" ${G.ap>0?'':'disabled'}>${esc(brideOf(p))}와(과) 혼인을 청한다</button>`;
     }
     body += '<button class="btn2" data-close>닫기</button>';
     const bg = sheet(body);
     bg.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { bg.remove(); doAct('social', arg, b.dataset.mode); });
     const on = (id, fn) => { const el = bg.querySelector(id); if (el) el.onclick = () => { bg.remove(); fn(); }; };
-    on('#reward', () => doAct('reward', arg)); on('#promoteP', () => doAct('promote', arg)); on('#jailP', () => doAct('jail', arg)); on('#releaseP', () => doAct('release', arg)); on('#execP', () => doAct('execute', arg)); on('#recruit', () => doAct('recruit', arg)); on('#marryP', () => doAct('marry', arg)); on('#appointP', () => doAct('appoint', arg));
+    on('#wedP', () => doAct('wedNamed', arg)); on('#reward', () => doAct('reward', arg)); on('#promoteP', () => doAct('promote', arg)); on('#jailP', () => doAct('jail', arg)); on('#releaseP', () => doAct('release', arg)); on('#execP', () => doAct('execute', arg)); on('#recruit', () => doAct('recruit', arg)); on('#marryP', () => doAct('marry', arg)); on('#appointP', () => doAct('appoint', arg));
     bg.querySelectorAll('[data-send]').forEach(b => b.onclick = () => { bg.remove(); doAct('assign', arg, b.dataset.send); });
   },
   army: arg => {

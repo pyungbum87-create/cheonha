@@ -31,6 +31,18 @@ class Clan {
 /* ---------------- 이름 있는 여인과의 혼인 ---------------- */
 const HUSBAND = { bianshi:['cao',179], dingshi:['cao',175], mishi:['liubei',196], ganshi:['liubei',194], wushi:['sunjian',175], yanshi:['lvbu',180], fushou:['xiandi',195], dongguiren:['xiandi',195],
   zhenshi:['yuanxi',196], daqiao:['sunce',199], xiaoqiao:['zhouyu',199], diaochan:['lvbu',192], huangshi_zg:['zhugeliang',200], zoushi:['zhangji',190], sunfuren:['liubei',209], caiyan:['xiandi',999] };
+/* 청혼 성공 확률: 인연·내 매력, 다른 세력 사람이면 조금 낮음 */
+const wedChance = p => clamp(.3 + (bond(p.id)-50)/100 + (me().c-50)/150 - (p.fac!=='free' && p.fac!==G.pfac ? .15 : 0), .1, .9);
+/* 인물 창용: 지금 청혼할 수 있나, 안 되면 까닭 */
+function wedWhyNot(p){
+  if (!p || !p.female || p.id===G.pid || me().female) return 'x';
+  if (p.wed) return p.wed===G.pid ? '이미 그대의 부인이다' : '이미 혼인했다';
+  const h = HUSBAND[p.id];
+  if (!canWedNamed(p)) return ageOf(p) < 16 ? '아직 어리다' : ageOf(p) > 40 ? '혼인할 나이가 지났다' : h ? `이미 ${h[0]==='xiandi' ? '황실에 든' : J(person(h[0]) ? person(h[0]).n : '다른 이', '과') + ' 혼인한'} 몸이다` : '지금은 청혼할 수 없다';
+  if (spList().length >= MAXSP()) return '부인 자리가 가득 찼다'; if (ageOf(me()) < 15) return '그대가 아직 어리다';
+  if (bond(p.id) < 50) return `인연 50부터 (지금 ${bond(p.id)})`;
+  return '';
+}
 function canWedNamed(p){
   if (!p || !p.female || !active(p) || p.wed || p.id===G.pid || me().female) return false;
   if (ageOf(p) < 16 || ageOf(p) > 40) return false;
@@ -38,7 +50,8 @@ function canWedNamed(p){
   if (h && h[0]==='xiandi'){ const hp = person('xiandi'); if (hp && hp.alive && p.id!=='caiyan') return false; }
   return true;
 }
-const namedBrides = () => npcs().filter(p => canWedNamed(p) && (p.city===G.city || bond(p.id)>=30)).sort((a,b) => bond(b.id)-bond(a.id)).slice(0,4);
+/* 2026-12-14 여장수 등 이름 있는 여인: 같은 성·같은 세력이거나 인연 30 이상이면 혼인 목록에 보임(인물 창에서는 언제든 청혼 가능 여부를 볼 수 있음) */
+const namedBrides = () => npcs().filter(p => canWedNamed(p) && (p.city===G.city || (G.pfac && p.fac===G.pfac) || bond(p.id)>=30)).sort((a,b) => bond(b.id)-bond(a.id)).slice(0,4);
 const ACT = {
   train(){ const cost = G.role==='ruler' ? 60 : 0; if (!spend(cost)) return; const v = G.role==='ruler'?5:6 + (G.path==='mu' ? pathLv() : 0); G.train = clamp(G.train+v); if (G.role==='officer') G.merit += 1;
     toast('병사들이 땀을 흘렸다.', [[`훈련 +${v}`,true], ...(cost?[[`금 -${cost}`,false]]:[])]); },
@@ -305,7 +318,7 @@ const ACT = {
   },
   wedNamed(id){
     const p = person(id); if (spList().length>=MAXSP() || ageOf(me())<15 || !canWedNamed(p) || bond(id)<50 || !spend(0)) return;
-    const ch = clamp(.3 + (bond(id)-50)/100 + (me().c-50)/150, .1, .9);
+    const ch = wedChance(p);
     if (Math.random() < ch){
       addSpouse({ n:p.n, st:{ m:p.m, i:p.i, l:p.l, c:p.c }, from:null, named:p.id, y:G.year, look:lookOf(p) });
       p.wed = G.pid; p.fam = 1; p.fac = G.pfac || 'free'; p.city = G.city; p.loy = 100; G.bond[id] = 100;
