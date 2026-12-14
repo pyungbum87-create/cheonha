@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>난세 전투 테스트</title>
+<meta name="claude:search" content="삼국지풍 들판 전장에서 백마 탄 장수를 8방향으로 몰고 창을 내질러 보는 동작·공격 확인용 게임 시제품. 방패병과 궁병이 반응하고, 아군 기병 돌격과 8방향 진입 시연, 판정 범위 보기를 켤 수 있다. 위에서 내려다보는 전략 전투 게임 화면처럼 보인다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b130c;--ink:#f3e6cc;--gold:#d8a94a;--red:#b8322a;--teal:#2f6b63}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 "Noto Sans KR",sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100%;display:flex;flex-direction:column;align-items:center;background:radial-gradient(ellipse at top,#3a2716,#140d07 70%)}
+header{width:100%;max-width:760px;display:flex;align-items:center;gap:10px;padding:8px 12px 6px}
+h1{font:800 22px/1.05 "Nanum Myeongjo",serif;margin:0;color:var(--gold);letter-spacing:.02em;white-space:nowrap}
+#hud{margin-left:auto;font-size:13px;color:#e8d6b0;text-align:right;line-height:1.3}
+#hud b{color:#fff}
+#tools{width:100%;max-width:760px;display:flex;gap:6px;padding:0 10px 6px;overflow-x:auto;scrollbar-width:none}
+#tools button{flex:none;height:36px;padding:0 12px;border-radius:18px;border:1px solid #6b5030;background:#2a1d10;color:var(--ink);font:700 13px "Noto Sans KR",sans-serif;cursor:pointer}
+#tools button.on{background:var(--gold);color:#22160a;border-color:var(--gold)}
+#tools button:focus-visible,.pad:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#stage{position:relative;flex:1;width:100%;display:flex;justify-content:center;align-items:flex-start;min-height:0}
+#wrap{position:relative;aspect-ratio:2/3;height:100%;max-width:100%;border-radius:6px;overflow:hidden;box-shadow:0 0 0 2px #5a3f22,0 10px 40px #000a}
+canvas{display:block;width:100%;height:100%}
+.pad{position:absolute;border-radius:50%;border:3px solid #f3e6cc99;color:#fff;font:800 17px "Nanum Myeongjo",serif;display:grid;place-items:center;cursor:pointer;touch-action:none}
+#atk{right:4%;bottom:4%;width:22%;aspect-ratio:1;background:radial-gradient(circle at 40% 35%,#d24a3c,#7a1b15)}
+#cav{right:6%;bottom:calc(4% + 24% );width:15%;aspect-ratio:1;background:radial-gradient(circle at 40% 35%,#3f8c80,#1c4741);font-size:14px}
+.pad:active,.pad.down{transform:scale(.93);filter:brightness(1.25)}
+#msg{position:absolute;left:0;right:0;top:40%;text-align:center;font:800 34px "Nanum Myeongjo",serif;color:#fff;text-shadow:0 2px 8px #000;pointer-events:none;opacity:0;transition:opacity .3s}
+#help{position:absolute;left:3%;bottom:3%;font-size:12px;color:#fff;opacity:.85;text-shadow:0 1px 3px #000;pointer-events:none;max-width:60%}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#140d07;font-size:15px}
+</style>
+<div id="app">
+  <header>
+    <h1>난세 · 장판의 들판</h1>
+    <div id="hud">불러오는 중…</div>
+  </header>
+  <div id="tools">
+    <button id="bDemo">8방향 진입 시연</button>
+    <button id="bTurn">대각선→옆 전환</button>
+    <button id="bBox">판정 보기</button>
+    <button id="bSlow">느리게 ×0.3</button>
+    <button id="bGod">무적</button>
+    <button id="bReset">다시 시작</button>
+  </div>
+  <div id="stage">
+    <div id="wrap">
+      <canvas id="cv" width="1024" height="1536"></canvas>
+      <div class="pad" id="cav" role="button" tabindex="0" aria-label="아군 기병 돌격">돌격</div>
+      <div class="pad" id="atk" role="button" tabindex="0" aria-label="창 공격">찌르기</div>
+      <div id="help">화면을 누르고 끌면 이동 · PC: WASD/방향키 이동, J·스페이스 찌르기, C 돌격</div>
+      <div id="msg"></div>
+      <div id="load">그림 불러오는 중…</div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const ZY = __ZY__;
+const W = 1024, H = 1536;
+const ANCH = __ANCH__; // 그림별 발 위치(x)
+for (const k in ANCH) if (/^(dead_|drop_|zfa|zid_)/.test(k)) ANCH[k][0] = null;
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+
+/* ---------- 설정 값(밸런스 표) ---------- */
+const CFG = {
+  player: { speed: 300, accel: 1400, hp: 10, regen: 3, radius: 42, size: 1.3 },
+  attack: { frames: [['zatk1', .08], ['zatk3', .10], ['zatk4', .14], ['zatk2', .13]], activeFrom: .17, activeTo: .32, reach: 100, radius: 74, scale: .85 * 1.3 },
+  shield: { hp: 3, speed: 42, notice: 330, stop: 96, pokeGap: 1.5, scale: .62 },
+  archer: { hp: 1, range: 760, drawTime: .55, restMin: 1.1, restMax: 2.4, scale: .62 },
+  arrow: { flight: .95, hitR: 34 },
+  cav: { speed: 330, scale: .66, count: 13 },
+  front: { frames: [['zfa1', .08], ['zfa2', .10], ['zfa3', .14], ['zfa4', .13]], scale: 1 },
+  idle: { scale: 1 },
+  brute: { hp: 4, speed: 50, notice: 360, reach: 92, windup: .5, chop: .28, rest: 1.1, dmg: 2, scale: .66 },
+  general: { hp: 10, speed: 58, notice: 300, reach: 105, windup: .45, slash: .25, rest: .7, dmg: 2, scale: .76 },
+  ally: { hp: 3, notice: 115, gap: 1.2, scale: .58 },
+  corpse: .62
+};
+const DIRS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'];
+const DIRVEC = DIRS.map((_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
+
+/* ---------- 그림 불러오기 ---------- */
+class Assets {
+  static names = ['field', 'shield1', 'shield2', 'shield3', 'shield4', 'cav1', 'cav2', 'arch1', 'arch2', 'zatk1', 'zatk2', 'zatk3', 'zatk4', 'zy-n', 'zy-ne', 'zy-e', 'zy-se', 'zy-s', 'zfa1', 'zfa2', 'zfa3', 'zfa4', 'zid_s1', 'zid_s2', 'zid_e1', 'zid_e2', 'axe1', 'axe2', 'axe3', 'axe4', 'ally1', 'ally2', 'ally3', 'ally4', 'gen1', 'gen2', 'gen3', 'gen4', 'dead_shield', 'dead_arch', 'dead_axe', 'dead_ally', 'drop_bows', 'banner'];
+  static img = {};
+  static load(onStep) {
+    let n = 0;
+    return Promise.all(Assets.names.map(k => new Promise((ok, bad) => {
+      const im = new Image();
+      im.onload = () => { Assets.img[k] = im; onStep(++n, Assets.names.length); ok(); };
+      im.onerror = () => bad(k);
+      im.src = 'img/' + k + '.webp';
+    })));
+  }
+}
+
+/* ---------- 그리기 도우미 ---------- */
+const Draw = {
+  shadow(x, y, rx, ry, a = .32) {
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#2a1606';
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  },
+  // 발 기준점(ax, ay: 그림 안 좌표)을 화면 (x,y)에 맞춰 그림
+  sprite(im, x, y, s, ax, ay, flip = false, alpha = 1, flash = 0, rot = 0) {
+    ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (flip) ctx.scale(-1, 1);
+    ctx.globalAlpha = alpha;
+    if (flash > 0) ctx.filter = `brightness(${1 + flash * 2.2}) saturate(${1 - flash * .6})`;
+    ctx.drawImage(im, -ax * s, -ay * s, im.width * s, im.height * s);
+    ctx.restore();
+  },
+  // 이름으로 그리기: 발 위치 표를 써서 무기 길이가 달라도 몸이 튀지 않게
+  unit(name, x, y, s, flip = false, alpha = 1, flash = 0, rot = 0) {
+    const im = Assets.img[name], a = ANCH[name], ax = a && a[0] != null ? a[0] : im.width / 2;
+    this.sprite(im, x, y, s, ax, im.height, flip, alpha, flash, rot);
+  }
+};
+
+/* ---------- 입력 ---------- */
+class Input {
+  #keys = new Set(); #stick = null; #atkQueued = false; #cavQueued = false;
+  constructor(canvas) {
+    addEventListener('keydown', e => {
+      const k = e.key.toLowerCase(); this.#keys.add(k);
+      if (k === 'j' || k === ' ') { this.#atkQueued = true; e.preventDefault(); }
+      if (k === 'c') this.#cavQueued = true;
+      if (k.startsWith('arrow')) e.preventDefault();
+    });
+    addEventListener('keyup', e => this.#keys.delete(e.key.toLowerCase()));
+    addEventListener('blur', () => this.#keys.clear());
+    const toLocal = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+    canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); const p = toLocal(e); this.#stick = { id: e.pointerId, ox: p[0], oy: p[1], x: p[0], y: p[1] }; });
+    canvas.addEventListener('pointermove', e => { if (this.#stick && this.#stick.id === e.pointerId) { const p = toLocal(e); this.#stick.x = p[0]; this.#stick.y = p[1]; } });
+    const end = e => { if (this.#stick && this.#stick.id === e.pointerId) this.#stick = null; };
+    canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+    const bindPad = (el, fn) => {
+      el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.classList.add('down'); fn(); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => el.addEventListener(t, () => el.classList.remove('down')));
+      el.addEventListener('keydown', e => { if (e.key === 'Enter') fn(); });
+    };
+    bindPad($('atk'), () => this.#atkQueued = true);
+    bindPad($('cav'), () => this.#cavQueued = true);
+  }
+  get stick() { return this.#stick; }
+  move() {
+    const k = this.#keys; let x = 0, y = 0;
+    if (k.has('a') || k.has('arrowleft')) x--; if (k.has('d') || k.has('arrowright')) x++;
+    if (k.has('w') || k.has('arrowup')) y--; if (k.has('s') || k.has('arrowdown')) y++;
+    const s = this.#stick;
+    if (s) { const dx = s.x - s.ox, dy = s.y - s.oy, d = Math.hypot(dx, dy); if (d > 14) { const m = Math.min(1, d / 90); x = dx / d * m; y = dy / d * m; } }
+    const d = Math.hypot(x, y); return d > 1 ? [x / d, y / d] : [x, y];
+  }
+  takeAttack() { const a = this.#atkQueued; this.#atkQueued = false; return a; }
+  takeCavalry() { const a = this.#cavQueued; this.#cavQueued = false; return a; }
+}
+
+/* ---------- 이벤트 버스(객체 사이 알림) ---------- */
+class Bus {
+  #h = {};
+  on(t, f) { (this.#h[t] ||= []).push(f); }
+  emit(t, d) { (this.#h[t] || []).forEach(f => f(d)); }
+}
+
+/* ---------- 기본 객체 ---------- */
+class Entity {
+  constructor(game, x, y) { this.game = game; this.x = x; this.y = y; this.dead = false; }
+  update(dt) {}
+  draw() {}
+  get sortY() { return this.y; }
+}
+
+/* 체력 있는 병사의 공통 틀 */
+class Unit extends Entity {
+  #hp; flash = 0; dying = 0; push = [0, 0]; corpse = null; target = null;
+  constructor(game, x, y, hp, team) { super(game, x, y); this.#hp = hp; this.maxHp = hp; this.team = team; }
+  get hp() { return this.#hp; }
+  get alive() { return this.#hp > 0; }
+  // 맞기: 막을지·얼마나 밀릴지는 각 병종이 onHit에서 결정
+  takeDamage(dmg, fromX, fromY, knock = 26, pierce = false) {
+    if (!this.alive) return false;
+    const r = pierce ? { dmg, knock: 1.5 } : this.onHit(dmg, fromX, fromY);
+    const d = Math.hypot(this.x - fromX, this.y - fromY) || 1;
+    this.push = [(this.x - fromX) / d * knock * r.knock, (this.y - fromY) / d * knock * r.knock];
+    this.flash = 1;
+    if (r.dmg > 0) { this.#hp = Math.max(0, this.#hp - r.dmg); this.game.bus.emit('hit', { unit: this, dmg: r.dmg }); }
+    else this.game.bus.emit('block', { unit: this });
+    if (!this.alive) { this.dying = 0.001; this.game.bus.emit('death', { unit: this }); }
+    return true;
+  }
+  heal(v) { this.#hp = Math.min(this.maxHp, this.#hp + v); }
+  revive() { this.#hp = this.maxHp; }
+  onHit(dmg) { return { dmg, knock: 1 }; }
+  stepCommon(dt) {
+    this.flash = Math.max(0, this.flash - dt * 5);
+    this.x += this.push[0] * dt * 8; this.y += this.push[1] * dt * 8;
+    this.push = this.push.map(v => v * Math.max(0, 1 - dt * 8));
+    if (this.dying) { this.dying += dt; if (this.dying > (this.corpse ? 7 : 2.2)) this.dead = true; }
+  }
+  foes() { return this.team === 'enemy' ? this.game.allies() : this.game.enemies(); }
+  nearestFoe(maxD) {
+    let best = null, bd = maxD;
+    for (const f of this.foes()) { if (!f.alive) continue; const d = Math.hypot(f.x - this.x, (f.y - this.y) * 1.2); if (d < bd) { bd = d; best = f; } }
+    return [best, best ? bd : Infinity];
+  }
+  strike(f, dmg) { if (f === this.game.player) f.hurt(dmg, this.x, this.y); else f.takeDamage(dmg, this.x, this.y, 22); }
+  get facingRight() { const t = this.target && this.target.alive ? this.target : this.game.player; return t.x > this.x; }
+  // 쓰러지기: 옆으로 넘어지고 서서히 사라짐
+  drawFallen(im, s, flip) {
+    if (this.corpse && this.dying > .22) {
+      const a = this.dying < 5.6 ? 1 : Math.max(0, 1 - (this.dying - 5.6) / 1.2);
+      return Draw.unit(this.corpse, this.x, this.y + 6, CFG.corpse, flip, a);
+    }
+    const t = Math.min(1, this.dying / .35), a = this.dying < 1.4 ? 1 : Math.max(0, 1 - (this.dying - 1.4) / .8);
+    Draw.shadow(this.x, this.y, 30, 9, .25 * a);
+    Draw.sprite(im, this.x, this.y, s, im.width / 2, im.height, flip, a, this.flash, (flip ? -1 : 1) * t * 1.45);
+  }
+}
+
+/* ---------- 조운 ---------- */
+class ZhaoYun extends Unit {
+  vx = 0; vy = 0; dir = 2; prevDir = 2; blend = 0; stride = 0; frame = 0; lastFrame = 0;
+  attackT = -1; hitSet = new Set(); side = 1; hurtCD = 0; regenT = 0; auto = null;
+  constructor(game, x, y) { super(game, x, y, CFG.player.hp, 'ally'); }
+  get attacking() { return this.attackT >= 0; }
+  startAttack() { if (this.attacking) return; this.attackT = 0; this.hitSet.clear(); this.game.bus.emit('swing'); }
+  // 이동 벡터 → 8방향(경계에서 떨리지 않게 여유각을 둔다)
+  #pickDir(vx, vy) {
+    const a = Math.atan2(vy, vx), cur = this.dir * Math.PI / 4;
+    let diff = Math.abs(((a - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+    if (diff < Math.PI / 8 + 0.14) return this.dir;
+    return (Math.round(a / (Math.PI / 4)) + 8) % 8;
+  }
+  update(dt) {
+    this.stepCommon(dt);
+    if (this.hurtCD > 0) this.hurtCD -= dt;
+    this.regenT += dt; if (this.regenT > CFG.player.regen) { this.regenT = 0; this.heal(1); }
+    const g = this.game;
+    let [mx, my] = this.auto ? this.auto.steer(this, dt) : g.input.move();
+    if (!this.auto && g.input.takeAttack()) this.startAttack();
+    const sp = CFG.player.speed * (this.attacking ? .55 : 1);
+    const tx = mx * sp, ty = my * sp, k = Math.min(1, CFG.player.accel * dt / sp);
+    this.vx += (tx - this.vx) * k; this.vy += (ty - this.vy) * k;
+    this.x += this.vx * dt; this.y += this.vy * dt;
+    if (!this.auto) { this.x = Math.max(40, Math.min(W - 40, this.x)); this.y = Math.max(120, Math.min(H - 20, this.y)); }
+    const v = Math.hypot(this.vx, this.vy);
+    if (v > 25) {
+      const nd = this.#pickDir(this.vx, this.vy);
+      if (nd !== this.dir) { this.prevDir = this.dir; this.dir = nd; this.blend = 1; this.lastFrameForBlend = this.frame; }
+      if (Math.abs(this.vx) > 30) this.side = this.vx > 0 ? 1 : -1;
+    }
+    this.blend = Math.max(0, this.blend - dt / .12);
+    // 보폭 진행은 달린 거리로 계산 → 방향을 바꿔도 이어서 재생
+    this.stride = (this.stride + v * dt / (CFG.player.speed * .5)) % 1;
+    this.frame = ZhaoYun.frameAt(this.stride);
+    g.fx.trail(this, this.x, this.y, this.vx, this.vy, dt);
+    if (this.frame !== this.lastFrame && (this.frame === 2 || this.frame === 4) && v > 120) g.fx.kick(this.x, this.y, this.vx, this.vy);
+    this.lastFrame = this.frame;
+    if (this.attacking) this.#updateAttack(dt);
+  }
+  static cum = (() => { const d = ZY.frame_duration_ms, t = d.reduce((a, b) => a + b, 0); let c = 0; return d.map(v => (c += v) / t); })();
+  static frameAt(p) { return ZhaoYun.cum.findIndex(c => p < c); }
+  get aimVec() { return DIRVEC[this.dir]; }
+  get hitCircle() { const [ax, ay] = this.aimVec; return { x: this.x + ax * CFG.attack.reach, y: this.y - 40 + ay * CFG.attack.reach, r: CFG.attack.radius }; }
+  get activeHit() { const a = CFG.attack; return this.attackT >= a.activeFrom && this.attackT <= a.activeTo; }
+  #updateAttack(dt) {
+    this.attackT += dt;
+    if (this.activeHit) {
+      const c = this.hitCircle;
+      for (const e of this.game.enemies()) {
+        if (!e.alive || this.hitSet.has(e)) continue;
+        if (Math.hypot(e.x - c.x, (e.y - 30) - c.y) < c.r + 26) { this.hitSet.add(e); e.takeDamage(1, this.x, this.y, 34); }
+      }
+    }
+    const total = CFG.attack.frames.reduce((a, f) => a + f[1], 0);
+    if (this.attackT > total) this.attackT = -1;
+  }
+  hurt(d, fx, fy) { if (this.hurtCD > 0 || this.game.god) { if (this.game.god) this.flash = .6; return; } this.hurtCD = .6; this.takeDamage(d, fx, fy, 14); }
+  #drawRun(dirIdx, frameIdx, alpha) {
+    const m = ZY.direction_map[DIRS[dirIdx]], sh = ZY.sheets[m.sheet], f = sh.frames[frameIdx], im = Assets.img['zy-' + m.sheet];
+    const [rx, ry, rw, rh] = f.r, [gx, gy] = f.g, s = sh.scale * CFG.player.size;
+    ctx.save(); ctx.translate(this.x, this.y); if (m.flip_x) ctx.scale(-1, 1);
+    ctx.globalAlpha = alpha;
+    if (this.flash > 0) ctx.filter = `brightness(${1 + this.flash * 2}) saturate(.5)`;
+    ctx.drawImage(im, rx, ry, rw, rh, -gx * s, -gy * s, rw * s, rh * s);
+    ctx.restore();
+  }
+  draw() {
+    const v = Math.hypot(this.vx, this.vy), bob = [0, .4, 1, .3, .7, .2][this.frame];
+    Draw.shadow(this.x, this.y, 66 - bob * 8, 16 - bob * 3, .34);
+    const front = [1, 2, 3].includes(this.dir);
+    if (this.attacking) {
+      let t = this.attackT, im;
+      const seq = front ? CFG.front.frames : CFG.attack.frames;
+      for (const [n, d] of seq) { im = n; if (t < d) break; t -= d; }
+      if (front) Draw.unit(im, this.x, this.y + 2, CFG.front.scale, this.dir === 1, 1, this.flash);
+      else { const img = Assets.img[im], left = [4, 5].includes(this.dir) ? true : [7, 0].includes(this.dir) ? false : this.side < 0;
+        Draw.sprite(img, this.x, this.y + 4, CFG.attack.scale, img.width * .5, img.height, left, 1, this.flash); }
+    } else if (v < 25 && !this.auto) {
+      // 멈춤: 정면 계열이면 정면 대기, 아니면 옆 대기(숨쉬기 두 장 번갈아)
+      const b = (performance.now() / 700 | 0) % 2;
+      if (front) Draw.unit(b ? 'zid_s2' : 'zid_s1', this.x, this.y + 2, CFG.idle.scale, false, 1, this.flash);
+      else Draw.unit(b ? 'zid_e2' : 'zid_e1', this.x, this.y + 2, CFG.idle.scale, [3, 4, 5].includes(this.dir) || ([6, 2].includes(this.dir) && this.side < 0), 1, this.flash);
+    } else {
+      if (this.blend > 0) this.#drawRun(this.prevDir, this.frame, this.blend);
+      this.#drawRun(this.dir, this.frame, 1 - this.blend * .5);
+    }
+  }
+  drawDebug() {
+    ctx.save(); ctx.lineWidth = 3;
+    ctx.strokeStyle = '#4cf'; ctx.beginPath(); ctx.arc(this.x, this.y - 40, CFG.player.radius, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(this.x - 8, this.y); ctx.lineTo(this.x + 8, this.y); ctx.moveTo(this.x, this.y - 8); ctx.lineTo(this.x, this.y + 8); ctx.stroke();
+    if (this.attacking) {
+      const c = this.hitCircle; ctx.strokeStyle = this.activeHit ? '#ff3b2f' : '#ffd24a';
+      ctx.fillStyle = this.activeHit ? '#ff3b2f44' : '#0000'; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 7); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+/* ---------- 적 방패병 ---------- */
+class ShieldSoldier extends Unit {
+  state = 'idle'; t = Math.random(); recoil = 0; guard = true; guardCD = 0; pokeT = 0; poke = 0;
+  constructor(game, x, y) { super(game, x, y, CFG.shield.hp, 'enemy'); this.home = [x, y]; this.corpse = 'dead_shield'; }
+  onHit(dmg, fx) {
+    this.recoil = .32;
+    const facing = this.facingRight ? 1 : -1, front = Math.sign(fx - this.x) === facing || Math.abs(fx - this.x) < 20;
+    if (this.guard && front) { this.guard = false; this.guardCD = 1.6; return { dmg: 0, knock: .6 }; } // 첫 타는 방패로 막고 자세가 무너짐
+    return { dmg, knock: 1 };
+  }
+  update(dt) {
+    this.stepCommon(dt); if (!this.alive) return;
+    this.t += dt; this.recoil = Math.max(0, this.recoil - dt); this.poke = Math.max(0, this.poke - dt);
+    if (this.guardCD > 0) { this.guardCD -= dt; if (this.guardCD <= 0) this.guard = true; }
+    if (this.game.frozen) return;
+    const [p, d] = this.nearestFoe(CFG.shield.notice); this.target = p;
+    this.state = 'idle'; if (!p) return;
+    const dx = p.x - this.x, dy = p.y - this.y;
+    if (this.recoil > 0) return;
+    if (d < CFG.shield.notice && d > CFG.shield.stop) { this.x += dx / d * CFG.shield.speed * dt; this.y += dy / d * CFG.shield.speed * dt; this.state = 'walk'; }
+    else if (d <= CFG.shield.stop + 10) {
+      this.state = 'brace'; this.pokeT += dt;
+      if (this.pokeT > CFG.shield.pokeGap) { this.pokeT = 0; this.poke = .25; this.strike(p, 1); }
+    }
+  }
+  draw() {
+    const sc = CFG.shield.scale, flip = this.facingRight;
+    if (!this.alive) return this.drawFallen(Assets.img.shield3, sc, flip);
+    let k = 'shield1';
+    if (this.recoil > 0) k = 'shield3';
+    else if (this.poke > 0) k = 'shield4';
+    else if (this.state === 'walk') k = (this.t * 3.2 | 0) % 2 ? 'shield4' : 'shield1';
+    else if (this.state === 'brace' && this.guard) k = 'shield2';
+    const im = Assets.img[k];
+    Draw.shadow(this.x, this.y, 28, 8);
+    Draw.sprite(im, this.x, this.y, sc, im.width * .5, im.height, flip, 1, this.flash);
+    if (!this.guard) { ctx.save(); ctx.fillStyle = '#ffd24a'; ctx.font = '700 18px Noto Sans KR'; ctx.textAlign = 'center'; ctx.fillText('자세 무너짐', this.x, this.y - 96); ctx.restore(); }
+  }
+  drawDebug() {
+    ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = this.guard ? '#7cf' : '#fa4';
+    ctx.beginPath(); ctx.arc(this.x, this.y - 30, 26, 0, 7); ctx.stroke(); ctx.restore();
+  }
+}
+
+/* ---------- 적 궁병 ---------- */
+class Archer extends Unit {
+  phase = 'rest'; t = Math.random() * 2;
+  constructor(game, x, y) { super(game, x, y, CFG.archer.hp, 'enemy'); this.corpse = 'dead_arch'; }
+  update(dt) {
+    this.stepCommon(dt); if (!this.alive || this.game.frozen) return;
+    this.t -= dt;
+    if (this.phase === 'rest' && this.t <= 0) {
+      // 조운을 주로 노리고, 가끔 아군 진형에 쏜다
+      const pl = this.game.player, inR = u => u.alive && Math.hypot(u.x - this.x, u.y - this.y) < CFG.archer.range;
+      const pool = [...this.game.allies()].filter(u => u !== pl && inR(u));
+      this.target = inR(pl) && (Math.random() < .6 || !pool.length) ? pl : pool[Math.random() * pool.length | 0];
+      if (this.target) { this.phase = 'draw'; this.t = CFG.archer.drawTime; }
+    }
+    else if (this.phase === 'draw' && this.t <= 0) {
+      this.phase = 'rest'; this.t = CFG.archer.restMin + Math.random() * (CFG.archer.restMax - CFG.archer.restMin);
+      // 조운이 달리는 방향을 조금 앞질러 쏜다
+      const p = this.target; if (!p || !p.alive) return;
+      const lead = CFG.arrow.flight * .6, sx = (Math.random() - .5) * 70, sy = (Math.random() - .5) * 50;
+      this.game.add(new Arrow(this.game, this.x + (this.facingRight ? 36 : -36), this.y - 64, p.x + (p.vx || 0) * lead + sx, p.y + (p.vy || 0) * lead + sy));
+    }
+  }
+  draw() {
+    const sc = CFG.archer.scale, flip = this.facingRight;
+    if (!this.alive) return this.drawFallen(Assets.img.arch2, sc, flip);
+    const im = Assets.img[this.phase === 'draw' ? 'arch1' : 'arch2'];
+    Draw.shadow(this.x, this.y, 24, 7);
+    Draw.sprite(im, this.x, this.y, sc, im.width * .5, im.height, flip, 1, this.flash);
+  }
+  drawDebug() { ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#7cf'; ctx.beginPath(); ctx.arc(this.x, this.y - 30, 24, 0, 7); ctx.stroke(); ctx.restore(); }
+}
+
+/* ---------- 적 도끼병 ---------- */
+class AxeBrute extends Unit {
+  state = 'idle'; t = Math.random(); act = 0; rest = 0; walkT = 0; recoil = 0;
+  constructor(game, x, y) { super(game, x, y, CFG.brute.hp, 'enemy'); this.corpse = 'dead_axe'; }
+  onHit(dmg) { this.recoil = .18; return { dmg, knock: .5 }; } // 무거워서 덜 밀림
+  update(dt) {
+    this.stepCommon(dt); if (!this.alive) return;
+    const C = CFG.brute; this.recoil = Math.max(0, this.recoil - dt); this.rest = Math.max(0, this.rest - dt);
+    if (this.game.frozen) return;
+    if (this.state === 'windup' || this.state === 'chop') {
+      this.act += dt;
+      if (this.state === 'windup' && this.act > C.windup) { this.state = 'chop'; this.act = 0;
+        for (const f of this.foes()) if (f.alive && Math.hypot(f.x - this.x, (f.y - this.y) * 1.3) < C.reach + 20) this.strike(f, C.dmg);
+        this.game.fx.kick(this.x + (this.facingRight ? 50 : -50), this.y, 0, 1, .9); this.game.shake = Math.max(this.game.shake, 5); }
+      else if (this.state === 'chop' && this.act > C.chop) { this.state = 'idle'; this.rest = C.rest; }
+      return;
+    }
+    const [p, d] = this.nearestFoe(C.notice); this.target = p; this.state = 'idle'; if (!p || this.recoil > 0) return;
+    if (d > C.reach) { const dx = p.x - this.x, dy = p.y - this.y, m = Math.hypot(dx, dy); this.x += dx / m * C.speed * dt; this.y += dy / m * C.speed * dt; this.walkT += dt; this.state = 'walk'; }
+    else if (this.rest <= 0) { this.state = 'windup'; this.act = 0; }
+  }
+  draw() {
+    const C = CFG.brute, flip = this.facingRight;
+    if (!this.alive) return this.drawFallen(Assets.img.axe2, C.scale, flip);
+    const k = this.state === 'windup' ? 'axe3' : this.state === 'chop' ? 'axe4' : this.state === 'walk' ? ((this.walkT * 3 | 0) % 2 ? 'axe2' : 'axe1') : 'axe1';
+    Draw.shadow(this.x, this.y, 34, 10);
+    Draw.unit(k, this.x, this.y, C.scale, flip, 1, this.flash);
+  }
+  drawDebug() { ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = this.state === 'chop' ? '#f43' : '#fa4'; ctx.beginPath(); ctx.ellipse(this.x, this.y, CFG.brute.reach + 20, (CFG.brute.reach + 20) / 1.3, 0, 0, 7); ctx.stroke(); ctx.restore(); }
+}
+
+/* ---------- 적 장수 ---------- */
+class EnemyGeneral extends Unit {
+  state = 'idle'; act = 0; rest = 0; recoil = 0; ring = 0;
+  constructor(game, x, y) { super(game, x, y, CFG.general.hp, 'enemy'); this.home = [x, y]; }
+  onHit(dmg) { this.recoil = .28; if (this.state === 'windup') this.state = 'idle'; return { dmg, knock: .45 }; }
+  update(dt) {
+    this.stepCommon(dt); this.ring += dt; if (!this.alive) return;
+    const C = CFG.general; this.recoil = Math.max(0, this.recoil - dt); this.rest = Math.max(0, this.rest - dt);
+    if (this.game.frozen || this.recoil > 0) return;
+    if (this.state === 'windup' || this.state === 'slash') {
+      this.act += dt;
+      if (this.state === 'windup' && this.act > C.windup) { this.state = 'slash'; this.act = 0;
+        for (const f of this.foes()) if (f.alive && Math.hypot(f.x - this.x, (f.y - this.y) * 1.3) < C.reach + 20) this.strike(f, C.dmg); }
+      else if (this.state === 'slash' && this.act > C.slash) { this.state = 'idle'; this.rest = C.rest; }
+      return;
+    }
+    const [p, d] = this.nearestFoe(C.notice); this.target = p; this.state = 'idle';
+    if (!p) { const hx = this.home[0] - this.x, hy = this.home[1] - this.y, m = Math.hypot(hx, hy); if (m > 8) { this.x += hx / m * 40 * dt; this.y += hy / m * 40 * dt; } return; }
+    if (d > C.reach) { const dx = p.x - this.x, dy = p.y - this.y, m = Math.hypot(dx, dy); this.x += dx / m * C.speed * dt; this.y += dy / m * C.speed * dt; }
+    else if (this.rest <= 0) { this.state = 'windup'; this.act = 0; }
+  }
+  draw() {
+    const C = CFG.general, flip = this.facingRight;
+    if (this.alive) { // 적장 표시 고리(첫 장면 그림의 붉은 원)
+      ctx.save(); const pul = .5 + Math.sin(this.ring * 3) * .15;
+      ctx.globalAlpha = pul; ctx.strokeStyle = '#e0342a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(this.x, this.y, 112, 42, 0, 0, 7); ctx.stroke();
+      ctx.globalAlpha = pul * .25; ctx.fillStyle = '#e0342a'; ctx.fill(); ctx.restore();
+    }
+    if (!this.alive) return this.drawFallen(Assets.img.gen4, C.scale, flip);
+    const k = this.recoil > 0 ? 'gen4' : this.state === 'windup' ? 'gen2' : this.state === 'slash' ? 'gen3' : 'gen1';
+    Draw.shadow(this.x, this.y, 34, 10);
+    Draw.unit(k, this.x, this.y, C.scale, flip, 1, this.flash);
+    const w = 90, hp = this.hp / this.maxHp; ctx.fillStyle = '#0008'; ctx.fillRect(this.x - w / 2, this.y - 128, w, 9); ctx.fillStyle = '#e0342a'; ctx.fillRect(this.x - w / 2 + 1, this.y - 127, (w - 2) * hp, 7);
+  }
+  drawDebug() { ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = this.state === 'slash' ? '#f43' : '#fa4'; ctx.beginPath(); ctx.ellipse(this.x, this.y, CFG.general.reach + 20, (CFG.general.reach + 20) / 1.3, 0, 0, 7); ctx.stroke(); ctx.restore(); }
+}
+
+/* ---------- 아군 창방패병 ---------- */
+class AllySpear extends Unit {
+  act = 0; cd = Math.random() * CFG.ally.gap; t = Math.random() * 3;
+  constructor(game, x, y) { super(game, x, y, CFG.ally.hp, 'ally'); this.home = [x, y]; this.corpse = 'dead_ally'; }
+  update(dt) {
+    this.stepCommon(dt); if (!this.alive) return;
+    this.t += dt; this.act = Math.max(0, this.act - dt); this.cd = Math.max(0, this.cd - dt);
+    const hx = this.home[0] - this.x, hy = this.home[1] - this.y; this.x += hx * dt * 1.5; this.y += hy * dt * 1.5; // 진형 자리로 돌아감
+    if (this.game.frozen) return;
+    const [e, d] = this.nearestFoe(CFG.ally.notice); this.target = e;
+    if (e && this.cd <= 0) { this.cd = CFG.ally.gap; this.act = .3; e.takeDamage(1, this.x, this.y, 18); }
+  }
+  get facingRight() { return !this.target || this.target.x >= this.x - 10; }
+  draw() {
+    const C = CFG.ally, flip = !this.facingRight;
+    if (!this.alive) return this.drawFallen(Assets.img.ally4, C.scale, flip);
+    const k = this.act > 0 ? 'ally3' : this.target ? 'ally4' : ((this.t * .7 | 0) % 6 === 0 ? 'ally2' : 'ally1');
+    Draw.shadow(this.x, this.y, 22, 7);
+    Draw.unit(k, this.x, this.y, C.scale, flip, 1, this.flash);
+  }
+}
+
+/* ---------- 장식(깃발·떨어진 무기·쓰러진 병사) ---------- */
+class Prop extends Entity {
+  constructor(game, name, x, y, s, flip = false, ground = true) { super(game, x, y); this.name = name; this.s = s; this.flip = flip; this.ground = ground; this.t = Math.random() * 6; }
+  update(dt) { this.t += dt; }
+  get sortY() { return this.ground ? this.y - 400 : this.y; }
+  draw() {
+    if (this.name === 'banner') { // 깃발은 아주 살짝 흔들림
+      Draw.shadow(this.x + 6, this.y, 14, 4, .3);
+      Draw.unit('banner', this.x, this.y, this.s, this.flip, 1, 0, Math.sin(this.t * 1.7) * .015);
+    } else Draw.unit(this.name, this.x, this.y, this.s, this.flip, .95);
+  }
+}
+
+/* ---------- 화살 ---------- */
+class Arrow extends Entity {
+  t = 0; landed = 0;
+  constructor(game, x, y, tx, ty) { super(game, x, y); this.sx = x; this.sy = y; this.tx = tx; this.ty = ty; this.T = CFG.arrow.flight; }
+  pos(t) { const u = t / this.T; return [this.sx + (this.tx - this.sx) * u, this.sy + (this.ty - this.sy) * u - Math.sin(u * Math.PI) * 170 + 52 * u]; }
+  update(dt) {
+    if (this.landed) { this.landed += dt; if (this.landed > 2.2) this.dead = true; return; }
+    this.t += dt;
+    if (this.t >= this.T) {
+      this.t = this.T; this.landed = .001; const p = this.game.player;
+      let hit = null;
+      for (const u of this.game.allies()) if (u.alive && Math.hypot(u.x - this.tx, u.y - this.ty) < CFG.arrow.hitR + (u === p ? CFG.player.radius * .5 : 6)) { hit = u; break; }
+      if (hit === p) { p.hurt(1, this.sx, this.sy); this.dead = true; this.game.fx.text(p.x, p.y - 120, '화살 명중', '#ff8a7a'); }
+      else if (hit && Math.random() < .4) { hit.takeDamage(1, this.sx, this.sy, 10); this.dead = true; }
+      else this.game.fx.puff(this.tx, this.ty, 4);
+    }
+    [this.x, this.y] = this.pos(this.t);
+  }
+  get sortY() { return this.landed ? this.ty - 1 : this.y + 60; }
+  draw() {
+    const [x, y] = this.pos(this.t), [px, py] = this.pos(Math.max(0, this.t - .03)), a = Math.atan2(y - py, x - px);
+    const alpha = this.landed > 1.6 ? Math.max(0, 1 - (this.landed - 1.6) / .6) : 1;
+    if (!this.landed) { const u = this.t / this.T; Draw.shadow(this.sx + (this.tx - this.sx) * u, this.sy + 52 + (this.ty - this.sy - 52) * u, 12, 3, .2); }
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(this.landed ? -1.2 : a);
+    const L = this.landed ? 24 : 40;
+    ctx.strokeStyle = '#4a3420'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(this.landed ? 0 : 6, 0); ctx.stroke();
+    ctx.fillStyle = '#e8e4dc'; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(-L - 9, -5); ctx.lineTo(-L - 6, 0); ctx.lineTo(-L - 9, 5); ctx.fill();
+    if (!this.landed) { ctx.fillStyle = '#cfd3d6'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(4, -4); ctx.lineTo(4, 4); ctx.fill(); }
+    ctx.restore();
+  }
+}
+
+/* ---------- 아군 기병 ---------- */
+class Cavalry extends Entity {
+  dist = Math.random() * 60;
+  constructor(game, x, y) { super(game, x, y); }
+  update(dt) {
+    const d = CFG.cav.speed * dt; this.y -= d; this.dist += d;
+    if (this.y < -60) this.dead = true;
+    for (const e of this.game.enemies()) if (e.alive && Math.abs(e.x - this.x) < 44 && Math.abs(e.y - this.y) < 34) e.takeDamage(9, this.x, this.y + 40, 40, true);
+    this.game.fx.trail(this, this.x, this.y, 0, -CFG.cav.speed, dt, 30, .8);
+    if ((this.dist / 46 | 0) !== (this.lastStep ?? -1)) { this.lastStep = this.dist / 46 | 0; if (this.lastStep % 2 === 0 && Math.random() < .35) this.game.fx.kick(this.x, this.y, 0, -CFG.cav.speed, .7); }
+  }
+  draw() {
+    const im = Assets.img[(this.dist / 46 | 0) % 2 ? 'cav2' : 'cav1'];
+    Draw.shadow(this.x, this.y, 30, 9);
+    Draw.sprite(im, this.x, this.y, CFG.cav.scale, im.width * .5, im.height * .97);
+  }
+}
+
+/* ---------- 효과(먼지·글자) ---------- */
+// 부드러운 흙먼지 질감을 미리 몇 장 그려 두고 돌려 쓴다(매 프레임 새로 계산하지 않음)
+const DustTex = (() => {
+  const out = [];
+  for (let k = 0; k < 4; k++) {
+    const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
+    for (let i = 0; i < 9; i++) {
+      const x = 48 + (Math.random() - .5) * 34, y = 50 + (Math.random() - .5) * 26, r = 16 + Math.random() * 20;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      const light = i < 3 ? '226,198,156' : '196,156,108';
+      gr.addColorStop(0, `rgba(${light},.55)`); gr.addColorStop(.6, `rgba(${light},.22)`); gr.addColorStop(1, `rgba(${light},0)`);
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    }
+    out.push(c);
+  }
+  return out;
+})();
+class FX {
+  #dust = []; #marks = []; #sparks = []; #texts = [];
+  // 달리는 동안 거리에 비례해 계속 뿜는 먼지 꼬리
+  trail(owner, x, y, vx, vy, dt, every = 13, size = 1) {
+    const v = Math.hypot(vx, vy); if (v < 60) { owner._dustAcc = 0; return; }
+    owner._dustAcc = (owner._dustAcc || 0) + v * dt;
+    const hx = vx / v, hy = vy / v;
+    while (owner._dustAcc > every) {
+      owner._dustAcc -= every;
+      const side = (Math.random() - .5) * 2, back = 18 + Math.random() * 22;
+      this.#addDust(x - hx * back - hy * side * 20, y - hy * back * .6 + hx * side * 8, -hx * 34 + vx * .14 + (Math.random() - .5) * 24, -hy * 20 + vy * .14 - 10 - Math.random() * 12, (7 + Math.random() * 6) * size, (30 + Math.random() * 24) * size * Math.min(1, v / 260), .9 + Math.random() * .6, .34, y);
+    }
+  }
+  // 발굽이 땅을 찰 때: 조금 큰 먼지 덩이 + 발자국
+  kick(x, y, vx, vy, size = 1) {
+    const v = Math.hypot(vx, vy) || 1, hx = vx / v, hy = vy / v;
+    for (let i = 0; i < 4; i++) this.#addDust(x - hx * 26 + (Math.random() - .5) * 34, y - hy * 14 + (Math.random() - .5) * 8, -hx * 60 + (Math.random() - .5) * 50, -hy * 30 - 16 - Math.random() * 20, 10 * size, (40 + Math.random() * 26) * size, 1.1 + Math.random() * .5, .34, y);
+    this.#marks.push({ x: x - hx * 10, y, a: Math.atan2(hy, hx), life: 0, max: 2.4 });
+  }
+  #addDust(x, y, vx, vy, r0, r1, max, peak, oy) {
+    if (this.#dust.length > 260) this.#dust.shift();
+    this.#dust.push({ x, y, vx, vy, r0, r1, max, peak, oy, life: 0, rot: Math.random() * 6.28, spin: (Math.random() - .5) * 1.2, tex: DustTex[Math.random() * 4 | 0] });
+  }
+  dust(x, y, vx, vy) { this.kick(x, y, vx, vy, .8); }
+  puff(x, y, n) { for (let i = 0; i < n; i++) this.#addDust(x, y, (Math.random() - .5) * 50, -Math.random() * 20, 4, 18, .6, .35, y); }
+  text(x, y, s, c = '#fff') { this.#texts.push({ x, y, s, c, life: 0 }); }
+  spark(x, y) { this.#sparks.push({ x, y, life: 0, max: .18 }); }
+  update(dt) {
+    const drag = Math.max(0, 1 - dt * 2.2);
+    for (const p of this.#dust) { p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= drag; p.vy *= drag; p.rot += p.spin * dt; }
+    this.#dust = this.#dust.filter(p => p.life < p.max);
+    for (const m of this.#marks) m.life += dt; this.#marks = this.#marks.filter(m => m.life < m.max);
+    for (const p of this.#sparks) p.life += dt; this.#sparks = this.#sparks.filter(p => p.life < p.max);
+    for (const t of this.#texts) { t.life += dt; t.y -= dt * 50; }
+    this.#texts = this.#texts.filter(t => t.life < .9);
+  }
+  #drawDust(front) {
+    for (const p of this.#dust) {
+      if ((p.y > p.oy + 4) !== front) continue;
+      const u = p.life / p.max, r = p.r0 + (p.r1 - p.r0) * (1 - (1 - u) ** 3);
+      const a = p.peak * Math.min(1, u / .1) * (1 - u) ** 1.5;
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, .72);
+      ctx.drawImage(p.tex, -r, -r, r * 2, r * 2); ctx.restore();
+    }
+  }
+  drawGround() {
+    ctx.save(); ctx.fillStyle = '#4a2c12';
+    for (const m of this.#marks) {
+      ctx.globalAlpha = .22 * (1 - m.life / m.max); ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.a);
+      for (const o of [-9, 9]) { ctx.beginPath(); ctx.ellipse(0, o, 6, 3.5, 0, 0, 7); ctx.fill(); }
+      ctx.restore();
+    }
+    ctx.restore();
+    this.#drawDust(false);
+  }
+  drawFront() {
+    this.#drawDust(true);
+    for (const p of this.#sparks) {
+      const a = 1 - p.life / p.max, r = 30 + p.life * 60; ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = 5;
+      for (let i = 0; i < 6; i++) { const ang = i * 1.05 + p.x; ctx.beginPath(); ctx.moveTo(p.x + Math.cos(ang) * 8, p.y + Math.sin(ang) * 8); ctx.lineTo(p.x + Math.cos(ang) * (r + 10), p.y + Math.sin(ang) * (r + 10)); ctx.stroke(); }
+      ctx.restore();
+    }
+  }
+  drawTop() {
+    ctx.save(); ctx.font = '800 28px "Nanum Myeongjo", serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#000a';
+    for (const t of this.#texts) { ctx.globalAlpha = 1 - t.life / .9; ctx.strokeText(t.s, t.x, t.y); ctx.fillStyle = t.c; ctx.fillText(t.s, t.x, t.y); }
+    ctx.restore();
+  }
+}
+
+/* ---------- 시연용 자동 조종 ---------- */
+class DemoPilot {
+  // legs: [시작x,시작y,끝x,끝y,이름]
+  constructor(legs, onDone) { this.legs = legs; this.i = -1; this.onDone = onDone; this.wait = 0; }
+  begin(p) { this.i++; if (this.i >= this.legs.length) { this.onDone(); return; } const L = this.legs[this.i]; p.x = L[0]; p.y = L[1]; p.vx = p.vy = 0; this.path = L[2]; this.label = L[3]; this.wait = 0; }
+  steer(p, dt) {
+    if (this.i < 0) this.begin(p);
+    if (this.i >= this.legs.length) return [0, 0];
+    const tgt = this.path[0]; const dx = tgt[0] - p.x, dy = tgt[1] - p.y, d = Math.hypot(dx, dy);
+    if (d < 30) { this.path.shift(); if (!this.path.length) { this.begin(p); return [0, 0]; } }
+    return [dx / d, dy / d];
+  }
+}
+
+/* ---------- 게임 ---------- */
+class Game {
+  ents = []; bus = new Bus(); fx = new FX(); debug = false; slow = false; god = false; frozen = false; kills = 0; shake = 0; hitStop = 0;
+  constructor() {
+    this.input = new Input(cv);
+    this.bus.on('hit', ({ unit, dmg }) => { this.fx.spark(unit.x, unit.y - 40); if (unit === this.player) this.fx.text(unit.x, unit.y - 130, '-' + dmg, '#ff7a6a'); else { this.hitStop = .06; this.shake = 6; } });
+    this.bus.on('block', ({ unit }) => { this.fx.spark(unit.x, unit.y - 40); this.fx.text(unit.x, unit.y - 90, '막음!', '#9fe3ff'); this.hitStop = .05; this.shake = 4; });
+    this.bus.on('death', ({ unit }) => { if (unit === this.player) this.playerDown(); else if (unit.team === 'enemy') { this.kills++; if (unit instanceof EnemyGeneral) this.message('적장 격파!'); } });
+    this.reset();
+  }
+  reset() {
+    this.ents = []; this.kills = 0; this.frozen = false;
+    const r1 = () => (Math.random() - .5) * 10;
+    // 첫 장면 그림처럼: 왼쪽 위 궁병 진, 가운데 적장, 언덕 위 도끼병, 앞줄 방패병
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) this.add(new Archer(this, 60 + c * 80 + (r % 2) * 40, 250 + r * 72 + r1()));
+    for (let c = 0; c < 7; c++) this.add(new ShieldSoldier(this, 80 + c * 72 + r1(), 500 + (c % 2) * 26));
+    [[720, 300], [815, 280], [910, 310], [760, 395], [860, 410], [960, 440]].forEach(([x, y]) => this.add(new AxeBrute(this, x, y)));
+    this.add(new EnemyGeneral(this, 600, 440));
+    // 아래 좌우 아군 진형 + 깃발
+    for (const bx of [40, 745]) for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) this.add(new AllySpear(this, bx + c * 50 + (r % 2) * 22 + r1() * .5, 850 + r * 56));
+    this.add(new Prop(this, 'banner', 200, 838, 1.15, false, false)); this.add(new Prop(this, 'banner', 905, 838, 1.15, true, false));
+    // 이미 지나간 싸움의 흔적
+    [['dead_shield', 560, 680, false], ['dead_arch', 90, 720, true], ['drop_bows', 330, 700, false], ['dead_axe', 820, 610, true], ['dead_ally', 700, 760, false]].forEach(([n, x, y, f]) => this.add(new Prop(this, n, x, y, CFG.corpse, f)));
+    this.player = new ZhaoYun(this, 512, 1180); this.add(this.player);
+  }
+  add(e) { this.ents.push(e); return e; }
+  *enemies() { for (const e of this.ents) if (e instanceof Unit && e.team === 'enemy') yield e; }
+  *allies() { for (const e of this.ents) if (e instanceof Unit && e.team === 'ally') yield e; }
+  playerDown() { this.message('조운 후퇴 — 체력 회복'); this.player.revive(); this.player.dying = 0; this.player.x = 512; this.player.y = 1250; }
+  message(s) { const m = $('msg'); m.textContent = s; m.style.opacity = 1; clearTimeout(this.mt); this.mt = setTimeout(() => m.style.opacity = 0, 1400); }
+  charge() {
+    const n = CFG.cav.count, cx = Math.max(150, Math.min(W - 150, this.player.x));
+    let k = 0; for (let row = 0; k < n; row++) for (let j = -row; j <= row && k < n; j += 2, k++) this.add(new Cavalry(this, cx + j * 62, H + 40 + row * 70));
+    this.message('기병 돌격!');
+  }
+  demo(kind) {
+    const C = [512, 840], E = 140;
+    const legs = kind === 'turn'
+      ? [[-80, 1400, [[300, 1180], [430, 1040], [980, 1040]], '대각선(NE) → 옆(E)'], [1100, 1400, [[720, 1180], [600, 1040], [60, 1040]], '대각선(NW) → 옆(W)'], [-80, 600, [[260, 800], [380, 920], [380, 1450]], '대각선(SE) → 아래(S)']]
+      : [[C[0], -E, '위에서 진입 · S'], [W + E, -E, '오른쪽 위에서 · SW'], [W + E, C[1], '오른쪽에서 · W'], [W + E, H + E, '오른쪽 아래에서 · NW'], [C[0], H + E, '아래에서 · N'], [-E, H + E, '왼쪽 아래에서 · NE'], [-E, C[1], '왼쪽에서 · E'], [-E, -E, '왼쪽 위에서 · SE']].map(([x, y, l]) => [x, y, [[C[0] + (x - C[0]) * .12, C[1] + (y - C[1]) * .12]], l]);
+    this.frozen = true; this.ents = this.ents.filter(e => !(e instanceof Arrow));
+    this.player.auto = new DemoPilot(legs, () => { this.player.auto = null; this.frozen = false; this.player.x = 512; this.player.y = 1180; this.message('시연 끝'); setTools(); });
+    setTools();
+  }
+  update(dt) {
+    if (this.input.takeCavalry()) this.charge();
+    if (this.hitStop > 0) { this.hitStop -= dt; return; }
+    for (const e of this.ents) e.update(dt);
+    this.ents = this.ents.filter(e => !e.dead);
+    // 겹침 밀어내기(살아 있는 병사끼리)
+    const us = this.ents.filter(e => e instanceof Unit && e.alive);
+    for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
+      const a = us[i], b = us[j], ra = a === this.player ? 54 : a instanceof AxeBrute || a instanceof EnemyGeneral ? 36 : 22, rb = b === this.player ? 54 : b instanceof AxeBrute || b instanceof EnemyGeneral ? 36 : 22;
+      const dx = b.x - a.x, dy = (b.y - a.y) * 1.6, d = Math.hypot(dx, dy), m = ra + rb;
+      if (d > 0 && d < m) { const o = (m - d) / 2, nx = dx / d, ny = dy / d / 1.6; const wa = a === this.player ? .15 : 1, wb = b === this.player ? .15 : 1; a.x -= nx * o * wa; a.y -= ny * o * wa; b.x += nx * o * wb; b.y += ny * o * wb; }
+    }
+    this.fx.update(dt);
+    this.shake = Math.max(0, this.shake - dt * 30);
+    if (![...this.enemies()].some(e => e.alive) && !this.respawnT) this.respawnT = setTimeout(() => { this.respawnT = null; this.message('적 재배치'); const p = this.player; this.reset(); this.ents = this.ents.filter(e => !(e instanceof ZhaoYun)); this.player = p; this.add(p); }, 1800);
+  }
+  draw() {
+    ctx.save();
+    if (this.shake > 0) ctx.translate((Math.random() - .5) * this.shake, (Math.random() - .5) * this.shake);
+    ctx.drawImage(Assets.img.field, 0, 0, W, H);
+    this.fx.drawGround();
+    const list = [...this.ents].sort((a, b) => (b.dying ? 1 : 0) - (a.dying ? 1 : 0) || a.sortY - b.sortY);
+    for (const e of list) e.draw();
+    this.fx.drawFront();
+    if (this.debug) for (const e of list) e.drawDebug?.();
+    this.fx.drawTop();
+    const s = this.input.stick;
+    if (s && !this.player.auto) { ctx.globalAlpha = .35; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.ox, s.oy, 80, 0, 7); ctx.fill(); ctx.globalAlpha = .7; const dx = s.x - s.ox, dy = s.y - s.oy, d = Math.min(80, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); ctx.beginPath(); ctx.arc(s.ox + Math.cos(a) * d, s.oy + Math.sin(a) * d, 38, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    if (this.player.auto) { ctx.fillStyle = '#000a'; ctx.fillRect(0, 60, W, 70); ctx.fillStyle = '#fff'; ctx.font = '800 38px "Nanum Myeongjo", serif'; ctx.textAlign = 'center'; ctx.fillText(this.player.auto.label || '', W / 2, 108); ctx.textAlign = 'start'; }
+    ctx.restore();
+  }
+  hud() {
+    const p = this.player, st = p.attacking ? '찌르기' : Math.hypot(p.vx, p.vy) > 25 ? '질주' : '멈춤';
+    const hpBar = '■'.repeat(p.hp) + '□'.repeat(p.maxHp - p.hp);
+    $('hud').innerHTML = `방향 <b>${DIRS[p.dir]}</b> · 자세 <b>${p.frame + 1}/6</b> · ${st}<br>체력 <span style="color:#f88">${hpBar}</span> · 쓰러뜨림 <b>${this.kills}</b>`;
+  }
+}
+
+/* ---------- 시작 ---------- */
+let game;
+function setTools() {
+  const t = (id, on) => $(id).classList.toggle('on', on);
+  t('bBox', game.debug); t('bSlow', game.slow); t('bGod', game.god); t('bDemo', !!game.player.auto && game.player.auto.legs.length === 8); t('bTurn', !!game.player.auto && game.player.auto.legs.length === 3);
+}
+Assets.load((n, t) => $('load').textContent = `그림 불러오는 중… ${n}/${t}`).then(() => {
+  $('load').remove();
+  game = new Game(); window.__game = game;
+  $('bBox').onclick = () => { game.debug = !game.debug; setTools(); };
+  $('bSlow').onclick = () => { game.slow = !game.slow; setTools(); };
+  $('bGod').onclick = () => { game.god = !game.god; setTools(); };
+  $('bReset').onclick = () => { game.reset(); setTools(); };
+  $('bDemo').onclick = () => game.demo('8');
+  $('bTurn').onclick = () => game.demo('turn');
+  let last = performance.now(), hudT = 0;
+  window.__step = (dt) => { game.update(dt); game.draw(); };
+  function loop(now) {
+    let dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (game.slow) dt *= .3;
+    if (!game.paused) { game.update(dt); game.draw(); }
+    if ((hudT += dt) > .1) { hudT = 0; game.hud(); }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}).catch(k => $('load').textContent = '그림을 못 불러왔어요: ' + k);
+}
+</script>
+</body>
+</html>

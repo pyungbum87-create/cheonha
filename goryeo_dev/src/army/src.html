@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>난세 대군 시험</title>
+<meta name="claude:search" content="수백에서 수천 명의 병사가 부대 단위로 부딪히는 대규모 전투 성능 시험판. 백마 장수를 몰아 적진을 뚫고, 기병 돌격과 적장 돌진으로 병사들이 밀려나는 모습을 보며 초당 화면 수를 확인한다. 위에서 내려다보는 삼국지풍 전략 전투 화면.">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@800&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--gold:#d8a94a;--ink:#f3e6cc}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#140d07;color:var(--ink);font:14px/1.35 "Noto Sans KR",sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#top{position:fixed;left:0;right:0;top:0;padding:8px 10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;background:linear-gradient(#000a,#0000)}
+h1{font:800 19px/1.1 "Nanum Myeongjo",serif;color:var(--gold);margin:2px 0 0;white-space:nowrap}
+#perf{margin-left:auto;text-align:right;font:700 13px/1.35 "Noto Sans KR",sans-serif;text-shadow:0 1px 2px #000}
+#perf b{font-size:20px;color:#fff}
+#bar{position:fixed;left:0;right:0;top:44px;display:flex;gap:6px;padding:0 10px;overflow-x:auto;scrollbar-width:none}
+#bar button{flex:none;height:34px;padding:0 11px;border-radius:17px;border:1px solid #6b5030;background:#2a1d10e6;color:var(--ink);font:700 13px "Noto Sans KR",sans-serif}
+#bar button.on{background:var(--gold);color:#22160a;border-color:var(--gold)}
+.pad{position:fixed;border-radius:50%;border:3px solid #f3e6cc99;color:#fff;font:800 16px "Nanum Myeongjo",serif;display:grid;place-items:center;touch-action:none}
+#atk{right:18px;bottom:22px;width:92px;height:92px;background:radial-gradient(circle at 40% 35%,#d24a3c,#7a1b15)}
+#cav{right:30px;bottom:128px;width:64px;height:64px;background:radial-gradient(circle at 40% 35%,#3f8c80,#1c4741);font-size:14px}
+#gen{right:104px;bottom:128px;width:64px;height:64px;background:radial-gradient(circle at 40% 35%,#9a3a2c,#4a1510);font-size:13px}
+.pad.down{transform:scale(.93);filter:brightness(1.25)}
+#msg{position:fixed;left:0;right:0;top:38%;text-align:center;font:800 30px "Nanum Myeongjo",serif;text-shadow:0 2px 8px #000;pointer-events:none;opacity:0;transition:opacity .3s}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#140d07;font-size:15px;text-align:center;padding:20px}
+#note{position:fixed;left:10px;bottom:10px;font-size:11px;opacity:.8;text-shadow:0 1px 2px #000;pointer-events:none;max-width:55%}
+</style>
+<canvas id="gl"></canvas>
+<div id="top"><h1>난세 · 대군 시험</h1><div id="perf">불러오는 중</div></div>
+<div id="bar">
+  <button data-n="400">400명</button><button data-n="800">800명</button><button data-n="1500">1500명</button><button data-n="2500">2500명</button><button data-n="4000">4000명</button>
+  <button id="bZoom">전체 보기</button><button id="bLow">저화질</button>
+</div>
+<div class="pad" id="gen" role="button" aria-label="적장 돌진">적장<br>돌진</div>
+<div class="pad" id="cav" role="button" aria-label="기병 돌격">돌격</div>
+<div class="pad" id="atk" role="button" aria-label="창 공격">찌르기</div>
+<div id="note">화면을 끌면 이동 · PC: WASD 이동, J 찌르기, C 돌격, G 적장 돌진</div>
+<div id="msg"></div>
+<div id="load">그림 불러오는 중…</div>
+
+<script>
+{
+const ATLAS = __ATLAS__;
+const ZYDIR = { E: ['e', 0], SE: ['se', 0], S: ['s', 0], SW: ['se', 1], W: ['e', 1], NW: ['ne', 1], N: ['n', 0], NE: ['ne', 0] };
+const RUN_MS = [105, 70, 80, 90, 75, 80];
+const $ = id => document.getElementById(id);
+const WW = 2048, WH = 4096; // 전장 크기(월드 좌표)
+
+/* ---------- 병종 표(밸런스 값은 데이터로) ---------- */
+const TYPES = {
+  ally:   { team: 0, hp: 12, speed: 62, reach: 34, dmg: 1, cd: 1.1, mass: 1, r: 15, face: 1, frames: { idle: ['ally1'], walk: ['ally1', 'ally2'], atk: ['ally3'], hit: ['ally4'] }, corpse: 'dead_ally' },
+  shield: { team: 1, hp: 12, speed: 58, reach: 34, dmg: 1, cd: 1.2, mass: 1.1, r: 15, face: -1, frames: { idle: ['shield1'], walk: ['shield1', 'shield4'], atk: ['shield4'], hit: ['shield3'], brace: ['shield2'] }, corpse: 'dead_shield' },
+  axe:    { team: 1, hp: 16, speed: 52, reach: 40, dmg: 2, cd: 1.6, mass: 1.8, r: 18, face: -1, wind: .45, frames: { idle: ['axe1'], walk: ['axe1', 'axe2'], wind: ['axe3'], atk: ['axe4'], hit: ['axe1'] }, corpse: 'dead_axe' },
+  archer: { team: 1, hp: 5, speed: 55, reach: 30, dmg: 1, cd: 1.3, mass: .9, r: 14, face: -1, ranged: 620, frames: { idle: ['arch2'], walk: ['arch2'], atk: ['arch2'], draw: ['arch1'], hit: ['arch2'] }, corpse: 'dead_arch' },
+  general:{ team: 1, hp: 80, speed: 120, reach: 60, dmg: 3, cd: .9, mass: 7, r: 26, face: -1, wind: .3, frames: { idle: ['gen1'], walk: ['gen1'], wind: ['gen2'], atk: ['gen3'], hit: ['gen4'] }, corpse: null },
+  cav:    { team: 0, hp: 8, speed: 330, reach: 0, dmg: 1, cd: 0, mass: 4, r: 20, face: 1, frames: { walk: ['cav1', 'cav2'] }, corpse: null }
+};
+const TYPE_LIST = Object.keys(TYPES);
+
+/* ---------- WebGL 묶음 그리기 ---------- */
+class Renderer {
+  #gl; #prog; #buf; #inst; #cap; #loc = {};
+  static F = 14; // 한 그림당 숫자 수
+  constructor(canvas) {
+    const gl = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: true, alpha: false });
+    if (!gl) throw new Error('이 기기는 WebGL2를 지원하지 않아요');
+    this.#gl = gl;
+    const vs = `#version 300 es
+    in vec2 q; in vec4 a0; in vec4 a1; in vec4 a2; in vec2 a3;
+    uniform vec4 cam; // x,y,zoom,0
+    uniform vec2 view;
+    out vec2 uv; out float fl; out float al;
+    void main(){
+      vec2 loc = q * a0.zw - a1.xy; // a0: x,y,w,h  a1: ax,ay,flip,rot
+      loc.x *= a1.z;
+      float c = cos(a1.w), s = sin(a1.w);
+      loc = vec2(loc.x*c - loc.y*s, loc.x*s + loc.y*c);
+      vec2 w = a0.xy + loc;
+      vec2 p = (w - cam.xy) * cam.z / view * 2.0;
+      gl_Position = vec4(p.x - 1.0, 1.0 - p.y, 0.0, 1.0);
+      uv = mix(a2.xy, a2.zw, q); fl = a3.x; al = a3.y;
+    }`;
+    const fs = `#version 300 es
+    precision mediump float; in vec2 uv; in float fl; in float al; uniform sampler2D t; out vec4 o;
+    void main(){ vec4 c = texture(t, uv); c.rgb = mix(c.rgb, vec3(c.a), fl); o = c * al; }`;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+    this.#prog = p; gl.useProgram(p);
+    ['cam', 'view', 't'].forEach(n => this.#loc[n] = gl.getUniformLocation(p, n));
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    const ql = gl.getAttribLocation(p, 'q'); gl.enableVertexAttribArray(ql); gl.vertexAttribPointer(ql, 2, gl.FLOAT, false, 0, 0);
+    this.#buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.#buf);
+    const st = Renderer.F * 4;
+    [['a0', 4, 0], ['a1', 4, 16], ['a2', 4, 32], ['a3', 2, 48]].forEach(([n, sz, off]) => { const l = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, st, off); gl.vertexAttribDivisor(l, 1); });
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    this.#cap = 24000; this.#inst = new Float32Array(this.#cap * Renderer.F); this.n = 0;
+  }
+  get gl() { return this.#gl; }
+  texture(img) {
+    const gl = this.#gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return { t, w: img.width, h: img.height };
+  }
+  begin() { this.n = 0; }
+  // 한 장 쌓기: 좌표(x,y), 크기(w,h), 기준점(ax,ay), 뒤집기, 회전, 그림 영역(u0..v1), 번쩍임, 투명도
+  push(x, y, w, h, ax, ay, flip, rot, u0, v0, u1, v1, fl, al) {
+    if (this.n >= this.#cap) return;
+    const a = this.#inst, o = this.n++ * Renderer.F;
+    a[o] = x; a[o + 1] = y; a[o + 2] = w; a[o + 3] = h; a[o + 4] = ax; a[o + 5] = ay; a[o + 6] = flip; a[o + 7] = rot;
+    a[o + 8] = u0; a[o + 9] = v0; a[o + 10] = u1; a[o + 11] = v1; a[o + 12] = fl; a[o + 13] = al;
+  }
+  flush(tex, cam, vw, vh) {
+    const gl = this.#gl; if (!this.n) return;
+    gl.useProgram(this.#prog); gl.bindTexture(gl.TEXTURE_2D, tex.t);
+    gl.uniform4f(this.#loc.cam, cam.x, cam.y, cam.z, 0); gl.uniform2f(this.#loc.view, vw, vh);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.#buf); gl.bufferData(gl.ARRAY_BUFFER, this.#inst.subarray(0, this.n * Renderer.F), gl.STREAM_DRAW);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.n);
+    this.n = 0;
+  }
+}
+
+/* ---------- 아틀라스: 이름으로 그림 찾기 ---------- */
+class Atlas {
+  constructor(tex, meta) {
+    this.tex = tex; this.f = {};
+    for (const [k, [x, y, w, h, ax, ay, ds]] of Object.entries(meta.f)) this.f[k] = { u0: x / tex.w, v0: y / tex.h, u1: (x + w) / tex.w, v1: (y + h) / tex.h, w: w * ds, h: h * ds, ax: ax * ds, ay: ay * ds };
+  }
+  draw(r, name, x, y, s = 1, flip = 1, rot = 0, fl = 0, al = 1) {
+    const f = this.f[name]; r.push(x, y, f.w * s, f.h * s, f.ax * s, f.ay * s, flip, rot, f.u0, f.v0, f.u1, f.v1, fl, al);
+  }
+}
+
+/* ---------- 근처만 찾는 격자 ---------- */
+class Grid {
+  constructor(cell, w, h, cap) { this.c = cell; this.cols = Math.ceil(w / cell) + 1; this.rows = Math.ceil(h / cell) + 1; this.start = new Int32Array(this.cols * this.rows + 1); this.items = new Int32Array(cap); this.cellOf = new Int32Array(cap); }
+  cellIndex(x, y) { const cx = Math.min(this.cols - 1, Math.max(0, x / this.c | 0)), cy = Math.min(this.rows - 1, Math.max(0, y / this.c | 0)); return cy * this.cols + cx; }
+  build(n, xs, ys, alive) {
+    const s = this.start; s.fill(0);
+    for (let i = 0; i < n; i++) if (alive[i]) { const c = this.cellIndex(xs[i], ys[i]); this.cellOf[i] = c; s[c + 1]++; } else this.cellOf[i] = -1;
+    for (let k = 1; k < s.length; k++) s[k] += s[k - 1];
+    const fill = this.fill || (this.fill = new Int32Array(s.length)); fill.set(s);
+    for (let i = 0; i < n; i++) { const c = this.cellOf[i]; if (c >= 0) this.items[fill[c]++] = i; }
+  }
+  // 주변 칸의 병사 번호를 차례로 넘김
+  each(x, y, rad, fn) {
+    const c = this.c, x0 = Math.max(0, (x - rad) / c | 0), x1 = Math.min(this.cols - 1, (x + rad) / c | 0), y0 = Math.max(0, (y - rad) / c | 0), y1 = Math.min(this.rows - 1, (y + rad) / c | 0);
+    for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) { const k = cy * this.cols + cx; for (let j = this.start[k]; j < this.start[k + 1]; j++) fn(this.items[j]); }
+  }
+}
+
+/* ---------- 병사 무리(배열 묶음 방식: 수천 명도 가볍게) ---------- */
+class Army {
+  static CAP = 6000;
+  constructor() {
+    const C = Army.CAP, F = n => new Float32Array(C), I = n => new Int32Array(C), U = n => new Uint8Array(C);
+    Object.assign(this, { n: 0, x: F(), y: F(), px: F(), py: F(), hp: F(), type: U(), alive: U(), squad: I(), sx: F(), sy: F(), tgt: I(), think: F(), cd: F(), st: U(), mv: U(), stT: F(), fl: F(), lean: F(), anim: F(), face: F(), inv: F(), spd: F() });
+    this.grid = new Grid(48, WW, WH, C);
+    this.corpses = new Float32Array(4000 * 4); this.nc = 0; this.ci = 0; // x,y,종류,뒤집기
+  }
+  add(type, x, y, squad, sx, sy) {
+    if (this.n >= Army.CAP) return -1; const i = this.n++, T = TYPES[TYPE_LIST[type]];
+    this.x[i] = x; this.y[i] = y; this.px[i] = this.py[i] = 0; this.hp[i] = T.hp; this.type[i] = type; this.alive[i] = 1; this.squad[i] = squad; this.sx[i] = sx; this.sy[i] = sy;
+    this.tgt[i] = -1; this.think[i] = Math.random() * .3; this.cd[i] = Math.random() * T.cd; this.st[i] = 0; this.stT[i] = 0; this.fl[i] = 0; this.lean[i] = 0; this.anim[i] = Math.random() * 3; this.face[i] = T.face; this.inv[i] = 0; this.spd[i] = T.speed;
+    return i;
+  }
+  T(i) { return TYPES[TYPE_LIST[this.type[i]]]; }
+  // 맞기: 체력·밀림·번쩍임·쓰러짐
+  hit(i, dmg, fx, fy, knock) {
+    if (!this.alive[i]) return;
+    const T = this.T(i), dx = this.x[i] - fx, dy = this.y[i] - fy, d = Math.hypot(dx, dy) || 1, k = knock / T.mass;
+    this.px[i] += dx / d * k; this.py[i] += dy / d * k; this.fl[i] = .55; this.lean[i] = Math.min(.5, .12 + k / 900) * (dx > 0 ? 1 : -1);
+    if (this.st[i] !== 2 && this.st[i] !== 5) { this.st[i] = 3; this.stT[i] = .22; }
+    this.hp[i] -= dmg;
+    if (this.hp[i] <= 0) this.kill(i, dx > 0 ? 1 : -1);
+  }
+  kill(i, side) {
+    this.alive[i] = 0; const T = this.T(i);
+    if (T.corpse) { const o = this.ci * 4; this.corpses[o] = this.x[i] + this.px[i] * .15; this.corpses[o + 1] = this.y[i] + this.py[i] * .15; this.corpses[o + 2] = this.type[i]; this.corpses[o + 3] = side; this.ci = (this.ci + 1) % 4000; this.nc = Math.min(4000, this.nc + 1); }
+    game.onDeath(i, T);
+  }
+}
+
+/* ---------- 부대(대형 기준점이 적을 향해 전진) ---------- */
+class Squad {
+  constructor(team, x, y, kind) { this.team = team; this.x = x; this.y = y; this.kind = kind; this.members = []; this.hold = kind === 'archer'; }
+  update(dt, squads, army) {
+    let alive = 0; for (const i of this.members) if (army.alive[i]) alive++;
+    this.alive = alive; if (!alive || this.hold || !game.marching) return;
+    let best = null, bd = 1e9;
+    for (const s of squads) if (s.team !== this.team && s.alive && s.kind !== 'archer' && s.kind !== 'cav' && s.kind !== 'gen') { const d = Math.hypot(s.x - this.x, s.y - this.y); if (d < bd) { bd = d; best = s; } }
+    if (!best) return;
+    // 앞으로 곧게 전진(옆으로는 조금만 쏠림)
+    const step = 52 * dt; if (bd > 70) { this.x += (best.x - this.x) / bd * step * .3; this.y += Math.sign(best.y - this.y) * step; }
+  }
+}
+
+/* ---------- 화살(일제 사격) ---------- */
+class Arrows {
+  static CAP = 1500;
+  constructor() { const F = () => new Float32Array(Arrows.CAP); Object.assign(this, { sx: F(), sy: F(), tx: F(), ty: F(), t: F(), T: F(), land: F(), used: new Uint8Array(Arrows.CAP), n: 0 }); }
+  fire(sx, sy, tx, ty) {
+    for (let k = 0; k < Arrows.CAP; k++) { const i = (this.n + k) % Arrows.CAP; if (!this.used[i]) { this.n = i + 1; this.sx[i] = sx; this.sy[i] = sy; this.tx[i] = tx; this.ty[i] = ty; this.t[i] = 0; this.T[i] = .9 + Math.random() * .25; this.land[i] = 0; this.used[i] = 1; return; } }
+  }
+  pos(i, t) { const u = t / this.T[i]; return [this.sx[i] + (this.tx[i] - this.sx[i]) * u, this.sy[i] + (this.ty[i] - this.sy[i]) * u - Math.sin(u * Math.PI) * 190 + 50 * u]; }
+  update(dt, army, hero) {
+    for (let i = 0; i < Arrows.CAP; i++) {
+      if (!this.used[i]) continue;
+      if (this.land[i]) { this.land[i] += dt; if (this.land[i] > 2.5) this.used[i] = 0; continue; }
+      this.t[i] += dt;
+      if (this.t[i] >= this.T[i]) {
+        this.t[i] = this.T[i]; this.land[i] = .001; const x = this.tx[i], y = this.ty[i];
+        if (Math.hypot(hero.x - x, hero.y - y) < 34) { hero.hurt(1); this.used[i] = 0; continue; }
+        let hit = -1; army.grid.each(x, y, 18, j => { if (hit < 0 && army.alive[j] && TYPES[TYPE_LIST[army.type[j]]].team === 0 && Math.hypot(army.x[j] - x, army.y[j] - y) < 16) hit = j; });
+        if (hit >= 0 && Math.random() < .3) { army.hit(hit, 1, this.sx[i], this.sy[i], 40); this.used[i] = 0; }
+      }
+    }
+  }
+  draw(r, at, landedPass, view) {
+    for (let i = 0; i < Arrows.CAP; i++) {
+      if (!this.used[i] || (!!this.land[i]) !== landedPass) continue;
+      const [x, y] = this.pos(i, this.t[i]); if (!view.has(x, y)) continue;
+      if (landedPass) { const a = this.land[i] > 1.9 ? Math.max(0, 1 - (this.land[i] - 1.9) / .6) : 1; at.draw(r, 'arrow', x, y, .7, 1, -1.25, 0, a); }
+      else { const [qx, qy] = this.pos(i, Math.max(0, this.t[i] - .03)); at.draw(r, 'arrow', x, y, 1, 1, Math.atan2(y - qy, x - qx)); }
+    }
+  }
+}
+
+/* ---------- 먼지 ---------- */
+class Dust {
+  static CAP = 900;
+  constructor() { const F = () => new Float32Array(Dust.CAP); Object.assign(this, { x: F(), y: F(), vx: F(), vy: F(), life: F(), max: F(), r0: F(), r1: F(), rot: F(), k: 0 }); }
+  emit(x, y, vx, vy, r0, r1, max) { const i = this.k = (this.k + 1) % Dust.CAP; this.x[i] = x; this.y[i] = y; this.vx[i] = vx; this.vy[i] = vy; this.life[i] = 0; this.max[i] = max; this.r0[i] = r0; this.r1[i] = r1; this.rot[i] = Math.random() * 6.28; }
+  trail(o, x, y, vx, vy, dt, every, size) {
+    const v = Math.hypot(vx, vy); if (v < 60) return; o.acc = (o.acc || 0) + v * dt; const hx = vx / v, hy = vy / v;
+    while (o.acc > every) { o.acc -= every; const sd = (Math.random() - .5) * 2, b = 16 + Math.random() * 20; this.emit(x - hx * b - hy * sd * 18, y - hy * b * .6 + hx * sd * 7, -hx * 30 + vx * .12, -hy * 18 + vy * .12 - 10, 7 * size, (30 + Math.random() * 22) * size, .9 + Math.random() * .5); }
+  }
+  update(dt) { const d = Math.max(0, 1 - dt * 2.2); for (let i = 0; i < Dust.CAP; i++) if (this.life[i] < this.max[i]) { this.life[i] += dt; this.x[i] += this.vx[i] * dt; this.y[i] += this.vy[i] * dt; this.vx[i] *= d; this.vy[i] *= d; } }
+  draw(r, at, view) {
+    const f = at.f.dust;
+    for (let i = 0; i < Dust.CAP; i++) {
+      if (this.life[i] >= this.max[i] || !view.has(this.x[i], this.y[i])) continue;
+      const u = this.life[i] / this.max[i], rad = this.r0[i] + (this.r1[i] - this.r0[i]) * (1 - (1 - u) ** 3), a = .34 * Math.min(1, u / .1) * (1 - u) ** 1.5;
+      r.push(this.x[i], this.y[i], rad * 2, rad * 1.45, rad, rad * .72, 1, this.rot[i] + u, f.u0, f.v0, f.u1, f.v1, 0, a);
+    }
+  }
+}
+
+/* ---------- 입력 ---------- */
+class Input {
+  keys = new Set(); stick = null; atk = false; cav = false; gen = false;
+  constructor(canvas) {
+    addEventListener('keydown', e => { const k = e.key.toLowerCase(); this.keys.add(k); if (k === 'j' || k === ' ') this.atk = true; if (k === 'c') this.cav = true; if (k === 'g') this.gen = true; });
+    addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase())); addEventListener('blur', () => this.keys.clear());
+    canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); this.stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY }; });
+    canvas.addEventListener('pointermove', e => { if (this.stick && this.stick.id === e.pointerId) { this.stick.x = e.clientX; this.stick.y = e.clientY; } });
+    const end = e => { if (this.stick && this.stick.id === e.pointerId) this.stick = null; };
+    canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+    const pad = (id, f) => { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); el.classList.add('down'); f(); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => el.addEventListener(t, () => el.classList.remove('down'))); };
+    pad('atk', () => this.atk = true); pad('cav', () => this.cav = true); pad('gen', () => this.gen = true);
+  }
+  move() {
+    const k = this.keys; let x = (k.has('d') || k.has('arrowright')) - (k.has('a') || k.has('arrowleft')), y = (k.has('s') || k.has('arrowdown')) - (k.has('w') || k.has('arrowup'));
+    const s = this.stick; if (s) { const dx = s.x - s.ox, dy = s.y - s.oy, d = Math.hypot(dx, dy); if (d > 8) { const m = Math.min(1, d / 50); x = dx / d * m; y = dy / d * m; } }
+    const d = Math.hypot(x, y); return d > 1 ? [x / d, y / d] : [x, y];
+  }
+  take(k) { const v = this[k]; this[k] = false; return v; }
+}
+
+/* ---------- 조운 ---------- */
+class Hero {
+  x = WW / 2; y = 2450; vx = 0; vy = 0; dir = 6; side = 1; stride = 0; atkT = -1; hp = 20; maxHp = 20; hurtCD = 0; fl = 0; regen = 0; trailO = {}; lastF = 0;
+  update(dt, input, army, dust) {
+    const [mx, my] = input.move(); if (input.take('atk') && this.atkT < 0) { this.atkT = 0; this.hitDone = false; }
+    const sp = 310 * (this.atkT >= 0 ? .6 : 1), k = Math.min(1, 1500 * dt / sp);
+    this.vx += (mx * sp - this.vx) * k; this.vy += (my * sp - this.vy) * k;
+    this.x = Math.max(30, Math.min(WW - 30, this.x + this.vx * dt)); this.y = Math.max(60, Math.min(WH - 20, this.y + this.vy * dt));
+    const v = Math.hypot(this.vx, this.vy);
+    if (v > 25) { const a = Math.atan2(this.vy, this.vx), cur = this.dir * Math.PI / 4, diff = Math.abs(((a - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (diff > Math.PI / 8 + .14) this.dir = (Math.round(a / (Math.PI / 4)) + 8) % 8; if (Math.abs(this.vx) > 30) this.side = this.vx > 0 ? 1 : -1; }
+    this.stride = (this.stride + v * dt / 155) % 1;
+    dust.trail(this.trailO, this.x, this.y, this.vx, this.vy, dt, 13, 1);
+    this.hurtCD = Math.max(0, this.hurtCD - dt); this.fl = Math.max(0, this.fl - dt * 5);
+    if ((this.regen += dt) > 2) { this.regen = 0; this.hp = Math.min(this.maxHp, this.hp + 1); }
+    // 달리며 병사 사이를 지나가면 옆으로 밀쳐냄(아군도 비켜남)
+    if (v > 140) army.grid.each(this.x, this.y, 60, j => {
+      if (!army.alive[j]) return; const dx = army.x[j] - this.x, dy = army.y[j] - this.y, d = Math.hypot(dx, dy);
+      if (d < 46 && d > 0) { const T = army.T(j); if (army.inv[j] > 0) return; army.inv[j] = .35;
+        if (T.team === 1) army.hit(j, 1, this.x - this.vx * .2, this.y - this.vy * .2, 260); else { army.px[j] += dx / d * 120 / T.mass; army.py[j] += dy / d * 120 / T.mass; army.lean[j] = .2 * Math.sign(dx); } }
+    });
+    if (this.atkT >= 0) {
+      this.atkT += dt;
+      if (!this.hitDone && this.atkT > .17) { this.hitDone = true; // 앞쪽 부채꼴 안의 적 여럿을 한 번에
+        const a = this.dir * Math.PI / 4, cx = this.x + Math.cos(a) * 60, cy = this.y + Math.sin(a) * 60;
+        let n = 0; army.grid.each(cx, cy, 100, j => { if (!army.alive[j] || army.T(j).team !== 1) return; const d = Math.hypot(army.x[j] - cx, army.y[j] - cy); if (d < 95) { army.hit(j, 3, this.x, this.y, 420); n++; } });
+        if (n) game.shake = Math.min(10, 3 + n);
+      }
+      if (this.atkT > .45) this.atkT = -1;
+    }
+  }
+  hurt(d) { if (this.hurtCD > 0 || game.god) return; this.hurtCD = .5; this.hp -= d; this.fl = 1; if (this.hp <= 0) { this.hp = this.maxHp; this.x = WW / 2; this.y = 2450; game.msg('조운 후퇴'); } }
+  draw(r, at) {
+    const v = Math.hypot(this.vx, this.vy), front = [1, 2, 3].includes(this.dir);
+    at.draw(r, 'shadow', this.x, this.y, 2, 1, 0, 0, .7);
+    if (this.atkT >= 0) {
+      const t = this.atkT, i = t < .08 ? 0 : t < .18 ? 1 : t < .32 ? 2 : 3;
+      if (front) at.draw(r, ['zfa1', 'zfa2', 'zfa3', 'zfa4'][i], this.x, this.y + 2, 1, this.dir === 1 ? -1 : 1, 0, this.fl);
+      else { const left = [4, 5].includes(this.dir) || (![7, 0].includes(this.dir) && this.side < 0); at.draw(r, ['zatk1', 'zatk3', 'zatk4', 'zatk2'][i], this.x, this.y + 4, 1, left ? -1 : 1, 0, this.fl); }
+    } else if (v < 25) {
+      const b = (performance.now() / 700 | 0) % 2;
+      if (front) at.draw(r, b ? 'zid_s2' : 'zid_s1', this.x, this.y + 2, 1, 1, 0, this.fl);
+      else at.draw(r, b ? 'zid_e2' : 'zid_e1', this.x, this.y + 2, 1, ([3, 4, 5].includes(this.dir) || ([6, 2].includes(this.dir) && this.side < 0)) ? -1 : 1, 0, this.fl);
+    } else {
+      let p = this.stride * 500, f = 0; while (f < 5 && p > RUN_MS[f]) { p -= RUN_MS[f]; f++; }
+      const [sh, fx] = ZYDIR[['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'][this.dir]];
+      at.draw(r, `zy-${sh}-${f}`, this.x, this.y, 1, fx ? -1 : 1, 0, this.fl);
+    }
+  }
+}
+
+/* ---------- 화면 범위(밖은 안 그림) ---------- */
+class View { set(cx, cy, w, h) { this.x0 = cx - 80; this.y0 = cy - 60; this.x1 = cx + w + 80; this.y1 = cy + h + 160; } has(x, y) { return x > this.x0 && x < this.x1 && y > this.y0 && y < this.y1; } }
+
+/* ---------- 게임 ---------- */
+class Game {
+  shake = 0; god = false; zoomOut = false; low = false; marching = false; kills = [0, 0]; order = null; frames = []; worst = 0;
+  constructor(canvas, renderer, atlas, field) {
+    this.cv = canvas; this.r = renderer; this.at = atlas; this.field = field; this.input = new Input(canvas); this.view = new View();
+    this.cam = { x: 0, y: 0, z: 1 }; this.resize(); addEventListener('resize', () => this.resize());
+  }
+  resize() { const d = Math.min(devicePixelRatio || 1, this.low ? 1 : 2); this.cv.width = innerWidth * d | 0; this.cv.height = innerHeight * d | 0; this.r.gl.viewport(0, 0, this.cv.width, this.cv.height); }
+  msg(s) { const m = $('msg'); m.textContent = s; m.style.opacity = 1; clearTimeout(this.mt); this.mt = setTimeout(() => m.style.opacity = 0, 1300); }
+  onDeath(i, T) { this.kills[T.team]++; }
+  // 병력 배치: 위쪽 적, 아래쪽 아군. 부대당 40명(8×5)
+  setup(total) {
+    this.army = new Army(); this.arrows = new Arrows(); this.dust = new Dust(); this.hero = new Hero(); this.squads = []; this.kills = [0, 0]; this.marching = false; this.total = total;
+    const ally = Math.round(total / 2), enemy = total - ally, per = 40, cols = 8, gap = 33;
+    const place = (team, kind, count, y0, dirY) => {
+      const nsq = Math.ceil(count / per), perRow = 7, sw = cols * gap + 36; let left = count;
+      for (let s = 0; s < nsq; s++) {
+        const row = s / perRow | 0, col = s % perRow, inRow = Math.min(perRow, nsq - row * perRow);
+        const cx = WW / 2 + (col - (inRow - 1) / 2) * sw, cy = y0 + row * 165 * dirY;
+        const sq = new Squad(team, cx, cy, kind); this.squads.push(sq);
+        const m = Math.min(per, left); left -= m;
+        for (let k = 0; k < m; k++) { const ox = (k % cols - (cols - 1) / 2) * gap + (Math.random() - .5) * 6, oy = ((k / cols | 0) - 2) * gap * .85 + (Math.random() - .5) * 6; const i = this.army.add(TYPE_LIST.indexOf(kind), cx + ox, cy + oy, this.squads.length - 1, ox, oy); sq.members.push(i); }
+      }
+    };
+    place(0, 'ally', ally, 2560, 1);
+    const arch = Math.round(enemy * .3), axe = Math.round(enemy * .25), shield = enemy - arch - axe, rows = c => Math.ceil(Math.ceil(c / per) / 7);
+    place(1, 'shield', shield, 1640, -1); place(1, 'axe', axe, 1640 - rows(shield) * 165, -1);
+    place(1, 'archer', arch, 1640 - (rows(shield) + rows(axe)) * 165, -1);
+    this.genSquad = null; this.cavSquad = null;
+    setTimeout(() => { this.marching = true; this.msg('전군 진격'); }, 1500);
+  }
+  // 기병 돌격: 조운 뒤에서 쐐기꼴로 출발, 적과 부딪히면 밀쳐내며 관통
+  charge() {
+    const n = 40, sq = new Squad(0, 0, 0, 'cav'); sq.hold = true; this.squads.push(sq); const si = this.squads.length - 1;
+    let k = 0; for (let row = 0; k < n; row++) for (let j = -row; j <= row && k < n; j += 2, k++) { const i = this.army.add(5, this.hero.x + j * 34, Math.min(WH - 10, this.hero.y + 140 + row * 46), si, 0, 0); if (i >= 0) sq.members.push(i); }
+    this.msg('기병 돌격!');
+  }
+  // 적장 돌진: 적장 + 도끼 호위 20명이 아군 진형을 가르며 내려옴
+  generalCharge() {
+    const gx = Math.max(200, Math.min(WW - 200, this.hero.x)), gy = Math.max(160, this.hero.y - 760);
+    const sq = new Squad(1, gx, gy, 'gen'); sq.hold = true; sq.charge = true; this.squads.push(sq); const si = this.squads.length - 1;
+    sq.members.push(this.army.add(4, gx, gy, si, 0, 0));
+    for (let k = 0; k < 20; k++) sq.members.push(this.army.add(2, gx + (k % 5 - 2) * 40, gy - 60 - (k / 5 | 0) * 40, si, 0, 0));
+    this.msg('적장 돌진!');
+  }
+  step(dt) {
+    const A = this.army, G = A.grid, n = A.n, inp = this.input;
+    if (inp.take('cav')) this.charge(); if (inp.take('gen')) this.generalCharge();
+    for (const s of this.squads) s.update(dt, this.squads, A);
+    G.build(n, A.x, A.y, A.alive);
+    // 1) 생각: 0.25초마다 나눠서 가장 가까운 적 찾기
+    for (let i = 0; i < n; i++) {
+      if (!A.alive[i]) continue; const T = TYPES[TYPE_LIST[A.type[i]]];
+      A.fl[i] = Math.max(0, A.fl[i] - dt * 6); A.lean[i] *= Math.max(0, 1 - dt * 6); A.inv[i] = Math.max(0, A.inv[i] - dt); A.anim[i] += dt; A.cd[i] -= dt;
+      if (A.type[i] === 5) continue; // 기병은 따로
+      if ((A.think[i] -= dt) <= 0) {
+        A.think[i] = .22 + Math.random() * .12;
+        const rad = T.ranged ? 0 : 130; let best = -1, bd = rad;
+        if (rad) G.each(A.x[i], A.y[i], rad, j => { if (A.alive[j] && TYPES[TYPE_LIST[A.type[j]]].team !== T.team) { const d = Math.hypot(A.x[j] - A.x[i], A.y[j] - A.y[i]); if (d < bd) { bd = d; best = j; } } });
+        A.tgt[i] = best;
+        if (T.team === 1 && Math.hypot(this.hero.x - A.x[i], this.hero.y - A.y[i]) < Math.min(bd, 130)) A.tgt[i] = -2; // 조운을 노림
+      }
+    }
+    // 2) 움직임과 공격
+    const H = this.hero;
+    for (let i = 0; i < n; i++) {
+      if (!A.alive[i]) continue; const T = TYPES[TYPE_LIST[A.type[i]]], sq = this.squads[A.squad[i]];
+      let mx = 0, my = 0, sp = T.speed;
+      if (A.type[i] === 5) { // 기병: 위로 질주, 적을 밀치며 감속
+        A.spd[i] = Math.min(T.speed, A.spd[i] + 120 * dt); my = -1; sp = A.spd[i];
+        G.each(A.x[i], A.y[i], 40, j => { if (!A.alive[j] || TYPES[TYPE_LIST[A.type[j]]].team === 0) return; const dx = A.x[j] - A.x[i], dy = A.y[j] - A.y[i], d = Math.hypot(dx, dy); if (d < 36 && A.inv[j] <= 0) { A.inv[j] = .4; A.hit(j, 1, A.x[i] - dx * .2, A.y[i] + 30, 320); A.spd[i] = Math.max(140, A.spd[i] * .9); } });
+        if (A.y[i] < -60) A.alive[i] = 0;
+        this.dust.trail(sq.trailO || (sq.trailO = {}), A.x[i], A.y[i], 0, -sp, dt / 8, 30, .8);
+      } else {
+        const st = A.st[i];
+        if (st === 3) { if ((A.stT[i] -= dt) <= 0) A.st[i] = 0; }
+        else if (st === 4) { if ((A.stT[i] -= dt) <= 0) A.st[i] = 0; } // 공격 끝
+        else if (st === 5) { // 내려치기 준비
+          if ((A.stT[i] -= dt) <= 0) { A.st[i] = 4; A.stT[i] = .25; this.strike(i, T); }
+        } else {
+          let tx, ty, tj = A.tgt[i];
+          if (tj === -2) { tx = H.x; ty = H.y; } else if (tj >= 0 && A.alive[tj]) { tx = A.x[tj]; ty = A.y[tj]; } else { tj = -1; tx = sq.x + A.sx[i]; ty = sq.y + A.sy[i]; }
+          if (sq && sq.charge) { if (tj === -1) { tx = A.x[i]; ty = A.y[i] + 100; } sp = T.speed; }
+          const dx = tx - A.x[i], dy = ty - A.y[i], d = Math.hypot(dx, dy);
+          if (tj !== -1) A.face[i] = dx > 0 ? 1 : -1;
+          if (T.ranged && game.marching) { // 궁병: 제자리에서 쏘기
+            if (A.cd[i] <= 0) { A.cd[i] = 2.4 + Math.random() * 2; A.st[i] = 6; A.stT[i] = .5; }
+          } else if (tj !== -1 && d < T.reach + 8) {
+            if (A.cd[i] <= 0) { A.cd[i] = T.cd * (.8 + Math.random() * .4); if (T.wind) { A.st[i] = 5; A.stT[i] = T.wind; } else { A.st[i] = 4; A.stT[i] = .25; this.strike(i, T); } }
+          } else if (d > 4) { const f = tj === -1 ? Math.min(1, d / 40) : 1; mx = dx / d * f; my = dy / d * f; }
+        }
+        if (A.st[i] === 6 && (A.stT[i] -= dt) <= 0) { A.st[i] = 0; this.volley(i); }
+      }
+      A.x[i] += (mx * sp + A.px[i]) * dt; A.y[i] += (my * sp + A.py[i]) * dt;
+      const dm = Math.max(0, 1 - dt * 7); A.px[i] *= dm; A.py[i] *= dm;
+      A.mv[i] = mx || my ? 1 : 0;
+      if (mx || my) A.anim[i] += dt * .6;
+    }
+    // 3) 겹침 밀어내기(무거운 쪽이 덜 밀림) → 밀리는 물결이 생김
+    G.build(n, A.x, A.y, A.alive);
+    for (let i = 0; i < n; i++) {
+      if (!A.alive[i]) continue; const Ti = TYPES[TYPE_LIST[A.type[i]]], xi = A.x[i], yi = A.y[i];
+      G.each(xi, yi, 40, j => {
+        if (j <= i || !A.alive[j]) return; const Tj = TYPES[TYPE_LIST[A.type[j]]];
+        const dx = A.x[j] - xi, dy = (A.y[j] - yi) * 1.5, d2 = dx * dx + dy * dy, m = Ti.r + Tj.r;
+        if (d2 >= m * m || d2 === 0) return; const d = Math.sqrt(d2), o = (m - d) * .5, nx = dx / d, ny = dy / d / 1.5, wi = Tj.mass / (Ti.mass + Tj.mass), wj = 1 - wi;
+        A.x[i] -= nx * o * wi; A.y[i] -= ny * o * wi; A.x[j] += nx * o * wj; A.y[j] += ny * o * wj;
+      });
+      // 조운(아주 무거움)과의 겹침
+      const dx = xi - H.x, dy = (yi - H.y) * 1.5, d = Math.hypot(dx, dy), m = Ti.r + 40;
+      if (d < m && d > 0) { A.x[i] += dx / d * (m - d) * .9; A.y[i] += dy / d / 1.5 * (m - d) * .9; }
+      if (A.x[i] < 10) A.x[i] = 10; if (A.x[i] > WW - 10) A.x[i] = WW - 10; if (A.y[i] > WH - 10) A.y[i] = WH - 10; if (A.y[i] < -100) A.y[i] = -100;
+    }
+    H.update(dt, this.input, A, this.dust);
+    this.arrows.update(dt, A, H); this.dust.update(dt);
+    this.shake = Math.max(0, this.shake - dt * 25);
+  }
+  strike(i, T) {
+    const A = this.army, j = A.tgt[i];
+    if (j === -2) { if (Math.hypot(this.hero.x - A.x[i], this.hero.y - A.y[i]) < T.reach + 40) this.hero.hurt(T.dmg); return; }
+    if (A.type[i] === 4 || A.type[i] === 2) { // 도끼·적장: 앞쪽 여러 명
+      A.grid.each(A.x[i], A.y[i], T.reach + 20, k => { if (A.alive[k] && TYPES[TYPE_LIST[A.type[k]]].team !== T.team && Math.hypot(A.x[k] - A.x[i], A.y[k] - A.y[i]) < T.reach + 16) A.hit(k, T.dmg, A.x[i], A.y[i], A.type[i] === 4 ? 560 : 220); });
+      if (A.type[i] === 4) { this.shake = Math.max(this.shake, 4); this.dust.emit(A.x[i] + A.face[i] * 40, A.y[i], 0, -10, 10, 50, 1); }
+    } else if (j >= 0 && A.alive[j]) A.hit(j, T.dmg, A.x[i], A.y[i], 110);
+  }
+  volley(i) {
+    const A = this.army, H = this.hero; let tx, ty;
+    if (Math.random() < .3 && Math.hypot(H.x - A.x[i], H.y - A.y[i]) < 700) { tx = H.x + H.vx * .6; ty = H.y + H.vy * .6; }
+    else { // 앞쪽 아군 아무나(무작위 표본)
+      let best = -1, bd = 1e9; for (let k = 0; k < 6; k++) { const j = Math.random() * A.n | 0; if (A.alive[j] && TYPES[TYPE_LIST[A.type[j]]].team === 0) { const d = Math.hypot(A.x[j] - A.x[i], A.y[j] - A.y[i]); if (d < bd) { bd = d; best = j; } } }
+      if (best < 0 || bd > 760) return; tx = A.x[best]; ty = A.y[best];
+    }
+    A.face[i] = tx > A.x[i] ? 1 : -1;
+    this.arrows.fire(A.x[i], A.y[i] - 50, tx + (Math.random() - .5) * 60, ty + (Math.random() - .5) * 40);
+  }
+  frameName(i) {
+    const A = this.army, T = TYPES[TYPE_LIST[A.type[i]]], fr = T.frames, st = A.st[i];
+    if (A.type[i] === 5) return fr.walk[(A.anim[i] * 7 | 0) % 2];
+    if (st === 3) return fr.hit[0]; if (st === 4) return fr.atk[0]; if (st === 5) return fr.wind[0]; if (st === 6) return fr.draw[0];
+    if (fr.brace && A.tgt[i] !== -1 && A.cd[i] > .3) return fr.brace[0];
+    if (!A.mv[i]) return fr.idle[0];
+    return fr.walk[(A.anim[i] * 3.5 | 0) % fr.walk.length];
+  }
+  draw() {
+    const r = this.r, at = this.at, A = this.army, H = this.hero, cv = this.cv;
+    const worldW = this.zoomOut ? WW : Math.min(WW, 1024 * Math.max(1, innerWidth / innerHeight / .6) );
+    const z = cv.width / worldW, vw = cv.width / z, vh = cv.height / z;
+    let cx = H.x - vw / 2, cy = H.y - vh * .62; cx = Math.max(0, Math.min(WW - vw, cx)); cy = Math.max(-40, Math.min(WH - vh, cy));
+    this.cam.x += (cx - this.cam.x) * (this.camInit ? .12 : 1); this.cam.y += (cy - this.cam.y) * (this.camInit ? .12 : 1); this.camInit = true;
+    const cam = { x: this.cam.x + (Math.random() - .5) * this.shake, y: this.cam.y + (Math.random() - .5) * this.shake, z };
+    this.view.set(cam.x, cam.y, vw, vh); const V = this.view;
+    const gl = r.gl; gl.clearColor(.08, .05, .03, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    // 바닥
+    r.begin(); r.push(0, 0, WW, WH, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1); r.flush(this.field, cam, cv.width, cv.height);
+    // 바닥 층: 시체·꽂힌 화살·그림자·먼지
+    for (let k = 0; k < A.nc; k++) { const o = k * 4, x = A.corpses[o], y = A.corpses[o + 1]; if (!V.has(x, y)) continue; const age = (A.ci - k + 4000) % 4000; at.draw(r, TYPES[TYPE_LIST[A.corpses[o + 2]]].corpse, x, y, 1, A.corpses[o + 3], 0, 0, age > 3000 ? .5 : .95); }
+    this.arrows.draw(r, at, true, V);
+    for (let i = 0; i < A.n; i++) if (A.alive[i] && V.has(A.x[i], A.y[i])) { const T = TYPES[TYPE_LIST[A.type[i]]]; at.draw(r, 'shadow', A.x[i], A.y[i], T.r / 16, 1, 0, 0, .6); }
+    for (const s of this.squads) if (s.charge && s.alive) { const g = s.members[0]; if (A.alive[g]) at.draw(r, 'ring', A.x[g], A.y[g], .9, 1, 0, 0, .55 + Math.sin(performance.now() / 300) * .15); }
+    this.dust.draw(r, at, V);
+    // 서 있는 병사 + 조운: 아래쪽일수록 앞에 그림
+    const ord = this.ord || (this.ord = new Float64Array(Army.CAP + 1)); let m = 0;
+    for (let i = 0; i < A.n; i++) if (A.alive[i] && V.has(A.x[i], A.y[i])) ord[m++] = Math.round((A.y[i] + 400) * 4) * 8192 + i;
+    ord[m++] = Math.round((H.y + 400) * 4) * 8192 + 8191;
+    const sorted = ord.subarray(0, m).sort();
+    for (let k = 0; k < m; k++) {
+      const i = sorted[k] % 8192;
+      if (i === 8191) { H.draw(r, at); continue; }
+      const T = TYPES[TYPE_LIST[A.type[i]]], walk = A.type[i] !== 5 && A.st[i] === 0;
+      const bob = walk ? -Math.abs(Math.sin(A.anim[i] * 7)) * 2 : 0, rot = A.lean[i] + (walk ? Math.sin(A.anim[i] * 7) * .03 : 0);
+      at.draw(r, this.frameName(i), A.x[i], A.y[i] + bob, 1, A.face[i] === T.face ? 1 : -1, rot, A.fl[i]);
+    }
+    this.arrows.draw(r, at, false, V);
+    r.flush(at.tex, cam, cv.width, cv.height);
+  }
+}
+
+/* ---------- 시작 ---------- */
+let game;
+const loadImg = src => new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => bad(src); im.src = src; });
+Promise.all([loadImg('img/atlas.webp'), loadImg('img/field.webp')]).then(([ai, fi]) => {
+  const cv = $('gl'), r = new Renderer(cv), at = new Atlas(r.texture(ai), ATLAS), field = r.texture(fi);
+  game = new Game(cv, r, at, field); window.__game = game; $('load').remove();
+  const setN = n => { game.setup(n); document.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('on', +b.dataset.n === n)); };
+  document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => setN(+b.dataset.n));
+  $('bZoom').onclick = () => { game.zoomOut = !game.zoomOut; $('bZoom').classList.toggle('on', game.zoomOut); };
+  $('bLow').onclick = () => { game.low = !game.low; $('bLow').classList.toggle('on', game.low); game.resize(); };
+  setN(800);
+  let last = performance.now(), acc = 0, cnt = 0, simMs = 0, worst = 0, hudT = 0;
+  function loop(now) {
+    const raw = now - last; last = now; const dt = Math.min(.05, raw / 1000);
+    const t0 = performance.now(); game.step(dt); const t1 = performance.now(); game.draw(); const t2 = performance.now();
+    acc += raw; cnt++; simMs += t1 - t0; worst = Math.max(worst, raw);
+    if ((hudT += raw) > 500) {
+      const A = game.army; let a = [0, 0]; for (let i = 0; i < A.n; i++) if (A.alive[i]) a[TYPES[TYPE_LIST[A.type[i]]].team]++;
+      $('perf').innerHTML = `<b>${Math.round(1000 * cnt / acc)}</b> FPS · 가장 느린 ${worst | 0}ms<br>계산 ${(simMs / cnt).toFixed(1)}ms · 그리기 ${(t2 - t1).toFixed(1)}ms<br>아군 ${a[0]} · 적군 ${a[1]}`;
+      acc = cnt = simMs = 0; worst = 0; hudT = 0;
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}).catch(e => $('load').textContent = '시작 못 함: ' + (e.message || e));
+}
+</script>
+</body>
+</html>

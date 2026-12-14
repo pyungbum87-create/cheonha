@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>고려의 방패</title>
+<meta name="claude:search" content="고려와 거란의 세 차례 전쟁(993~1019)을 15장으로 따라가는 전략 액션 게임. 장마다 이야기, 전공과 성장, 보상형 광고 자리를 갖춘 출시용 묶음">
+<style>
+:root{color-scheme:dark;--gold:#d9b25a;--ink:#eef1f4;--panel:#0d171de8;--line:#35515a;--teal:#5fb3a6;--red:#d9604f;--mute:#9fb3ba}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0b1115;color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(120% 60% at 50% 0%,#2a3a44,#0b1115 70%) fixed}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 14px calc(env(safe-area-inset-bottom) + 24px)}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}h1{margin:0;font:900 34px/1.1 "Nanum Myeongjo","Noto Serif KR",serif;letter-spacing:.02em}h1 small{display:block;font:600 12px "Noto Sans KR";color:var(--mute);letter-spacing:0;margin-top:6px}
+.pts{text-align:right;font:800 20px "Noto Sans KR";color:var(--gold)}.pts small{display:block;font:600 11px "Noto Sans KR";color:var(--mute)}
+.tabs{display:flex;gap:6px;margin:16px 0 12px}.tabs button{flex:1;padding:10px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff0a;color:#cde;font:700 14px "Noto Sans KR"}.tabs button.on{background:var(--gold);color:#1b1408;border-color:var(--gold)}
+.supply{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;background:#2a1d0c;border:1px solid #d9b25a55;margin-bottom:12px}.supply b{color:#ffe7b0}.supply small{display:block;color:#cdbb92;font-size:12px}.supply button{margin-left:auto;padding:9px 12px;border-radius:10px;border:0;background:var(--gold);color:#1b1408;font:800 13px "Noto Sans KR";white-space:nowrap}.supply button:disabled{opacity:.45}
+.war{margin:14px 0 6px;font:800 13px "Noto Sans KR";color:var(--gold);letter-spacing:.06em}
+.ch{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--panel);border:1px solid #ffffff18;margin-bottom:8px;text-decoration:none;color:inherit}
+.ch .no{flex:0 0 34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;font:800 14px "Noto Sans KR"}.ch .tx{flex:1;min-width:0}.ch b{display:block;font:800 16px "Noto Sans KR"}.ch small{color:var(--mute);font-size:12px}
+.ch .tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;font:700 11px "Noto Sans KR";background:#6b4a2f;color:#ffe;vertical-align:2px}
+.ch .gr{flex:0 0 44px;text-align:center;font:900 26px "Nanum Myeongjo",serif;color:var(--gold)}.ch .gr.none{font:600 11px "Noto Sans KR";color:#789}
+.ch.lock{opacity:.45}.ch.next{border-color:var(--gold);box-shadow:0 0 0 1px #d9b25a55 inset}
+.up{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:var(--panel);border:1px solid #ffffff18;margin-bottom:8px}.up .tx{flex:1}.up b{font:800 15px "Noto Sans KR"}.up small{display:block;color:var(--mute);font-size:12px}
+.pips{display:flex;gap:4px;margin-top:6px}.pips i{width:16px;height:6px;border-radius:3px;background:#ffffff1f}.pips i.f{background:var(--gold)}
+.up button{padding:9px 12px;border-radius:10px;border:0;background:var(--teal);color:#071512;font:800 13px "Noto Sans KR";min-width:86px}.up button:disabled{background:#ffffff1a;color:#789}
+.box{padding:12px;border-radius:14px;background:var(--panel);border:1px solid #ffffff18;margin-bottom:8px;font:14px/1.6 "Noto Sans KR";color:#cfd8dc}.box b{color:var(--ink)}
+.btn{display:block;width:100%;padding:12px;border-radius:12px;border:1px solid #ffffff26;background:#ffffff0d;color:var(--ink);font:700 14px "Noto Sans KR";margin-top:8px}.btn.red{border-color:#d9604f88;color:#ffb3a6}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);padding:10px 16px;border-radius:20px;background:#000c;color:#fff;font:700 14px "Noto Sans KR";opacity:0;transition:opacity .3s;pointer-events:none;z-index:90}
+</style></head><body>
+<div class="wrap">
+  <header><h1>고려의 방패<small>거란과의 세 번의 전쟁 · 993~1019</small></h1><div class="pts" id="pts"></div></header>
+  <div class="tabs"><button data-t="story" class="on">이야기</button><button data-t="grow">성장</button><button data-t="set">설정</button></div>
+  <div id="view"></div>
+</div>
+<div class="toast" id="toast"></div>
+__LIB__
+<script>
+/* ---------- 첫 화면: 전체 지도(장 목록) · 성장 · 설정 ---------- */
+const $ = id => document.getElementById(id);
+class Hub {
+  static WARS = [[0, '1차 침입 · 993년'], [2, '2차 침입 · 1010~1011년'], [10, '3차 침입 · 1018~1019년']];
+  constructor() { this.tab = 'story'; document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { this.tab = b.dataset.t; SND.fx('page'); this.draw(); }); document.addEventListener('pointerdown', () => SND.bgm('story'), { once: true }); this.draw(); }
+  toast(s) { const t = $('toast'); t.textContent = s; t.style.opacity = 1; clearTimeout(this.tt); this.tt = setTimeout(() => t.style.opacity = 0, 1600); }
+  draw() {
+    const m = Meta.load(); $('pts').innerHTML = `${m.pts.toLocaleString()}<small>모은 전공</small>`;
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === this.tab));
+    $('view').innerHTML = this.tab === 'story' ? this.story(m) : this.tab === 'grow' ? this.grow(m) : this.settings(m);
+    this.bind();
+  }
+  story(m) {
+    const firstOpen = CAMPAIGN.findIndex((c, i) => Meta.unlocked(i) && !m.best[c.k]);
+    let h = `<div class="supply"><div><b>보급 상자</b><small>${m.supply ? '다음 출전 때 사기 +10이 준비됨' : '광고를 보면 다음 출전 때 사기 +10'}</small></div><button id="bSupply" ${m.supply || !ADS.left() ? 'disabled' : ''}>${m.supply ? '준비됨' : `광고 보기 (${ADS.left()})`}</button></div>`;
+    CAMPAIGN.forEach((c, i) => {
+      const w = Hub.WARS.find(([at]) => at === i); if (w) h += `<div class="war">${w[1]}</div>`;
+      const open = Meta.unlocked(i), g = m.best[c.k], side = /외전/.test(c.title) ? '외전' : c.k === 'seohui' ? '말 겨루기' : '';
+      const inner = `<div class="no">${c.no}</div><div class="tx"><b>${c.title.replace('외전 · ', '')}${side ? `<span class="tag">${side}</span>` : ''}</b><small>${c.when} · ${c.who}${open ? '' : ' · 앞 장을 깨면 열림'}</small></div><div class="gr ${g ? '' : 'none'}">${g || (open ? '도전' : '잠김')}</div>`;
+      h += open ? `<a class="ch ${i === firstOpen ? 'next' : ''}" href="ch/${c.k}/index.html">${inner}</a>` : `<div class="ch lock">${inner}</div>`;
+    });
+    return h;
+  }
+  grow(m) {
+    return `<div class="box">장을 깨면 <b>전공</b>을 얻는다(S 300 · A 200 · B 120 · C 70 · D 30, 처음 깨면 +50%). 전공으로 고려군을 키운다. 결과 화면에서 광고를 보면 전공이 두 배가 된다.</div>` + Meta.UPS.map(u => { const l = m.up[u.k] || 0, max = l >= u.max, c = u.cost(l); return `<div class="up"><div class="tx"><b>${u.name}</b><small>${u.desc} (단계마다)</small><div class="pips">${Array.from({ length: u.max }, (_, k) => `<i class="${k < l ? 'f' : ''}"></i>`).join('')}</div></div><button data-up="${u.k}" ${max || m.pts < c ? 'disabled' : ''}>${max ? '최고 단계' : `전공 ${c}`}</button></div>`; }).join('');
+  }
+  settings(m) {
+    const done = Object.keys(m.best).length;
+    return `<div class="box">깬 장 <b>${done}</b> / ${CAMPAIGN.length} · 오늘 남은 광고 <b>${ADS.left()}</b>번 (${ADS.kind === 'mock' ? '시험용 광고' : '광고 연결됨'})</div>
+      <button class="btn" id="bSnd">${SND.on ? '소리 끄기' : '소리 켜기'}</button>
+      <button class="btn red" id="bReset">${this.resetArm ? '정말 지울까요? 한 번 더 누르면 지웁니다' : '기록 모두 지우기'}</button>
+      <div class="box" style="margin-top:12px">이 게임은 『고려사』와 한국민족문화대백과사전 등에 남은 기록을 바탕으로 했다. 장마다 이야기 화면에 <b>기록</b>과 <b>연출·창작</b>을 나눠 적었다. 외전 두 장은 기록에 없는 창작이다.</div>`;
+  }
+  bind() {
+    const sp = $('bSupply'); if (sp) sp.onclick = () => ADS.show('보급 상자').then(ok => { if (ok) { const m = Meta.load(); m.supply = 1; Meta.save(m); this.toast('보급 상자를 받았다 · 다음 출전 사기 +10'); } this.draw(); });
+    document.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { if (Meta.buy(b.dataset.up)) { SND.fx('confirm'); this.toast('단련을 마쳤다'); } this.draw(); });
+    const sn = $('bSnd'); if (sn) sn.onclick = () => { SND.toggle(); this.draw(); };
+    const rs = $('bReset'); if (rs) rs.onclick = () => { if (!this.resetArm) { this.resetArm = true; this.draw(); return; } this.resetArm = false; Meta.save({ pts: 0, best: {}, up: {}, supply: 0, seen: {} }); this.toast('기록을 지웠다'); this.draw(); };
+    document.querySelectorAll('a.ch').forEach(a => a.onclick = () => SND.fx('confirm'));
+  }
+}
+new Hub();
+</script>
+</body></html>

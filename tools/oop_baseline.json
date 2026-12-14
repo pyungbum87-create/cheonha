@@ -148,5 +148,11 @@
   "monkey_patches": 0,
   "outside_writes": 71,
   "platform_calls": 0
+ },
+ "goryeo": {
+  "type_branches": 336,
+  "monkey_patches": 0,
+  "outside_writes": 49,
+  "platform_calls": 0
  }
 }
