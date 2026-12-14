@@ -2,8 +2,8 @@
 const FIELD_ART = {
   hill: { k: "p_n3hill", alt: "p_ridge", w: 2.6, mid: 0.42 },          // 언덕 그림 폭 = 반지름 × w, 그림 속 꼭대기 평지(위에서 mid 지점)가 언덕 중심(높이만큼 올라간 곳)에 오게
   wall: { k: "p_n3wall", alt: "p_citywall", h: 1.0, over: 0.08 },          // 성벽 그림 높이 = (깊이 + 높이) × h, 타일 겹침
-  gate: { k: "p_gatew", alt: "p_n3gate", dw: 0.539, door: 0.33, back: { dw: 0.33 } },  /* 2026-12-09 넓은 성문(문길 폭 = gate.w): 그림 폭 = gate.w ÷ dw(그림 속 문 폭 비율) */  // door = 그림 속 문 높이 비율(열린 문길 그리기)             // 성문 그림 높이·폭(성문 폭 배수)
-  gateBroken: { k: "p_gatew_broken", alt: "p_n3gate_broken", dw: 0.539, back: { dw: 0.33 } },
+  gate: { k: "p_gatew", alt: "p_n3gate", dw: 0.539, door: 0.33, roof: 0.36, back: { dw: 0.33 } },  /* 2026-12-09 넓은 성문(문길 폭 = gate.w): 그림 폭 = gate.w ÷ dw(그림 속 문 폭 비율) */  // door = 그림 속 문 높이 비율(열린 문길 그리기)             // 성문 그림 높이·폭(성문 폭 배수)
+  gateBroken: { k: "p_gatew_broken", alt: "p_n3gate_broken", dw: 0.539, roof: 0.36, back: { dw: 0.33 } },
   /* 2026-12-09 수성(성 안에서 봄): 안쪽 면 누각(계단·빗장), 없으면 바깥 그림 */
   gateIn: { k: "p_gatein", alt: "p_gatew", dw: 0.47, roof: 0.47, back: { dw: 0.539 } },
   gateInBroken: { k: "p_gatein_broken", alt: "p_gatew_broken", dw: 0.47, roof: 0.47, back: { dw: 0.539 } },
@@ -15,7 +15,7 @@ const FIELD_ART = {
 class FieldPainter {
   /* 성문 그림 고르기: 수성(attSide=바깥 적)이면 안쪽 면, 부서졌으면 부서진 그림. back = 안쪽 그림이 없을 때 쓰는 바깥 그림(폭 비율도 그 그림 것) */
   /* 2026-12-09 수성: 성 밖 적이 누각 바로 뒤에 서면 지붕 위에 겹쳐 보였다 → 병사를 그린 뒤 누각 윗부분(성가퀴 위)만 한 번 더 덮어 그림 */
-  static towerFront(c, W) { const L = W.field && W.field.wall; if (!L || !L.attSide) return; const GA = FieldPainter.gateArt(L), gt = FieldPainter.img(GA); if (!gt || gt !== bioImg(GA.k) || !GA.roof) return;
+  static towerFront(c, W) { const L = W.field && W.field.wall; if (!L) return; /* 2026-12-14 공성(바깥 그림)에도 */ const GA = FieldPainter.gateArt(L), gt = FieldPainter.img(GA); if (!gt || gt !== bioImg(GA.k) || !GA.roof) return;
     const z = cam.z, w = L.gate.w / GA.dw * z, h = w * gt.height / gt.width, [gx, by] = w2s(L.gate.x, L.y), sh = gt.height * GA.roof; c.drawImage(gt, 0, 0, gt.width, sh, gx - w / 2, by - h, w, h * GA.roof); }
   static gateArt(L) { const A = FIELD_ART, b = L.gate.breached; return L.attSide ? (b ? A.gateInBroken : A.gateIn) : (b ? A.gateBroken : A.gate); }
   static img(A) { const v = bioImg(A.k); if (v) return v; const r = BIOI[A.k]; return r && r.complete && !r.naturalWidth && A.alt ? bioImg(A.alt) : null; } /* 새 그림이 아직 없으면(불러오기 실패) 기존 그림으로 */

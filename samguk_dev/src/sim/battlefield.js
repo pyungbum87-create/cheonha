@@ -272,6 +272,7 @@ class BattleField {
     const L0 = this.wall; if (L0 && L0.ladders.length && !L0.ladders[0].up && W.t >= L0.ladderAt) L0.raiseLadders(W); if (L0) L0.ladderTick(W);
     if (L0) L0.dropTick(W);
     if (L0) L0.ramTick(W);
+    if (L0) (this.stages || (this.stages = new SiegeStages())).tick(W, L0);
     if (this.assist) this.assist.tick(W);
     if (this.sally) this.sally.tick(W);
     const g = this.wall && this.wall.gate; if (!g || g.open) return;
@@ -281,5 +282,18 @@ class BattleField {
     g.damage(Math.min(n, 20) * W.dt * 0.08); /* 성문에 동시에 붙을 수 있는 건 14명분까지 (상담: 성문만 치는 게 늘 유리하지 않게) */
     if (g.hp <= 0) { g.open = true; g.breached = true; g.sally = false; W.walls = W.walls.filter(w => w[4] !== "city" && w[4] !== "gate").concat(L.rects()); if (typeof showBanner === "function") showBanner("성문이 부서졌다! 안으로 쏟아져 들어온다", false); }
   }
+}
+/* 2026-12-14 공성·수성 흐름 알림: 접근 → 성문 공격 → 성문 위태 → (함락) → 성 안 백병전 → 관아. 단계마다 한 번만 */
+class SiegeStages {
+  static LIST = [
+    { k: "near", when: (W, L, g) => W.t > 1.5, def: "적군이 성으로 다가온다!", att: "성을 친다! 성문을 노려라" },
+    { k: "hit", when: (W, L, g) => g.hp < g.hp0 * .85, def: "성문이 공격받고 있다!", att: "성문이 흔들린다!" },
+    { k: "low", when: (W, L, g) => g.hp < g.hp0 * .35 && !g.breached, def: "성문이 위태롭다! 성문 뒤를 막아라", att: "조금만 더! 성문이 무너진다" },
+    { k: "melee", when: (W, L, g) => g.breached && W.t > g.brT + 3, def: "성 안 백병전이다!", att: "성 안으로! 백병전이다" },
+    { k: "hq", when: (W, L, g) => g.breached && W.t > g.brT + 10, def: "관아를 사수하라!", att: "관아를 점령하라!" }
+  ];
+  constructor() { this.done = new Set(); }
+  tick(W, L) { const g = L.gate; if (!g || W.over) return; if (g.hp0 === undefined) g.hp0 = Math.max(1, g.hp); if (g.breached && g.brT === undefined) g.brT = W.t;
+    for (const st of SiegeStages.LIST) if (!this.done.has(st.k) && st.when(W, L, g)) { this.done.add(st.k); if (typeof showBanner === "function") showBanner(L.attSide ? st.def : st.att, false); break; } }
 }
 function fieldElev(x, y) { return typeof W !== "undefined" && W && W.field ? W.field.elev(x, y) : 0; }
