@@ -164,7 +164,8 @@
   "hanjul2": {
    "이름": "hanjul2",
    "paths": [
-    "hanjul2/"
+    "hanjul2/",
+    "hanjul2_dev/"
    ],
    "storage": [
     "hanjulpang_v2"

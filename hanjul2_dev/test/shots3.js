@@ -1,0 +1,23 @@
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});const errs=[];const out='shots';require('fs').mkdirSync(out,{recursive:true});
+for(const lang of (process.argv[2]||'ko,zh,en').split(',')){const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true});p.on('pageerror',e=>errs.push(lang+' '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(lang+' '+m.text().slice(0,120))});
+ if(lang==='zh')await p.addInitScript(()=>{window.__hangul=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(s,...a){if(/[가-힣]/.test(s))window.__hangul.push(String(s));return f.call(this,s,...a)}});
+ await p.goto('file://'+process.cwd()+'/web/index.html?debug=1&lang='+lang);await p.waitForTimeout(1200);
+ const D=(f,a)=>p.evaluate(f,a),S=async(n,w)=>{await p.waitForTimeout(w||300);await p.screenshot({path:`${out}/${lang}_${n}.png`})};
+ const s=Math.min(390/750,844/1334),oy=(844-1334*s)/2,tap=(x,y)=>p.mouse.click(x*s,oy+y*s);
+ await D(()=>{__bepaDebug.set({story:1,tut:1});__bepaDebug.startStage(2)});await S('a1_L2_dialog',400);await D(()=>__bepaDebug.clearDlg());await S('a2_L2_hand');
+ await tap(60+2*105+52,250+105+52);await S('a3_L2_after',600);
+ await D(()=>{__bepaDebug.clearDlg();__bepaDebug.startStage(3)});await S('a4_L3_dialog',400);await D(()=>__bepaDebug.clearDlg());await S('a5_L3_rotatehand');
+ await tap(160,1045);await S('a6_L3_cellhand',300);
+ await D(()=>{__bepaDebug.set({stage:12,streak:2,tips:{t2:1,t3:1,multi:1,glow:1,intr:1,stuck:1,bad:1,dead:1},stars:{1:3,2:3,3:3,4:2,5:3,6:3,7:2,8:3,9:1,10:3,11:3},coins:900});__bepaDebug.go('home')});await S('b1_home');
+ await D(()=>__bepaDebug.lv(12));await S('b2_lvstart');
+ await D(()=>{__bepaDebug.lv(0);__bepaDebug.startStage(7)});await S('b3_ribbon_dialog',400);await D(()=>__bepaDebug.clearDlg());await S('b4_ribbon_board',1800);
+ await D(()=>{for(let i=0;i<40&&!__bepaDebug.st.over;i++){__bepaDebug.clearDlg();__bepaDebug.bot(1);if(__bepaDebug.st.goals.some(g=>g.have>0))break}});await S('b5_goalfly',380);
+ await D(()=>{__bepaDebug.clearDlg();__bepaDebug.set({streak:2});__bepaDebug.st.moves=0;__bepaDebug.ov2('out');__bepaDebug.st.revT=performance.now()/1000});await S('b6_out_streak');
+ await D(()=>{__bepaDebug.ov2(null);__bepaDebug.fail()});await S('b7_fail',500);
+ await D(()=>{__bepaDebug.set({streak:2});__bepaDebug.startStage(12);__bepaDebug.clearDlg();__bepaDebug.st.moves=8;__bepaDebug.win()});await S('b8_win',1500);
+ await D(()=>{__bepaDebug.set({stage:13});__bepaDebug.go('map')});await S('b9_map');
+ await D(()=>{__bepaDebug.startStage(9);__bepaDebug.clearDlg();__bepaDebug.bot(4);__bepaDebug.pause(true)});await S('c1_pause');
+ if(lang==='zh')console.log('hangul in zh:',[...new Set(await D(()=>window.__hangul))].filter(x=>!/한국어/.test(x)));
+ await p.close()}
+console.log('errors',errs.slice(0,6));await b.close()})();
