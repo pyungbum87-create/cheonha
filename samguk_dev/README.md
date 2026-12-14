@@ -7,6 +7,42 @@
 - 저장 이름 앞말: `sgtd_` (전략: `sgtd_n5-*`, IndexedDB `sgtd_nanse` / 전투: `sgtd_cg_*` 등). 게임 장부: tools/games.json `samguk`.
 - 객체지향 기준: 난세2·천군에서 물려받은 코드라 tools/oop_baseline.json에 `samguk` 기준(종류별 분기 917, 외부 수정 106)을 등록함(2026-12-06 사장님 승인). 늘리면 커밋 실패. 새 코드는 처음부터 클래스로, 손대는 곳만 그때그때 정리하고 줄면 `--lower samguk`.
 
+## ★ 인수인계 메모 (2026-12-14 · 새 대화는 여기부터 읽기)
+**상태:** 테스트 주소 https://pyungbum87-create.github.io/cheonha/samguk/ 에 최신판(12/14 최종 검수판). 전체 회귀 차이 0·실패 0, 공성·수성 8판 끼임 0, 전략 25년 자동 진행 오류 0. 미확인 = 실제 폰 FPS·글자 크기·소리 느낌.
+
+**사장님 규칙(꼭):** 사장님 / 베파, 한국어만, 짧게·결론 먼저, 모르는 용어는 쉬운 뜻 괄호. 바로 고쳐서 올림. 안정 최우선. 천군 게임(cheongun) 파일은 고치지 않음(그림 복사만 허용). 요청은 이 README에 기록. `--no-verify` 금지. 사서에 없는 인물은 넣지 않음.
+
+**작업 순서(한 번에)**
+1. 받기·훅: `git fetch origin main && git rebase origin/main`, `git config core.hooksPath .githooks`
+2. 전략 고치면: `cd samguk_dev/strategy/src && ESBUILD=/opt/npm-tools/node_modules/@esbuild/linux-x64/bin/esbuild bash rebuild.sh; cp min.html ../../../samguk/index.html && rm -f min.html dbg.html spliced.html` → `python3 samguk_dev/stamp_sw.py`
+3. 전투 고치면: `cd samguk_dev && python3 build.py` (그림 추출·sw 도장 포함)
+4. 검사: `python3 samguk_dev/qa/regress.py` (4분, `--quick` 전략만 30초) · 공성 끼임 `qa/siege_stuck.py` · 공성 화면 `qa/siege_shot.py att 5,60,100`
+5. 커밋 꼬리말(Co-Authored-By·Claude-Session) 붙여 커밋 → `git fetch -q origin main && git rebase -q origin/main && git -c push.negotiate=true push -q origin HEAD:main`
+
+**함정(실제로 겪음)**
+- `spliced.html`·`dbg.html`을 커밋하면 객체지향 검사 숫자가 폭증 → 늘 지움. 전략을 다시 빌드하면 `samguk/fonts/*.woff2`가 조금 바뀜 → 일부러 바꾼 게 아니면 `git checkout -- samguk/fonts`.
+- `strategy/src/js/01_data.js`는 **자동 생성**(tools/gen_data.js ← `strategy/data/*.json`). 세력 기본색·시나리오는 `data/scenarios.json`을 고쳐야 남음.
+- 한 줄 코드 끝에 `//` 주석 금지(번들이 한 줄로 합쳐져 뒤 코드가 죽음) → `/* */`만.
+- 종류 문자열 비교 분기(`x === "kind"`)는 객체지향 검사가 셈 → 표(Set·객체)로. 기준: samguk type_branches 676 · outside_writes 71.
+- 이 작업 공간에서 `python3 -m http.server`는 자동 검사에 막힘 → Playwright `page.route("http://localhost:8766/**", 파일 내주기)` 방식(qa/siege_*.py 참고). regress.py는 자체 서버라 됨.
+- 시험용 전역 노출이 필요하면 rebuild 뒤 `dbg.html`의 `renderTitle(); storageGuard(); }` 뒤에 `globalThis.__T={...}`를 끼워 `samguk/_t.html`로 저장해 쓰고 **반드시 지움**(커밋 금지).
+- 크롬 ChatGPT: 홈 입력창에 다른 대화의 초안이 있으면 절대 건드리지 않음. 임시 채팅은 그림 생성이 안 됨 → 입력창이 빈 것을 확인하고 일반 새 채팅. 받은 그림은 page 안 fetch→a.download → 다운로드 폴더 → `device_stage_files`. 베파는 다운로드 폴더 파일을 못 지움(사장님께 부탁).
+
+**이번 기간(12/9~12/14)에 정한 것·한 것** (자세한 건 아래 날짜별 절)
+- 수성·공성: 성문 폭 200(넓은 누각 그림 `p_gatew`, 수성은 안쪽 면 `p_gatein` · 지피티 대화 「Generate Gatehouse Sprites」), 사다리는 성벽 위 싸움 연출만(성 안으로 넘어오지 않음), 단계 알림 `SiegeStages`, 누각 지붕이 뒤 병사를 가림 `FieldPainter.towerFront`.
+- 전략: 의형제(도원결의 등) 처음부터 결의 상태, 병합 때 장수마다 남을지·재야 선택(`annexOfficers`), 반란 문턱 충성 50(야망가 60), 이민족 본채(병력·주인, 귀부 권유·토벌 후 대인이 따를지 결정, 적 세력도 흡수) + 지도 표시, 모두 동맹이어도 「부족·속국」 버튼, 천하통일 = 47성 모두, 여인 청혼(인물 창, 역사 혼인 해 전·16~40세·인연 50), 세력 색 구분(진한 땅 색·이웃끼리 더 다른 색, 위 파랑·촉 초록·오 빨강 유지).
+- 사장님 결정: 관은병·장성채 등 사서에 없는 인물 제외 · 실존 여인 4명(장춘화·왕원희·신헌영·왕이) 추가 안 함 · 대군 시험 밸런스는 지금대로 · 위촉오 색은 그대로 써도 됨(법률 자문 아님 전제).
+
+**남은 일·확인 부탁할 것**
+- 폰에서: 전체 체감(속도·글자), 이민족 본채 크기, 남쪽 사섭(연두)·유표(청록)처럼 가까운 색이 헷갈리는지 → 말하면 그 둘만 바꿈.
+- 옛 캔버스 난전(ink5.js) 정리는 사장님 확인 뒤. 전장 지휘 격자(15_tactical_grid) 분기 정리.
+- 사장님 다운로드 폴더에 `sg_gate_inner.png` 남음(사장님이 지울 것).
+- 저장소 전체 분리 검사에서 `landing/` 폴더(다른 작업)가 장부에 없다는 경고 — 우리 게임 아님, 손대지 않음.
+
+**이 저장소 밖에 있는 관련 작업**
+- 아티팩트 「난세 대군 시험」(slug 96cf2a81-2318-4174-89b4-d38599dd9071): 조운 대군 전투 시험판. 12/13에 사기·도주, 소리(plinkfx·중국풍 북 장단 음악), 떨림 줄이기, 적 기병 파도, 옆구리 돌입, 명령 4개·기병돌격 스킬(6초/28초), 사건·결정 창, 결과 화면, 조운 자동 공격(찌르기 버튼 뺌), 「구주대첩 평야 시험」식 화면 틀 + 요즘풍 유리판 UI 적용. 소스는 아티팩트에만 있음(고칠 땐 `read_file`로 index.html을 받아 고친 뒤 `publish_files`). 조운 그림은 12/12 「난세 전투 테스트」에서 우리가 만든 것. 휴대폰 4000명 FPS 미확인(PC 계산 5~7ms).
+- 「구주대첩 평야 시험」·「흥화진 수성전」 등 고려–거란 게임은 다른 대화가 작업 중 — 손대지 않음(그림·UI 참고만).
+
 ## 빌드·확인
 ```
 cd /home/claude/cheonha && python3 samguk_dev/build.py      # 전투 → samguk/battle/index.html
