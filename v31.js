@@ -20,7 +20,7 @@ const BAL={
   // 광고 추가 공적: 이번 판 공적의 30% (광고 없이도 약 1.3배 시간이면 같은 지점)
   adMerit:.3,
   // 시나리오 일반 난이도 마지막 라운드 적 체력 배율 (v30: 5, 7.5, 12, 7.5, 15, 5 → 자동 플레이로 첫 도전 약 70~80%)
-  scnHp:{hwanggeon:5,bandongtak:3.35,gwando:5.5,jeokbyeok:3.2,ireung:4.3,ojangwon:2.0},
+  scnHp:{hwanggeon:5,bandongtak:3.35,gwando:5.5,jeokbyeok:3.8,ireung:4.3,ojangwon:2.0},
   // 세력 보정 (시나리오에서 그 세력 장수 공격력·책략 배율). 자동 플레이로 맞춘 값
   fac:[1.1,.88,1.5,1.18],
   // 명성은 이 라운드부터

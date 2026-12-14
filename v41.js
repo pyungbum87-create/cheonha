@@ -23,12 +23,12 @@ const BYNAME={'장보':'heal','장량':'heal','장각':'heal','张宝':'heal','�
 const ROT=['charge','heal','summon','bind','guard'];
 function skillOf(e){if(BYNAME[e.name])return BYNAME[e.name];const r=G?G.round:5;return ROT[((Math.round(r/5)-1)%5+5)%5];}
 
-window.spawnEnemy=(o=>function(q){const n0=G?G.enemies.length:0;const r=o.apply(this,arguments);
-  if(G&&G.enemies.length>n0){const e=G.enemies[G.enemies.length-1];if(e&&e.boss){e.sk=skillOf(e);e.skT=B41.every[e.sk]*.6;e.warnT=0;G.boss41=e;}}return r;})(spawnEnemy);
+EXT.around('spawnEnemy',function(o,q){const A=Array.prototype.slice.call(arguments,1);const n0=G?G.enemies.length:0;const r=o.apply(this,A);
+  if(G&&G.enemies.length>n0){const e=G.enemies[G.enemies.length-1];if(e&&e.boss){e.sk=skillOf(e);e.skT=B41.every[e.sk]*.6;e.warnT=0;G.boss41=e;}}return r;});
 
 function doSkill(e){const g=G,s=e.sk;g.fx.push({k:'flash',t:0,d:.25,c:SK[s].c});
   if(s==='charge'){e.chargeT=1.4;}
-  else if(s==='heal'){for(const x of g.enemies)if(x.hp>0&&Math.hypot(x.x-e.x,x.y-e.y)<95){x.hp=Math.min(x.max,x.hp+x.max*(x===e?.035:.12));}
+  else if(s==='heal'){for(const x of g.enemies)if(x.hp>0&&Math.hypot(x.x-e.x,x.y-e.y)<95){MOB.heal(x,x.max*(x===e?.035:.12));}
     g.fx.push({k:'ring',x:e.x,y:e.y,t:0,d:.6,r:95,c:SK[s].c});}
   else if(s==='summon'){const base=g.enemies.find(x=>!x.boss&&x.hp>0)||e;
     for(let i=0;i<3;i++){const n0=g.enemies.length;spawnEnemy({delay:0,hp:Math.max(base.max*.9,e.max*.04),spd:30,type:'foot',arc:e.arc,spr:base.spr,v32:'shield'});
@@ -38,7 +38,7 @@ function doSkill(e){const g=G,s=e.sk;g.fx.push({k:'flash',t:0,d:.25,c:SK[s].c});
   else if(s==='guard'){e.guardT=3;}
   try{sfx(s==='heal'?'magic':'boss');}catch(_){}}
 
-window.update=(o=>function(dt){const g=G;o.apply(this,arguments);if(!g||G!==g||g.over||g.hold)return;
+EXT.around('update',function(o,dt){const A=Array.prototype.slice.call(arguments,1);const g=G;o.apply(this,A);if(!g||G!==g||g.over||g.hold)return;
   for(const e of g.enemies){if(!e.boss||e.hp<=0)continue;
     if(e.chargeT>0){e.chargeT-=dt;e.d+=e.spd*1.6*dt;}
     if(e.guardT>0)e.guardT-=dt;
@@ -46,12 +46,12 @@ window.update=(o=>function(dt){const g=G;o.apply(this,arguments);if(!g||G!==g||g
     if(e.warnT>0){e.warnT-=dt;if(e.warnT<=0){e.warnT=0;e.skT=B41.every[e.sk];doSkill(e);}}}
   for(const u of g.slots)if(u&&u.bindT>0)u.bindT-=dt;
   if(g.boss41&&g.boss41.hp<=0)g.boss41=null;
-  combosTick(g,dt);})(update);
+  combosTick(g,dt);});
 
-window.dmgEnemy=(o=>function(e,v){if(e&&e.guardT>0)arguments[1]=v*.4;return o.apply(this,arguments);})(dmgEnemy);
+EXT.around('dmgEnemy',function(o,e,v){const A=Array.prototype.slice.call(arguments,1);if(e&&e.guardT>0)A[1]=v*.4;return o.apply(this,A);});
 
 /* 예고·묶임 표시 */
-window.render=(o=>function(){o.apply(this,arguments);const g=G;if(!g)return;const c=ctx;c.save();
+EXT.around('render',function(o){const A=Array.prototype.slice.call(arguments,1);o.apply(this,A);const g=G;if(!g)return;const c=ctx;c.save();
   for(const e of g.enemies){if(!e.boss||e.hp<=0)continue;const s=SK[e.sk];if(!s)continue;
     if(e.warnT>0){const a=.6+.4*Math.sin(g.t*20);c.globalAlpha=a;txt('⚠ '+s.n,e.x,e.y-34,12,s.c,'center',FS,3);
       c.strokeStyle=s.c;c.lineWidth=2;c.beginPath();c.arc(e.x,e.y-6,22+6*(1-e.warnT),0,TAU);c.stroke();c.globalAlpha=1;}
@@ -59,15 +59,15 @@ window.render=(o=>function(){o.apply(this,arguments);const g=G;if(!g)return;cons
     // 발밑 붉은 문양(크기는 그대로)
     c.globalAlpha=.35+.15*Math.sin(g.t*4);c.strokeStyle='#ff5a3a';c.lineWidth=1.5;c.beginPath();c.ellipse(e.x,e.y+8,16,6,0,0,TAU);c.stroke();c.globalAlpha=1;}
   g.slots.forEach((u,i)=>{if(u&&u.bindT>0){const [x,y]=slotXY(i);c.globalAlpha=.8;c.strokeStyle='#c48aff';c.lineWidth=2;c.setLineDash([3,3]);c.beginPath();c.arc(x,y-4,17,0,TAU);c.stroke();c.setLineDash([]);c.globalAlpha=1;}});
-  c.restore();})(render);
+  c.restore();});
 
 /* 위쪽 적장 체력줄 (상단바 1줄과 적 수 게이지 사이) */
-window.drawHUD=(o=>function(){o.apply(this,arguments);const g=G,e=g&&g.boss41;if(!e||e.hp<=0)return;
+EXT.around('drawHUD',function(o){const A=Array.prototype.slice.call(arguments,1);o.apply(this,A);const g=G,e=g&&g.boss41;if(!e||e.hp<=0)return;
   const x=8,y=23,w=250,h=11,p=Math.max(0,e.hp/e.max),s=SK[e.sk]||{};
   ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x,y,w,h);ctx.fillStyle=e.guardT>0?'#e8d8a0':'#d8392a';ctx.fillRect(x,y,w*p,h);
   ctx.strokeStyle='#d6a94a';ctx.lineWidth=.8;ctx.strokeRect(x,y,w,h);
   const lab=(e.name||T('적장','敌将'))+' · '+(s.n||'')+(e.warnT>0?' ⚠':'')+' · '+Math.max(0,Math.ceil(e.timer))+T('초','秒');
-  txt(lab,x+w/2,y+9,9,e.warnT>0?(s.c||'#fff'):'#fff3d0','center',FS,2.4);})(drawHUD);
+  txt(lab,x+w/2,y+9,9,e.warnT>0?(s.c||'#fff'):'#fff3d0','center',FS,2.4);});
 
 /* ---------------- 2. 전술 연계 ---------------- */
 const COMBO=[
@@ -83,7 +83,7 @@ function combosTick(g,dt){const r=R(g);g.combo=g.combo||{};
   if(g.combo.r_firer_link){g.spreadT=(g.spreadT||0)-dt;if(g.spreadT<=0){g.spreadT=.5;const burn=g.enemies.filter(e=>e.fireT>0&&e.hp>0);
     for(const b of burn)for(const e of g.enemies)if(e!==b&&!(e.fireT>0)&&e.hp>0&&Math.abs(e.x-b.x)<34&&Math.abs(e.y-b.y)<34){e.fireT=1.2;e.fireD=b.fireD*.7;e.burnT=Math.max(e.burnT||0,1.2);}}}
   g.chadoMul=g.combo.r_baesur_chado&&g.enemies.length>=40?1.6:1;}
-window.buffs=(o=>function(){o.apply(this,arguments);const g=G;if(g&&g.combo&&g.combo.r_emptyr_duel&&g.duelU)g.duelU.range*=1.3;})(buffs);
+EXT.around('buffs',function(o){const A=Array.prototype.slice.call(arguments,1);o.apply(this,A);const g=G;if(g&&g.combo&&g.combo.r_emptyr_duel&&g.duelU)g.duelU.range*=1.3;});
 // 전술 카드 설명에 연계 상대 표시
 {const RN={};for(const c of __v32.CARDS)if(c.rule)RN[c.id]=c.n;
  for(const c of __v32.CARDS){if(!c.rule)continue;const m=COMBO.find(x=>x.a===c.id||x.b===c.id);if(!m)continue;const other=RN[m.a===c.id?m.b:m.a];const od=c.d;

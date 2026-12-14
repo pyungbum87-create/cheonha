@@ -1,0 +1,1 @@
+window.__prep=function(lv){const m={gold:10,atk:40,cd:15,fame:2,wall:2};for(const k in SAVE.mu)SAVE.mu[k]=Math.round((m[k]||0)*(lv||0));SAVE.tut31=1;SAVE.fl31=1;SAVE.m31={date:todayKey(),n:0};SAVE.sh={};if(window.__v32)__v32.S.auto=true;};

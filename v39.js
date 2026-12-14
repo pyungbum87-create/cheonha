@@ -23,7 +23,7 @@ const RULE=[
 for(const r of RULE){r.rule=1;r.v=[0,0,0];const d=r.d;r.d=()=>d();const f=r.f;r.f=(g)=>{if(f)f(g);g.buffDirty=true;track('rule_card',{id:r.id,round:g.round,mode:g.mode});};__v32.CARDS.push(r);}
 
 // 배치·인원에 따라 바뀌는 효과: buffs() 끝에서 계산
-window.buffs=(o=>function(){o.apply(this,arguments);const g=G;if(!g)return;const r=R(g);if(!Object.keys(r).length)return;
+EXT.around('buffs',function(o){const A=Array.prototype.slice.call(arguments,1);o.apply(this,A);const g=G;if(!g)return;const r=R(g);if(!Object.keys(r).length)return;
   const sl=g.slots,us=sl.filter(Boolean);
   if(r.r_link)sl.forEach((u,i)=>{if(!u)return;const c=i%COLS,w=(i/COLS)|0;let k=0;
     [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const cc=c+dx,rr=w+dy;if(cc>=0&&cc<COLS&&rr>=0&&rr<ROWS&&sl[rr*COLS+cc])k++;});
@@ -34,39 +34,41 @@ window.buffs=(o=>function(){o.apply(this,arguments);const g=G;if(!g)return;const
     if(on)for(const u of us){u.atk*=1.4;u.spow*=1.4;}}
   if(r.r_duel&&us.length){let best=us[0];for(const u of us)if(u.d.g>best.d.g||(u.d.g===best.d.g&&u.atk>best.atk))best=u;
     for(const u of us){const m=u===best?2.2:.85;u.atk*=m;u.spow*=m;}g.duelU=best;}
-})(buffs);
+});
 
 // 배수진 배율(매 프레임), 화공 지속 피해, 반간계 회복 차단
 let burning=false;
-window.dmgEnemy=(o=>function(e,v){const g=G;if(!g||burning)return o.apply(this,arguments);const r=R(g);
-  if(r.r_baesu)arguments[1]=arguments[1]*(g.baesuM||1);
-  if(r.r_rumor&&e.kind==='shield'&&!(e.slow>0||e.frz>0||e.burnT>0))arguments[1]=arguments[1]/__v32.B.shieldMul;
-  if(r.r_fire&&e.hp>0){arguments[1]=arguments[1]*.85;e.fireD=Math.max(e.fireT>0?(e.fireD||0):0,arguments[1]*.3);e.fireT=1.5;e.burnT=Math.max(e.burnT||0,1.5);}
-  return o.apply(this,arguments);})(dmgEnemy);
-window.update=(o=>function(dt){const g=G;o.apply(this,arguments);if(!g||G!==g||g.over||g.hold)return;const r=R(g);if(!Object.keys(r).length)return;
+// 반간계: 적 종류별 효과(종류가 늘면 표에 한 줄 추가)
+const RUMOR={shield:{dmg:(e,v)=>(e.slow>0||e.frz>0||e.burnT>0)?v:v/__v32.B.shieldMul},healer:{tick:e=>{e.healT=99;}}};
+EXT.around('dmgEnemy',function(o,e,v){const A=Array.prototype.slice.call(arguments,1);const g=G;if(!g||burning)return o.apply(this,A);const r=R(g);
+  if(r.r_baesu)A[1]=A[1]*(g.baesuM||1);
+  if(r.r_rumor){const h=RUMOR[e.kind];if(h&&h.dmg)A[1]=h.dmg(e,A[1]);}
+  if(r.r_fire&&e.hp>0){A[1]=A[1]*.85;e.fireD=Math.max(e.fireT>0?(e.fireD||0):0,A[1]*.3);e.fireT=1.5;e.burnT=Math.max(e.burnT||0,1.5);}
+  return o.apply(this,A);});
+EXT.around('update',function(o,dt){const A=Array.prototype.slice.call(arguments,1);const g=G;o.apply(this,A);if(!g||G!==g||g.over||g.hold)return;const r=R(g);if(!Object.keys(r).length)return;
   if(r.r_baesu){const n=g.enemies.length;g.baesuM=n<10?.85:1+Math.min(.6,.012*n);}
-  if(r.r_rumor)for(const e of g.enemies){if(e.kind==='healer')e.healT=99;}
+  if(r.r_rumor)for(const e of g.enemies){const h=RUMOR[e.kind];if(h&&h.tick)h.tick(e);}
   if(r.r_fire){burning=true;try{for(const e of g.enemies)if(e.fireT>0&&e.hp>0){e.fireT-=dt;e.burnT=Math.max(e.burnT||0,.1);dmgEnemy(e,e.fireD*dt);}}finally{burning=false;}}
-})(update);
+});
 
 // 차도살인: 합성 직후 전체 피해
-window.doMerge=(o=>function(i){const g=G,u0=g&&g.slots[i],gr=u0?u0.d.g:0,m0=g?g.merges|0:0;const res=o.apply(this,arguments);
+EXT.around('doMerge',function(o,i){const A=Array.prototype.slice.call(arguments,1);const g=G,u0=g&&g.slots[i],gr=u0?u0.d.g:0,m0=g?g.merges|0:0;const res=o.apply(this,A);
   if(g&&G===g&&R(g).r_chado&&(g.merges|0)>m0){const hp=(typeof enemyHP==='function'?enemyHP(Math.max(1,g.round)):100)*(typeof hpMul==='function'?hpMul(g.round):1);
     const d=hp*.07*(gr+1)*(g.chadoMul||1);let k=0;for(const e of g.enemies.slice())if(e.hp>0){dmgEnemy(e,e.boss?d*.5:d);k++;}
     if(k){g.fx.push({k:'flash',t:0,d:.35,c:'#c48aff'});try{sfx('magic');}catch(e){}}}
-  return res;})(doMerge);
+  return res;});
 
 // 일기토 표시: 가장 강한 장수 발밑에 보라 고리
-window.render=(o=>function(){o.apply(this,arguments);const g=G;if(!g||!R(g).r_duel||!g.duelU)return;const i=g.slots.indexOf(g.duelU);if(i<0)return;
-  try{const [x,y]=slotXY(i),c=ctx;c.save();c.strokeStyle='#c48aff';c.lineWidth=2;c.globalAlpha=.6+.3*Math.sin(g.t*5);c.beginPath();c.ellipse(x,y+14,20,7,0,0,Math.PI*2);c.stroke();c.restore();}catch(e){}})(render);
+EXT.around('render',function(o){const A=Array.prototype.slice.call(arguments,1);o.apply(this,A);const g=G;if(!g||!R(g).r_duel||!g.duelU)return;const i=g.slots.indexOf(g.duelU);if(i<0)return;
+  try{const [x,y]=slotXY(i),c=ctx;c.save();c.strokeStyle='#c48aff';c.lineWidth=2;c.globalAlpha=.6+.3*Math.sin(g.t*5);c.beginPath();c.ellipse(x,y+14,20,7,0,0,Math.PI*2);c.stroke();c.restore();}catch(e){}});
 
 /* ---------------- 2. 불운 보정 ---------------- */
 const PITY1=12,PITY2=35;
-window.rollRecruitGrade=(o=>function(){const g=G;let gr=o.apply(this,arguments);if(!g)return gr;
+EXT.around('rollRecruitGrade',function(o){const A=Array.prototype.slice.call(arguments,1);const g=G;let gr=o.apply(this,A);if(!g)return gr;
   g.dry1=(g.dry1|0)+1;g.dry2=(g.dry2|0)+1;
   if(gr<1&&g.dry1>=PITY1)gr=1;
   if(gr<2&&(g.fame|0)>=2&&g.dry2>=PITY2)gr=2;
-  if(gr>=1)g.dry1=0;if(gr>=2)g.dry2=0;return gr;})(rollRecruitGrade);
+  if(gr>=1)g.dry1=0;if(gr>=2)g.dry2=0;return gr;});
 
 /* ---------------- 2-1. 신화 장수 전용 초상화 (art/portraits_m.webp, 192px 5열) ---------------- */
 const MK=['gwanu','jegal','jojo','sonchaek','yeopo','joun','jangbi','samaui','juyu','wonso','heojeo','macho','yukson','dongtak','bangtong','seoseo','taesaja','jangryo','hwangchung'],MC=192;
