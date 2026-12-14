@@ -393,6 +393,17 @@
    "caches": [
     "mukcheon-"
    ]
+  },
+  "goryeo": {
+   "이름": "고려의 방패 (고려–거란 전쟁 15장)",
+   "paths": [
+    "goryeo/",
+    "goryeo_dev/"
+   ],
+   "storage": [
+    "kr_war_"
+   ],
+   "caches": []
   }
  }
 }
