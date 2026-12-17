@@ -252,6 +252,7 @@ function dataClean(){
 }
 function transferCity(t, nf, troops, ff){
   const of = t.owner;
+  HistoryDirector.touch(t, of, nf);
   // 잃은 성에 있던 우리 장수는 전선 자리에서 내려온다(물러난 뒤 그대로 선봉으로 남지 않게)
   if (of && of===G.pfac && G.fronts) for (const S of Object.values(G.fronts)) for (const k of Object.keys(S.r||{})){ const p = person(S.r[k]); if (p && (p.id===G.pid ? G.city===t.id : p.city===t.id)) S.r[k] = null; }
   t.owner = nf; t.troops = Math.round(troops);

@@ -8,6 +8,7 @@
  "06_newgame_calendar.js",
  "07_world_ai.js",
  "07b_hero_ai.js",
+ "07c_history_director.js",
  "08_fronts.js",
  "09_court_vassal.js",
  "10_tribes.js",

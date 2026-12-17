@@ -20,7 +20,7 @@ function monthStep(ff){
           if (c.troops < cap) c.troops += Math.round(g.l*1.2);
           if (c.dev<10 && Math.random() < ((g.g||g.i)-30)/1800*(hasT(g,'chise')?1.4:1)){ c.dev++; news(`${c.n} 태수 ${g.n}의 다스림으로 개발도가 ${c.dev}(으)로 올랐다.`, false, true); }
         } else if (c.gov && c.gov!==G.pid && (!g || !active(g) || g.fac!==f.id || g.city!==c.id)) c.gov = null;
-      } else if (c.troops < cap) c.troops = Math.min(cap, c.troops + Math.round(c.dev*30*dif().grow*HeroAI.grow(f)*LateCheck.grow(f)));
+      } else if (c.troops < cap) c.troops = Math.min(cap, c.troops + Math.round(c.dev*30*dif().grow*HeroAI.grow(f)*LateCheck.grow(f)*HistoryDirector.grow(f)));
     }
     if (f.id===pr) continue;
     aiRally(f);
@@ -33,6 +33,7 @@ function monthStep(ff){
   }
   aiDiplomacy(ff);
   LateCheck.step(ff);
+  HistoryDirector.step(ff);
   allyAutoAid(ff);
   dataClean();
   frontStep(ff);
@@ -51,7 +52,8 @@ function monthStep(ff){
     if (p.fac!=='free' || p.army || (G.retinue && G.retinue.includes(p.id))) continue;
     const c = city(p.city);
     const canAI = c.owner && !(!ff && G.role==='ruler' && c.owner===G.pfac);
-    if (canAI && Math.random()<.025){ p.fac = c.owner; if (!ff && notable(p)) news(`${J(p.n,'이')} ${facName(c.owner)}에 출사했다.`, false, c.owner===G.pfac); }
+    if (HistoryDirector.homeward(p, ff)) continue;
+    if (canAI && !HistoryDirector.reserved(p, c.owner) && Math.random()<.025){ p.fac = c.owner; if (!ff && notable(p)) news(`${J(p.n,'이')} ${facName(c.owner)}에 출사했다.`, false, c.owner===G.pfac); }
     else if (Math.random()<.02) p.city = pick(c.adj);
   }
   if (!ff && G.role==='ruler'){
@@ -219,16 +221,19 @@ function aiRally(f){
 }
 // 재기: 영웅 군주가 마지막 성을 잃으면 가까운 빈 땅으로 물러나 다시 일어선다 (두 번까지)
 function tryExile(of, lost, ff){
-  const F = fac(of); if (!F || !F.alive || (F.exiles||0) >= 2 || heroFac(of) < .5 || of===G.pfac) return false;
+  const F = fac(of); if (!F || !F.alive || ((F.exiles||0) >= 2 && !HistoryDirector.keep(of)) || heroFac(of) < .5 || of===G.pfac) return false;
   const r = person(F.ruler); if (!r || !r.alive) return false;
   const seen = new Set([lost.id]); let q = [lost.id], dest = null;
+  const hh = HistoryDirector.host(of, lost);
+  if (hh){ F.guest = { host:hh[0], city:hh[1], until:201*12 + 10 }; r.fac = of; for (const p of npcs()) if (p.fac===of && !p.army) p.city = hh[1];
+    if (!ff) news(`${J(r.n,'이')} ${J(lost.n,'을')} 잃고 ${facName(hh[0])}에게 몸을 의탁했다. 다시 일어설 때를 기다린다.`, true, false); return true; }
   for (let d = 0; d < 3 && !dest; d++){ const nq = []; for (const id of q) for (const a of city(id).adj){ if (seen.has(a)) continue; seen.add(a); const c = city(a); if (!c.owner && !G.armies.some(x => x.to===a && x.state==='siege')){ dest = c; break; } nq.push(a); } q = nq; }
   if (!dest){
     // 빈 땅이 없으면 다른 세력에 몸을 의탁해 때를 기다린다 (최대 4년)
-    if (heroFac(of) < .5 || F.guest) return false;
+    if (heroFac(of) < .5 || (F.guest && !HistoryDirector.keep(of))) return false;
     const host = aliveFacs().filter(h => h.id!==of && h.id!==lost.owner && citiesOf(h.id).length).map(h => [h, citiesOf(h.id).sort((a,b) => dist(a.id, lost.id)-dist(b.id, lost.id))[0]]).sort((a,b) => dist(a[1].id, lost.id)-dist(b[1].id, lost.id))[0];
     if (!host) return false;
-    F.guest = { host:host[0].id, city:host[1].id, until:mi()+48 }; r.fac = of;
+    F.guest = { host:host[0].id, city:host[1].id, until:Math.max(mi()+48, HistoryDirector.keep(of) && G.year < 201 ? 201*12 + 10 : 0) }; r.fac = of;
     for (const p of npcs()) if (p.fac===of && !p.army) p.city = host[1].id;
     if (!ff) news(`${J(r.n,'이')} ${J(lost.n,'을')} 잃고 ${facName(host[0].id)}의 ${host[1].n}에 몸을 의탁했다. 다시 일어설 때를 기다린다.`, true, false);
     return true;
@@ -254,10 +259,12 @@ function guestStep(f, ff){
 const HIST_TERR = [
   [191, 7, 'wei', ['pu'], '조조가 동군 태수가 되어 복양을 얻었다.'],
   [192, 6, 'wei', ['xc'], '조조가 청주 황건 30만을 거두어 연주를 차지했다.', 20000],
+  [196, 6, 'wu', ['jy','wx','kj','cs'], '손책이 장강을 건너 강동을 평정했다.', 0, { any:1, str:.5 }],
   [196, 8, 'wei', ['xc','qi','ly'], '조조가 황제를 허도로 맞아들였다.'],
   [197, 9, 'wei', ['sc'], '조조가 수춘에서 원술을 쳤다.'],
   [198, 12, 'wei', ['xp','xb','hn','ca'], '하비가 떨어지고 관중도 조조에게 귀순했다.'],
   [199, 3, 'yuan', ['bp','ji'], '역경이 무너지고 공손찬이 스스로 불에 뛰어들었다.'],
+  [200, 1, 'wei', ['xp','xb','bh','lu','sc'], '조조가 몸소 서주를 쳤다. 유비는 서주를 잃고 몸을 피했다.', 0, { only:'shu' }],
   [199, 11, 'wei', ['wn'], '장수가 가후의 권유로 조조에게 귀순했다.'],
   [199, 12, 'wu', ['lu'], '손책이 여강을 빼앗았다.'],
   [201, 9, 'shu', ['xn'], '유비가 유표에게 의탁해 신야에 머물렀다.', 0, { any:1 }],
@@ -266,11 +273,11 @@ const HIST_TERR = [
   [207, 9, 'wei', ['bp','ji'], '백랑산에서 오환이 무너지고 하북 통일이 끝났다.'],
   [208, 9, 'wei', ['xy','jl'], '유표가 죽고 유종이 형주를 바쳤다.'],
   [208, 10, 'shu', ['jx'], '장판을 빠져나온 유비가 강하의 유기에게 몸을 의탁했다.', 0, { any:1, cede:['wei', ['xn']] }],
-  [209, 3, 'shu', ['chs','wl','ll','gy'], '유비가 형주 남쪽 네 군을 평정했다.'],
+  [209, 3, 'shu', ['chs','wl','ll','gy'], '유비가 형주 남쪽 네 군을 평정했다.', 0, { str:.3 }],
   [209, 12, 'wu', ['jl'], '주유가 남군을 빼앗았다.'],
   [210, 6, 'shu', ['jl'], '손권이 남군을 유비에게 빌려주었다.'],
   [211, 9, 'wei', ['ca','ad','ts'], '동관에서 마초와 한수가 무너졌다.'],
-  [214, 5, 'shu', ['ya','jz','cd','zt','jg'], '유장이 항복하고 유비가 익주를 차지했다.', 0, { any:1 }],
+  [214, 5, 'shu', ['ya','jz','cd','zt','jg'], '유장이 항복하고 유비가 익주를 차지했다.', 0, { any:1, betray:1 }],
   [215, 7, 'wei', ['hz','sy'], '장로가 항복하고 한중이 조조의 손에 들어갔다.'],
   [219, 5, 'shu', ['hz'], '정군산 이후 유비가 한중을 얻었다.'],
   [219, 8, 'shu', ['sy'], '맹달이 상용을 쳐서 얻었다.'],
@@ -291,18 +298,21 @@ function histKill(eid, ff){
 }
 function histTerr(ff){
   if (G.mode==='virtual') return;
-  const now = G.year*12 + G.month; if (!HIST_TERR.some(x => x[0]*12+x[1]===now)) return; if (histMatch() < 25) return; G.terrDone = G.terrDone || {};
+  const now = G.year*12 + G.month; if (!HIST_TERR.some(x => x[0]*12+x[1]===now)) return; G.terrDone = G.terrDone || {};   /* 2026-12-17 일치율 25% 차단 없앰 → 사건마다 가능성 검사 */
   for (const [y, m, win, cids, txt, bonus, opt = {}] of HIST_TERR){
     const k = `${y}.${m}.${win}`; if (y*12+m !== now || G.terrDone[k]) continue;
     G.terrDone[k] = 1;
-    const W = G.facs[win]; if (!W || !W.alive || win===G.pfac && G.role==='ruler') continue;
+    const W = G.facs[win]; if (!W || !W.alive || win===G.pfac && G.role==='ruler' || HistoryDirector.terrSkip(y, m, win)) continue;
     let got = 0;
     // 이어진 성부터 차례로: 더 이상 이어지는 성이 없을 때까지 돈다
     for (let more = true, guard = 0; more && guard < cids.length; guard++){ more = false;
       for (const cid of cids){
         const c = city(cid); if (c.owner===win) continue;
-        if (c.owner && (c.owner===G.pfac || allied(win, c.owner) && !['xn','jx','jl'].includes(cid))) continue;
+        if (c.owner && (c.owner===G.pfac || allied(win, c.owner) && !['xn','jx','jl'].includes(cid) && !opt.betray)) continue;
+        if (opt.only && c.owner!==opt.only) continue;
         if (G.armies.some(a => a.fac===G.pfac && a.to===cid)) continue;
+        if (HistoryDirector.touched(cid)) continue;
+        if ((!opt.any || opt.str) && c.owner && totalTroops(win) < totalTroops(c.owner)*(opt.str || .7)) continue;   /* 이길 힘이 없으면 일어나지 않는다 */
         if (!opt.any && !c.adj.some(a => city(a).owner===win) && citiesOf(win).length) continue;
         transferCity(c, win, Math.max(c.troops*.6, 4000 + c.dev*600), true); got++; more = true;
       }
@@ -367,7 +377,7 @@ function aiWar(f, ff){
     const weak = t.owner ? clamp(mine/Math.max(1, theirs) - 1, 0, 1.5) : .5;   // 약한 세력일수록
     const cut = t.adj.filter(a => city(a).owner===t.owner).length <= 1 ? 1 : 0; // 고립된 성일수록 (원군이 못 온다)
     const val = 1 + B.s*((t.dev-5)/20 + (t.owner && citiesOf(t.owner).length===1 ? .2 : 0));
-    const score = avail/def * val * (t.owner ? 1 : 1.4) * (!ff && t.owner===G.pfac ? (big ? 1.3 : smallP() ? .55*(mi() - (G.flags.rStart ?? -99) < 12 ? .5 : 1) : .9) : 1) * LateCheck.vsPlayer(t) * (1 + ai*(.25*weak + .25*cut)) * rnd(1 - .15*(1-ai*.6), 1 + .15*(1-ai*.6));
+    const score = avail/def * val * (t.owner ? 1 : 1.4) * (!ff && t.owner===G.pfac ? (big ? 1.3 : smallP() ? .55*(mi() - (G.flags.rStart ?? -99) < 12 ? .5 : 1) : .9) : 1) * LateCheck.vsPlayer(t) * HistoryDirector.pull(f.id, t) * (1 + ai*(.25*weak + .25*cut)) * rnd(1 - .15*(1-ai*.6), 1 + .15*(1-ai*.6));
     if (score > AI_THRESH*dif().thr*(1 + B.s*.08) && (!best || score > best.score)) best = { t, srcs, score };
   }
   if (!best) return;
