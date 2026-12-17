@@ -404,6 +404,22 @@
     "kr_war_"
    ],
    "caches": []
+  },
+  "golmok": {
+   "이름": "골목상점 (마흔셋의 첫 장사, 요리 전략·생애 경영)",
+   "paths": [
+    "golmok/",
+    "golmok_dev/"
+   ],
+   "storage": [
+    "golmok_"
+   ],
+   "legacy_read": [
+    "bepa-wok14",
+    "bepa-wok15",
+    "bepa-wok16"
+   ],
+   "caches": []
   }
  }
 }

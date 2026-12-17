@@ -1,0 +1,11 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2647)
+PASS motion reversal
+PASS five bowls / drag / cancel / flick
+ORDER 0 0 주문 성공!   100점     총점 100 / 400
+ORDER 1 1 주문 성공!   100점     총점 200 / 400
+ORDER 2 2 주문 성공!   100점     총점 300 / 400
+ORDER 3 3 네 주문을 다 마쳤어요. 오늘은 같이 앉아서 먹어요.
+PASS four seasonings, orders, trophy and replay
