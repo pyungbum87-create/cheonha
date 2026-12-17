@@ -39,7 +39,10 @@ function wedWhyNot(p){
   if (p.momOf===G.pid) return 'x';
   if (p.wed && !wedWidow(p)) return p.wed===G.pid ? '이미 그대의 부인이다' : '이미 혼인했다';
   const h = HUSBAND[p.id];
-  if (!canWedNamed(p)) return ageOf(p) < 16 ? '아직 어리다' : ageOf(p) > 40 ? '혼인할 나이가 지났다' : h ? `이미 ${h[0]==='xiandi' ? '황실에 든' : J(person(h[0]) ? person(h[0]).n : '다른 이', '과') + ' 혼인한'} 몸이다` : '지금은 청혼할 수 없다';
+  if (!canWedNamed(p)){ if (ageOf(p) < 16) return '아직 어리다'; if (ageOf(p) > 40) return '혼인할 나이가 지났다';
+    if (h && h[0]==='xiandi') return '이미 황실에 든 몸이다';
+    if (h){ const hp = person(h[0]), hn = hp ? hp.n : '다른 이'; return G.year >= h[1] ? `이미 ${J(hn, '과')} 혼인한 몸이다` : `${J(hn, '과')} 맺어질 사이다(역사 ${h[1]}년). ${J(hn, '이')} 살아 있는 동안은 청혼할 수 없다`; }
+    return '지금은 청혼할 수 없다'; }
   if (spList().length >= MAXSP()) return '부인 자리가 가득 찼다'; if (ageOf(me()) < 15) return '그대가 아직 어리다';
   if (bond(p.id) < 50) return `인연 50부터 (지금 ${bond(p.id)})`;
   return '';
@@ -49,7 +52,8 @@ function wedWidow(p){ const h = p && p.wed && person(p.wed); return !!(p && p.we
 function canWedNamed(p){
   if (!p || !p.female || !active(p) || (p.wed && !wedWidow(p)) || p.momOf===G.pid || p.id===G.pid || me().female) return false;
   if (ageOf(p) < 16 || ageOf(p) > 40) return false;
-  const h = HUSBAND[p.id]; if (h && h[0]!=='xiandi' && G.year >= h[1]){ const hp = person(h[0]); if (hp && hp.alive && hp.id!==G.pid) return false; }
+  /* 2026-12-17 역사 속 짝이 살아 있으면 혼인 전이라도 청혼할 수 없다 (예: 손책이 살아 있는 동안 대교) */
+  const h = HUSBAND[p.id]; if (h && h[0]!=='xiandi'){ const hp = person(h[0]); if (hp && hp.alive && hp.id!==G.pid) return false; }
   if (h && h[0]==='xiandi'){ const hp = person('xiandi'); if (hp && hp.alive && p.id!=='caiyan') return false; }
   return true;
 }
