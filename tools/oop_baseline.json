@@ -144,9 +144,9 @@
   "platform_calls": 0
  },
  "samguk": {
-  "type_branches": 676,
+  "type_branches": 622,
   "monkey_patches": 0,
-  "outside_writes": 71,
+  "outside_writes": 45,
   "platform_calls": 0
  },
  "goryeo": {

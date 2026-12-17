@@ -23,7 +23,7 @@
 - `spliced.html`·`dbg.html`을 커밋하면 객체지향 검사 숫자가 폭증 → 늘 지움. 전략을 다시 빌드하면 `samguk/fonts/*.woff2`가 조금 바뀜 → 일부러 바꾼 게 아니면 `git checkout -- samguk/fonts`.
 - `strategy/src/js/01_data.js`는 **자동 생성**(tools/gen_data.js ← `strategy/data/*.json`). 세력 기본색·시나리오는 `data/scenarios.json`을 고쳐야 남음.
 - 한 줄 코드 끝에 `//` 주석 금지(번들이 한 줄로 합쳐져 뒤 코드가 죽음) → `/* */`만.
-- 종류 문자열 비교 분기(`x === "kind"`)는 객체지향 검사가 셈 → 표(Set·객체)로. 기준: samguk type_branches 676 · outside_writes 71.
+- 종류 문자열 비교 분기(`x === "kind"`)는 객체지향 검사가 셈 → 표(Set·객체)로. 기준: samguk type_branches 622 · outside_writes 45 (12/17).
 - 이 작업 공간에서 `python3 -m http.server`는 자동 검사에 막힘 → Playwright `page.route("http://localhost:8766/**", 파일 내주기)` 방식(qa/siege_*.py 참고). regress.py는 자체 서버라 됨.
 - 시험용 전역 노출이 필요하면 rebuild 뒤 `dbg.html`의 `renderTitle(); storageGuard(); }` 뒤에 `globalThis.__T={...}`를 끼워 `samguk/_t.html`로 저장해 쓰고 **반드시 지움**(커밋 금지).
 - 크롬 ChatGPT: 홈 입력창에 다른 대화의 초안이 있으면 절대 건드리지 않음. 임시 채팅은 그림 생성이 안 됨 → 입력창이 빈 것을 확인하고 일반 새 채팅. 받은 그림은 page 안 fetch→a.download → 다운로드 폴더 → `device_stage_files`. 베파는 다운로드 폴더 파일을 못 지움(사장님께 부탁).
