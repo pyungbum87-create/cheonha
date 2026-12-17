@@ -285,7 +285,7 @@ const CN = {
     me().c = clamp(me().c + 1); return '벼슬은 돈으로 사는 것이 아니라며 돌려보냈다. 소문이 퍼졌다. (인망 +1)'; },
   envoy(f){ fac(G.pfac).ally[f] = 12; fac(f).ally[G.pfac] = 12; return `${J(facName(f),'과')} 1년 동안 화친을 맺었다.`; },
   envoyNo(f){ return `${facName(f)}의 사신을 돌려보냈다.`; },
-  invite(id){ const p = person(id); G.gold -= 100; if (Math.random() < clamp(.35 + (me().c-60)/120 + bond(id)/150, .1, .9)){ p.fac = G.pfac; p.city = G.city; p.loy = 60; addBond(id, 8); recruitTalk(p, true); return `${p.n}이(가) 예물을 받고 찾아와 휘하에 들었다!`; }
+  invite(id){ const p = person(id); G.gold -= 100; if (Math.random() < clamp((.35 + (me().c-60)/120 + bond(id)/150)*CoreLoyal.k(p), .05, .9)){ p.fac = G.pfac; p.city = G.city; p.loy = 60; addBond(id, 8); recruitTalk(p, true); return `${p.n}이(가) 예물을 받고 찾아와 휘하에 들었다!`; }
     addBond(id, 4); return `${p.n}이(가) 예물만 받고 정중히 사양했다. (인연 +4)`; },
   none(){ return '그 일은 덮어 두었다.'; },
   // 장수의 평정

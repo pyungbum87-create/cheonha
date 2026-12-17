@@ -191,7 +191,7 @@ function resolveSiege(B, ff){
     if (!ff) news(`${facName(B.fid)}이(가) ${old ? facName(old)+'의 ' : ''}${J(t.n,'을')} 함락했다.`, true, old===G.pfac || B.fid===G.pfac);
     if (dg && dg!==G.pid && active(person(dg)) && person(dg).fac===old){
       if (pAtt && Math.random()<.5) res.captive = dg;
-      else if (Math.random()<.25){ const p = person(dg); if (!aliveFacs().some(f => f.ruler===p.id) && Math.random()<.5){ p.fac = B.fid; p.city = t.id; if (!ff) news(`${J(p.n,'이')} 포로가 되어 ${facName(B.fid)}에 항복했다.`, false, B.fid===G.pfac); } }
+      else if (Math.random()<.25){ const p = person(dg); if (!aliveFacs().some(f => f.ruler===p.id) && Math.random()<.5*CoreLoyal.k(p)){ p.fac = B.fid; p.city = t.id; if (!ff) news(`${J(p.n,'이')} 포로가 되어 ${facName(B.fid)}에 항복했다.`, false, B.fid===G.pfac); } }
     }
     if (pAtt){ res.win = true; const mer = Math.round((30 + t.dev*5)*k); G.merit += mer; G.wins++; G.flags.sieges = (G.flags.sieges||0)+1; if (list.length>1) G.flags.joint = 1;
       res.chips.push([`공적 +${mer}`, true]); res.lines.push(`${J(t.n,'을')} 함락했다!${old ? ' '+facName(old)+'의 깃발이 내려갔다.' : ''}`);
@@ -265,7 +265,7 @@ function transferCity(t, nf, troops, ff){
     if (p.city!==t.id || p.army || !of || p.fac!==of) continue;
     // 이웃한 우리 성으로 물러난다. 없으면 군주와 충성스러운 장수는 가장 가까운 우리 성까지 돌아간다
     let dest = t.adj.map(city).find(c => c.owner===of);
-    if (!dest && (fac(of) && fac(of).ruler===p.id || (p.loy??70) >= 50)) dest = citiesOf(of).sort((a,b) => dist(a.id, t.id)-dist(b.id, t.id))[0];
+    if (!dest && (fac(of) && fac(of).ruler===p.id || (p.loy??70) >= 50 || CoreLoyal.is(p))) dest = citiesOf(of).sort((a,b) => dist(a.id, t.id)-dist(b.id, t.id))[0];
     if (dest) p.city = dest.id; else p.fac = 'free';
   }
   if (of && G.pfac && of===G.pfac && G.city===t.id && !G.inArmy){

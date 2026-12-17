@@ -321,7 +321,7 @@ function captiveDo(kind){
   let msg;
   if (kind==='recruit' && G.pfac){
     const isRuler = aliveFacs().some(f => f.ruler===p.id);
-    const ch = clamp(.35 + (me().c-60)/100 + bond(p.id)/200 - (isRuler?.3:0), .05, .9);
+    const ch = clamp((.35 + (me().c-60)/100 + bond(p.id)/200 - (isRuler?.3:0))*CoreLoyal.k(p), .05, .9);
     if (Math.random() < ch){
       if (isRuler){ const f = aliveFacs().find(f=>f.ruler===p.id); p.fac = G.pfac; succeedFaction(f.id); }
       p.fac = G.pfac; p.city = G.inArmy ? (capitalOf(G.pfac)||G.city) : G.city; p.loy = 50; addBond(p.id, 10);

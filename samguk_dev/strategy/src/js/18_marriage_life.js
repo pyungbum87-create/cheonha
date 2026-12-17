@@ -151,7 +151,7 @@ const ACT = {
       else lose(`${c.n}의 경비가 삼엄해 불을 놓지 못했다.`);
     } else if (kind==='discord'){
       const t = person(gid); if (!active(t) || t.city!==cid || t.fac!==c.owner || t.army || aliveFacs().some(f=>f.ruler===gid)) return;
-      if (Math.random() < ch){
+      if (Math.random() < ch*CoreLoyal.k(t)){
         if (G.pfac && bond(gid) >= 30){ t.fac = G.pfac; t.city = G.role==='ruler' ? (c.adj.find(a=>city(a).owner===G.pfac) || G.city) : G.city; t.loy = 55; cntAdd('sway'); win(`이간계가 통했다! ${J(t.n,'이')} 주군을 버리고 우리 편이 되었다.`, [[`${t.n} 합류`,true]], 15); }
         else { t.fac = 'free'; cntAdd('sway'); win(`이간계가 통했다! ${J(t.n,'이')} 주군과 등을 지고 떠났다.`, [['적장 이탈',true]], 10); }
       } else { addBond(gid, -10); lose(`${J(t.n,'은')} 흔들리지 않았다.`); }

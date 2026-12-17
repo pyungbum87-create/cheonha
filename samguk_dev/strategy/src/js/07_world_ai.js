@@ -66,7 +66,7 @@ function monthStep(ff){
       const th = REBEL_TH(p);
       if (p.loy < th && !hasT(p,'chungjeol') && !isSworn(p.id) && !p.fam){ const d0 = p.dis||0; p.dis = d0 + (p.loy < 30 ? 2 : 1);
         if (d0 < 3 && p.dis >= 3) news(`${J(p.n,'이')} 불만을 숨기지 않는다. 이대로 두면 일을 낼 것이다. (충성 ${Math.round(p.loy)})`, true, true);
-        if (p.dis >= 6 && !p.army && Math.random() < clamp(.25 + (th - p.loy)/80 + (hasT(p,'yamang') ? .1 : 0), .25, .8)) rebel(p); }
+        if (p.dis >= 6 && !p.army && Math.random() < clamp(.25 + (th - p.loy)/80 + (hasT(p,'yamang') ? .1 : 0), .25, .8)*CoreLoyal.k(p)) rebel(p); }
       else p.dis = Math.max(0, (p.dis||0) - 1);
     }
   }
@@ -119,7 +119,7 @@ function aiPlot(f, ff){
   else if (kind==='fire'){ const n = Math.round(t.troops*rnd(.05,.1)*(TERRAIN[t.id]==='river'?1.2:1)); t.troops -= n; t.wall = Math.max(0, t.wall - ri(8,18)); if (mineT) news(`적의 화계! ${nm}의 계책으로 ${t.n}이(가) 불타 병력 ${fmt(n)}을 잃었다.`, true, true); }
   else { const v = peopleIn(t.id, t.owner).filter(p => p.id!==fac(t.owner).ruler && !isSworn(p.id) && (p.loy??70) < 75 + ai*10 && !(p.tr2||[]).includes('chungjeol')).sort((a,b) => (a.loy??70)-(b.loy??70))[0];
     if (!v){ return; }
-    if (Math.random() < .35 + ai*.25){ v.fac = f.id; v.city = capitalOf(f.id) || v.city; if (t.gov===v.id) t.gov = null; if (!ff && (mineT || notable(v))) news(`이간계! ${J(v.n,'이')} ${facName(t.owner)}을(를) 버리고 ${facName(f.id)}(으)로 넘어갔다.`, true, mineT); }
+    if (Math.random() < (.35 + ai*.25)*CoreLoyal.k(v)){ v.fac = f.id; v.city = capitalOf(f.id) || v.city; if (t.gov===v.id) t.gov = null; if (!ff && (mineT || notable(v))) news(`이간계! ${J(v.n,'이')} ${facName(t.owner)}을(를) 버리고 ${facName(f.id)}(으)로 넘어갔다.`, true, mineT); }
     else { v.loy = Math.max(10, (v.loy??70) - ri(10,20)); if (mineT) news(`${nm}이(가) ${v.n}을(를) 흔들고 있다. 충성이 떨어졌다.`, false, true); } }
 }
 function aiDiplomacy(ff){

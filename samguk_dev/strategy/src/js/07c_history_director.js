@@ -216,3 +216,12 @@ class HistoryDirector {
     }
   }
 }
+/* 2026-12-17 위·촉·오 장수의 의리: 역사 속 그 세력 사람이 지금 그 세력에 있으면 웬만해선 떠나지 않는다.
+   이간계·포로 회유·초빙·불만 반란·성을 잃었을 때 흩어짐이 모두 1/4로 줄어든다 (모든 모드). */
+const CORE_FACS = new Set(['wei', 'shu', 'wu']);
+const CORE_OF = new Map(PEOPLE_DEF.map(r => [r[0], new Set(careerOf(r).map(x => x[1]).filter(f => CORE_FACS.has(f)))]));
+class CoreLoyal {
+  static is(p){ return !!(p && CORE_FACS.has(p.fac) && CORE_OF.has(p.id) && CORE_OF.get(p.id).has(p.fac)); }
+  /** 넘어갈 확률에 곱하는 값 */
+  static k(p){ return CoreLoyal.is(p) ? .25 : 1; }
+}
