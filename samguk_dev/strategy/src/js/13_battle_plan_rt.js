@@ -30,7 +30,7 @@ function openMeleePick(){
   const bg = sheet(`<div class="cu-head"><h3>${Sc.n} <span class="chip ${T.cls}">${T.n}</span></h3><button class="icon" data-close aria-label="닫기">✕</button></div>
     <p class="small muted">${T.d} ${Sc.dd} ${Sc.wd}</p><div class="intel"><span>아군 병종 <b>${cm ? CORPS[cm].n : '일반 병사'}</b>${cm ? `<img class="cvimg" src="art/u_${cm}.webp" alt="">` : ''}</span><span>적 병종 <b>${cf ? CORPS[cf].n : '일반 병사'}</b>${cf ? `<img class="cvimg" src="art/u_${cf}.webp" alt="">` : ''}</span><span>시간 <b>${T.T}초</b></span></div>
     <span class="lbl">누가 나설 것인가</span><div class="mlist">${rows}</div>`);
-  bg.querySelectorAll('[data-mh]').forEach(b => b.onclick = () => { bg.remove(); Snd.sfx('horn'); if (!SIM && RT.MELEE){ RT.melee(b.dataset.mh); return; } B.melee = { on:true, hero:b.dataset.mh }; render(); }); /* 2026-12-06 난전은 실시간 전투 엔진에서 (RT.melee) */
+  bg.querySelectorAll('[data-mh]').forEach(b => b.onclick = () => { bg.remove(); Snd.sfx('horn'); if (!SIM) RT.melee(b.dataset.mh); }); /* 난전은 실시간 전투 엔진에서만 (옛 캔버스 난전 ink5 삭제 2026-12-17) */
 }
 function strategistFor(B){
   const pool = G.inArmy && armyById(G.inArmy) ? armyById(G.inArmy).gens.map(person) : peopleIn(B.ps==='def' ? B.to : G.city, G.pfac);
@@ -251,7 +251,6 @@ const RT = {
     save(); render();
   },
   /* 난전: 실시간 전투 엔진의 「난전 모드」(80초, 장수+정예, 목표 셋). 결과는 meleeApply로 예전과 같은 보너스 */
-  MELEE: true,
   melee(hid){
     const B = G.battle; if (!B || B.done || (B.melee && B.melee.done)) return; const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att, t = city(B.to), hp_ = person(hid) || me();
     const TR = meleeTier(B), SC = meleeScene(B), gen = s => s ? ({ gid: s.id || null, name: s.n, m: s.m, i: s.i, l: s.l, img: RT.img(s.id), look: RT.body(s.id) }) : null, fp = foe.gid && person(foe.gid);

@@ -2,64 +2,68 @@
  "strategy": {
   "stats": {
    "runs": 14,
-   "months": 2898,
-   "battles": 209,
-   "events": 692,
-   "deaths": 3,
-   "overs": 1,
-   "tb": 114
+   "months": 2512,
+   "battles": 214,
+   "events": 634,
+   "deaths": 6,
+   "overs": 4,
+   "tb": 139
   },
   "prints": [
    {
     "run": 0,
     "who": "hejin",
     "sc": 184,
-    "ym": "201.3",
-    "phase": "act",
-    "gold": 88673,
-    "owners": "gsd,gsd,gsz,yuan,yuan,yuan,yuan,dz,dz,yuan,tq,yuan,yuan,dz,dz,dz,dz,dz,dz,dz,yuan,tq,wei,wei,wu,wu,dz,dz,lz,lz,wu,lz,wu,wu,wu,lz,wu,lz,yuan,wu,wu,wu,lb,wu,wu,lz,lz",
+    "ym": "197.8",
+    "phase": "over",
+    "gold": 74237,
+    "owners": "gsd,gsz,gsz,yuan,yuan,yuan,wei,wei,wei,wei,wei,tq,yuan,wei,dz,dz,dz,dz,dz,wei,wei,ys,ys,ys,lb,ys,dz,lz,lz,lz,lz,lz,lb,lb,wu,wu,wu,wu,tq,tq,lb,wu,tq,tq,lb,lz,lz",
     "facs": {
      "gsd": [
-      2,
-      27370
+      1,
+      25000
      ],
      "gsz": [
-      1,
-      20052
+      2,
+      35282
      ],
      "yuan": [
-      9,
-      78969
-     ],
-     "dz": [
-      11,
-      121163
-     ],
-     "tq": [
-      2,
-      13506
+      4,
+      52924
      ],
      "wei": [
-      2,
-      15018
+      8,
+      97698
      ],
-     "wu": [
-      12,
-      165447
+     "tq": [
+      5,
+      87219
+     ],
+     "dz": [
+      6,
+      84259
+     ],
+     "ys": [
+      4,
+      37759
+     ],
+     "lb": [
+      5,
+      76035
      ],
      "lz": [
       7,
-      144975
+      135824
      ],
-     "lb": [
-      1,
-      24350
+     "wu": [
+      5,
+      92660
      ]
     },
     "armies": 0,
-    "hp": 59,
-    "alive": 186,
-    "over": ""
+    "hp": 50,
+    "alive": 220,
+    "over": "{\"kind\":\"end\"}"
    },
    {
     "run": 1,
@@ -67,227 +71,215 @@
     "sc": 184,
     "ym": "201.7",
     "phase": "act",
-    "gold": 29201,
-    "owners": "gsd,yuan,hj,hj,hj,hj,yuan,yuan,yuan,ys,ys,wei,tq,ys,md,md,md,md,md,ys,lb,lb,ys,ys,lb,lb,md,lz,lz,lz,lb,wu,lb,lb,wu,wu,wu,wu,lb,lb,lb,lb,tq,tq,lb,wu,wu",
+    "gold": 41355,
+    "owners": "gsd,gsd,gsd,hj,hj,hj,hj,gsz,gsz,hj,wei,wei,hj,wei,dz,dz,dz,dz,dz,wei,wei,lb,wei,lb,lb,ys,dz,lz,lz,lz,zl,lz,wu,wu,wu,wu,wu,wu,hj,lb,lb,wu,lb,wu,wu,wu,lz",
     "facs": {
      "gsd": [
-      1,
-      20831
-     ],
-     "yuan": [
-      4,
-      51138
+      3,
+      44161
      ],
      "hj": [
-      4,
-      48863
+      7,
+      98098
      ],
-     "ys": [
-      6,
-      62094
+     "gsz": [
+      2,
+      25947
      ],
      "wei": [
-      1,
-      5887
-     ],
-     "tq": [
-      3,
-      52841
-     ],
-     "md": [
       6,
-      124936
+      84753
+     ],
+     "dz": [
+      6,
+      95534
      ],
      "lb": [
-      12,
-      230602
+      6,
+      66543
+     ],
+     "ys": [
+      1,
+      30421
      ],
      "lz": [
-      3,
-      39494
+      5,
+      98840
+     ],
+     "zl": [
+      1,
+      23656
      ],
      "wu": [
-      7,
-      108171
+      10,
+      106172
      ]
     },
-    "armies": 2,
-    "hp": 22,
-    "alive": 178,
+    "armies": 0,
+    "hp": 48,
+    "alive": 183,
     "over": ""
    },
    {
     "run": 2,
     "who": "liubei",
     "sc": 184,
-    "ym": "201.8",
-    "phase": "event",
-    "gold": 41628,
-    "owners": "gsz,gsz,gsz,gsz,kr,kr,gsz,gsz,gsz,gsz,yuan,tq,tq,yuan,gsz,gsz,md,md,md,wei,tq,wei,lb,lb,lb,lb,lb,lz,lz,lz,lz,lz,lb,wu,lb,wu,wu,wu,tq,tq,wu,tq,tq,tq,tq,wu,lz",
+    "ym": "202.6",
+    "phase": "act",
+    "gold": 29085,
+    "owners": "gsz,gsz,gsz,gsz,tq,tq,gsz,wei,wei,gsz,wei,wei,tq,wei,wei,wei,dz,dz,dz,wei,wei,wei,wei,lb,wu,wu,wu,wu,wu,wu,wu,wu,wu,tq,wu,wu,wu,wu,tq,tq,tq,wu,tq,wu,wu,wu,wu",
     "facs": {
      "gsz": [
-      10,
-      118852
-     ],
-     "kr": [
-      2,
-      18788
-     ],
-     "yuan": [
-      2,
-      11667
+      6,
+      74642
      ],
      "tq": [
-      9,
-      106015
-     ],
-     "md": [
-      3,
-      26268
+      8,
+      108574
      ],
      "wei": [
-      2,
-      11966
+      11,
+      150049
+     ],
+     "dz": [
+      3,
+      61511
      ],
      "lb": [
-      7,
-      82080
-     ],
-     "lz": [
-      6,
-      115451
+      1,
+      8779
      ],
      "wu": [
-      6,
-      90557
+      18,
+      252886
      ]
     },
     "armies": 0,
     "hp": 100,
-    "alive": 180,
+    "alive": 175,
     "over": ""
    },
    {
     "run": 3,
     "who": "guanyu",
     "sc": 184,
-    "ym": "204.8",
+    "ym": "203.11",
     "phase": "report",
-    "gold": 24067,
-    "owners": "gsz,gsz,gsz,gsz,wei,wei,gsz,gsz,gsz,wei,wei,wei,tq,wei,md,md,md,md,md,wei,wei,wei,lz,wei,lz,md,md,md,lz,lz,lz,lz,lz,tq,tq,tq,lz,lz,wei,tq,tq,tq,tq,tq,tq,lz,lz",
+    "gold": 8239,
+    "owners": "gsz,gsz,gsz,gsz,wei,wei,gsz,gsz,gsz,wei,wei,wei,wei,wei,dz,dz,dz,dz,dz,wei,wei,wei,yuan,wei,wei,yuan,dz,lz,dz,lz,wu,lz,wu,wei,wu,tq,wu,wu,wei,wei,tq,tq,wei,tq,tq,lz,lz",
     "facs": {
      "gsz": [
       7,
-      128576
+      57388
      ],
      "wei": [
-      11,
-      152444
+      16,
+      271678
      ],
-     "tq": [
-      10,
-      152640
+     "dz": [
+      7,
+      108635
      ],
-     "md": [
-      8,
-      126511
+     "yuan": [
+      2,
+      46164
      ],
      "lz": [
-      11,
-      158018
+      5,
+      73431
+     ],
+     "wu": [
+      5,
+      52502
+     ],
+     "tq": [
+      5,
+      108727
      ]
     },
-    "armies": 0,
+    "armies": 1,
     "hp": 100,
-    "alive": 161,
+    "alive": 162,
     "over": ""
    },
    {
     "run": 4,
     "who": "cao",
     "sc": 184,
-    "ym": "205.6",
-    "phase": "act",
-    "gold": 7240,
-    "owners": "gsz,gsz,gsz,gsz,gsz,yuan,dz,dz,dz,yuan,yuan,yuan,yuan,dz,dz,dz,dz,dz,dz,yuan,yuan,yuan,yuan,yuan,yuan,yuan,dz,dz,lz,lz,yuan,lz,yuan,yuan,yuan,yuan,yuan,yuan,yuan,yuan,yuan,yuan,yuan,yuan,yuan,lz,lz",
+    "ym": "201.10",
+    "phase": "report",
+    "gold": 7079,
+    "owners": "dz,dz,dz,gsz,yuan,yuan,dz,dz,dz,yuan,yuan,yuan,yuan,dz,dz,dz,dz,dz,dz,yuan,yuan,yuan,dz,yuan,dz,dz,dz,lz,lz,lz,lz,lz,yuan,yuan,yuan,yuan,yuan,yuan,yuan,yuan,yuan,yuan,yuan,yuan,yuan,lz,lz",
     "facs": {
+     "dz": [
+      16,
+      215828
+     ],
      "gsz": [
-      5,
-      67765
+      1,
+      8134
      ],
      "yuan": [
-      26,
-      374944
-     ],
-     "dz": [
-      11,
-      162145
+      23,
+      246143
      ],
      "lz": [
-      5,
-      86768
+      7,
+      113539
      ]
     },
     "armies": 0,
-    "hp": 97,
-    "alive": 163,
+    "hp": 81,
+    "alive": 182,
     "over": ""
    },
    {
     "run": 5,
     "who": "zhaoyun",
     "sc": 184,
-    "ym": "202.11",
+    "ym": "202.3",
     "phase": "report",
-    "gold": 45538,
-    "owners": "gsz,gsz,gsz,gsz,gsz,gsz,yuan,wei,wei,wei,wei,wei,kr,wei,wei,wei,md,zl,md,wei,wei,wei,wei,ys,lb,zl,lz,lz,lz,lz,lb,lz,lb,lb,wu,wu,wu,wu,wei,lb,lb,lb,tq,tq,lb,lz,lz",
+    "gold": 22241,
+    "owners": "gsz,gsz,gsz,yuan,yuan,yuan,wei,wei,wei,wei,wei,wei,wei,wei,wei,md,md,md,md,wei,wei,wei,wei,lb,lb,lb,zl,lz,lz,lz,lb,lz,lb,lb,wu,wu,wu,wu,wei,tq,lb,wu,tq,tq,tq,wu,lz",
     "facs": {
      "gsz": [
-      6,
-      95589
+      3,
+      55790
      ],
      "yuan": [
-      1,
-      6503
+      3,
+      53637
      ],
      "wei": [
-      13,
-      197512
-     ],
-     "kr": [
-      1,
-      9088
+      14,
+      223527
      ],
      "md": [
-      2,
-      36502
+      4,
+      79890
+     ],
+     "lb": [
+      7,
+      103154
      ],
      "zl": [
-      2,
-      48487
-     ],
-     "ys": [
       1,
       25000
      ],
-     "lb": [
-      8,
-      186765
-     ],
      "lz": [
-      7,
-      161974
+      5,
+      98662
      ],
      "wu": [
-      4,
-      89193
+      6,
+      136635
      ],
      "tq": [
-      2,
-      47829
+      4,
+      78197
      ]
     },
-    "armies": 2,
+    "armies": 0,
     "hp": 100,
     "alive": 171,
     "over": ""
@@ -296,48 +288,72 @@
     "run": 6,
     "who": "ronin",
     "sc": 184,
-    "ym": "203.3",
-    "phase": "event",
-    "gold": 15580,
-    "owners": "gsd,gsd,gsd,yuan,yuan,tq,yuan,dz,dz,yuan,dz,wei,wei,dz,dz,dz,dz,dz,dz,dz,wei,wu,dz,wu,lb,dz,lz,lz,lz,lz,lz,lz,lb,wu,lb,wu,wu,wu,wei,wei,wei,tq,tq,tq,tq,lz,lz",
+    "ym": "193.7",
+    "phase": "over",
+    "gold": 3220,
+    "owners": "gsd,dz,dz,gsz,yuan,kr,yuan,dz,dz,yuan,wei,tq,tq,dz,dz,dz,dz,md,md,wei,wei,wei,ys,ys,lb,dz,lz,lz,lz,lz,zl,lz,lb,lb,lb,wu,lz,lz,wei,tq,lb,lb,-,-,-,lz,lz",
     "facs": {
      "gsd": [
-      3,
-      30608
-     ],
-     "yuan": [
-      4,
-      25571
-     ],
-     "tq": [
-      5,
-      108154
+      1,
+      5510
      ],
      "dz": [
-      12,
-      154613
+      9,
+      76511
+     ],
+     "gsz": [
+      1,
+      6714
+     ],
+     "yuan": [
+      3,
+      29522
+     ],
+     "kr": [
+      1,
+      16141
      ],
      "wei": [
-      6,
-      64454
+      5,
+      47974
      ],
-     "wu": [
-      6,
-      74671
+     "tq": [
+      3,
+      40181
+     ],
+     "md": [
+      2,
+      25557
+     ],
+     "ys": [
+      2,
+      23782
      ],
      "lb": [
-      3,
-      30225
+      6,
+      59730
      ],
      "lz": [
-      8,
-      145883
+      9,
+      80244
+     ],
+     "zl": [
+      1,
+      9069
+     ],
+     "wu": [
+      1,
+      9810
+     ],
+     "-": [
+      3,
+      7200
      ]
     },
     "armies": 0,
     "hp": 100,
-    "alive": 304,
-    "over": ""
+    "alive": 277,
+    "over": "{\"kind\":\"end\"}"
    },
    {
     "run": 7,
@@ -362,198 +378,167 @@
     "run": 8,
     "who": "dongzhuo",
     "sc": 190,
-    "ym": "207.1",
-    "phase": "battle",
-    "gold": 28848,
-    "owners": "gsz,gsz,gsz,yuan,yuan,yuan,yuan,dz,yuan,yuan,yuan,tq,tq,lb,dz,dz,dz,dz,dz,lb,yuan,lb,wei,lb,lb,wei,dz,lz,lz,lz,lz,lz,wu,lb,wu,wu,wu,wu,tq,wu,wu,wu,wu,wu,wu,wu,lz",
+    "ym": "206.3",
+    "phase": "report",
+    "gold": 16464,
+    "owners": "gsz,gsz,gsz,gsz,yuan,yuan,yuan,yuan,yuan,wei,tq,wei,tq,tq,tq,dz,dz,dz,dz,tq,tq,tq,tq,tq,wu,lz,dz,lz,lz,lz,lz,lz,wu,wu,wu,wu,wu,wu,tq,wu,wu,wu,tq,wu,wu,lz,lz",
     "facs": {
      "gsz": [
-      3,
-      55057
+      4,
+      38589
      ],
      "yuan": [
-      8,
-      77266
-     ],
-     "dz": [
-      7,
-      118559
-     ],
-     "tq": [
-      3,
-      22124
-     ],
-     "lb": [
-      6,
-      50822
+      5,
+      51291
      ],
      "wei": [
       2,
-      11891
+      22185
      ],
-     "lz": [
-      6,
-      107371
+     "tq": [
+      11,
+      132255
+     ],
+     "dz": [
+      5,
+      58206
      ],
      "wu": [
       12,
-      196061
+      174775
+     ],
+     "lz": [
+      8,
+      171207
      ]
     },
     "armies": 2,
-    "hp": 89,
-    "alive": 162,
+    "hp": 100,
+    "alive": 163,
     "over": ""
    },
    {
     "run": 9,
     "who": "yuanshao",
     "sc": 190,
-    "ym": "208.5",
-    "phase": "event",
-    "gold": 11998,
-    "owners": "gsz,gsz,gsz,gsz,gsz,gsz,gsz,gsz,gsz,lb,lb,lb,lb,lb,dz,dz,dz,dz,dz,lb,lb,lb,lb,lb,dz,dz,dz,lz,lz,lz,lz,lz,tq,lb,tq,tq,tq,tq,lb,tq,tq,tq,tq,tq,tq,tq,lz",
+    "ym": "206.9",
+    "phase": "report",
+    "gold": 4839,
+    "owners": "gsz,gsz,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,dz,dz,dz,dz,wei,wei,wei,wei,wei,wu,wu,dz,wu,wu,wu,wu,wu,wu,wu,wu,wu,wu,wu,wei,wei,wu,wu,wei,tq,tq,wu,wu",
     "facs": {
      "gsz": [
-      9,
-      134798
+      2,
+      38627
      ],
-     "lb": [
-      12,
-      120058
+     "wei": [
+      21,
+      283840
      ],
      "dz": [
-      8,
-      90510
+      5,
+      47586
      ],
-     "lz": [
-      6,
-      120138
+     "wu": [
+      17,
+      175433
      ],
      "tq": [
-      12,
-      168808
+      2,
+      45309
      ]
     },
     "armies": 0,
-    "hp": 98,
-    "alive": 155,
+    "hp": 86,
+    "alive": 160,
     "over": ""
    },
    {
     "run": 10,
     "who": "gongsunzan",
     "sc": 190,
-    "ym": "208.5",
-    "phase": "act",
-    "gold": 55729,
-    "owners": "gsz,gsz,gsz,gsz,wei,wei,wei,gsz,gsz,wei,wei,wei,wei,wei,md,md,md,md,md,wei,wei,wei,wei,ys,lb,lb,lz,lz,lz,lz,lz,lz,wu,lb,wu,wu,wu,wu,wei,tq,lb,wu,tq,tq,tq,lz,lz",
+    "ym": "208.3",
+    "phase": "report",
+    "gold": 56127,
+    "owners": "gsz,gsz,gsz,gsz,gsz,gsz,wei,wei,wei,wei,wei,wei,wei,wei,wei,md,md,md,md,wei,wei,wei,wei,ys,lb,lb,lb,lz,lz,lz,lb,lz,lb,lb,wu,wu,wu,wu,wei,lb,lb,wu,tq,tq,tq,lz,lz",
     "facs": {
      "gsz": [
       6,
-      109185
+      107047
      ],
      "wei": [
-      13,
-      215362
+      14,
+      220880
      ],
      "md": [
-      5,
-      97980
+      4,
+      49039
      ],
      "ys": [
       1,
-      25000
+      32500
      ],
      "lb": [
-      4,
-      102353
+      8,
+      175218
      ],
      "lz": [
-      8,
-      178413
+      6,
+      172500
      ],
      "wu": [
-      6,
-      140537
+      5,
+      138800
      ],
      "tq": [
-      4,
-      103917
+      3,
+      63332
      ]
     },
     "armies": 0,
-    "hp": 74,
-    "alive": 157,
+    "hp": 83,
+    "alive": 156,
     "over": ""
    },
    {
     "run": 11,
     "who": "liubei",
     "sc": 190,
-    "ym": "206.4",
+    "ym": "205.10",
     "phase": "act",
-    "gold": 48344,
-    "owners": "yuan,yuan,yuan,yuan,yuan,yuan,md,md,md,yuan,md,tq,tq,md,md,md,md,md,md,tq,tq,tq,wu,wu,wu,lz,lz,lz,lz,lz,lz,lz,wu,tq,wu,wu,wu,wu,tq,tq,wei,wei,wei,wei,wei,wu,lz",
+    "gold": 53867,
+    "owners": "gsd,yuan,yuan,yuan,yuan,yuan,yuan,wei,wei,wei,wei,wei,tq,wei,wei,md,md,md,md,wei,wei,wei,wei,wei,lb,wei,lz,lz,lz,lz,lb,lz,lb,lb,lb,wu,wu,wu,wei,tq,tq,tq,tq,tq,tq,wu,lz",
     "facs": {
+     "gsd": [
+      1,
+      32500
+     ],
      "yuan": [
+      6,
+      95137
+     ],
+     "wei": [
+      14,
+      183430
+     ],
+     "tq": [
       7,
-      122759
+      97221
      ],
      "md": [
-      10,
-      109149
+      4,
+      83145
      ],
-     "tq": [
-      8,
-      103113
-     ],
-     "wu": [
-      9,
-      101240
+     "lb": [
+      5,
+      77496
      ],
      "lz": [
-      8,
-      160633
-     ],
-     "wei": [
-      5,
-      58019
-     ]
-    },
-    "armies": 0,
-    "hp": 97,
-    "alive": 159,
-    "over": ""
-   },
-   {
-    "run": 12,
-    "who": "guanyu",
-    "sc": 190,
-    "ym": "208.2",
-    "phase": "event",
-    "gold": 10461,
-    "owners": "gsz,gsz,wei,wei,tq,tq,wei,wei,wei,wei,wei,wei,wei,wei,wei,dz,dz,dz,dz,wei,wei,wei,wei,wei,wei,wei,dz,wu,wu,wu,wu,wu,wu,wu,wu,wu,wu,wu,wei,wu,wu,wu,wei,wei,wu,wu,wu",
-    "facs": {
-     "gsz": [
-      2,
-      44907
-     ],
-     "wei": [
-      21,
-      345297
-     ],
-     "tq": [
-      2,
-      50397
-     ],
-     "dz": [
-      5,
-      91689
+      6,
+      149072
      ],
      "wu": [
-      17,
-      310627
+      4,
+      68881
      ]
     },
     "armies": 0,
@@ -562,39 +547,78 @@
     "over": ""
    },
    {
+    "run": 12,
+    "who": "guanyu",
+    "sc": 190,
+    "ym": "209.5",
+    "phase": "act",
+    "gold": 32356,
+    "owners": "gsz,gsz,gsz,gsz,wei,wei,gsz,gsz,gsz,wei,wei,wei,wei,wei,dz,dz,dz,dz,dz,wei,wei,wei,wei,wei,wu,wu,dz,wei,wei,wu,wu,wu,wu,wei,wu,wu,wu,wu,wei,wei,wei,wei,wei,wei,wei,wu,wu",
+    "facs": {
+     "gsz": [
+      7,
+      149903
+     ],
+     "wei": [
+      22,
+      382678
+     ],
+     "dz": [
+      6,
+      81348
+     ],
+     "wu": [
+      12,
+      207833
+     ]
+    },
+    "armies": 0,
+    "hp": 98,
+    "alive": 148,
+    "over": ""
+   },
+   {
     "run": 13,
     "who": "zhaoyun",
     "sc": 190,
-    "ym": "207.11",
-    "phase": "battleEnd",
-    "gold": 35242,
-    "owners": "gsz,gsz,gsz,gsz,gsz,wei,gsz,gsz,gsz,gsz,wei,wei,wei,gsz,gsz,dz,dz,dz,dz,wei,wei,wei,wei,wei,wei,wei,dz,lb,lb,lb,wei,lb,tq,wei,tq,tq,tq,tq,wei,wei,wei,tq,wei,tq,tq,tq,tq",
+    "ym": "195.2",
+    "phase": "over",
+    "gold": 6152,
+    "owners": "gsz,gsz,tq,tq,tq,tq,wei,dz,wei,wei,wei,wei,tq,wei,dz,wei,dz,dz,dz,wei,wei,lb,wei,wei,lb,lb,lz,lz,lz,lz,dz,lz,lb,lb,wu,lz,wu,wu,tq,lb,lb,lb,tq,tq,lb,lz,lz",
     "facs": {
      "gsz": [
-      11,
-      181303
-     ],
-     "wei": [
-      17,
-      228646
-     ],
-     "dz": [
-      5,
-      87339
-     ],
-     "lb": [
-      4,
-      71456
+      2,
+      26502
      ],
      "tq": [
-      10,
-      109788
+      8,
+      79809
+     ],
+     "wei": [
+      11,
+      75856
+     ],
+     "dz": [
+      6,
+      40924
+     ],
+     "lb": [
+      9,
+      84716
+     ],
+     "lz": [
+      8,
+      85915
+     ],
+     "wu": [
+      3,
+      43910
      ]
     },
     "armies": 2,
     "hp": 100,
-    "alive": 155,
-    "over": ""
+    "alive": 233,
+    "over": "{\"kind\":\"end\"}"
    }
   ],
   "ok": true

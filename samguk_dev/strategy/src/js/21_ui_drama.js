@@ -55,7 +55,7 @@ function render0(){
   if (G.phase==='battle') tipOnce('battle'); else if (G.phase==='act' && G.view!=='map' && !TUTS) tipOnce(G.view);
   if (G.battle && G.battle.anim) runAnim();
   else if (G.battle && G.battle.ds) runDuelCv();
-  thAnimRun(); runTrekCv(); runMelee();
+  thAnimRun(); runTrekCv();
 }
 function showToast(t){
   const el = document.createElement('div');

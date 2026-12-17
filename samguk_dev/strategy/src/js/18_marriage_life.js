@@ -36,15 +36,18 @@ const wedChance = p => clamp(.3 + (bond(p.id)-50)/100 + (me().c-50)/150 - (p.fac
 /* 인물 창용: 지금 청혼할 수 있나, 안 되면 까닭 */
 function wedWhyNot(p){
   if (!p || !p.female || p.id===G.pid || me().female) return 'x';
-  if (p.wed) return p.wed===G.pid ? '이미 그대의 부인이다' : '이미 혼인했다';
+  if (p.momOf===G.pid) return 'x';
+  if (p.wed && !wedWidow(p)) return p.wed===G.pid ? '이미 그대의 부인이다' : '이미 혼인했다';
   const h = HUSBAND[p.id];
   if (!canWedNamed(p)) return ageOf(p) < 16 ? '아직 어리다' : ageOf(p) > 40 ? '혼인할 나이가 지났다' : h ? `이미 ${h[0]==='xiandi' ? '황실에 든' : J(person(h[0]) ? person(h[0]).n : '다른 이', '과') + ' 혼인한'} 몸이다` : '지금은 청혼할 수 없다';
   if (spList().length >= MAXSP()) return '부인 자리가 가득 찼다'; if (ageOf(me()) < 15) return '그대가 아직 어리다';
   if (bond(p.id) < 50) return `인연 50부터 (지금 ${bond(p.id)})`;
   return '';
 }
+/* 2026-12-17 혼인했던 상대(예전 주인공 등)가 세상을 떠났으면 다시 혼인할 수 있다 */
+function wedWidow(p){ const h = p && p.wed && person(p.wed); return !!(p && p.wed && p.wed!==G.pid && (!h || !h.alive)); }
 function canWedNamed(p){
-  if (!p || !p.female || !active(p) || p.wed || p.id===G.pid || me().female) return false;
+  if (!p || !p.female || !active(p) || (p.wed && !wedWidow(p)) || p.momOf===G.pid || p.id===G.pid || me().female) return false;
   if (ageOf(p) < 16 || ageOf(p) > 40) return false;
   const h = HUSBAND[p.id]; if (h && h[0]!=='xiandi' && G.year >= h[1]){ const hp = person(h[0]); if (hp && hp.alive && hp.id!==G.pid) return false; }
   if (h && h[0]==='xiandi'){ const hp = person('xiandi'); if (hp && hp.alive && p.id!=='caiyan') return false; }

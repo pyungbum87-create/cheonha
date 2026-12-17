@@ -244,7 +244,10 @@ function viewJail(){
     </div></div>`;
 }
 const MAXSP = () => G.role==='ruler' ? 3 : 2;
-function spList(){ if (!G.spouses) G.spouses = G.spouse ? [G.spouse] : []; G.spouse = G.spouses[0] || null; return G.spouses; }
+function spList(){ if (!G.spouses) G.spouses = G.spouse ? [G.spouse] : []; if (G.spouses.some(spGone)) spBury(); G.spouse = G.spouses[0] || null; return G.spouses; }
+/* 2026-12-17 재혼: 세상을 떠난 부인(이름 있는 여인)은 부인 자리에서 빠져 G.exSpouses에 남음 → 자리가 비면 다시 혼인할 수 있다 */
+const spGone = sp => !!(sp && sp.named && G.people && G.people[sp.named] && !G.people[sp.named].alive);
+function spBury(){ const gone = G.spouses.filter(spGone); G.spouses = G.spouses.filter(x => !spGone(x)); G.exSpouses = (G.exSpouses || []).concat(gone.map(x => Object.assign(x, { d: x.d || G.year }))); }
 function addSpouse(sp){ sp.id = sp.id || 's'+(++G.nid); spList().push(sp); if (G.spouses.length>=3) G.flags.sp3 = 1; G.spouse = G.spouses[0]; return sp; }
 const isInlawId = id => spList().some(x => x.from===id);
 function makeKid(mom){
@@ -325,7 +328,8 @@ function succeed(ch){
   else if (G.pfac && fac(G.pfac) && fac(G.pfac).ruler===np.id){ G.role = 'ruler'; G.rank = 0; G.mission = null; G.campaign = null; G.trust = 70; if (G.gov){ city(G.gov).gov = null; G.gov = null; } }
   if (G.role==='officer'){ G.rank = Math.max(0, G.rank - (lg('hy') >= 3 ? 0 : 2)); G.trust = 50; G.troops = Math.round(G.troops*.5); if (G.gov){ city(G.gov).gov = null; G.gov = null; } }
   G.gold = Math.round(G.gold*(lg('hy') >= 2 ? .9 : .7)); G.merit = 0; G.hp = 100; G.train = Math.round(G.train*.8);
-  G.spouse = null; G.spouses = []; G.kids = []; G.heir = null; G.gen++; G.startYear = G.year;
+  { const kk = ch.kid && G.kids.find(x => x.id===ch.kid), mom = kk && spList().find(x => x.id===kk.mom); if (mom && mom.named && person(mom.named)) person(mom.named).momOf = np.id; }
+  G.spouse = null; G.spouses = []; G.exSpouses = []; G.kids = []; G.heir = null; G.gen++; G.startYear = G.year;
   for (const k of Object.keys(G.bond)) G.bond[k] = Math.round(G.bond[k]*(lg('hy') >= 3 ? .8 : .5));
   G.sworn = []; delete G.bond[np.id];
   G.dead = null;

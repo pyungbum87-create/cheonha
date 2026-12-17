@@ -76,7 +76,6 @@ function viewBattle(){
   if (B.anim) return `<div class="modal"><div class="row between"><h3>${title}</h3><span class="row">${sub}<span class="chip">${B.anim.kind==='duel'?'일기토':Math.min(B.round-1,3)+'합'}</span></span></div>
     <div class="stage px"><canvas id="bcv" width="${VW}" height="${VH}" aria-label="전투 장면"></canvas><div class="pxcap" id="pxCap"></div><div class="pxcut none" id="pxCut"></div><div class="pxbig" id="pxBig"></div>
     <div class="pxbtns"><button class="pxb" id="pxFast" aria-pressed="${!!(META.prefs||{}).fast}">2배속</button><button class="pxb" id="skipAnim">건너뛰기</button></div></div></div>`;
-  if (B.melee && B.melee.on && !B.ds) return `<div class="modal mel">${meleeHtml(B)}</div>`;
   if (B.tale && !B.ds) return `<div class="modal">${taleHtml(B)}</div>`;
   const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att;
   let ctrl = '';

@@ -20,7 +20,7 @@ function monthStep(ff){
           if (c.troops < cap) c.troops += Math.round(g.l*1.2);
           if (c.dev<10 && Math.random() < ((g.g||g.i)-30)/1800*(hasT(g,'chise')?1.4:1)){ c.dev++; news(`${c.n} 태수 ${g.n}의 다스림으로 개발도가 ${c.dev}(으)로 올랐다.`, false, true); }
         } else if (c.gov && c.gov!==G.pid && (!g || !active(g) || g.fac!==f.id || g.city!==c.id)) c.gov = null;
-      } else if (c.troops < cap) c.troops = Math.min(cap, c.troops + Math.round(c.dev*30*dif().grow));
+      } else if (c.troops < cap) c.troops = Math.min(cap, c.troops + Math.round(c.dev*30*dif().grow*HeroAI.grow(f)*LateCheck.grow(f)));
     }
     if (f.id===pr) continue;
     aiRally(f);
@@ -29,8 +29,10 @@ function monthStep(ff){
     if (f.id!==pr && f.gold >= 5000 && Math.random() < .1){ const c = pick(cs), k = pick(['tun','si','ying','gwan']); if (!workWhyNot(c, k) && f.gold >= WORKS[k].cost(c) + 1500){ f.gold -= WORKS[k].cost(c); c.work = { k, f:f.id, at:mi() + WORKS[k].mo }; } }
     aiWar(f, ff);
     aiPlot(f, ff);
+    HeroAI.step(f, ff);
   }
   aiDiplomacy(ff);
+  LateCheck.step(ff);
   allyAutoAid(ff);
   dataClean();
   frontStep(ff);
@@ -141,7 +143,7 @@ function brain(fid){
   const adv = npcs().filter(p => p.fac===fid && active(p) && p.id!==F.ruler).sort((a,b) => b.i-a.i)[0];
   const as = adv ? clamp((adv.i - 60)/38, 0, 1) : 0;
   const listen = r && persOf(r)==='yasim' ? .6 : 1;            // 야심 많은 군주는 간언을 덜 듣는다
-  const s = clamp(rs*.6 + as*.4*listen, 0, 1);
+  const s = Math.max(clamp(rs*.6 + as*.4*listen, 0, 1), r && HERO_RULERS.has(r.id) ? .85 : 0);   /* 2026-12-17 조조·손책·손권은 늘 지혜롭게 */
   const a = r ? ({ yongjang:1.25, yasim:1.2, gyohwal:1.05, uiri:1, sinjung:.85, onhwa:.8 })[persOf(r)] || 1 : 1;
   F._bm = mi(); F._b = { s, a, adv: adv && adv.id };
   return F._b;
@@ -317,8 +319,8 @@ let AI_SEND = .65, AI_THRESH = 1.0, AI_RATE = .10;
 const DIFF = { easy:['쉬움','적이 느긋하고 계략이 잘 통한다', { rate:.55, thr:1.05, grow:.8, inc:1.3, plot:.10, ai:.1, adMul:1.2, adCap:40, pg:1 }],
   normal:['보통','기본 균형. 적도 가끔 계략을 쓴다', { rate:1, thr:1, grow:1, inc:1, plot:0, ai:.35, adMul:1, adCap:35, pg:.8 }],
   hard:['어려움','적이 약한 곳을 노리고 동맹을 맺는다', { rate:1.5, thr:.85, grow:1.2, inc:.85, plot:-.05, ai:.6, adMul:.85, adCap:35, pg:.6 }],
-  nanse:['난세','모두가 그대를 노린다. 계략도 잘 안 통한다', { rate:2.2, thr:.7, grow:1.5, inc:.7, plot:-.10, ai:.8, adMul:.7, adCap:30, pg:.45 }],
-  tianming:['천명','천하의 영웅들이 명장처럼 싸운다. 계략·동맹·배신이 쉴 새 없다', { rate:2.6, thr:.62, grow:1.7, inc:.6, plot:-.15, ai:1, adMul:.6, adCap:30, pg:.35 }] };
+  nanse:['난세','모두가 그대를 노린다. 땅이 넓어질수록 이웃이 힘을 모아 함께 쳐들어온다', { rate:2.2, thr:.7, grow:1.5, inc:.7, plot:-.10, ai:.8, adMul:.7, adCap:30, pg:.45, late:.6 }],
+  tianming:['천명','천하의 영웅들이 명장처럼 싸운다. 그대가 커질수록 천하가 한꺼번에 덤빈다', { rate:2.6, thr:.62, grow:1.7, inc:.6, plot:-.15, ai:1, adMul:.6, adCap:30, pg:.35, late:1 }] };
 const dif = () => (DIFF[(G && G.diff) || 'normal'] || DIFF.normal)[2];
 /* 동맹은 내 성이 포위되면 가끔 스스로 원군을 보낸다 */
 function allyAutoAid(ff){
@@ -365,7 +367,7 @@ function aiWar(f, ff){
     const weak = t.owner ? clamp(mine/Math.max(1, theirs) - 1, 0, 1.5) : .5;   // 약한 세력일수록
     const cut = t.adj.filter(a => city(a).owner===t.owner).length <= 1 ? 1 : 0; // 고립된 성일수록 (원군이 못 온다)
     const val = 1 + B.s*((t.dev-5)/20 + (t.owner && citiesOf(t.owner).length===1 ? .2 : 0));
-    const score = avail/def * val * (t.owner ? 1 : 1.4) * (!ff && t.owner===G.pfac ? (big ? 1.3 : smallP() ? .55*(mi() - (G.flags.rStart ?? -99) < 12 ? .5 : 1) : .9) : 1) * (1 + ai*(.25*weak + .25*cut)) * rnd(1 - .15*(1-ai*.6), 1 + .15*(1-ai*.6));
+    const score = avail/def * val * (t.owner ? 1 : 1.4) * (!ff && t.owner===G.pfac ? (big ? 1.3 : smallP() ? .55*(mi() - (G.flags.rStart ?? -99) < 12 ? .5 : 1) : .9) : 1) * LateCheck.vsPlayer(t) * (1 + ai*(.25*weak + .25*cut)) * rnd(1 - .15*(1-ai*.6), 1 + .15*(1-ai*.6));
     if (score > AI_THRESH*dif().thr*(1 + B.s*.08) && (!best || score > best.score)) best = { t, srcs, score };
   }
   if (!best) return;

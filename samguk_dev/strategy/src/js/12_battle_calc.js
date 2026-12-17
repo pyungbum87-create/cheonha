@@ -319,6 +319,7 @@ function killNpc(p, cause){
   if (G.pid && /^전사:/.test(cause||'') && (notable(p) || p.fac===G.pfac || p.custom)) news(`${J(p.n,'이')} ${cause.slice(3)}에서 전사했다 (${ageOf(p)}세).`, true, p.fac===G.pfac || p.custom || isSworn(p.id));
   else if (G.pid && notable(p)) news(`${J(p.n,'이')} ${ageOf(p)}세로 세상을 떠났다${cause==='처형'?' (처형)':''}.`, true, p.fac===G.pfac || isSworn(p.id));
   if (G.pid && isSworn(p.id)) news(`의형제 ${p.n}의 부고에 그대는 목놓아 울었다.`, true, true);
+  if (G.pid && p.wed===G.pid && G.spouses && G.spouses.some(x => x.named===p.id)){ spList(); news(`부인 ${J(p.n,'을')} 잃었다. 슬픔이 가시면 다시 혼인할 수도 있다.`, true, true); }
   for (const f of aliveFacs()) if (f.ruler===p.id) succeedFaction(f.id);
 }
 function succeedFaction(fid){
