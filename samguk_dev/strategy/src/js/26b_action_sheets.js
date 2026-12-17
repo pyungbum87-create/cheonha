@@ -127,16 +127,16 @@ function openDirs(){
 }
 /* 2026-12-06 대장간: 금으로 일반 장비. 칸마다 가장 좋은 것을 자동 장착 */
 function openForge(){
-    const m = me(), E = Armory.eq(m), cur = sl => E[sl] && GEAR[E[sl]] ? `${GEAR[E[sl]][0]} (${Armory.fx(E[sl])})` : '없음';
+    const m = me(); Armory.sync(m); const E = Armory.eq(m), cur = sl => E[sl] && GEAR[E[sl]] ? `${GEAR[E[sl]][0]} (${Armory.fx(E[sl])})` : '없음';
     const grp = sl => Object.entries(GEAR_FORGE).filter(([, F]) => F[1]===sl).sort((a, b) => a[1][3] - b[1][3]);
-    const bg = sheet(`<h3>대장간 · 서고 · 보물상</h3><p class="small muted">지금 장착 · 무기 ${esc(cur('weapon'))} · 말 ${esc(cur('horse'))} · 서책 ${esc(cur('book'))} · 보물 ${esc(cur('treasure'))}<br>이름난 보물은 일기토에서 이기거나 적장을 쓰러뜨려 빼앗는다. 칸마다 가장 좋은 것을 저절로 낀다. 무기는 실시간 전투에서 내 장수 공격, 말은 이동 속도, 서책은 군사 사기·공격을 올린다. 서책·보물은 지략·정무·인망도 올린다.</p>
+    const bg = sheet(`<h3>대장간 · 서고 · 보물상</h3><p class="small muted">지금 장착 · 무기 ${esc(cur('weapon'))} · 말 ${esc(cur('horse'))} · 서책 ${esc(cur('book'))} · 보물 ${esc(cur('treasure'))}<br>이름난 보물은 일기토에서 이기거나 적장을 쓰러뜨려 빼앗는다. 가진 장비는 모두 능력치에 더해진다(같은 것은 하나만). 실시간 전투에는 칸마다 대표 하나: 무기는 내 장수 공격, 말은 이동 속도, 서책은 군사 사기·공격을 올린다. 서책·보물은 지략·정무·인망도 올린다.</p>
       ${[['weapon', '무기'], ['horse', '말'], ['book', '서책 (병법서 칸)'], ['treasure', '보물 (지략·정무·인망)']].map(([sl, t]) => `<span class="lbl">${t}</span><div class="acts">${grp(sl).map(([k, F]) => actBtn(F[0], Armory.owns(m, k) ? '이미 가짐' : `금 ${fmt(F[3])} · ${Armory.fx(k)}`, `data-fg="${k}"`, !Armory.owns(m, k) && G.gold >= F[3] && G.ap > 0)).join('')}</div>`).join('')}
-      ${(() => { const own = (m.gear || []).map(n => GEAR_ID[n]).filter(g => g && GEAR[g]); return own.length ? `<span class="lbl">가진 장비 · 눌러서 장착 (칸마다 하나, 행동력 없음)</span><div class="acts">${own.sort((a, b) => GEAR[a][1].localeCompare(GEAR[b][1])).map(g => actBtn(`${Armory.SLOT_N[GEAR[g][1]]} · ${GEAR[g][0]}`, `${Armory.fx(g)}${E[GEAR[g][1]]===g ? ' · 장착 중' : ''}`, `data-wear="${g}"`, E[GEAR[g][1]]!==g)).join('')}</div>` : ''; })()}
+      ${(() => { const own = (m.gear || []).map(n => GEAR_ID[n]).filter(g => g && GEAR[g]); return own.length ? `<span class="lbl">가진 장비 · 모두 능력치에 더해진다 · 눌러서 실시간 전투에 쓸 대표 장비를 고른다</span><div class="acts">${own.sort((a, b) => GEAR[a][1].localeCompare(GEAR[b][1])).map(g => actBtn(`${Armory.SLOT_N[GEAR[g][1]]} · ${GEAR[g][0]}`, `${Armory.fx(g)}${E[GEAR[g][1]]===g ? ' · 전투 대표' : ''}`, `data-wear="${g}"`, E[GEAR[g][1]]!==g)).join('')}</div>` : ''; })()}
       ${(() => { const own = (m.gear || []).map(n => GEAR_ID[n]).filter(g => g && GEAR[g]); return own.length ? `<span class="lbl">장수에게 선물 · 행동력 1 · 좋은 것일수록 인연·충성이 크게 오른다</span><div class="acts">${own.map(g => actBtn(GEAR[g][0], `${Armory.fx(g)}${E[GEAR[g][1]]===g ? ' · 장착 중' : ''}`, `data-gift="${g}"`, G.ap > 0)).join('')}</div>` : ''; })()}
       <button class="btn2" data-close>닫기</button>`);
     bg.querySelectorAll('[data-fg]').forEach(b => b.onclick = () => { bg.remove(); doAct('forge', b.dataset.fg); });
     bg.querySelectorAll('[data-gift]').forEach(b => b.onclick = () => { bg.remove(); openGiftTo(b.dataset.gift); });
-    bg.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => { const g = b.dataset.wear; Armory.wear(me(), g); toast(`${J(GEAR[g][0],'을')} ${Armory.SLOT_N[GEAR[g][1]]} 칸에 장착했다.`, [[Armory.fx(g), true]]); save(); bg.remove(); render(); openForge(); });
+    bg.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => { const g = b.dataset.wear; Armory.wear(me(), g); toast(`${J(GEAR[g][0],'을')} 실시간 전투의 ${Armory.SLOT_N[GEAR[g][1]]} 대표로 정했다.`); save(); bg.remove(); render(); openForge(); });
 }
 function openGiftTo(gid){
     const L = Armory.giftable();

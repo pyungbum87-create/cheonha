@@ -229,20 +229,24 @@ class Armory {
   static bump(p, gid, sign){ for (const [k, v] of Object.entries(GEAR[gid][2] || {})){ const f = Armory.SK[k]; p[f] = clamp(Math.round((p[f] ?? p.i ?? 50) + sign * v * 5), 1, 100); } }
   static owns(p, gid){ return (p.gear || []).includes(GEAR[gid][0]); }
   static best(p, slot){ let b = null; for (const n of p.gear || []){ const g = GEAR_ID[n]; if (g && GEAR[g] && GEAR[g][1]===slot && (!b || Armory.score(g) > Armory.score(b))) b = g; } return b; }
-  static refit(p, slot){ const E = Armory.eq(p), cur = E[slot]; if (cur && p.eqLock && p.eqLock[slot] && Armory.owns(p, cur)) return; const b = Armory.best(p, slot); if (cur===b) return; if (cur && GEAR[cur]) Armory.bump(p, cur, -1); if (b) Armory.bump(p, b, +1); E[slot] = b || null; }
+  /** 2026-12-18 가진 장비는 모두 능력치에 더한다(사장님 선택). p.eqAll = 능력치에 이미 더한 장비 목록. 칸마다 eqg는 전투에 쓰는 대표 장비일 뿐 */
+  static cnt(p){ if (!p.eqAll){ Armory.eq(p); p.eqAll = Object.values(p.eqg).filter(g => g && GEAR[g]); } return p.eqAll; } /* 옛 저장: 끼고 있던 것만 더해져 있음 */
+  static sync(p){ const C = Armory.cnt(p);
+    for (const n of p.gear || []){ const g = GEAR_ID[n]; if (g && GEAR[g] && !C.includes(g)){ Armory.bump(p, g, +1); C.push(g); } }
+    for (const g of [...C]) if (!GEAR[g] || !Armory.owns(p, g)){ if (GEAR[g]) Armory.bump(p, g, -1); C.splice(C.indexOf(g), 1); } }
+  static refit(p, slot){ const E = Armory.eq(p), cur = E[slot]; if (cur && p.eqLock && p.eqLock[slot] && Armory.owns(p, cur)) return; E[slot] = Armory.best(p, slot) || null; }
   /** 2026-12-18 직접 장착: 칸마다 하나. 직접 고른 칸은 새 장비를 얻어도 저절로 바뀌지 않는다 */
-  static wear(p, gid){ if (!p || !GEAR[gid] || !Armory.owns(p, gid)) return; const E = Armory.eq(p), sl = GEAR[gid][1]; if (E[sl]===gid) return;
-    if (E[sl] && GEAR[E[sl]]) Armory.bump(p, E[sl], -1); Armory.bump(p, gid, +1); E[sl] = gid; (p.eqLock = p.eqLock || {})[sl] = 1; }
+  static wear(p, gid){ if (!p || !GEAR[gid] || !Armory.owns(p, gid)) return; const E = Armory.eq(p), sl = GEAR[gid][1]; E[sl] = gid; (p.eqLock = p.eqLock || {})[sl] = 1; }
   /** 얻기: 이미 있으면 false */
-  static give(p, gid){ if (!p || !GEAR[gid] || Armory.owns(p, gid)) return false; Armory.eq(p); (p.gear = p.gear || []).push(GEAR[gid][0]); Armory.refit(p, GEAR[gid][1]); return true; }
+  static give(p, gid){ if (!p || !GEAR[gid] || Armory.owns(p, gid)) return false; Armory.cnt(p); (p.gear = p.gear || []).push(GEAR[gid][0]); Armory.sync(p); Armory.refit(p, GEAR[gid][1]); return true; }
   /** 빼앗기: 가진 사람 목록에서 빼고, 끼고 있었으면 다음으로 좋은 것을 낀다 */
-  static take(p, gid){ if (!p || !Armory.owns(p, gid)) return false; const E = Armory.eq(p), slot = GEAR[gid][1]; if (E[slot]===gid){ Armory.bump(p, gid, -1); E[slot] = null; } p.gear = p.gear.filter(n => n!==GEAR[gid][0]); Armory.refit(p, slot); return true; }
+  static take(p, gid){ if (!p || !Armory.owns(p, gid)) return false; Armory.cnt(p); const E = Armory.eq(p), slot = GEAR[gid][1]; if (E[slot]===gid) E[slot] = null; p.gear = p.gear.filter(n => n!==GEAR[gid][0]); Armory.sync(p); Armory.refit(p, slot); return true; }
   /** 적장에게서 전리품: 무기 → 말 → 병법서 순으로 끼고 있는 것 하나. 없으면 낮은 확률로 대장간급 장비 */
   static loot(foeId, chance, why){ const f = foeId && G.people[foeId], m = me(); if (!m) return null;
     if (f && Math.random() < chance){ const E = Armory.eq(f); for (const sl of ['weapon','horse','book','treasure']){ const g = E[sl]; if (g && !Armory.owns(m, g)){ Armory.take(f, g); Armory.give(m, g); return Armory.note(g, `${why} ${f.n}에게서`); } } }
     if (Math.random() < chance * 0.35){ const pool = ['f_blade1','f_horse1','f_book1','b_ji1','b_jeong1','b_in1','t_fan1','t_seal1','t_jade1'].filter(g => !Armory.owns(m, g)); if (pool.length){ const g = pool[Math.floor(Math.random()*pool.length)]; Armory.give(m, g); return Armory.note(g, '전리품'); } }
     return null; }
-  static note(gid, src){ const [n, sl] = GEAR[gid], on = Armory.eq(me())[sl]===gid; return `${src} ${J(n,'을')} ${/에게서$/.test(src) ? '빼앗았다' : '얻었다'}${on ? ` — ${Armory.SLOT_N[sl]}로 장착 (${Armory.fx(gid)})` : ''}`; }
+  static note(gid, src){ const [n] = GEAR[gid]; return `${src} ${J(n,'을')} ${/에게서$/.test(src) ? '빼앗았다' : '얻었다'} (${Armory.fx(gid)})`; }
   static fx(gid){ return Object.entries(GEAR[gid][2] || {}).map(([k, v]) => `${ST[Armory.SK[k]]} +${v*5}`).join(' · '); }
   /** 전투 화면으로 보낼 장착 장비: [{ slot, name, p(점수) }] */
   static battle(p){ if (!p) return []; const E = Armory.eq(p); return ['weapon','horse','book'].filter(sl => E[sl] && GEAR[E[sl]]).map(sl => ({ slot: sl, name: GEAR[E[sl]][0], p: Math.round(Armory.score(E[sl])) })); }
@@ -251,9 +255,7 @@ class Armory {
   static gift(gid, pid){ const m = me(), p = G.people[pid]; if (!p || !GEAR[gid] || !Armory.owns(m, gid)) return; if (Armory.owns(p, gid)) return toast(`${p.n}은(는) 이미 같은 것을 가졌다.`, [], true); if (!spend(0)) return toast('행동력이 필요하다.', [], true);
     const sc = Armory.score(gid), b = Math.round(5 + sc*4), l = Math.round(4 + sc*3); Armory.take(m, gid); Armory.give(p, gid); addBond(pid, b); p.loy = clamp((p.loy||50) + l, 0, 100);
     toast(`${p.n}에게 ${J(GEAR[gid][0],'을')} 선물했다. ${p.n}이(가) 크게 기뻐한다.`, [[`인연 +${b}`, true], [`충성 +${l}`, true], [Armory.fx(gid), true]]); }
-  static forge(gid){ const F = GEAR_FORGE[gid], m = me(); if (!F || Armory.owns(m, gid)) return; if (!spend(F[3])) return toast(`금 ${F[3]}과 행동력이 필요하다.`, [], true); Armory.give(m, gid); const E = Armory.eq(m), sl = F[1];
-    if (E[sl]===gid) toast(`${J(F[0],'을')} 얻어 ${Armory.SLOT_N[sl]} 칸에 장착했다.`, [[Armory.fx(gid), true]]);
-    else toast(`${J(F[0],'을')} 얻었다. ${Armory.SLOT_N[sl]} 칸에는 ${J(GEAR[E[sl]][0],'을')} 끼고 있어 바꾸지 않았다. 대장간의 '가진 장비'에서 장착을 바꿀 수 있다.`, [[`장착하면 ${Armory.fx(gid)}`, false]]); }
+  static forge(gid){ const F = GEAR_FORGE[gid], m = me(); if (!F || Armory.owns(m, gid)) return; if (!spend(F[3])) return toast(`금 ${F[3]}과 행동력이 필요하다.`, [], true); Armory.give(m, gid); toast(`${J(F[0],'을')} 얻었다. 가진 장비는 모두 능력치에 더해진다.`, [[Armory.fx(gid), true]]); }
 }
 const hasT = (p, k) => !!(p && p.tr2 && p.tr2.includes(k));
 function check(stat, d){ let v = me()[stat]; const tr = me().tr; if ((tr==='맹장'&&stat==='m')||(tr==='지장'&&stat==='i')||(tr==='인덕'&&stat==='c')) v += 10; return clamp(.5 + (v-d)/50, .05, .95); }
