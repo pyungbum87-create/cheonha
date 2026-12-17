@@ -290,7 +290,7 @@ function viewPanel(){
       b.push(actBtn('품팔이','금 +60','data-act="work"',ap));
       b.push(actBtn('거병', G.troops < 500 ? '의병 500 이상 필요' : c.owner && c.troops >= G.troops*2 ? `${c.n}을 친다 · 적이 훨씬 많다` : `${c.n}을 친다`,`data-sheet="raise" data-arg="${cid}"`,ap && G.troops>=500,'war'));
     }
-    if (!G.inArmy){ b.push(actBtn('수련','능력 단련','data-sheet="study"',ap)); b.push(actBtn('대장간','장비 만들기','data-sheet="forge"',ap)); b.push(actBtn('휴식','체력 +8','data-act="rest"',ap)); }
+    if (!G.inArmy){ b.push(actBtn('수련','능력 단련','data-sheet="study"',ap)); b.push(actBtn('대장간·보물','무기·서책·보물','data-sheet="forge"',ap)); b.push(actBtn('휴식','체력 +8','data-act="rest"',ap)); }
   } else {
     if (G.role==='ronin' && adj){ b.push(actBtn('이동','',`data-act="move" data-arg="${cid}"`,ap)); b.push(actBtn('거병', G.troops < 500 ? '의병 500 이상 필요' : `${c.n}을 친다`,`data-sheet="raise" data-arg="${cid}"`,ap && G.troops>=500,'war')); }
     if (G.role==='ronin' && !adj) b.push(actBtn('거병','이웃한 성만 칠 수 있다','',false,'war'));

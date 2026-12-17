@@ -2,12 +2,12 @@
  "strategy": {
   "stats": {
    "runs": 14,
-   "months": 2539,
-   "battles": 222,
-   "events": 626,
-   "deaths": 6,
+   "months": 2547,
+   "battles": 215,
+   "events": 631,
+   "deaths": 5,
    "overs": 4,
-   "tb": 129
+   "tb": 125
   },
   "prints": [
    {
@@ -566,43 +566,39 @@
     "run": 12,
     "who": "guanyu",
     "sc": 190,
-    "ym": "206.9",
-    "phase": "act",
-    "gold": 19127,
-    "owners": "gsz,gsz,gsz,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,md,md,md,md,wei,wei,wei,wei,shu,lb,lb,lz,lz,lz,lz,lb,lz,lb,lb,lb,lb,lb,lb,wei,lb,wu,wu,wu,wu,wu,lz,lz",
+    "ym": "207.5",
+    "phase": "report",
+    "gold": 11211,
+    "owners": "gsz,gsz,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,wei,lz,lz,lz,wei,wei,wei,wei,shu,lb,lz,lz,lz,lz,lz,lz,lz,lb,lb,lb,lb,lb,lb,wei,tq,tq,tq,tq,tq,tq,lz,lz",
     "facs": {
      "gsz": [
-      3,
-      55371
+      2,
+      40459
      ],
      "wei": [
-      17,
-      325245
+      19,
+      434607
      ],
-     "md": [
-      4,
-      94644
+     "lz": [
+      12,
+      273621
      ],
      "shu": [
       1,
-      38433
+      39000
      ],
      "lb": [
-      10,
-      192652
-     ],
-     "lz": [
       7,
-      184293
+      181800
      ],
-     "wu": [
-      5,
-      163319
+     "tq": [
+      6,
+      169320
      ]
     },
     "armies": 0,
-    "hp": 100,
-    "alive": 162,
+    "hp": 97,
+    "alive": 160,
     "over": ""
    },
    {

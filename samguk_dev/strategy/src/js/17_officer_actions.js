@@ -208,14 +208,22 @@ function toast(msg, chips=[], bad=false){ msg = JF(msg); G.toast = { msg, chips,
 /* 2026-12-06 대장간 일반 장비 (사장님 "장비를 얻어서 더 강해지게"): [이름, 칸, 능력(×5), 금]. 이름난 보물(GEAR)보다 약하고 금으로 만든다 */
 const GEAR_FORGE = { f_blade1:["단련한 환도","weapon",{mu:1},280], f_blade2:["명장의 대도","weapon",{mu:2},900], f_horse1:["튼튼한 군마","horse",{yong:1},280], f_horse2:["서량 준마","horse",{yong:2},900], f_book1:["병법 필사본","book",{ji:1},240], f_book2:["태공병법 주해","book",{ji:1,yong:1},800],
   /* 2026-12-07 비싼 명품 (사장님 "무기도 좀 비싼 가격으로 몇 개 더"): 이름난 보물과 겨루거나 넘는다 */
-  f_blade3:["백련강 참마도","weapon",{mu:3},2400], f_spear3:["용린 장창","weapon",{mu:3,yong:1},4200], f_bow3:["패왕궁","weapon",{mu:2,yong:2},5200], f_blade4:["현철 언월도","weapon",{mu:4},7500], f_horse3:["한혈마","horse",{yong:3},3800], f_book3:["음부경 비전","book",{ji:3,yong:1},4800] };
+  f_blade3:["백련강 참마도","weapon",{mu:3},2400], f_spear3:["용린 장창","weapon",{mu:3,yong:1},4200], f_bow3:["패왕궁","weapon",{mu:2,yong:2},5200], f_blade4:["현철 언월도","weapon",{mu:4},7500], f_horse3:["한혈마","horse",{yong:3},3800], f_book3:["음부경 비전","book",{ji:3,yong:1},4800],
+  /* 2026-12-18 지략·정무·인망 장비 (사장님 "대부분 용병 아니면 무용인데 지략·정무·인망 아이템도 많이"): 서책은 병법서 칸, 나머지는 새 '보물' 칸 */
+  b_ji1:["귀곡자","book",{ji:1},260], b_jeong1:["상군서","book",{jeong:1},260], b_in1:["논어 집주","book",{in:1},260],
+  b_ji2:["전국책","book",{ji:2},1000], b_jeong2:["관자","book",{jeong:2},1000], b_in2:["춘추좌씨전","book",{in:1,jeong:1},950],
+  b_jeong3:["구장산술","book",{jeong:3},4000], b_in3:["효경 고본","book",{in:3},4000], b_ji3:["맹덕신서","book",{ji:3,jeong:1},5200],
+  t_fan1:["학우선","treasure",{ji:1},300], t_seal1:["청동 인장","treasure",{jeong:1},300], t_jade1:["백옥 패","treasure",{in:1},300],
+  t_fan2:["깃털 부채","treasure",{ji:2},1100], t_seal2:["금인자수","treasure",{jeong:2},1100], t_jade2:["남전 옥배","treasure",{in:2},1100],
+  t_robe:["팔괘 학창의","treasure",{ji:2,in:1},2800], t_ledger:["호적 대장","treasure",{jeong:2,in:1},2800], t_cup:["한실 하사 옥잔","treasure",{in:2,jeong:1},2800],
+  t_lamp:["칠성등","treasure",{ji:3,jeong:1},5000], t_tally:["천자의 부절","treasure",{jeong:3,in:1},5000], t_bi:["화씨지벽","treasure",{in:4},6500] };
 for (const [k, v] of Object.entries(GEAR_FORGE)) if (!GEAR[k]) GEAR[k] = v.slice(0, 3);
 const GEAR_ID = Object.fromEntries(Object.entries(GEAR).map(([k, v]) => [v[0], k]));
 /** 장비 창고 — 장수 한 명이 가진 장비(p.gear 이름 목록)와 칸마다 장착한 것(p.eqg). 장착한 것만 능력치에 더한다(보물 1점 = 능력 +5, 처음 세상에 있던 보물과 같은 규칙).
  *  얻으면 그 칸에서 더 좋은 것일 때 자동으로 바꿔 낀다. 빼앗기면 능력치에서 뺀다 */
 class Armory {
   static SK = { mu:'m', ji:'i', yong:'l', in:'c', jeong:'g' };
-  static SLOT_N = { weapon:'무기', horse:'말', book:'병법서' };
+  static SLOT_N = { weapon:'무기', horse:'말', book:'병법서', treasure:'보물' };
   static score(gid){ const g = GEAR[gid]; return g ? Object.values(g[2] || {}).reduce((a, b) => a + b, 0) + (GEAR_FORGE[gid] ? 0 : 0.5) : 0; } /* 같은 점수면 이름난 보물이 먼저 */
   static eq(p){ if (!p.eqg){ p.eqg = {}; for (const n of p.gear || []){ const gid = GEAR_ID[n]; if (gid && GEAR[gid] && !p.eqg[GEAR[gid][1]]) p.eqg[GEAR[gid][1]] = gid; } } return p.eqg; } /* 옛 저장: 처음부터 가진 보물은 이미 능력치에 들어가 있음 */
   static bump(p, gid, sign){ for (const [k, v] of Object.entries(GEAR[gid][2] || {})){ const f = Armory.SK[k]; p[f] = clamp(Math.round((p[f] ?? p.i ?? 50) + sign * v * 5), 1, 100); } }
@@ -228,8 +236,8 @@ class Armory {
   static take(p, gid){ if (!p || !Armory.owns(p, gid)) return false; const E = Armory.eq(p), slot = GEAR[gid][1]; if (E[slot]===gid){ Armory.bump(p, gid, -1); E[slot] = null; } p.gear = p.gear.filter(n => n!==GEAR[gid][0]); Armory.refit(p, slot); return true; }
   /** 적장에게서 전리품: 무기 → 말 → 병법서 순으로 끼고 있는 것 하나. 없으면 낮은 확률로 대장간급 장비 */
   static loot(foeId, chance, why){ const f = foeId && G.people[foeId], m = me(); if (!m) return null;
-    if (f && Math.random() < chance){ const E = Armory.eq(f); for (const sl of ['weapon','horse','book']){ const g = E[sl]; if (g && !Armory.owns(m, g)){ Armory.take(f, g); Armory.give(m, g); return Armory.note(g, `${why} ${f.n}에게서`); } } }
-    if (Math.random() < chance * 0.35){ const pool = ['f_blade1','f_horse1','f_book1'].filter(g => !Armory.owns(m, g)); if (pool.length){ const g = pool[Math.floor(Math.random()*pool.length)]; Armory.give(m, g); return Armory.note(g, '전리품'); } }
+    if (f && Math.random() < chance){ const E = Armory.eq(f); for (const sl of ['weapon','horse','book','treasure']){ const g = E[sl]; if (g && !Armory.owns(m, g)){ Armory.take(f, g); Armory.give(m, g); return Armory.note(g, `${why} ${f.n}에게서`); } } }
+    if (Math.random() < chance * 0.35){ const pool = ['f_blade1','f_horse1','f_book1','b_ji1','b_jeong1','b_in1','t_fan1','t_seal1','t_jade1'].filter(g => !Armory.owns(m, g)); if (pool.length){ const g = pool[Math.floor(Math.random()*pool.length)]; Armory.give(m, g); return Armory.note(g, '전리품'); } }
     return null; }
   static note(gid, src){ const [n, sl] = GEAR[gid], on = Armory.eq(me())[sl]===gid; return `${src} ${J(n,'을')} ${/에게서$/.test(src) ? '빼앗았다' : '얻었다'}${on ? ` — ${Armory.SLOT_N[sl]}로 장착 (${Armory.fx(gid)})` : ''}`; }
   static fx(gid){ return Object.entries(GEAR[gid][2] || {}).map(([k, v]) => `${ST[Armory.SK[k]]} +${v*5}`).join(' · '); }
