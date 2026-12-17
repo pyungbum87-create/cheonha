@@ -229,7 +229,10 @@ class Armory {
   static bump(p, gid, sign){ for (const [k, v] of Object.entries(GEAR[gid][2] || {})){ const f = Armory.SK[k]; p[f] = clamp(Math.round((p[f] ?? p.i ?? 50) + sign * v * 5), 1, 100); } }
   static owns(p, gid){ return (p.gear || []).includes(GEAR[gid][0]); }
   static best(p, slot){ let b = null; for (const n of p.gear || []){ const g = GEAR_ID[n]; if (g && GEAR[g] && GEAR[g][1]===slot && (!b || Armory.score(g) > Armory.score(b))) b = g; } return b; }
-  static refit(p, slot){ const E = Armory.eq(p), cur = E[slot], b = Armory.best(p, slot); if (cur===b) return; if (cur && GEAR[cur]) Armory.bump(p, cur, -1); if (b) Armory.bump(p, b, +1); E[slot] = b || null; }
+  static refit(p, slot){ const E = Armory.eq(p), cur = E[slot]; if (cur && p.eqLock && p.eqLock[slot] && Armory.owns(p, cur)) return; const b = Armory.best(p, slot); if (cur===b) return; if (cur && GEAR[cur]) Armory.bump(p, cur, -1); if (b) Armory.bump(p, b, +1); E[slot] = b || null; }
+  /** 2026-12-18 직접 장착: 칸마다 하나. 직접 고른 칸은 새 장비를 얻어도 저절로 바뀌지 않는다 */
+  static wear(p, gid){ if (!p || !GEAR[gid] || !Armory.owns(p, gid)) return; const E = Armory.eq(p), sl = GEAR[gid][1]; if (E[sl]===gid) return;
+    if (E[sl] && GEAR[E[sl]]) Armory.bump(p, E[sl], -1); Armory.bump(p, gid, +1); E[sl] = gid; (p.eqLock = p.eqLock || {})[sl] = 1; }
   /** 얻기: 이미 있으면 false */
   static give(p, gid){ if (!p || !GEAR[gid] || Armory.owns(p, gid)) return false; Armory.eq(p); (p.gear = p.gear || []).push(GEAR[gid][0]); Armory.refit(p, GEAR[gid][1]); return true; }
   /** 빼앗기: 가진 사람 목록에서 빼고, 끼고 있었으면 다음으로 좋은 것을 낀다 */
@@ -248,7 +251,9 @@ class Armory {
   static gift(gid, pid){ const m = me(), p = G.people[pid]; if (!p || !GEAR[gid] || !Armory.owns(m, gid)) return; if (Armory.owns(p, gid)) return toast(`${p.n}은(는) 이미 같은 것을 가졌다.`, [], true); if (!spend(0)) return toast('행동력이 필요하다.', [], true);
     const sc = Armory.score(gid), b = Math.round(5 + sc*4), l = Math.round(4 + sc*3); Armory.take(m, gid); Armory.give(p, gid); addBond(pid, b); p.loy = clamp((p.loy||50) + l, 0, 100);
     toast(`${p.n}에게 ${J(GEAR[gid][0],'을')} 선물했다. ${p.n}이(가) 크게 기뻐한다.`, [[`인연 +${b}`, true], [`충성 +${l}`, true], [Armory.fx(gid), true]]); }
-  static forge(gid){ const F = GEAR_FORGE[gid], m = me(); if (!F || Armory.owns(m, gid)) return; if (!spend(F[3])) return toast(`금 ${F[3]}과 행동력이 필요하다.`, [], true); Armory.give(m, gid); toast(`대장간에서 ${J(F[0],'을')} 만들었다.`, [[Armory.fx(gid), true]]); }
+  static forge(gid){ const F = GEAR_FORGE[gid], m = me(); if (!F || Armory.owns(m, gid)) return; if (!spend(F[3])) return toast(`금 ${F[3]}과 행동력이 필요하다.`, [], true); Armory.give(m, gid); const E = Armory.eq(m), sl = F[1];
+    if (E[sl]===gid) toast(`${J(F[0],'을')} 얻어 ${Armory.SLOT_N[sl]} 칸에 장착했다.`, [[Armory.fx(gid), true]]);
+    else toast(`${J(F[0],'을')} 얻었다. ${Armory.SLOT_N[sl]} 칸에는 ${J(GEAR[E[sl]][0],'을')} 끼고 있어 바꾸지 않았다. 대장간의 '가진 장비'에서 장착을 바꿀 수 있다.`, [[`장착하면 ${Armory.fx(gid)}`, false]]); }
 }
 const hasT = (p, k) => !!(p && p.tr2 && p.tr2.includes(k));
 function check(stat, d){ let v = me()[stat]; const tr = me().tr; if ((tr==='맹장'&&stat==='m')||(tr==='지장'&&stat==='i')||(tr==='인덕'&&stat==='c')) v += 10; return clamp(.5 + (v-d)/50, .05, .95); }
