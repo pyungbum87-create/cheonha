@@ -10,7 +10,7 @@
 - ?market=onestore 가 없으면 SDK를 아예 안 불러온다(웹·토스 영향 없음). 파일 버전 v8.
 - 광고·결제는 아직 안 붙임(수익화 때 콘솔에서 광고 ID 받은 뒤). 원스토어 앱 안 저장(iframe localStorage)은 실기기 테스트로 확인 필요.
 - **원스토어 진행(2026-12-18):** 개인개발자 가입(판매자명 베리천하게임즈) → 상품 '60세의 나' 등록(PID 0001015301, Web AID OH01015301, AI 게임=예, 시뮬레이션, 외부결제 사용안함, 광고 아니오, 세로) → 판매정보(설명·배너·아이콘·스크린샷 5장) → IARC 등급 **전체이용가**(무료) → 배포국가 대한민국 → **검증요청 완료(배포 옵션: 직접 적용 = 통과해도 사장님이 배포관리에서 직접 출시)**. 사장님 아이폰이라 원스토어 앱 테스트는 못 함. 반려되면 사유 보고 수정.
-- **방문 통계(GoatCounter, 쿠키·개인정보 없음):** https://cheonha-games.goatcounter.com (사장님 계정). js/platform/Analytics.js, platform.track(이름). 기록: life60/<web|onestore>/open·newgame/<주인공>·age/<5년마다>·ending/<id>. 토스는 market=null이라 안 씀. 파일 버전 v9. 원스토어 콘솔 수집정보에 '분석' 추가 후 재검증 필요.
+- **방문 통계(GoatCounter, 쿠키·개인정보 없음):** https://cheonha-games.goatcounter.com (사장님 계정). js/platform/Analytics.js, platform.track(이름). 기록: life60/<web|onestore>/open·newgame/<주인공>·age/<5년마다>·ending/<id>. 토스는 market=null이라 안 씀. 파일 버전 v9. 원스토어: 12-18 저녁 예약취소 → 수집정보에 '분석' 추가 → **즉시 적용**으로 재검증요청(통과하면 자동 출시).
 - 남은 확인: 게임제작업 등록 필요 시점(수익 넣기 전), 토스는 원스토어 등급으로 '자체등급분류 게임물 정보' 입력해 재도전 가능.
 - 안드로이드 APK 감싸기는 만들다 접음(원스토어가 웹게임 URL 등록을 받으므로 불필요).
 
