@@ -1,14 +1,14 @@
 // 시작점: 화면 전환·저장·소리·안내만 담당하고, 규칙은 Game, 그리기는 각 Screen이 맡는다
-import { EventBus } from './core/core.js?v=8';
-import { Game } from './model/Game.js?v=8';
-import { WebPlatform } from './platform/WebPlatform.js?v=8';
-import { TossPlatform } from './platform/TossPlatform.js?v=8';
-import { loadManifest, el, img, Toast } from './ui/kit.js?v=8';
-import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=8';
-import { SoundSystem } from './ui/sound.js?v=8';
-import { Tutorial } from './ui/tutorial.js?v=8';
-import { MonthIntro, EventCard, Celebrate, ChapterReview } from './ui/flow.js?v=8';
-import { ENDINGS } from './data.js?v=8';
+import { EventBus } from './core/core.js?v=9';
+import { Game } from './model/Game.js?v=9';
+import { WebPlatform } from './platform/WebPlatform.js?v=9';
+import { TossPlatform } from './platform/TossPlatform.js?v=9';
+import { loadManifest, el, img, Toast } from './ui/kit.js?v=9';
+import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=9';
+import { SoundSystem } from './ui/sound.js?v=9';
+import { Tutorial } from './ui/tutorial.js?v=9';
+import { MonthIntro, EventCard, Celebrate, ChapterReview } from './ui/flow.js?v=9';
+import { ENDINGS } from './data.js?v=9';
 
 const MOOD = { title: 'title', select: 'title', intro: 'title', home: 'home', ending: 'end' };
 
@@ -27,7 +27,7 @@ class App {
     if (name === 'home' && this.game.month === 0 && !this.platform.load('tut_done')) setTimeout(() => this.startTutorial(), 500);
   }
   refresh() { if (this.game) this.sound.setAge(this.game.age); if (this.current === 'home') this.screens.home.render(); }
-  newGame(hero, goal) { this.game = new Game(this.bus, hero); this.game.chooseGoal(goal); this.save(); this.go('intro'); }
+  newGame(hero, goal) { this.platform.track('newgame/' + hero); this.game = new Game(this.bus, hero); this.game.chooseGoal(goal); this.save(); this.go('intro'); }
   get hasSave() { const o = this.platform.load('save'); return !!o && o.v === 6; }
   continueGame() { const o = this.platform.load('save'); const g = o && Game.load(this.bus, o); if (!g) return this.go('select'); this.game = g; this.go(g.flags.ended ? 'ending' : 'home'); }
   save() { if (this.game) this.platform.save('save', this.game); }
@@ -53,6 +53,7 @@ class App {
   #advance() {
     const rep = this.game.endMonth(); if (!rep) { this.go('ending'); return; }
     this.save(); this.platform.vibrate();
+    if (this.game.month % 12 === 0 && this.game.age % 5 === 0) this.platform.track('age/' + this.game.age);
     this.tutorial?.signal('next'); this.sound.page(); this.refresh();
     new MonthIntro(this, rep).play(() => {
       const report = () => { rep.net >= 0 ? this.sound.coin() : this.sound.bad(); new ReportPopup(this, rep).open(); };
@@ -101,7 +102,7 @@ class App {
     if (this.current === 'select' || this.current === 'intro') { this.go('title'); return true; }
     return false;
   }
-  #recordEnding(id) { const seen = new Set(this.platform.load('endings') || []); seen.add(id); this.platform.save('endings', [...seen]); }
+  #recordEnding(id) { this.platform.track('ending/' + id); const seen = new Set(this.platform.load('endings') || []); seen.add(id); this.platform.save('endings', [...seen]); }
   get endingsSeen() { return (this.platform.load('endings') || []).length; }
   get endingsTotal() { return ENDINGS.length; }
 
@@ -168,13 +169,14 @@ class App {
 (async () => {
   // 토스 앱 안이면 toss/bridge.js가 window.__AIT를 만들어 둔다. 원스토어는 실행 주소에 ?market=onestore 를 붙여 등록한다
   const platform = window.__AIT ? new TossPlatform(window.__AIT)
-    : new URLSearchParams(location.search).get('market') === 'onestore' ? new (await import('./platform/OneStorePlatform.js?v=8')).OneStorePlatform()
+    : new URLSearchParams(location.search).get('market') === 'onestore' ? new (await import('./platform/OneStorePlatform.js?v=9')).OneStorePlatform()
     : new WebPlatform();
   await Promise.all([loadManifest(), platform.init()]);
   const app = new App(document.getElementById('app'), platform);
   platform.onBack(() => app.back());
   platform.bind(app);
   await platform.start();
+  platform.track('open');
   window.__app = app; // 자동 테스트용
   app.go('title');
 })();

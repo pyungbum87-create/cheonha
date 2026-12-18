@@ -3,7 +3,7 @@
 // - 토스 계정이 바뀌면 다른 저장 칸을 쓴다(한 폰에서 다른 계정으로 들어와도 남의 인생이 이어지지 않게)
 // - 뒤로 가기: 열린 창 닫기 → 홈이면 "종료할까요?" 확인
 // - 진동: 토스 햅틱
-import { WebPlatform } from './WebPlatform.js?v=8';
+import { WebPlatform } from './WebPlatform.js?v=9';
 
 const KEYS = ['save', 'endings', 'tut_done', 'bgm', 'sfx'];
 
@@ -11,6 +11,7 @@ export class TossPlatform extends WebPlatform {
   #ait; #ns = '';
   constructor(ait) { super(); this.#ait = ait; }
   get isToss() { return true; }
+  get market() { return null; } // 토스 안에서는 바깥 통계를 붙이지 않는다
 
   // 시작 전에 한 번: 계정 확인 + 토스 저장소에서 복구
   async init() {

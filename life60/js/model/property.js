@@ -1,5 +1,5 @@
 // 집과 임대 부동산, 대출
-import { HOMES, RE_RULES, RENTALS } from '../data.js?v=8';
+import { HOMES, RE_RULES, RENTALS } from '../data.js?v=9';
 
 // 원리금 균등 상환 월 납입액
 export function payment(principal, yearRate, years) {
