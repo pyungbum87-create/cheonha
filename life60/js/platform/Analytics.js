@@ -9,7 +9,7 @@ export class Analytics {
   constructor(market) {
     this.#market = market;
     try {
-      window.goatcounter = { no_onload: true, endpoint: ENDPOINT };
+      window.goatcounter = { no_onload: true, allow_frame: true, endpoint: ENDPOINT }; // 원스토어는 iframe 안이라 allow_frame 필요
       const s = document.createElement('script');
       s.async = true; s.src = SCRIPT;
       s.onload = () => { this.#ready = true; this.#queue.splice(0).forEach((n) => this.#send(n)); };
