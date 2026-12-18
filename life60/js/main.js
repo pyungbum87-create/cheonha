@@ -1,14 +1,14 @@
 // 시작점: 화면 전환·저장·소리·안내만 담당하고, 규칙은 Game, 그리기는 각 Screen이 맡는다
-import { EventBus } from './core/core.js?v=7';
-import { Game } from './model/Game.js?v=7';
-import { WebPlatform } from './platform/WebPlatform.js?v=7';
-import { TossPlatform } from './platform/TossPlatform.js?v=7';
-import { loadManifest, el, img, Toast } from './ui/kit.js?v=7';
-import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=7';
-import { SoundSystem } from './ui/sound.js?v=7';
-import { Tutorial } from './ui/tutorial.js?v=7';
-import { MonthIntro, EventCard, Celebrate, ChapterReview } from './ui/flow.js?v=7';
-import { ENDINGS } from './data.js?v=7';
+import { EventBus } from './core/core.js?v=8';
+import { Game } from './model/Game.js?v=8';
+import { WebPlatform } from './platform/WebPlatform.js?v=8';
+import { TossPlatform } from './platform/TossPlatform.js?v=8';
+import { loadManifest, el, img, Toast } from './ui/kit.js?v=8';
+import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=8';
+import { SoundSystem } from './ui/sound.js?v=8';
+import { Tutorial } from './ui/tutorial.js?v=8';
+import { MonthIntro, EventCard, Celebrate, ChapterReview } from './ui/flow.js?v=8';
+import { ENDINGS } from './data.js?v=8';
 
 const MOOD = { title: 'title', select: 'title', intro: 'title', home: 'home', ending: 'end' };
 
@@ -90,11 +90,16 @@ class App {
   }
   // 뒤로 가기: 맨 위 안내창 → 메뉴 창 → (집·제목 화면이면) 종료 확인. 사건·결산 카드는 선택을 끝내야 닫힌다
   back() {
-    const modal = [...this.root.querySelectorAll('.modal')].pop(); if (modal) { modal.remove(); return; }
-    const sheet = [...this.root.querySelectorAll('.sheet-wrap.on')].pop(); if (sheet) { sheet.querySelector('.x')?.click(); return; }
-    if (this.root.querySelector('.overlay')) return;
-    if (this.current === 'select' || this.current === 'intro') { this.go('title'); return; }
+    if (this.closeTop()) return;
     this.confirm('게임을 종료할까요?<br><small>지금까지의 인생은 자동으로 저장돼요.</small>', '종료', () => { this.save(); this.platform.exit(); });
+  }
+  // 게임 안에서 닫을 것(안내창·메뉴 창·사건 카드·선택 화면)이 있으면 처리하고 true. 원스토어 뒤로 가기는 이것만 쓴다(즉시 답해야 함)
+  closeTop() {
+    const modal = [...this.root.querySelectorAll('.modal')].pop(); if (modal) { modal.remove(); return true; }
+    const sheet = [...this.root.querySelectorAll('.sheet-wrap.on')].pop(); if (sheet) { sheet.querySelector('.x')?.click(); return true; }
+    if (this.root.querySelector('.overlay')) return true;
+    if (this.current === 'select' || this.current === 'intro') { this.go('title'); return true; }
+    return false;
   }
   #recordEnding(id) { const seen = new Set(this.platform.load('endings') || []); seen.add(id); this.platform.save('endings', [...seen]); }
   get endingsSeen() { return (this.platform.load('endings') || []).length; }
@@ -161,11 +166,15 @@ class App {
 }
 
 (async () => {
-  // 토스 앱 안이면 toss/bridge.js가 window.__AIT를 만들어 둔다
-  const platform = window.__AIT ? new TossPlatform(window.__AIT) : new WebPlatform();
+  // 토스 앱 안이면 toss/bridge.js가 window.__AIT를 만들어 둔다. 원스토어는 실행 주소에 ?market=onestore 를 붙여 등록한다
+  const platform = window.__AIT ? new TossPlatform(window.__AIT)
+    : new URLSearchParams(location.search).get('market') === 'onestore' ? new (await import('./platform/OneStorePlatform.js?v=8')).OneStorePlatform()
+    : new WebPlatform();
   await Promise.all([loadManifest(), platform.init()]);
   const app = new App(document.getElementById('app'), platform);
   platform.onBack(() => app.back());
+  platform.bind(app);
+  await platform.start();
   window.__app = app; // 자동 테스트용
   app.go('title');
 })();

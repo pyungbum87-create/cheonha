@@ -8,6 +8,8 @@ export class WebPlatform {
   vibrate(ms = 15) { try { navigator.vibrate?.(ms); } catch (e) { /* 무시 */ } }
   async init() {}
   onBack() {}
+  bind(app) {}          // 게임이 만들어진 뒤 한 번(원스토어: 뒤로 가기·멈춤·종료 연결)
+  async start() {}      // 첫 화면 직전 한 번(원스토어: 로딩 끝·게임 시작 알림)
   exit() {}
   get isToss() { return false; }
 }

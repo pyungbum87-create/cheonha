@@ -3,7 +3,15 @@
 「마흔, 부자되기」(rich40)를 25~60세 인생 시뮬레이션으로 바꾼 버전. 설계서: Claude Doc 「60세의 나 — 개편 설계서 v0.1」.
 테스트 주소: https://pyungbum87-create.github.io/cheonha/life60/ (rich40은 비교용으로 그대로 둠). 저장 앞말 `life60_`.
 
-## ★ 인수인계 메모 (2026-12-14, 새 대화는 여기부터 읽기)
+## ★ 원스토어 먼저 (2026-12-18)
+- 사장님 결정: 토스는 등급분류·사업자 문제로 잠시 보류 → **원스토어(개인개발자, 무료)에 웹게임으로 먼저 출시**해 무료 IARC 등급을 받는다. 나중에 사업자 전환 가능(콘솔 '회원전환', 판매 정보 유지).
+- 실행 주소(원스토어 콘솔에 등록): `https://pyungbum87-create.github.io/cheonha/life60/?market=onestore`
+- js/platform/OneStorePlatform.js: 원스토어 H5 Game SDK v1.2.0(CDN). 이벤트 등록 → initializeAsync → setLoadingProgress → startGameAsync. 뒤로 가기는 App.closeTop()(동기), exit 때 저장, 멈춤 때 소리만 멈춤. 일반 브라우저에선 SDK가 err → 평소 웹처럼.
+- ?market=onestore 가 없으면 SDK를 아예 안 불러온다(웹·토스 영향 없음). 파일 버전 v8.
+- 광고·결제는 아직 안 붙임(수익화 때 콘솔에서 광고 ID 받은 뒤). 원스토어 앱 안 저장(iframe localStorage)은 실기기 테스트로 확인 필요.
+- 안드로이드 APK 감싸기는 만들다 접음(원스토어가 웹게임 URL 등록을 받으므로 불필요).
+
+## 인수인계 메모 (2026-12-14)
 
 **지금 상태:** 게임은 완성, 앱인토스 출시 직전. 최신 커밋 기준 테스트 주소에서 확인 가능. 파일 버전 표시 `?v=7`(고칠 때마다 올려야 폰이 옛 파일을 안 씀).
 

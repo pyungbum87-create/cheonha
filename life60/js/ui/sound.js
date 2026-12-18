@@ -33,6 +33,9 @@ export class SoundSystem {
     window.addEventListener('pointerdown', unlock);
     document.addEventListener('visibilitychange', () => { if (!this.#ctx) return; document.hidden ? this.#ctx.suspend() : this.#ctx.resume(); });
   }
+  // 앱이 멈추라고 할 때(원스토어 광고·결제·백그라운드)
+  pause() { this.#ctx?.suspend(); }
+  resume() { if (!document.hidden) this.#ctx?.resume(); }
   // ---------- 설정 ----------
   get musicOn() { return this.#musicOn; }
   get sfxOn() { return this.#sfxOn; }

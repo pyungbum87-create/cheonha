@@ -1,8 +1,8 @@
 // 한 달 넘김 연출 → 사건 카드 → (정산) → 축하. 모두 같은 Overlay 틀을 물려받는다
-import { el, img, artUrl } from './kit.js?v=7';
-import { won } from '../core/core.js?v=7';
-import { lineChart } from './charts.js?v=7';
-import { CHAPTER_GOALS, ART_SEX } from '../data.js?v=7';
+import { el, img, artUrl } from './kit.js?v=8';
+import { won } from '../core/core.js?v=8';
+import { lineChart } from './charts.js?v=8';
+import { CHAPTER_GOALS, ART_SEX } from '../data.js?v=8';
 
 class Overlay {
   constructor(ui, cls) { this.ui = ui; this.node = el('div', { cls: 'overlay ' + cls }); }
