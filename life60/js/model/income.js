@@ -1,6 +1,6 @@
 // 월급 밖의 수입원: 부업, 가게(창업), 연금
-import { SIDEJOBS, GIG_SYNERGY, BUSINESSES, BIZ_RULES, BIZ_CRISES, PENSION } from '../data.js?v=9';
-import { Loan } from './property.js?v=9';
+import { SIDEJOBS, GIG_SYNERGY, BUSINESSES, BIZ_RULES, BIZ_CRISES, PENSION } from '../data.js?v=10';
+import { Loan } from './property.js?v=10';
 
 // 부업: 숙련(lv)은 쉬어도 그대로, 손님·평판(rep)과 구독자(aud)는 쉬면 줄어든다
 // 수입 = 범위(lo~hi) × 숙련 × 성수기 × 경기 × 직업 보너스 × 시너지, 가끔 큰 의뢰. 위험은 일할 때 굴린다

@@ -23,19 +23,28 @@ const LEVEL = { music: 0.24, duck: 0.4, sfx: 0.55, jingle: 0.5 }; // 0~1 게인(
 
 export class SoundSystem {
   #ctx = null; #master = null; #musicBus = null; #sfxBus = null; #platform;
-  #musicOn; #sfxOn; #mood = null; #cur = null; #age = 30; #idx = 0; #timer = 0; #buffers = {}; #loading = {}; #ducked = false;
+  #musicOn; #sfxOn; #mood = null; #cur = null; #age = 30; #idx = 0; #timer = 0; #buffers = {}; #loading = {}; #ducked = false; #hostPaused = false;
   constructor(platform) {
     this.#platform = platform;
     const old = platform.load('mute'); // 예전 저장값(전체 끄기)
     this.#musicOn = (platform.load('bgm') ?? (old ? 0 : 1)) !== 0;
     this.#sfxOn = (platform.load('sfx') ?? (old ? 0 : 1)) !== 0;
-    const unlock = () => { if (!this.#ensure()) return; this.#ctx.resume(); if (this.#mood) this.#startMusic(this.#mood); window.removeEventListener('pointerdown', unlock); };
-    window.addEventListener('pointerdown', unlock);
-    document.addEventListener('visibilitychange', () => { if (!this.#ctx) return; document.hidden ? this.#ctx.suspend() : this.#ctx.resume(); });
+    // 소리 켜기: 휴대폰은 손을 '뗄 때'(touchend·click)만 사용자 동작으로 쳐 주는 곳이 많다(원스토어 앱 안 등).
+    // 그래서 한 번만 시도하고 끝내지 않고, 꺼져 있으면 탭할 때마다 다시 켠다
+    const unlock = () => { this.#hostPaused = false; this.#wake(); };
+    for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, unlock, true);
+    document.addEventListener('visibilitychange', () => { if (!this.#ctx) return; document.hidden ? this.#ctx.suspend() : this.#wake(); });
   }
-  // 앱이 멈추라고 할 때(원스토어 광고·결제·백그라운드)
-  pause() { this.#ctx?.suspend(); }
-  resume() { if (!document.hidden) this.#ctx?.resume(); }
+  // 꺼져 있으면 켜고, 켜지면 지금 화면의 배경음을 튼다
+  #wake() {
+    if (this.#hostPaused || document.hidden || !this.#ensure()) return;
+    const go = () => { if (this.#mood && !this.#cur) this.#startMusic(this.#mood); };
+    if (this.#ctx.state === 'running') { go(); return; }
+    try { this.#ctx.resume().then(go, () => {}); } catch (e) { /* 다음 탭에 다시 */ }
+  }
+  // 앱이 멈추라고 할 때(원스토어 광고·결제·백그라운드). 재개 신호가 안 와도 다음 탭에 다시 켜진다
+  pause() { this.#hostPaused = true; this.#ctx?.suspend(); }
+  resume() { this.#hostPaused = false; this.#wake(); }
   // ---------- 설정 ----------
   get musicOn() { return this.#musicOn; }
   get sfxOn() { return this.#sfxOn; }
