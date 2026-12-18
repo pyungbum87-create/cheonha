@@ -87,7 +87,7 @@ async function startSession(min) {
   if (settlement.wallet.balance < settlement.fee(min)) return false;
   store.newRound(); game.clearNet(); game.tickets.sinceT = 0; game.tickets.guaranteed = false;
   if (!(await settlement.begin(min, fair ? { target: m.target ?? -9, fair: true } : {}))) return false;
-  hud.refresh(); hud.toast(i18n.t('stStarted').replace('{m}', min).replace('{fee}', settlement.fee(min)));
+  hud.refresh(); hud.toast(settlement.free ? i18n.t('stStartedFree').replace('{m}', min) : i18n.t('stStarted').replace('{m}', min).replace('{fee}', settlement.fee(min)));
   if (!store.data.teaseHinted) { store.data.teaseHinted = true; store.save(); setTimeout(() => hud.toast(i18n.t('teaseHint')), 9000); }
   if (store.data.sessComp) setTimeout(() => hud.toast(i18n.t('stComp')), 2200);
   return true;
@@ -192,12 +192,12 @@ function frame() {
   water.render(t, [rigView.lineMesh, life.group, bubbles.mesh]);
   if (running) {
     if (settlement.active) { store.data.sessionLeft -= dt; settlement.update(dt); }
-    else if (!ending && !askedOnce && !sessionPanel.isOpen && !settlePanel.isOpen) { askedOnce = true; sessionPanel.open(); }
+    else if (!ending && !askedOnce && !sessionPanel.isOpen && !settlePanel.isOpen) { askedOnce = true; if (settlement.free) startSession(60); else sessionPanel.open(); } // 무료면 바로 60분 시작
     sessionT += dt; game.tickets.tick(dt);
     if (settlement.d.sessStart && store.data.sessionLeft <= 0 && !ending) {
       // 시간 끝: 완료 보너스 추첨권 + 정산표 → "다음 시간 고르기"
       ending = true; store.data.sessionLeft = 0; store.data.tickets++; store.data.sessTickets = (store.data.sessTickets || 0) + 1; hud.toast(i18n.t('hourDone'));
-      settlement.close().then((r) => { settlePanel.show(r, true, () => { ending = false; sessionPanel.open(); }); hud.refresh(); });
+      settlement.close().then((r) => { settlePanel.show(r, true, () => { ending = false; if (settlement.free) startSession(60); else sessionPanel.open(); }); hud.refresh(); });
     }
     saveT += dt; if (saveT > 5) { saveT = 0; store.save(); }
     if (sessionT > 0.5) { sessionT = 0; hud.refresh(); }

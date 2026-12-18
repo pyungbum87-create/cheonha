@@ -484,7 +484,7 @@ export class Game {
     const sk = L.getP(L.sinkerIdx, [0, 0, 0]);
     const rigInWater = sk[1] < -0.05;
     // 이용 시간이 없으면(시작 전·끝난 뒤) 입질 없음
-    const paid = !this.settlement || this.settlement.active;
+    const paid = !this.settlement || this.settlement.free || this.settlement.active; // 무료 플레이면 언제나 입질
     if (this.settlement) this.bite.houseRate = this.settlement.house.rate;
     if (this.state === 'fishing') { if (rigInWater && paid) this.bite.update(dt); else if (this.bite.state !== 'idle') this.bite.reset(); }
     this.#fishingAids(dt, rigInWater);

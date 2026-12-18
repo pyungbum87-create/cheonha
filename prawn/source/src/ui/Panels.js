@@ -229,13 +229,13 @@ export class SessionPanel extends Modal {
     this.body.innerHTML = `<h2>${t('ssTitle')}</h2>
       <p class="ss-bal">${t('stBalance')} <b>${bal}P</b>${w.pending ? ` <small class="warn">(${t('ssPending').replace('{n}', w.pending)})</small>` : ''}</p>
       <h4>${t('ssTime')}</h4>
-      <div class="seg ss-min">${POINTS.durations.map((m) => `<button data-m="${m}" class="${m === this.min ? 'on' : ''}">${m}${t('vsMin')}<small>${fee(m)}P</small></button>`).join('')}</div>
-      <button class="ss-go" ${bal >= fee(this.min) ? '' : 'disabled'}>${t('ssStart').replace('{m}', this.min).replace('{fee}', fee(this.min))}</button>
+      <div class="seg ss-min">${POINTS.durations.map((m) => `<button data-m="${m}" class="${m === this.min ? 'on' : ''}">${m}${t('vsMin')}<small>${this.s.free ? t('freeTag') : fee(m) + 'P'}</small></button>`).join('')}</div>
+      <button class="ss-go" ${bal >= fee(this.min) ? '' : 'disabled'}>${this.s.free ? t('ssStartFree').replace('{m}', this.min) : t('ssStart').replace('{m}', this.min).replace('{fee}', fee(this.min))}</button>
       ${bal < fee(this.min) ? `<p class="warn" style="text-align:center">${t('ssLack')}</p>` : ''}
-      <h4>${t('ssCharge')}</h4>
+      ${this.s.free ? `<p class="note">${t('ssFree')}</p>` : `<h4>${t('ssCharge')}</h4>
       <div class="seg ss-amt">${[50, 100, 200].map((a) => `<button data-a="${a}">+${a}P</button>`).join('')}</div>
       <div class="ss-row"><input id="ssAmt" type="number" min="1" max="1000" inputmode="numeric" placeholder="${t('ssCustom')}"><button class="ss-ch">${t(w.remote ? 'ssRequest' : 'ssChargeBtn')}</button></div>
-      <p class="note">${t(w.remote ? 'ssRemoteNote' : 'ssLocalNote')}</p>
+      <p class="note">${t(w.remote ? 'ssRemoteNote' : 'ssLocalNote')}</p>`}
       ${this.msg ? `<p class="ss-msg">${this.msg}</p>` : ''}
       <button class="ss-later">${t('ssLater')}</button>
       ${L.length ? `<ul class="st ss-led">${L.map((x) => `<li><span>${new Date(x.at).toLocaleTimeString().slice(0, 5)} ${t('led_' + x.type)}${x.note ? ' · ' + x.note : ''}</span><b class="${x.amt >= 0 ? 'pos' : 'neg'}">${x.amt > 0 ? '+' : ''}${x.amt}P</b></li>`).join('')}</ul>` : ''}`;
@@ -247,7 +247,7 @@ export class SessionPanel extends Modal {
       this.render();
     };
     for (const b of this.body.querySelectorAll('[data-a]')) b.onclick = () => charge(+b.dataset.a);
-    this.body.querySelector('.ss-ch').onclick = () => charge(Math.floor(+this.body.querySelector('#ssAmt').value));
+    const ch = this.body.querySelector('.ss-ch'); if (ch) ch.onclick = () => charge(Math.floor(+this.body.querySelector('#ssAmt').value));
     this.body.querySelector('.ss-later').onclick = () => this.close();
     this.body.querySelector('.ss-go').onclick = async () => { if (await this.onStart(this.min)) this.close(); else { this.msg = t('ssLack'); this.render(); } };
   }

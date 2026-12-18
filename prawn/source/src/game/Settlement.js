@@ -22,13 +22,15 @@ export class Settlement {
   get d() { return this.store.data; }
   get active() { return !!this.d.sessStart && this.d.sessionLeft > 0; }
   setWallet(w) { this.wallet = w; }
-  fee(min) { return Math.round((POINTS.feePerHour * min) / 60); }
+  get free() { return !!POINTS.free; }
+  fee(min) { return this.free ? 0 : Math.round((POINTS.feePerHour * min) / 60); }
 
   // 새 시간 시작: 이용료를 내야 시작됨. 목표 손익은 혼자면 여기서, 서버 지갑이면 서버가 정함(연속 손해·인원 반영)
   // fair: 가족 대결 중 → 모두 같은 목표(target), 조절 없음
   async begin(min, { target = null, fair = false } = {}) {
     const fee = this.fee(min);
-    const r = await this.wallet.spend(fee, `${min}분 이용료`);
+    if (this.free) fair = true; // 무료 플레이: 돈을 안 냈으니 사장 몫 조절도 없음(실력대로)
+    const r = fee > 0 ? await this.wallet.spend(fee, `${min}분 이용료`) : { ok: true };
     if (!r || r.ok === false) return false;
     const d = this.d, tg = target ?? r.target ?? sessionTarget(1, d.lossStreak || 0, d.carry || 0);
     const comp = r.comp ?? (d.lossStreak || 0) >= POINTS.house.winAfterLosses;
