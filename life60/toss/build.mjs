@@ -12,5 +12,6 @@ cpSync(`${FONT}/pretendardvariable-dynamic-subset.css`, `${OUT}/fonts/pretendard
 let html = readFileSync(`${SRC}/index.html`, 'utf8');
 html = html.replace(/<link rel="stylesheet" href="https:\/\/cdn\.jsdelivr\.net[^"]*pretendardvariable-dynamic-subset\.min\.css">/, '<link rel="stylesheet" href="fonts/pretendardvariable-dynamic-subset.css">');
 html = html.replace('<script type="module" src="js/main.js', '<script type="module" src="ait-bridge.js"></script>\n<script type="module" src="js/main.js');
+html = html.replace(/<!-- onestore-sdk[\s\S]*?<!-- \/onestore-sdk -->\n?/, ''); // 원스토어 SDK는 토스 번들에 넣지 않는다
 writeFileSync(`${OUT}/index.html`, html);
 console.log('dist ready');
