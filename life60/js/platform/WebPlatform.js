@@ -1,5 +1,5 @@
 // 플랫폼 차이는 이 파일에서만 처리(웹). 위챗·더우인은 같은 모양의 어댑터를 따로 만든다.
-import { Analytics } from './Analytics.js?v=10';
+import { Analytics } from './Analytics.js?v=11';
 const PREFIX = 'life60_';
 
 export class WebPlatform {

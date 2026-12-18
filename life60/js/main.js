@@ -1,14 +1,14 @@
 // 시작점: 화면 전환·저장·소리·안내만 담당하고, 규칙은 Game, 그리기는 각 Screen이 맡는다
-import { EventBus } from './core/core.js?v=10';
-import { Game } from './model/Game.js?v=10';
-import { WebPlatform } from './platform/WebPlatform.js?v=10';
-import { TossPlatform } from './platform/TossPlatform.js?v=10';
-import { loadManifest, el, img, Toast } from './ui/kit.js?v=10';
-import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=10';
-import { SoundSystem } from './ui/sound.js?v=10';
-import { Tutorial } from './ui/tutorial.js?v=10';
-import { MonthIntro, EventCard, Celebrate, ChapterReview } from './ui/flow.js?v=10';
-import { ENDINGS } from './data.js?v=10';
+import { EventBus } from './core/core.js?v=11';
+import { Game } from './model/Game.js?v=11';
+import { WebPlatform } from './platform/WebPlatform.js?v=11';
+import { TossPlatform } from './platform/TossPlatform.js?v=11';
+import { loadManifest, el, img, Toast } from './ui/kit.js?v=11';
+import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=11';
+import { SoundSystem } from './ui/sound.js?v=11';
+import { Tutorial } from './ui/tutorial.js?v=11';
+import { MonthIntro, EventCard, Celebrate, ChapterReview } from './ui/flow.js?v=11';
+import { ENDINGS } from './data.js?v=11';
 
 const MOOD = { title: 'title', select: 'title', intro: 'title', home: 'home', ending: 'end' };
 
@@ -169,7 +169,7 @@ class App {
 (async () => {
   // 토스 앱 안이면 toss/bridge.js가 window.__AIT를 만들어 둔다. 원스토어는 실행 주소에 ?market=onestore 를 붙여 등록한다
   const platform = window.__AIT ? new TossPlatform(window.__AIT)
-    : new URLSearchParams(location.search).get('market') === 'onestore' ? new (await import('./platform/OneStorePlatform.js?v=10')).OneStorePlatform()
+    : new URLSearchParams(location.search).get('market') === 'onestore' ? new (await import('./platform/OneStorePlatform.js?v=11')).OneStorePlatform()
     : new WebPlatform();
   await Promise.all([loadManifest(), platform.init()]);
   const app = new App(document.getElementById('app'), platform);

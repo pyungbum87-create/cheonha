@@ -6,7 +6,7 @@
 // - 멈춤·재개: 소리만 멈춘다(차례 진행 게임이라 시간이 흐르지 않음)
 // - 일반 브라우저에서는 SDK가 err로 답한다 → 평소 웹처럼 동작
 import { createSDK } from 'https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js';
-import { WebPlatform } from './WebPlatform.js?v=10';
+import { WebPlatform } from './WebPlatform.js?v=11';
 
 export class OneStorePlatform extends WebPlatform {
   #sdk = createSDK(); #app = null; #ok = false;

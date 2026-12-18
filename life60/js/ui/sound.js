@@ -31,16 +31,27 @@ export class SoundSystem {
     this.#sfxOn = (platform.load('sfx') ?? (old ? 0 : 1)) !== 0;
     // 소리 켜기: 휴대폰은 손을 '뗄 때'(touchend·click)만 사용자 동작으로 쳐 주는 곳이 많다(원스토어 앱 안 등).
     // 그래서 한 번만 시도하고 끝내지 않고, 꺼져 있으면 탭할 때마다 다시 켠다
-    const unlock = () => { this.#hostPaused = false; this.#wake(); };
+    // 탭 = 화면이 보인다는 뜻이라 document.hidden은 믿지 않는다(일부 앱 안 화면은 늘 hidden으로 알려 줌)
+    const unlock = () => { this.#hostPaused = false; this.#wake(true); this.#diagnose(); };
     for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, unlock, true);
     document.addEventListener('visibilitychange', () => { if (!this.#ctx) return; document.hidden ? this.#ctx.suspend() : this.#wake(); });
   }
   // 꺼져 있으면 켜고, 켜지면 지금 화면의 배경음을 튼다
-  #wake() {
-    if (this.#hostPaused || document.hidden || !this.#ensure()) return;
+  #wake(byUser = false) {
+    if (this.#hostPaused || (!byUser && document.hidden) || !this.#ensure()) return;
     const go = () => { if (this.#mood && !this.#cur) this.#startMusic(this.#mood); };
     if (this.#ctx.state === 'running') { go(); return; }
     try { this.#ctx.resume().then(go, () => {}); } catch (e) { /* 다음 탭에 다시 */ }
+  }
+  // 원인 추적: 첫 탭 2.5초 뒤 소리 상태를 통계에 한 번 남긴다(예: sound/running/v/ok). 개인정보 없음
+  #diagnosed = false; #decodeFail = 0;
+  #diagnose() {
+    if (this.#diagnosed) return; this.#diagnosed = true;
+    setTimeout(() => {
+      const st = this.#ctx ? this.#ctx.state : 'noctx';
+      const buf = Object.keys(this.#buffers).length ? 'ok' : this.#decodeFail ? 'decodefail' : 'nobuf';
+      try { this.#platform.track?.(`sound/${st}/${document.hidden ? 'h' : 'v'}/${buf}/${this.#musicOn ? 'm1' : 'm0'}${this.#sfxOn ? 's1' : 's0'}`); } catch (e) { /* 무시 */ }
+    }, 2500);
   }
   // 앱이 멈추라고 할 때(원스토어 광고·결제·백그라운드). 재개 신호가 안 와도 다음 탭에 다시 켜진다
   pause() { this.#hostPaused = true; this.#ctx?.suspend(); }
@@ -66,7 +77,7 @@ export class SoundSystem {
   async #load(name) {
     if (this.#buffers[name]) return this.#buffers[name];
     this.#loading[name] ||= fetch(`sound/${name}.m4a`).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => this.#ctx.decodeAudioData(b, ok, no)))
-      .then((buf) => (this.#buffers[name] = buf)).catch(() => null);
+      .then((buf) => (this.#buffers[name] = buf)).catch(() => { this.#decodeFail++; return null; });
     return this.#loading[name];
   }
 
