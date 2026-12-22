@@ -362,7 +362,7 @@ function vassalStep(ff){
   if (ff || !G.vassals || !G.pfac) return;
   for (const ef of Object.keys(G.vassals)){ const F = fac(ef), V = G.vassals[ef];
     if (!F || !F.alive || !citiesOf(ef).length || G.role!=='ruler'){ delete G.vassals[ef]; continue; }
-    V.m++; const ours = totalTroops(G.pfac), theirs = Math.max(1, totalTroops(ef));
+    V.m++; VassalAdvice.notice(ef, V); const ours = totalTroops(G.pfac), theirs = Math.max(1, totalTroops(ef));
     if (Math.random() < (ours/theirs < 1.3 ? .1 : .008)){ delete G.vassals[ef]; delete fac(G.pfac).ally[ef]; delete F.ally[G.pfac]; news(`${facName(ef)}이(가) 우리가 약해진 틈에 조공을 끊고 등을 돌렸다!`, true, true); continue; }
     fac(G.pfac).ally[ef] = Math.max(fac(G.pfac).ally[ef]||0, 3); F.ally[G.pfac] = Math.max(F.ally[G.pfac]||0, 3);
     const t = citiesOf(ef).length*35; G.gold += t; V.sum = (V.sum||0) + t;

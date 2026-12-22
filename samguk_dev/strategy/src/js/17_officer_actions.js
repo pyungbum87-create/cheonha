@@ -169,7 +169,7 @@ const TUT = {
     { sel:'#nextBtn', t:'다음 달', d:'행동력을 쓰고 눌러 한 달을 넘긴다. 이웃 성으로 옮겨 다니며 때를 기다릴 수도 있다.' },
     { sel:'#menuBtn', t:'메뉴', d:'게임 방법·열전·설정. 이 안내는 <b>게임 방법</b>에서 다시 볼 수 있다.' } ] };
 let TUTS = null, tutI = 0, tutWait = 0;
-function tutTry(){ tutWait = 0; if (SIM || !G || !G.tutPending) return; if (G.phase==='act' && !(G.talks && G.talks.length) && !document.querySelector('.sheet-bg,.modal-bg,#tut')){ G.tutPending = 0; tutStart(false); } else { tutWait = 1; setTimeout(tutTry, 1200); } }
+function tutTry(){ tutWait = 0; if (SIM || !G || !G.tutPending) return; if (G.phase==='act' && !(G.talks && G.talks.length) && !document.querySelector('.sheet-bg,.modal-bg,#tut')){ G.tutPending = 0; FirstSteps.start(); } else { tutWait = 1; setTimeout(tutTry, 1200); } }
 function tutStart(force){
   if (SIM || !G) return; const r = G.role; if (!TUT[r]) return;
   META.tut = META.tut || {}; if (!force && META.tut[r]) return; META.tut[r] = 1; saveMeta(); track('tutorial', { role:r });

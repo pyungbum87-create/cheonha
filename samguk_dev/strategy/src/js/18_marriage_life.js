@@ -76,6 +76,8 @@ const ACT = {
   study(stat){ if (!spend(0)) return; if (me()[stat]==null) me()[stat] = me().i; const v0 = me()[stat], up = Math.random() < (clamp(.75 - v0/160, .12, .6)*(dif().pg ?? 1) + (G.reg && FOCUS[G.reg.focus] && FOCUS[G.reg.focus][2]===stat ? .15 : 0)), gain = up ? (v0<60 ? ri(1,3) : v0<80 ? ri(1,2) : 1) : 0; if (up) me()[stat] = clamp(v0+gain, 1, 100); PlayerHP.add(-1);
     toast(up ? `${ST[stat]} 수련이 결실을 맺었다. (${v0} → ${me()[stat]})` : `${ST[stat]} 수련에 매진했다. 아직 큰 변화는 없다.`, up ? [[`${ST[stat]} +${gain}`,true]] : []); },
   forge(gid){ Armory.forge(gid); },
+  vasDemand(ef){ vasDemand(ef); },
+  vasAnnex(ef){ vasAnnex(ef); },
   gift(gid, pid){ Armory.gift(gid, pid); },
   rest(){ if (!spend(0)) return; PlayerHP.add(8); toast('푹 쉬며 몸을 추슬렀다.', [['체력 +8',true]]); },
   repair(cid){

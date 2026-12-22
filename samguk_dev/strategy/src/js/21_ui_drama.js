@@ -43,7 +43,7 @@ function render0(){
   const main = G.view==='army' ? viewArmy() : G.view==='people' ? viewPeople() : G.view==='family' ? viewFamily() : viewMap();
   $app.innerHTML = viewTop() + `<main class="view ${G.view==='map'?'map':''}" id="view">${main}</main>` + viewCmd() + viewNav() + (G.view==='map' && G.panel && G.phase==='act' ? viewPanel() : '') + viewModal() + viewTalk();
   { const t = $app.querySelector('.top'); if (t) document.documentElement.style.setProperty('--hudh', t.offsetHeight + 'px'); } /* 시트·성 창이 맨 위 상태창(능력치·훈련·공적)을 가리지 않게 */
-  bind(); bindTalk();
+  bind(); bindTalk(); FirstSteps.paint();
   if (G.view==='map') setupMap();
   if (G.toast && G.toast.t !== lastToastT){ lastToastT = G.toast.t; showToast(G.toast); Snd.sfx(G.toast.bad?'bad':'ok'); }
   const _B = G.battle; Snd.mode(_B && G.phase==='battle' ? 'war' : 'calm');
@@ -52,7 +52,7 @@ function render0(){
   if (_B && _B.anim && _B.anim!==lastAnim){ lastAnim = _B.anim; vib(40); }
   if (_B && _B.res && G.phase!=='battle' && _B.res!==lastResB){ lastResB = _B.res; Snd.sfx(_B.res.win?'win':'lose'); vib(_B.res.win?[40,60,120]:200); track('battle_end', { kind:_B.kind, win:!!_B.res.win }); }
   if (G.tutPending && !tutWait){ tutWait = 1; setTimeout(tutTry, 300); }
-  if (G.phase==='battle') tipOnce('battle'); else if (G.phase==='act' && G.view!=='map' && !TUTS) tipOnce(G.view);
+  if (G.phase==='battle') tipOnce('battle'); else if (G.phase==='act' && G.view!=='map' && !TUTS && !FirstSteps.on()) tipOnce(G.view);
   if (G.battle && G.battle.anim) runAnim();
   else if (G.battle && G.battle.ds) runDuelCv();
   thAnimRun(); runTrekCv();

@@ -21,6 +21,7 @@ function viewTop(){
       <span class="stat ${G.hp<35?'warn':''}"><img class="sti" src="art/ui/res_hp.webp" alt="">체력 <b>${Math.round(G.hp)}</b></span>
       ${G.role==='officer' ? `<button class="stat dirb" data-sheet="dirs"><img class="sti" src="art/ui/res_ap.webp" alt="">지침 <b>${(G.dirs||[]).length + (G.mission ? 1 : 0)}${(G.dirOffer||[]).length && dirsOf(0).length < DIR_MAX ? '<i></i>' : ''}</b></button>` : ''}
     </div>
+    ${FirstSteps.bar()}
     ${(() => { const o = adOffer(); return o ? `<button class="adoffer" id="adOffer"><span class="adtv">▶</span><span class="grow"><b>${o.t}</b><small>${o.s} · 광고 보기</small></span><span class="adn">오늘 ${adLeftS(o.k)}회</span></button>` : ''; })()}
     <button class="hudst" data-person="${p.id}" aria-label="내 능력치 자세히"><span class="hs"><small>훈련</small><b>${G.train}</b><i class="hsb"><i style="width:${Math.min(100, G.train)}%"></i></i></span>${G.role!=='ronin' ? `<span class="hs"><small>공적</small><b>${fmt(G.merit)}</b></span>` : ''}<span class="hsv">${[['무',p.m],['용',p.l],['지',p.i],['정',p.g||p.i],['인',p.c]].map(([k,v]) => `<span><small>${k}</small><b>${SV(v)}</b></span>`).join('')}</span></button>
   </header>`;

@@ -248,6 +248,16 @@ body.formopen .gbtn:not(#formBtn),body.formopen #musouBtn{opacity:.12;pointer-ev
 #sallyBtn{display:none}.siegedef #sallyBtn{display:block;position:fixed;left:12px;bottom:calc(var(--sallyB,96px) + env(safe-area-inset-bottom));z-index:6;padding:9px 12px;border-radius:12px;border:1px solid #b59a63;background:rgba(48,40,32,.9);color:#f1e6cc;font-weight:700;font-size:13px}#fleeBtn{display:none}.duel #fleeBtn{display:block;position:fixed;left:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;padding:9px 14px;border-radius:12px;border:1px solid #b59a63;background:rgba(48,40,32,.88);color:#f1e6cc;font-weight:700;font-size:14px}
 .ext #formBtn{display:none!important}.ext .card{height:38px;padding:3px 3px 0}.ext .card .nm span,.ext .card .st{display:none}.ext .card .nm{font-size:10.5px}.ext .card b{font-size:13px;line-height:15px}.ext .card .mor{bottom:3px;height:3px}.ext .card.rein{display:none}.ext #cards{grid-template-columns:repeat(5,1fr)}.ext #allBtn{height:38px;min-height:38px;font-size:13px}
 .duel #bot,.duel #hAlly,.duel #hEnemy,.duel #hRes,.duel #cryBtn,.duel #formBtn,.duel #allBtn{display:none!important}
+/* 2026-12-22 전투 소개·결과 창을 전략 화면과 같은 한지·먹빛으로 (사장님 "전투 이미지가 모두 동일한게 아니라서"). 남색·금테 창은 전략 화면과 다른 게임처럼 보였음 */
+.ext #panel{--ink:#2a221a;--sub:#6b5b45;--card:#fffaf0;--line:#d6c59c;--gold:#8a5f14;color:var(--ink);background:#efe4c9 url(../art/ui_paper.webp) center/420px}
+.ext #panel .resbox{border:1.5px solid #cdb98a!important;border-image:none!important;border-radius:14px;background:rgba(255,251,240,.82)!important;box-shadow:inset 0 0 0 4px rgba(255,251,240,.9),inset 0 0 0 5px #dccb9f;padding:18px 16px;margin:calc(8px + env(safe-area-inset-top)) 0 12px;color:var(--ink)}
+.ext #panel .resbox h1{position:static!important;transform:none!important;width:auto!important;max-width:none!important;font-family:"Gowun Batang","Nanum Myeongjo",serif;font-size:24px;text-align:center;color:#2a221a;text-shadow:none;margin:0 0 10px;padding:0;height:auto}
+.ext #panel h2{color:#a3322a;text-shadow:none;font-family:"Gowun Batang","Nanum Myeongjo",serif}
+.ext #panel p,.ext #panel td,.ext #panel .bline{color:#3a3024;text-shadow:none}.ext #panel small{color:#6b5b45}
+.ext #panel .xpn{background:#e6d7b2;color:#4a3b25}.ext #panel .xpf,.ext #panel .xpf *{text-shadow:none}.ext #panel .xpf figcaption,.ext #panel .xpf b,.ext #panel .xpf span:not(.xpn){color:#2a221a}
+.ext #panel .xpf img,.ext #panel .xpn{border-color:#b59a63;box-shadow:0 2px 6px rgba(80,55,20,.3)}
+.ext #panel .ctrl{background:rgba(255,251,240,.75);border-color:#d6c59c;color:#2a221a}.ext #panel .gest div{background:#fffaf0;border-color:#d6c59c}.ext #panel .gest b,.ext #panel summary{color:#8e2a1c}.ext #panel .gest span{color:#4a3e2e}
+.ext #panel .btn.main{background:#a3322a!important;border:1px solid #7d231c!important;border-image:none!important;color:#fff!important;text-shadow:none}
 </style>
 </head>
 <body>

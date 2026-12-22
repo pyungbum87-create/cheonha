@@ -88,9 +88,12 @@ function inDanger(){
   const hit = G.armies.some(a => a.fac!==G.pfac && city(a.to).owner===G.pfac && a.state!=='return');
   return cs.length <= 2 || G.gold < 200 || (hit && cs.length <= 4);
 }
+const AD_QUIET = 6;
 function adOffer(){
   if (!G || G.phase!=='act' || G.taleBack || G.jail) return null;
   const fl = G.flags || (G.flags = {}), mi = monthIdx();
+  if (fl.adFrom==null) fl.adFrom = (G.year===G.scen && G.month <= 2) ? mi + AD_QUIET : 0;
+  if (mi < fl.adFrom) return null; /* 2026-12-22 새로 시작한 첫 여섯 달은 광고 띠를 띄우지 않는다 */
   if (G.ap <= 0 && adLeftS('ap') && fl.adApM!==mi) return { k:'ap', t:'밤을 새워 일한다', s:'행동력 +1' };
   if (inDanger() && adLeftS('aid') && fl.adAidM!==mi) return { k:'aid', t:'급보 · 원군을 청한다', s:`병력 +${fmt(aidTroops())} · 금 +${fmt(aidGold())}` };
   return null;
@@ -225,7 +228,7 @@ function openHeir(){
   bg.addEventListener('click', e => { if (e.target.closest('[data-close]') && !G) renderTitle(); });
 }
 function startNew(pid, sc, md, after){
-  const go = slot => { if (typeof pid==='object') newRegressor(pid); else newGame(pid, sc, md); applyHeirStart(); mp('start', 1); G.slot = slot; track('game_start', { pid: typeof pid==='object' ? 'reg' : pid, scen:sc, mode:md, diff:G.diff }); save(); render(); if (after) after(); };
+  const go = slot => { if (typeof pid==='object') newRegressor(pid); else newGame(pid, sc, md); applyHeirStart(); mp('start', 1); G.slot = slot; track('game_start', { pid: typeof pid==='object' ? 'reg' : pid, scen:sc, mode:md, diff:G.diff }); save(); render(); if (after){ after(); render(); } };
   const f = freeSlot(); if (f>=0) return go(f);
   const rows = []; for (let i=0;i<SLOTS;i++) rows.push(`<button class="btn2" data-ow="${i}" style="text-align:left">칸 ${i+1} · ${esc(slotLabel(loadSlot(i)))}</button>`);
   const bg = sheet(`<h3>저장 칸이 가득 찼다</h3><p class="small muted">덮어쓸 칸을 고르면 그 칸의 기록은 사라진다.</p>${rows.join('')}<button class="btn2" data-close>취소</button>`);

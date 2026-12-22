@@ -220,6 +220,7 @@ function councilRuler(){
     const fr = npcs().find(p => p.fac==='free' && active(p) && !p.army && city(p.city).owner===G.pfac && notable(p));
     if (fr) props.push([1.4, [cv.id, `재야의 ${fr.n}이(가) ${city(fr.city).n}에 머물고 있습니다. 불러 쓰시지요.`], { t:`${cv.n}: ${fr.n} 등용`, sub:'인재', act:'recruit', arg:fr.id, by:cv.id, again:1, off:G.ap<=0 }]);
   }
+  props.push(...VassalAdvice.props(ws || cv || wa));
   props.sort((a,b) => b[0]-a[0]);
   const use = props.slice(0, 5), pt = petition(cast);
   const lines = [[null, `${city(G.city).n}의 정청. 장수들이 모였다. 금 ${fmt(G.gold)} · 총병력 ${fmt(totalTroops(G.pfac))} · 행동력 ${G.ap}.`], councilReport(ws || cv || wa), ...use.map(x => x[1])];

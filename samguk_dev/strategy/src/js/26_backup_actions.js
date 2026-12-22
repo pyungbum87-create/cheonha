@@ -49,6 +49,30 @@ function saveRow(){ const n = (META.custom||[]).length, last = META.lastExport, 
     <div class="svb"><button class="btn fac" id="svOut">폰에 파일로 저장</button><label class="btn2 svin">파일 불러오기<input type="file" id="svIn" accept=".json,application/json" hidden></label></div></div>`; }
 function askFileSave(msg){ const bg = sheet(`<p><b>${esc(msg)}</b></p><p class="small">브라우저가 기록을 지우거나 같은 주소의 다른 게임이 저장 공간을 비우면 내 장수가 사라질 수 있습니다. <b>폰에 파일로 저장</b>해 두면 언제든 '불러오기'로 되살릴 수 있습니다.</p>
   <button class="btn fac" id="askSv">지금 폰에 파일로 저장</button><button class="btn2" data-close>나중에</button>`); bg.querySelector('#askSv').onclick = () => { bg.remove(); exportBackup(); renderTitle(); }; }
+/* 2026-12-22 첫 화면: '바로 시작' 셋을 맨 위에. 연도·난이도·세력·얼굴은 「직접 고르기」를 눌렀을 때만.
+   처음 온 사람(저장·명성·해 본 인물 없음)에게는 과제·가보·업적·저장 상자를 숨긴다 */
+class QuickStart {
+  static open = false;
+  static SC = 196;
+  static ROLES = [ ['officer', '장수로 시작', '조조를 섬기며 주공의 명을 받아 배운다', '추천'], ['ruler', '군주로 시작', '주인 없는 성 하나로 나라를 세운다', ''], ['ronin', '무명으로 시작', '떠돌며 사람을 사귀고 때를 기다린다', ''] ];
+  static fresh(n){ return !n && !META.fame && !Object.keys(META.played || {}).length && !(META.custom || []).length; }
+  static card(){
+    return `<div class="card qs"><span class="lbl">바로 시작 · ${QuickStart.SC}년 ${SCEN[QuickStart.SC].short}</span>${QuickStart.ROLES.map(([r, t, d, tag]) => `<button class="qsb${tag ? ' rec' : ''}" data-qs="${r}"><span class="grow"><b>${t}</b><small>${d}</small></span>${tag ? `<i>${tag}</i>` : ''}<span aria-hidden="true">›</span></button>`).join('')}
+      <button class="btn2" id="qsMore" aria-expanded="${QuickStart.open}">${QuickStart.open ? '직접 고르기 접기' : '직접 고르기 · 연도·난이도·인물'}</button></div>`;
+  }
+  static mini(){ return `<div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><button class="ghost" id="btnHelp">게임 방법</button><button class="ghost" id="btnSet">설정</button><label class="ghost svin">저장 파일 불러오기<input type="file" id="svIn" accept=".json,application/json" hidden></label></div>`; }
+  static go(role){
+    const sc = QuickStart.SC, d = Object.assign({}, regDraft, { role }), cs = regCities(sc, role), fs = regFacs(sc);
+    if (!d.name) d.name = '이현'; if (!d.face) d.face = FACES[0] || '';
+    d.fac = role==='officer' ? (fs.find(([f]) => f==='wei') || fs[0])[0] : null;
+    if (role!=='officer') d.city = role==='ruler' ? cs[0] : cs.includes('ji') ? 'ji' : cs[0];
+    track('quick_start', { role }); startNew({ ...d, sc, mode:'real' }, sc, 'real', () => { G.tutPending = 1; });
+  }
+  static bind(){
+    $app.querySelectorAll('[data-qs]').forEach(b => b.onclick = () => QuickStart.go(b.dataset.qs));
+    const m = document.getElementById('qsMore'); if (m) m.onclick = () => { QuickStart.open = !QuickStart.open; renderTitle(); };
+  }
+}
 function renderTitle(){ keepScroll(renderTitle0); }
 function renderTitle0(){
   const pr = prefs(), sc = pr.scen;
@@ -64,17 +88,8 @@ function renderTitle0(){
   $app.innerHTML = `<div class="page">
   <div class="thero"><div class="brand"><span class="seal">난</span><div><h1>난세일생</h1><p class="small muted">장수로 태어나 군단을 이끌고, 가문을 일으켜 천하를 다투라</p></div></div></div>
   ${cont}
-  <div class="tstats"><div><span>●</span><b>${jade()}</b><small>금화</small></div><div><span>★</span><b>${starTotal()}</b><small>숙명의 별</small></div><div><span>명</span><b>${fmt(META.fame)}</b><small>누적 명성</small></div></div>
-  ${saveRow()}
-  <div class="mgrid t4">
-    <button class="mt sm" id="btnDaily" style="--c:#b3352a">${dailyDot()?'<i class="dot"></i>':''}<img class="mti" src="art/g_book.webp" alt="" style="mix-blend-mode:multiply;border-radius:10px"><b>매일 과제</b></button>
-    <button class="mt sm" id="btnCu" style="--c:#6b4a8a"><img class="mti" src="art/ui/m_officer.webp" alt=""><b>내 장수</b></button>
-    <button class="mt sm" id="btnHeir" style="--c:#a8822a"><img class="mti" src="art/g_yuxi.webp" alt="" style="mix-blend-mode:multiply;border-radius:10px"><b>가보</b></button>
-    <button class="mt sm" id="btnAch" style="--c:#2f6b5a"><img class="mti" src="art/ui/m_ach.webp" alt=""><b>업적 ${Object.keys(META.ach).length}/${ACH.length}</b></button>
-    <button class="mt sm" id="btnHelp" style="--c:#3b4f8a"><img class="mti" src="art/ui/m_help.webp" alt=""><b>게임 방법</b></button>
-    <button class="mt sm" id="btnSet" style="--c:#5a6470"><img class="mti" src="art/ui/m_set.webp" alt=""><b>설정</b></button>
-  </div>
-  <div class="card">
+  ${QuickStart.card(svs.length)}
+  ${QuickStart.open ? `  <div class="card">
     <span class="lbl">시작 시점</span>
     <div class="three">${SCEN_YEARS.map(y=>`<button class="segb" aria-pressed="${sc===y}" data-scen="${y}"><b>${y}년</b><small>${SCEN[y].short}</small></button>`).join('')}</div>
     <p class="small muted">${SCEN[sc].desc}</p>
@@ -92,19 +107,29 @@ function renderTitle0(){
   }).join('') : '<p class="small muted">이 시점에 고를 수 있는 인물이 없다.</p>'}</div>
   <!-- 광고 자리 1: 인물 선택 화면 하단. 광고 코드를 이 div 안에 붙여넣으세요. -->
   <div class="ad-slot" data-ad="select-bottom">광고 영역<br>320 × 100</div>
+  ` : ''}
+  ${QuickStart.fresh(svs.length) ? QuickStart.mini() : `  <div class="tstats"><div><span>●</span><b>${jade()}</b><small>금화</small></div><div><span>★</span><b>${starTotal()}</b><small>숙명의 별</small></div><div><span>명</span><b>${fmt(META.fame)}</b><small>누적 명성</small></div></div>
+  ${saveRow()}
+  <div class="mgrid t4">
+    <button class="mt sm" id="btnDaily" style="--c:#b3352a">${dailyDot()?'<i class="dot"></i>':''}<img class="mti" src="art/g_book.webp" alt="" style="mix-blend-mode:multiply;border-radius:10px"><b>매일 과제</b></button>
+    <button class="mt sm" id="btnCu" style="--c:#6b4a8a"><img class="mti" src="art/ui/m_officer.webp" alt=""><b>내 장수</b></button>
+    <button class="mt sm" id="btnHeir" style="--c:#a8822a"><img class="mti" src="art/g_yuxi.webp" alt="" style="mix-blend-mode:multiply;border-radius:10px"><b>가보</b></button>
+    <button class="mt sm" id="btnAch" style="--c:#2f6b5a"><img class="mti" src="art/ui/m_ach.webp" alt=""><b>업적 ${Object.keys(META.ach).length}/${ACH.length}</b></button>
+    <button class="mt sm" id="btnHelp" style="--c:#3b4f8a"><img class="mti" src="art/ui/m_help.webp" alt=""><b>게임 방법</b></button>
+    <button class="mt sm" id="btnSet" style="--c:#5a6470"><img class="mti" src="art/ui/m_set.webp" alt=""><b>설정</b></button>
+  </div>`}
   <p class="small muted" style="text-align:center">가문 점수가 명성으로 쌓여 새 인물이 열립니다. 진행은 자동 저장됩니다.</p></div>`;
   $app.querySelectorAll('[data-ttab]').forEach(b => b.onclick = () => { titleTab = b.dataset.ttab; renderTitle(); });
   $app.querySelectorAll('[data-scen]').forEach(b => b.onclick = () => { prefs().scen = +b.dataset.scen; saveMeta(); renderTitle(); });
   $app.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => { prefs().diff = b.dataset.diff; saveMeta(); renderTitle(); });
   $app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { prefs().mode = b.dataset.mode; saveMeta(); renderTitle(); });
   $app.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => openPick(b.dataset.pick));
+  QuickStart.bind();
   if (titleTab==='reg') bindRegForm(sc, pr);
-  document.getElementById('btnAch').onclick = openAch;
-  document.getElementById('btnCu').onclick = openCustom;
+  for (const [id, fn] of [['btnAch', openAch], ['btnCu', openCustom], ['btnDaily', openDaily], ['btnHeir', openHeir]]){ const e = document.getElementById(id); if (e) e.onclick = fn; } /* 처음 온 사람에게는 없는 단추 */
   { const o = document.getElementById('svOut'), i = document.getElementById('svIn'); if (o) o.onclick = () => { exportBackup(); renderTitle(); }; if (i) i.onchange = () => { if (i.files[0]) importBackup(i.files[0]); }; }
   document.getElementById('btnHelp').onclick = openHelp;
   document.getElementById('btnSet').onclick = openSettings;
-  document.getElementById('btnDaily').onclick = openDaily; document.getElementById('btnHeir').onclick = openHeir;
   $app.querySelector('.page').insertAdjacentHTML('beforeend', `<p class="tiny muted" style="text-align:center">버전 ${BUILD}</p>`);
   Snd.mode('calm');
   $app.querySelectorAll('[data-cont]').forEach(b => b.onclick = () => { const sv = loadSlot(+b.dataset.cont); if (!sv) return renderTitle(); G = sv; G.slot = +b.dataset.cont; if (G.people && G.people[G.pid]) Armory.sync(G.people[G.pid]); { const fx = SaveCheck.repair(G); if (fx.length) setTimeout(() => toast(`저장 파일에서 이상한 값 ${fx.length}곳을 고쳐 불러왔다.`), 300); } /* 망가진 저장으로 멈추지 않게 */ if (G.taleBack) taleClose(); if (G.battle){ G.battle.anim = null; if (G.battle.tb) G.battle.tb.busy = false; } G.panel = false; render(); });

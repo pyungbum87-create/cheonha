@@ -6,7 +6,7 @@ async def main():
         errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)[:200]))
         pg.on("console",lambda m: errs.append("c:"+m.text[:150]) if m.type=="error" else None)
         await pg.goto("http://localhost:8766/samguk/?dbg=1"); await pg.wait_for_timeout(2500)
-        await pg.get_by_text("196년").first.click()
+        await pg.locator("#qsMore").click(); await pg.locator("[data-scen=\"196\"]").click()
         await pg.get_by_role("button",name="장수",exact=True).first.click()
         await pg.get_by_text("난세로 들어간다").click(); await pg.wait_for_timeout(7000)
         await pg.evaluate("""(()=>{const G=D.G; const c=D.city(G.city); const e=c.adj.map(D.city).find(x=>x.owner&&x.owner!==G.pfac)||c.adj.map(D.city)[0]; G.troops=9000; G.talks=[]; D.beginRaise(e.id); const B=G.battle; B.def.gid=B.def.gid||'yanliang'; B.def.name=D.person(B.def.gid).n; B.def.st={m:60,i:40,l:60}; G.talks=[]; D.render(); })()""")
