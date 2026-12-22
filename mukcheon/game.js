@@ -110,7 +110,7 @@ class Sprites {
   }
 }
 // 웹 주소로 열 때는 판 번호를 붙여, 휴대폰에 남은 옛 파일 대신 새 파일을 받게 한다
-const BUILD = '12.22-자', fresh = src => /github\.io$/.test(location.hostname) ? src + '?v=' + encodeURIComponent(BUILD) : src;
+const BUILD = '12.22-차', fresh = src => /github\.io$/.test(location.hostname) ? src + '?v=' + encodeURIComponent(BUILD) : src;
 const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = fresh(src); });
 
 // ================= 질감 =================
