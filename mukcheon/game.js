@@ -110,7 +110,7 @@ class Sprites {
   }
 }
 // 웹 주소로 열 때는 판 번호를 붙여, 휴대폰에 남은 옛 파일 대신 새 파일을 받게 한다
-const BUILD = '12.22-아', fresh = src => /github\.io$/.test(location.hostname) ? src + '?v=' + encodeURIComponent(BUILD) : src;
+const BUILD = '12.22-자', fresh = src => /github\.io$/.test(location.hostname) ? src + '?v=' + encodeURIComponent(BUILD) : src;
 const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = fresh(src); });
 
 // ================= 질감 =================
@@ -595,6 +595,10 @@ const KINDS = {
   hanwol:   { sheet: 'hanwol', hp: 340, size: 0.95, speed: 150, dmg: 14, reach: 200, boss: true, ai: 'boss', title: '설령의 주인 한월' },
   takrang:  { sheet: 'takrang', hp: 430, size: 1.06, speed: 85, dmg: 17, reach: 240, armor: true, boss: true, ai: 'boss', getupPose: 'hitGut', title: '탁류수채 두목 탁랑귀' },
   hyeonmuk: { ironName: '묵영진 해제', shadeMinions: true, sealWithIron: true, sheet: 'hyeonmuk', hp: 470, size: 0.96, speed: 125, dmg: 16, reach: 200, boss: true, ai: 'boss', faceHitOnly: true, title: '사부 현묵' },
+  baekmyeon: { sheet: 'baekmyeon', hp: 440, size: 0.96, speed: 140, dmg: 15, reach: 200, boss: true, ai: 'boss', weak: ['fwd', '품 안으로', '백면'], title: '가짜 붉은 띠 백면' },
+  moran:    { sheet: 'moran', hp: 520, size: 1.04, speed: 90, dmg: 18, reach: 240, armor: true, boss: true, ai: 'boss', title: '염전 감독 모란' },
+  geumsan:  { ironName: '값이 떨어졌다', sheet: 'geumsan', hp: 500, size: 1.0, speed: 95, dmg: 16, reach: 190, boss: true, ai: 'boss', weak: ['back', '주판 걷기', '금산'], title: '그림자 저자의 경매인 금산' },
+  gongya:   { ironName: '빈 이름 해제', shadeMinions: true, sealWithIron: true, sheet: 'gongya', hp: 620, size: 1.02, speed: 120, dmg: 17, reach: 230, boss: true, ai: 'boss', cycle: [['fwd', '첫 획', '공야'], ['down', '둘째 획', '공야'], ['up', '셋째 획', '공야'], ['back', '끝 획', '공야']], title: '이름을 처음 산 자 공야' },
   // 중간 보스: 새 그림 없이 기존 인물에 색을 입히고 보스 패턴을 준다(장 가운데 칸)
   m_ugom:   { sheet: 'brute', hp: 120, size: 0.92, speed: 80, dmg: 14, reach: 150, armor: true, boss: true, mid: true, ai: 'boss', tint: 'sepia(0.6) hue-rotate(-25deg) saturate(1.8) brightness(0.8)', fallbackSize: 1.3, title: '객잔 행동대장 우곰' },
   m_sabi:   { sheet: 'spear', hp: 120, size: 0.8, speed: 120, dmg: 12, reach: 220, boss: true, mid: true, ai: 'boss', tint: 'sepia(0.6) hue-rotate(160deg) saturate(1.6) brightness(0.8)', title: '죽림 창두 사비' },
@@ -603,6 +607,10 @@ const KINDS = {
   m_yeon:   { sheet: 'flash', hp: 170, size: 0.8, speed: 150, dmg: 14, reach: 260, parry: true, boss: true, mid: true, ai: 'boss', tint: 'sepia(0.6) hue-rotate(200deg) saturate(1.6) brightness(0.75)', title: '섬돌 수좌 연' },
   m_cheongyeong: { sheet: 'cheongsa', pats: 'cheongsa', hp: 190, size: 0.88, speed: 150, dmg: 13, reach: 160, boss: true, mid: true, ai: 'boss', tint: 'brightness(0.55) contrast(1.3) sepia(0.4) hue-rotate(160deg)', title: '청사령의 그림자 청영' },
   m_pyo:    { sheet: 'bigak', hp: 190, size: 0.82, speed: 160, dmg: 14, reach: 200, evade: 0.3, boss: true, mid: true, ai: 'boss', tint: 'sepia(0.6) hue-rotate(-30deg) saturate(2) brightness(0.75)', title: '비각 두령 표' },
+  m_gaksi:  { sheet: 'bigak', hp: 210, size: 0.84, speed: 165, dmg: 14, reach: 200, evade: 0.3, boss: true, mid: true, ai: 'boss', tint: 'sepia(0.5) hue-rotate(-40deg) saturate(2.2) brightness(0.95)', title: '탈춤패 앞놀이꾼 각시' },
+  m_galgwi: { sheet: 'hook', hp: 240, size: 0.86, speed: 105, dmg: 15, reach: 190, catcher: true, boss: true, mid: true, ai: 'boss', tint: 'sepia(0.4) hue-rotate(170deg) saturate(1.3) brightness(0.9)', title: '염전 집행 갈퀴' },
+  m_hopae:  { sheet: 'seal', hp: 230, size: 0.86, speed: 110, dmg: 15, reach: 220, talisman: true, boss: true, mid: true, ai: 'boss', tint: 'sepia(0.6) hue-rotate(-10deg) saturate(1.8) brightness(0.8)', title: '값 매기는 자 호패' },
+  m_yetnal: { sheet: 'hyeonmuk', pats: 'hyeonmuk', shadeMinions: true, hp: 260, size: 0.94, speed: 125, dmg: 15, reach: 200, boss: true, mid: true, ai: 'boss', faceHitOnly: true, tint: 'brightness(0.4) contrast(1.3) sepia(0.3)', title: '현묵이 두고 간 그림자' },
   m_mukyeong: { sheet: 'baekmuk', pats: 'baekmuk', shadeMinions: true, sealWithIron: true, ironName: '묵영 결계', hp: 220, size: 0.94, speed: 95, dmg: 15, reach: 170, boss: true, mid: true, ai: 'boss', faceHitOnly: true, tint: 'brightness(0.4) contrast(1.4)', title: '묵영 — 백묵사의 그림자' },
 };
 // 적마다 통하는 연환 갈래. [갈래, 약점 이름, 도감 이름, 설명]. 맞히면 잠시 방어·회피가 풀리고(OPEN 초) 크게 아프다. stand: 차례를 기다리는 거리
@@ -632,6 +640,8 @@ class Enemy extends Actor {
   // 이번에 쓸 공격(없으면 종류 표 그대로)
   get M() { return this.move || this.K; }
   pickMove() { const L = this.K.moves; if (!L) return; let r = Math.random() * L.reduce((t, m) => t + m.w, 0); this.move = L.find(m => (r -= m.w) <= 0) || L[0]; }
+  // 약점이 차례로 바뀌는 상대(cycle)는 열릴 때마다 다음 갈래로 넘어간다
+  get weak() { const C = this.K.cycle; return C ? C[(this.opened || 0) % C.length] : this.K.weak; }
   get hittable() { return !this.dead; }
   takeDamage(n) { this.hp -= n; }
   daze(t) { if (this.K.boss) return; this.stagger = t; this.setState('stagger'); game.ai.release(this); }
@@ -684,8 +694,8 @@ class Enemy extends Actor {
   }
   // 약점: 맞는 갈래면 틈이 열리고, 틈이 없는 적에게 연환을 곧게만 이으면 버틴다
   temper(by, atk) {
-    const W = this.K.weak, g = game, air = this.airborne ? 1 + 0.12 * g.trait('sky') : 1; if (!W) return air > 1 ? { ...atk, dmg: atk.dmg * air } : atk;
-    if (atk.branch === W[0] && !(this.open > 0)) { this.open = this.K.boss ? OPEN * 0.7 : OPEN; g.weakHit(this, W[1]); }
+    const W = this.weak, g = game, air = this.airborne ? 1 + 0.12 * g.trait('sky') : 1; if (!W) return air > 1 ? { ...atk, dmg: atk.dmg * air } : atk;
+    if (atk.branch === W[0] && !(this.open > 0)) { this.open = this.K.boss ? OPEN * 0.7 : OPEN; g.weakHit(this, W[1]); this.opened = (this.opened || 0) + 1; }
     if (this.open > 0) return { ...atk, dmg: atk.dmg * air * (this.K.boss ? 1.25 : 1.45), guardBreak: true };
     if (by.yh > 0 && !atk.branch && !this.airborne && this.stagger <= 0) { if (g.time > (this.toughT || 0)) { this.toughT = g.time + 0.9; const h = this.head(); g.fx.text(h[0], h[1] - 34, '버팀', '#5a5348', 0.45); } return { ...atk, dmg: atk.dmg * 0.6 }; }
     return air > 1 ? { ...atk, dmg: atk.dmg * air } : atk;
@@ -890,6 +900,32 @@ const BOSSES = {
     PAT.slam('천근 지면파', 300, 16, 22),
     PAT.call('묵영진', 3, 22),
   ] },
+  baekmyeon: { chase: 250, pats: [
+    PAT.sweep('긴 소매', 330, 15, 36),
+    { id: 'dance', label: '세 박자 춤', w: 30, wind: 0.6, windLow: 0.45, windPose: EP.block, actPose: e => Math.floor(e.t / 0.12) % 2 ? EP.strike : EP.wind, len: 1.05,
+      tick(e, g, h, dt) { const k = Math.floor(e.t / 0.32); e.x += e.face * 210 * dt; if (k > e.hitsDone - 1 && k < 3 && e.t % 0.32 > 0.08) { e.hitsDone = k + 1; e.face = h.x > e.x ? 1 : -1; g.fx.arc(e, 2, 210, k === 2); sound.whoosh(0.6); hitFront(e, 215, 10, 0.6, 45); } } },
+    PAT.dive('탈 벗은 척', 120, 15, 22), PAT.call('가짜 붉은 띠들', 3, 20),
+  ] },
+  moran: { chase: 210, pats: [
+    PAT.sweep('고무래 휘두르기', 300, 18, 34), PAT.slam('소금 찍기', 270, 19, 26),
+    { id: 'salt', label: '소금 물결', w: 26, wind: 0.8, windLow: 0.6, windPose: EP.hitGut, actPose: EP.strike, len: 1.1, tick(e, g) { const k = Math.floor(e.t / 0.36); if (k > e.hitsDone - 1 && k < 3) { e.hitsDone = k + 1; g.projectiles.push(new GroundWave(e, e.face, 360 + k * 90, 13)); g.shake(4); sound.hit(0.5); } } },
+    { id: 'rake', label: '긁어 당기기', w: 22, wind: 0.6, windLow: 0.48, windPose: EP.block, actPose: EP.strike, len: 0.55, once(e, g, h) { g.fx.arc(e, 2, 320, true); sound.block(); if (Math.abs(h.y - e.y) < 50 && (h.x - e.x) * e.face > 0 && Math.abs(h.x - e.x) < 380 && h.z < 40 && h.hurt(e, 8, 0.1)) h.pullTo(e.x + e.face * 95); } },
+  ] },
+  geumsan: { chase: 260, pats: [
+    PAT.fan('주판알 다섯', 5, 520, 36),
+    { id: 'beads', label: '셈 다시 하기', w: 24, wind: 0.5, windPose: EP.block, actPose: EP.strike, len: 1.3, tick(e, g, h) { const k = Math.floor(e.t / 0.24); if (k > e.hitsDone - 1 && k < 5) { e.hitsDone = k + 1; e.face = h.x > e.x ? 1 : -1; g.projectiles.push(new Dart(e, h.x, clamp((h.y - e.y) * 1.4, -160, 160), 600)); sound.whoosh(0.4); } } },
+    PAT.rush('배로 밀기', 820, 16, 24), PAT.guard('값 올리기', 2, 16), PAT.call('흥정꾼 호출', 3, 20),
+  ] },
+  gongya: { chase: 200, pats: [
+    { id: 'strokes', label: '네 획', w: 32, wind: 0.65, windLow: 0.48, windPose: EP.wind, actPose: e => Math.floor(e.t / 0.14) % 2 ? EP.strike : EP.wind, len: 1.35,
+      tick(e, g, h, dt) { const k = Math.floor(e.t / 0.3); if (e.t < 1.2) e.x += e.face * 230 * dt; if (k > e.hitsDone - 1 && k < 4 && e.t % 0.3 > 0.07) { e.hitsDone = k + 1; e.face = h.x > e.x ? 1 : -1; g.fx.arc(e, 1 + k % 3, 230, k === 3); sound.whoosh(0.7); hitFront(e, 235, k === 3 ? 15 : 9, 0.6); } } },
+    { id: 'blot', label: '번지는 먹', w: 24, wind: 0.9, windLow: 0.7, windPose: EP.hitGut, actPose: EP.hitGut, len: 1.1, tick(e) { const k = Math.floor(e.t / 0.35); if (k > e.hitsDone - 1 && k < 3) { e.hitsDone = k + 1; quakeAt(e, e.x + e.face * (60 + k * 170), e.y, 150, 14); } } },
+    { id: 'vanish', label: '지운 자리', w: 24, wind: 0.5, windLow: 0.36, windPose: EP.block, actPose: EP.strike, len: 0.55, once(e, g, h) { const from = e.center(); e.x = clamp(h.x - h.face * 120, g.stage.bounds(e.panel)[0] + 40, g.stage.bounds(e.panel)[1] - 40); e.y = h.y; e.face = h.x > e.x ? 1 : -1; g.fx.path(from, e.center(), true); g.fx.arc(e, 3, 210, true); sound.whoosh(1); hitFront(e, 215, 15, 0.9, 50); } },
+    PAT.wave('붓 끌기', 480, 14, 18), PAT.call('이름 없는 그림자', 3, 22),
+  ] },
+  m_gaksi: { chase: 220, pats: [PAT.dive('재주넘기', 120, 13), PAT.sweep('부채춤', 210, 13), PAT.call('탈춤패', 2, 20)] },
+  m_galgwi: { chase: 190, pats: [PAT.sweep('갈퀴 긁기', 230, 14, 36), PAT.rush('소금 가마 밀기', 820, 14), PAT.slam('갈퀴 찍기', 210, 14, 24)] },
+  m_hopae: { chase: 300, pats: [PAT.fan('호패 던지기', 4, 560, 40), PAT.wave('낙인', 420, 13, 28), PAT.call('일꾼 부르기', 2, 22)] },
   m_ugom: { chase: 150, pats: [PAT.slam('내려찍기', 190, 12), PAT.rush('몸통 박치기', 700, 11), PAT.sweep('팔 휘두르기', 170, 11)] },
   m_sabi: { chase: 210, pats: [PAT.rush('창 돌격', 900, 12, 40), PAT.sweep('창 회전베기', 230, 12)] },
   m_gangu: { chase: 150, pats: [PAT.rush('방패 돌진', 760, 13, 34), PAT.guard('철벽', 2.2), PAT.slam('방패 내려찍기', 200, 13)] },
@@ -1037,7 +1073,21 @@ const CHAPTERS = [
   { name: '8장 · 천문각', weather: 'leaf', bg: 'bg8', gf: 0.64, scenes: [{ from: 0, bg: 'bg8', weather: 'leaf' }, { from: 3, bg: 'bg8b', weather: 'leaf' }, { from: 5, bg: 'bg8c', weather: 'dust' }], folk: [{ id: 'cheolsan', panel: 3, x: 1200, y: 322, until: 'mid' }], talk: TALKS[7], boss: 'hyeonmuk', mid: 'm_mukyeong', openCut: ['cut15', '사부'], bossCut: ['cut16', '현묵'], endCut: ['cut17', '해원'], panels: 7, waves: 3, size: [6, 8], elite: 0.42,
     pool: { thug: 3, flash: 2, hook: 1, brute: 2, shield: 2, monk: 2, bigak: 2, thrower: 2, spear: 1, seal: 1 }, star: 'yh5',
     story: ['장부의 마지막 장에 적힌 이름 — 현묵. 죽은 줄 알았던 사부.', '구름 위 천문각, 그는 처음부터 기다리고 있었다.'] },
+  // ---- 2부 돌아온 이름 ----
+  { name: '9장 · 백지마을', weather: 'leaf', bg: 'bg9', gf: 0.662, scenes: [{ from: 0, bg: 'bg9', weather: 'leaf' }, { from: 2, bg: 'bg2b', weather: 'bamboo' }, { from: 4, bg: 'bg9b', weather: 'dust' }], folk: [{ id: 'hansol', panel: 2, x: 1200, y: 322, until: 'mid' }], talk: TALKS[8], boss: 'baekmyeon', mid: 'm_gaksi', bossCut: ['cut18', '백면'], panels: 6, waves: 3, size: [5, 8], elite: 0.42,
+    pool: { thug: 4, bigak: 3, flash: 2, thrower: 2, spear: 2, shield: 1 }, star: 'yh5',
+    story: ['2부 · 돌아온 이름. 천이백서른한 사람의 이름을 모두 썼지만, 찾아가지 않는 마을이 있었다.', '종이를 뜨는 마을. 진무혁이라는 사람이 먼저 다녀갔다고 한다.'] },
+  { name: '10장 · 거울 염전', weather: 'dust', bg: 'bg10', gf: 0.686, scenes: [{ from: 0, bg: 'bg10', weather: 'dust' }, { from: 3, bg: 'bg7b', weather: 'rain' }, { from: 5, bg: 'bg10b', weather: 'rain' }], folk: [{ id: 'makdong', panel: 3, x: 1200, y: 322, until: 'mid' }], talk: TALKS[9], boss: 'moran', mid: 'm_galgwi', bossCut: ['cut19', '모란'], panels: 7, waves: 3, size: [5, 8], elite: 0.44,
+    pool: { thug: 4, hook: 1, brute: 3, spear: 2, monk: 2, shield: 2 }, star: 'breaks',
+    story: ['손도장을 찍은 사람들은 남쪽 염전으로 팔려 갔다.', '하늘이 비치는 소금밭에서, 번호로 불리는 사람들이 가락만 남은 노래를 부른다.'] },
+  { name: '11장 · 그림자 저자', weather: 'ember', bg: 'bg11', gf: 0.637, scenes: [{ from: 0, bg: 'bg11', weather: 'ember' }, { from: 3, bg: 'bg1b', weather: 'ember', market: true }, { from: 5, bg: 'bg11b', weather: 'ember' }], folk: [{ id: 'danbi', panel: 3, x: 1200, y: 322, until: 'mid' }], talk: TALKS[10], boss: 'geumsan', mid: 'm_hopae', bossCut: ['cut20', '금산'], panels: 7, waves: 3, size: [6, 8], elite: 0.46,
+    pool: { thug: 3, thrower: 3, seal: 1, flash: 2, bigak: 2, hook: 1, brute: 2 }, star: 'grade',
+    story: ['달 없는 밤, 산속에 장이 선다. 파는 물건은 사람의 이름.', '오늘의 마지막 물건은, 열다섯 살의 진무혁.'] },
+  { name: '12장 · 이름 없는 무덤', weather: 'dust', bg: 'bg12', gf: 0.692, scenes: [{ from: 0, bg: 'bg12', weather: 'leaf' }, { from: 3, bg: 'bg8b', weather: 'leaf' }, { from: 5, bg: 'bg12b', weather: 'ember' }], folk: [{ id: 'hyeonga', panel: 3, x: 1200, y: 322, until: 'mid' }], talk: TALKS[11], boss: 'gongya', mid: 'm_yetnal', bossCut: ['cut21', '공야'], panels: 7, waves: 3, size: [6, 9], elite: 0.48,
+    pool: { thug: 3, flash: 2, hook: 1, brute: 2, shield: 2, monk: 2, bigak: 2, thrower: 2, spear: 2, seal: 1 }, star: 'yh5',
+    story: ['장부의 첫 줄은 글씨가 아니라 구멍이었다. 이름을 맨 처음 산 사람, 공야.', '글자 없는 비석이 끝없이 선 언덕에서, 그는 발소리만으로 이름의 무게를 센다.'] },
 ];
+const PART1 = 8;
 // 장별 별 3개: ★1 깨기, ★2 기준 시간 안에, ★3 장마다 다른 과제
 const CHALLENGE = {
   yh3:    { text: '연환 3식 이상', ok: c => c.yh >= 3 },
@@ -1050,7 +1100,7 @@ const parTime = d => d.panels * 50 + 70;
 // 칸별 무리를 무작위로 짠다(판마다 다름). 방해형(쇄계수·쌍구객)은 장당 1마리까지
 const RARE = new Set(['seal', 'hook']);
 // 배경 그림마다 땅이 시작되는 높이(그림 세로에 대한 비율)
-const GROUND = { bg2b: 0.668, bg2c: 0.7, bg3b: 0.672, bg3c: 0.69, bg4b: 0.676, bg4c: 0.67, bg5b: 0.69, bg5c: 0.69, bg6b: 0.68, bg6c: 0.68, bg7b: 0.68, bg7c: 0.68, bg8b: 0.68, bg8c: 0.68 };
+const GROUND = { bg2b: 0.668, bg2c: 0.7, bg3b: 0.672, bg3c: 0.69, bg4b: 0.676, bg4c: 0.67, bg5b: 0.69, bg5c: 0.69, bg6b: 0.68, bg6c: 0.68, bg7b: 0.68, bg7c: 0.68, bg8b: 0.68, bg8c: 0.68, bg9: 0.662, bg9b: 0.662, bg10: 0.686, bg10b: 0.686, bg11: 0.637, bg11b: 0.637, bg12: 0.692, bg12b: 0.692 };
 const midPanel = d => d.mid ? Math.floor((d.panels - 1) / 2) : -1;
 function rollWaves(d) {
   const kinds = Object.keys(d.pool), tot = kinds.reduce((t, k) => t + d.pool[k], 0), panels = [];
@@ -1066,14 +1116,14 @@ function rollWaves(d) {
   return panels;
 }
 // 장이 뒤로 갈수록 세진다(+ 마경 난이도)
-function levelOf(ch, hard) { const k = hard ? 1.5 : 1; return { hp: (1 + ch * 0.18) * k, dmg: (1 + ch * 0.16) * k, attackers: hard ? 3 : 2, cool: Math.max(0.42, 1 - ch * 0.11 - (hard ? 0.15 : 0)), boss: 1.7 * k }; }
+function levelOf(ch, hard) { ch = ch > 7 ? 7 + (ch - 7) * 0.6 : ch; const k = hard ? 1.5 : 1; return { hp: (1 + ch * 0.18) * k, dmg: (1 + ch * 0.16) * k, attackers: hard ? 3 : 2, cool: Math.max(0.42, 1 - ch * 0.11 - (hard ? 0.15 : 0)), boss: 1.7 * k }; }
 // 장마다 필요한 그림(인물 시트 + 이동 시트 + 배경·컷인)
 function chapterAssets(d, costume) {
   const sheets = [costume, costume + 'M', costume + 'A', costume + 'B', 'thug', 'thugM', 'thugA'];
   for (const kind of [...Object.keys(d.pool), ...(d.extra || []), d.boss, d.mid].filter(Boolean)) { const k = KINDS[kind].sheet; sheets.push(k, k + 'M', k + 'A'); }
-  if (d.hub) sheets.push('npc', 'npc2', 'npc3', 'life1', 'life2', 'life3'); else for (const f of d.folk || []) sheets.push(FOLK[f.id].sheet, FOLK[f.id].life);
-  const imgs = [d.bg, ...(d.talk || d.hub ? ['faces2', 'faces3', 'faces4'] : []), ...(d.scenes || []).map(c => c.bg), ...[d.openCut, d.bossCut, d.endCut].filter(Boolean).map(c => c[0])];
-  return { sheets, imgs };
+  if (d.hub) sheets.push('npc', 'npc2', 'npc3', 'npc4', 'life1', 'life2', 'life3'); else for (const f of d.folk || []) sheets.push(FOLK[f.id].sheet, FOLK[f.id].life);
+  const imgs = [d.bg, ...(d.talk || d.hub ? ['faces2', 'faces3', 'faces4', 'faces5', 'faces6'] : []), ...(d.scenes || []).map(c => c.bg), ...[d.openCut, d.bossCut, d.endCut].filter(Boolean).map(c => c[0])];
+  return { sheets: sheets.filter(Boolean), imgs };
 }
 class Stage {
   constructor(ch, imgs, def = CHAPTERS[ch]) { this.chapter = ch; this.def = def; this.n = this.def.panels || 3; this.weather = new Weather();
@@ -1350,6 +1400,7 @@ class Folk extends Actor {
   near() { const h = game.hero; return !this.gone && Math.abs(h.x - this.x) < 100 && Math.abs(h.y - this.y) < 95; }
   // [시트, 칸]: 걷기는 앞발·모음·뒷발·모음 네 박자
   look() {
+    if (this.F.solo) { const q = this.F.row * 4; return [this.F.sheet, q + (this.moving ? Math.floor(this.stride / 24) % 2 : this.speaking || (this.todo === 'chat' && this.bubble) ? (Math.floor(this.ph * 1.8) % 3 ? 2 : 0) : this.todo === 'work' && this.roam && !this.near() ? 3 : 0)]; }
     const r = this.F.row * 4, life = this.F.life, L = SPR.ready(life);
     if (this.moving) { const q = Math.floor(this.stride / 24) % 4; return L && q % 2 === 0 ? [life, r + (q ? 1 : 0)] : [this.F.sheet, r]; }
     if (this.speaking || (this.todo === 'chat' && this.bubble)) return [this.F.sheet, r + (Math.floor(this.ph * 1.8) % 3 ? 2 : 0)];
@@ -1380,6 +1431,9 @@ class Inn {
       scout: () => say('sohae', SCOUT[this.next] || '이제 만날 사람이 없어요. 다들 자기 이름으로 살고 있거든요.'),
       swap: () => { const r = g.swapPieces(); say('doyun', r ? `${r[0]} 석 장을 ${r[1]} 한 장으로 옮겨 적었소.` : '같은 조각 석 장이 있어야 하오. 조금 더 모아 오시오.'); },
       gift: () => { if (this.gifted) { say('geosan', '오늘 짐은 다 풀었네. 한바탕 다녀오면 또 주워 두지.'); return; } this.gifted = true; const a = pick(PIECES), b = pick(PIECES); g.gather(a, true); g.gather(b, true); g.saveMeta(); sound.gong(); say('geosan', `${a.n} 조각하고 ${b.n} 조각일세. 가져가게.`); },
+      paper: () => { if (m.ink < 90) { sound.deny(); say('hansol', `은자가 90냥 필요해요. 지금은 ${m.ink}냥뿐이네요.`); return; } const P = [...PIECES].sort((a, b) => (m.pieces[a.id] || 0) - (m.pieces[b.id] || 0))[0]; m.ink -= 90; g.gather(P, true); g.gather(P, true); g.saveMeta(); sound.gong(); say('hansol', `가장 모자란 ${P.n} 조각 두 장이요. 제가 뜬 종이라 안 찢어져요.`); },
+      salt: () => { if (this.salted) { say('makdong', '오늘 치는 다 줬네. 짜게 먹으면 몸에 안 좋아.'); return; } this.salted = true; m.ink += 25; g.saveMeta(); sound.gong(); say('makdong', '소금 한 줌이면 은자 스물다섯 냥은 받지. 가져가게.'); },
+      loot: () => { if (this.looted) { say('danbi', '지금은 빈손이에요. 진짜예요. 주머니 뒤집어 볼까요?'); return; } this.looted = true; const P = pick(PIECES); g.gather(P, true); g.saveMeta(); sound.gong(); say('danbi', `${P.n} 조각이요! 어디서 났는지는 묻지 마세요.`); },
       ferry: () => { g.mode = 'title'; g.titleSub = true; },
       pet: () => { sound.bark(); say('meokdol', '멍멍! (배를 보이며 눕는다)'); },
     };
@@ -1612,9 +1666,9 @@ class Game {
   // 약점을 맞혔을 때: 이름을 외치고 기를 준다. 네 번 맞힌 적은 익힌 것으로 보고 버튼 테두리로 더 알려 주지 않는다
   weakHit(e, name) {
     const h = e.head(), m = this.meta.weak, k = e.K.sheet; m[k] = (m[k] || 0) + 1; this.cs.weaks = (this.cs.weaks || 0) + 1; this.fx.text(h[0], h[1] - 46, name, '#8a6a1e', 0.95); this.hero.addGauge(8); this.combo.bonus(name, 4); sound.hit(0.7);
-    if (m[k] === 4) { this.fx.later(0.7, () => this.fx.text(this.hero.x, this.hero.y - 210, `${e.K.weak[2]} 공략을 익혔다`, '#8a6a1e', 0.9)); this.saveMeta(); }
+    if (m[k] === 4 && e.K.weak) { this.fx.later(0.7, () => this.fx.text(this.hero.x, this.hero.y - 210, `${e.K.weak[2]} 공략을 익혔다`, '#8a6a1e', 0.9)); this.saveMeta(); }
   }
-  get weakPad() { const n = this.hero.nextFoe, W = n && !n.dead && n.K.weak; return W && !(n.open > 0) && (this.meta.weak[n.K.sheet] || 0) < 4 ? W[0] : null; }
+  get weakPad() { const n = this.hero.nextFoe, W = n && !n.dead && n.weak; return W && !(n.open > 0) && (this.meta.weak[n.K.sheet] || 0) < 4 ? W[0] : null; }
   artLv(id) { return this.meta.artLv[id] || 0; }
   canPay(cost) { return Object.entries(cost).every(([k, n]) => (this.meta.pieces[k] || 0) >= n); }
   pay(cost) { for (const [k, n] of Object.entries(cost)) this.meta.pieces[k] -= n; }
@@ -1664,7 +1718,7 @@ class Game {
   spawn(kind, x, y, p, active) {
     const e = new Enemy(kind, x, y, p), L = this.level, d = this.stage.def;
     e.applyLevel(L, !e.K.boss && Math.random() < d.elite * (this.hard ? 1.6 : 1));
-    e.active = !!active; if (e.K.weak) this.meta.met[e.K.sheet] = true; this.enemies.push(e); return e;
+    e.active = !!active; if (WEAK[e.K.sheet]) this.meta.met[e.K.sheet] = true; this.enemies.push(e); return e;
   }
   // 칸에 남은 적이 적으면 다음 무리가 양쪽 끝에서 몰려온다
   reinforce(p) {
@@ -1688,7 +1742,7 @@ class Game {
     if (this.mode === 'book') { this.bookClick(p); return; }
     if (this.mode === 'over' || this.mode === 'win') { this.mode = 'title'; sound.gong(); }
   }
-  duelButtons() { return CHAPTERS.map((d, i) => ({ i, open: this.meta.cleared > i, rec: this.meta.duel[i], label: KINDS[d.boss].title.split(' ').pop(), x: W / 2 - 310 + (i % 2) * 316, y: 118 + ((i / 2) | 0) * 72, w: 304, h: 58 })); }
+  duelButtons() { return CHAPTERS.map((d, i) => ({ i, open: this.meta.cleared > i, rec: this.meta.duel[i], label: KINDS[d.boss].title.split(' ').pop(), x: W / 2 - 465 + (i % 3) * 313, y: 118 + ((i / 3) | 0) * 72, w: 304, h: 58 })); }
   duelClick(p) { const b = this.duelButtons().find(q => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h); if (!b) { this.leaveMenu(); return; } if (!b.open) { sound.deny(); return; } sound.gong(); this.startSide(this.duelDef(b.i)); }
   // ---- 멈춤 · 설정 (소리·음악·진동·화면 흔들림) ----
   pause() { if (this.mode === 'play') { this.mode = 'pause'; this.pauseFrom = 'play'; this.input.holding = false; } }
@@ -1704,7 +1758,7 @@ class Game {
   }
   // 들은 이야기는 언제든 장마다 다시 읽는다
   heard(ch) { const T = CHAPTERS[ch].talk; return T ? ['start', 'mid', 'boss', 'clear'].filter(k => T[k] && this.meta.told[ch + k]).flatMap(k => T[k]) : []; }
-  bookButtons() { return CHAPTERS.map((d, i) => ({ ch: i, label: d.name, open: this.heard(i).length > 0, x: W / 2 - 310 + (i % 2) * 316, y: 118 + ((i / 2) | 0) * 72, w: 304, h: 58 })); }
+  bookButtons() { return CHAPTERS.map((d, i) => ({ ch: i, label: d.name, open: this.heard(i).length > 0, x: W / 2 - 465 + (i % 3) * 313, y: 118 + ((i / 3) | 0) * 72, w: 304, h: 58 })); }
   bookClick(p) {
     const b = this.bookButtons().find(q => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h); if (!b) { this.mode = 'pause'; return; } if (!b.open) { sound.deny(); return; }
     this.talk(this.heard(b.ch), () => { this.mode = 'book'; });
@@ -1737,9 +1791,9 @@ class Game {
       ['chapters', 'shop', 'endless'].forEach((id, i) => b.push({ id, x: W / 2 - (ww * 3 + 24) / 2 + i * (ww + 12), y: 438, w: ww, h: 48, locked: id === 'endless' && c < 1 }));
       return b;
     }
-    const bw = 92, gap = 12, x0 = W / 2 - (n * bw + (n - 1) * gap) / 2;
-    for (let i = 0; i < n; i++) b.push({ id: 'ch', ch: i, x: x0 + i * (bw + gap), y: 352, w: bw, h: 66, locked: i > c });
-    ['hard', 'costume', 'back'].forEach((id, i) => b.push({ id, x: W / 2 - (ww * 3 + 24) / 2 + i * (ww + 12), y: 438, w: ww, h: 48, locked: id === 'hard' && c < n }));
+    const bw = 132, gap = 12, x0 = W / 2 - (6 * bw + 5 * gap) / 2;
+    for (let i = 0; i < n; i++) b.push({ id: 'ch', ch: i, x: x0 + (i % 6) * (bw + gap), y: 292 + ((i / 6) | 0) * 72, w: bw, h: 64, locked: i > c });
+    ['hard', 'costume', 'back'].forEach((id, i) => b.push({ id, x: W / 2 - (ww * 3 + 24) / 2 + i * (ww + 12), y: 438, w: ww, h: 48, locked: id === 'hard' && c < PART1 }));
     return b;
   }
   titleAct = {
@@ -1883,7 +1937,7 @@ class Game {
     if (p < this.stage.last && !this.stage.borders[p].broken && this.stage.remaining(p) === 0 && this.hero.x > this.stage.panelX(p + 1) - 60) this.stage.breakBorder(p, 260, false);
     if (this.endless) { this.endless.update(dt); this.enemies = this.enemies.filter(e => !e.dead || e.fade > 0); } else this.reinforce(p);
     if (!this.midShown && p === midPanel(this.stage.def)) { const mb = this.enemies.find(e => e.K.mid && !e.dead); this.midShown = true; if (mb) { this.fx.banner('중간 보스', mb.K.title); sound.bossWarn(); } }
-    if (!this.bossShown && p === this.stage.last) { this.bossShown = true; const bc = this.stage.def.bossCut, b = this.enemies.find(e => e.K === KINDS[this.stage.def.boss]); if (bc && this.imgs[bc[0]]) { this.cutin(bc[0], bc[1]); this.afterCut = () => this.tell('boss'); } else if (b) this.fx.banner(b.K.title.split(' ').pop(), b.K.title); }
+    if (!this.bossShown && p === this.stage.last) { this.bossShown = true; const bc = this.stage.def.bossCut, b = this.enemies.find(e => e.K === KINDS[this.stage.def.boss]); if (bc && this.imgs[bc[0]]) { this.cutin(bc[0], bc[1]); this.afterCut = () => this.tell('boss'); } else { if (b) this.fx.banner(b.K.title.split(' ').pop(), b.K.title); this.tell('boss'); } }
     const [x0, x1] = this.stage.heroBounds();
     this.cam += (clamp(this.hero.x - W * 0.42, x0, x1 - W) - this.cam) * Math.min(1, rdt * 6);
   }
@@ -1975,7 +2029,7 @@ class Game {
         }
         const main = b.y === 352;
         btn(b.x, b.y, b.w, b.h, main ? PAPER : '#2a2826', main ? RED : b.locked ? '#55524c' : '#8a7a5c'); ctx.fillStyle = main ? INK : b.locked ? '#8a857a' : CREAM; ctx.font = main ? "30px 'Noto Serif KR'" : b.locked ? "14px 'Noto Serif KR'" : "17px 'Noto Serif KR'";
-        const label = { go: m.cleared ? `이어하기 · ${this.nextCh + 1}장` : '시작', chapters: '장 고르기', back: '돌아가기', shop: `수련 · 은자 ${m.ink}`, endless: b.locked ? '무한 대전 · 1장 후' : '무한 대전', hard: b.locked ? `마경 · ${CHAPTERS.length}장 완주 후` : `난이도 · ${m.hard ? '마경' : '보통'}`, costume: `의상 · ${m.costume === 'heroW' ? '백의' : '흑의'}${m.owned.length > 1 ? ' ⇄' : ''}`, settings: '설정' }[b.id];
+        const label = { go: m.cleared ? `이어하기 · ${this.nextCh + 1}장` : '시작', chapters: '장 고르기', back: '돌아가기', shop: `수련 · 은자 ${m.ink}`, endless: b.locked ? '무한 대전 · 1장 후' : '무한 대전', hard: b.locked ? `마경 · ${PART1}장 완주 후` : `난이도 · ${m.hard ? '마경' : '보통'}`, costume: `의상 · ${m.costume === 'heroW' ? '백의' : '흑의'}${m.owned.length > 1 ? ' ⇄' : ''}`, settings: '설정' }[b.id];
         ctx.fillText(label, cx, b.y + b.h / 2 + (main ? 10 : 6));
       }
       if (this.titleSub) {
@@ -2040,8 +2094,8 @@ class Game {
     } else if (this.mode === 'loading') {
       dim(); ctx.fillStyle = CREAM; ctx.font = "24px 'Noto Serif KR'"; ctx.fillText('먹을 가는 중…', W / 2, H / 2 - 10); ctx.font = "16px 'Noto Serif KR'"; ctx.fillStyle = '#c9bfa6'; ctx.fillText(this.loadingDef.name, W / 2, H / 2 + 24);
     } else {
-      dim(); const win = this.mode === 'win', en = this.endless; ctx.fillStyle = CREAM; ctx.font = "62px 'Noto Serif KR'"; ctx.fillText(win ? '천문각 격파' : en ? `제 ${en.wave}파까지` : '쓰러졌다', W / 2, 150);
-      if (win) { ctx.font = "17px 'Noto Serif KR'"; ctx.fillStyle = '#c9bfa6'; ctx.fillText('사부의 붓은 꺾였고, 지워진 이름들이 다시 쓰였다. 붉은 띠는 이제 풀어도 좋다.', W / 2, 186); }
+      dim(); const win = this.mode === 'win', en = this.endless; ctx.fillStyle = CREAM; ctx.font = "62px 'Noto Serif KR'"; ctx.fillText(win ? '돌아온 이름' : en ? `제 ${en.wave}파까지` : '쓰러졌다', W / 2, 150);
+      if (win) { ctx.font = "17px 'Noto Serif KR'"; ctx.fillStyle = '#c9bfa6'; ctx.fillText('빈 비석마다 이름이 새겨졌다. 붉은 띠는 객잔 문고리에 걸어 두었다. 누가 찾아와도 보이도록.', W / 2, 186); }
       if (en) { ctx.font = "22px 'Noto Serif KR'"; ctx.fillStyle = this.newRecord ? '#e9c46a' : '#c9bfa6'; ctx.fillText(`점수 ${en.total}` + (this.newRecord ? ' — 최고 기록!' : ` (최고 ${this.meta.endlessBest})`), W / 2, 190); }
       ctx.font = "20px 'Noto Serif KR'"; ctx.fillStyle = CREAM; ctx.fillText(`${en ? '무한 대전' : this.side ? '외전' : this.stage.chapter + 1 + '장'} · 최대 연격 ${this.combo.best} · 격파 ${this.stats.kills} · 파계 ${this.stats.breaks} · ${Math.round(this.stats.time)}초`, W / 2, 230);
       this.bigup.forEach((id, i, a) => drawIcon(BIGUP.findIndex(b => b.id === id), W / 2 - a.length * 22 + i * 44 + 4, 250, 36));
