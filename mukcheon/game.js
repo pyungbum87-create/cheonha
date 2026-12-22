@@ -329,6 +329,7 @@ class Hero extends Actor {
   constructor(x, y, hp = 100, gauge = 0, sheet = 'hero', maxhp = 100) { super(sheet, x, y, 0.66); this.yh = 0; this.breath = null; this.yhBest = 0; this.kinds = new Set(); this.yhStep = 0; this.maxhp = maxhp; this.hp = Math.min(hp, maxhp); this.gauge = gauge; this.inv = 0; this.airHits = 0; this.chain = null; this.grace = 0; this.buffer = null; this.mv = null; this.walkT = 0; this.stackReady = false; this.counterReady = false; }
   get air() { return this.z > 1 || this.vz > 0; }
   heal(n) { this.hp = Math.min(this.maxhp, this.hp + n); }
+  train(max) { this.maxhp = this.hp = max; }
   knock(dir) { this.vx = dir * 620; this.z = 1; this.vz = 360; }
   spendGauge() { this.gauge = 0; }
   addGauge(n) { this.gauge = Math.min(100, this.gauge + n); }
@@ -412,12 +413,13 @@ class Hero extends Actor {
   // 선입력: 막 행동할 수 없을 때 누른 입력을 0.17초 기억했다가 풀리자마자 낸다(눌렀는데 안 나가는 느낌 방지)
   queue(ev) { this.qEv = { ev, t: performance.now() }; }
   pullTo(x) { this.x = x; this.vx = 0; }
+  turn() { this.face = -this.face; }
   breakChain() { this.yh = 0; }
   say(s) { const c = this.center(); game.fx.text(c[0], c[1] - 110, s, '#5a5348', 0.3); }
   // 연환 갈래: 위 = 띄워 쫓기, 아래 = 방어를 깨는 땅울림, 앞 = 한 줄 꿰뚫기, 뒤 = 둘레를 쓸어 밀치기. 같은 연환에서 새 갈래를 쓸수록 기가 더 찬다
   branch(dir) {
-    const g = game, [key, name] = BRANCH[dir], st = YH[Math.max(0, this.yh - 1)]; this.yhStep = 0; if (!this.yh) return;
-    this.z = 0; this.vz = 0; this.attack(key); this.atk = Object.assign({}, this.atk, { dmg: this.atk.dmg * st.mul });
+    const g = game, art = g.artOf(dir), key = BRANCH[dir][0], name = art ? art.name : BRANCH[dir][1], st = YH[Math.max(0, this.yh - 1)]; this.yhStep = 0; if (!this.yh) return;
+    this.z = 0; this.vz = 0; this.attack(key); this.atk = Object.assign({}, this.atk, art && art.mod); this.atk.dmg *= st.mul; if (art && art.later) g.fx.later(art.later[0], () => { if (this.state !== 'hurt') art.later[1](g, this); });
     const c = this.center(), fresh = !this.kinds.has(dir); this.kinds.add(dir); if (g.cs.kinds) g.cs.kinds.add(dir);
     g.fx.callout(c[0], c[1] - 118, NUM[Math.max(0, this.yh - 1)] + '식 ' + name, RED, 0.8); if (fresh) { this.addGauge(8); g.combo.bonus('변초 ' + this.kinds.size, 5); }
   }
@@ -557,6 +559,7 @@ class Enemy extends Actor {
   pickMove() { const L = this.K.moves; if (!L) return; let r = Math.random() * L.reduce((t, m) => t + m.w, 0); this.move = L.find(m => (r -= m.w) <= 0) || L[0]; }
   get hittable() { return !this.dead; }
   takeDamage(n) { this.hp -= n; }
+  daze(t) { if (this.K.boss) return; this.stagger = t; this.setState('stagger'); game.ai.release(this); }
   pullDown() { this.z = Math.min(this.z, 30); this.vz = 120; this.vx = 0; }
   // 연습 상대: 덤비지 않고 쓰러지지 않는다 → 연습이 끝나면 보통 졸개로
   train() { this.passive = true; this.maxhp = this.hp = 99999; return this; }
@@ -590,7 +593,7 @@ class Enemy extends Actor {
     if (atk.p >= 0.85) { g.shake(atk.p * 7); g.buzz(22); }
     this.hurtRow = this.airborne || atk.low === undefined ? undefined : atk.low;
     this.hitBehind = (by.x - this.x) * this.face < 0 && SPR.ready(this.sheet + 'M'); this.face = by.x < this.x ? -1 : 1;
-    const dir = atk.away ? Math.sign(this.x - by.x) || by.face : by.face, heavy = this.K.heavy || this.K.boss ? 0.6 : 1;
+    const dir = atk.pull ? Math.sign(by.x - this.x) || 1 : atk.away ? Math.sign(this.x - by.x) || by.face : by.face, heavy = this.K.heavy || this.K.boss ? 0.6 : 1;
     if (this.K.boss && !this.airborne && !A.blast && this.hp > this.maxhp * 0.3 && this.stagger <= 0) { this.flinch(dir, atk.kb || 120); return; }
     if (this.airborne) {
       this.juggles++; const decay = Math.max(0.45, 1 - this.juggles * 0.08);
@@ -899,31 +902,92 @@ class Director {
   }
 }
 
+// ================= 날씨 =================
+// 화면 앞에 흩날리는 것들. n 개수, vx·vy 속도, draw 한 알 그리기(한 번에 이어 그려 가볍게)
+const SKY = {
+  rain:  { n: 80, vx: -150, vy: 900, col: 'rgba(52,56,70,0.42)', w: 1.6, line: [-3, 18] },
+  snow:  { n: 60, vx: -45, vy: 75, col: 'rgba(120,122,130,0.55)', dot: 2.4, sway: 22 },
+  leaf:  { n: 14, vx: -75, vy: 42, col: 'rgba(110,72,38,0.7)', w: 3.4, line: [6, 3], sway: 40 },
+  bamboo: { n: 16, vx: -90, vy: 55, col: 'rgba(74,92,66,0.7)', w: 2.6, line: [11, 3], sway: 34 },
+  ember: { n: 26, vx: 30, vy: -60, col: 'rgba(186,84,34,0.75)', dot: 1.8, sway: 26 },
+  dust:  { n: 22, vx: -14, vy: 6, col: 'rgba(90,72,48,0.35)', dot: 1.7, sway: 12 },
+};
+class Weather {
+  constructor() { this.k = null; this.a = 0; this.p = []; }
+  update(dt, kind) {
+    if (kind !== this.k) { this.a -= dt * 2; if (this.a > 0) return; this.a = 0; this.k = kind; const S = SKY[kind]; this.p = S ? Array.from({ length: S.n }, () => ({ x: rnd(0, W), y: rnd(0, H), z: rnd(0.6, 1.3), f: rnd(0, 6) })) : []; }
+    const S = SKY[this.k]; if (!S) return; this.a = Math.min(1, this.a + dt * 1.2);
+    for (const q of this.p) { q.f += dt; q.x += (S.vx + (S.sway ? Math.sin(q.f * 1.7) * S.sway : 0)) * q.z * dt; q.y += S.vy * q.z * dt; if (q.x < -20) q.x += W + 40; if (q.x > W + 20) q.x -= W + 40; if (q.y > H + 20) q.y -= H + 40; if (q.y < -20) q.y += H + 40; }
+  }
+  draw() {
+    const S = SKY[this.k]; if (!S || this.a <= 0) return; ctx.save(); ctx.globalAlpha = Math.max(0, this.a); ctx.beginPath();
+    if (S.line) { ctx.strokeStyle = S.col; ctx.lineWidth = S.w; ctx.lineCap = 'round'; for (const q of this.p) { const t = S.sway ? Math.sin(q.f * 2.3) : 1; ctx.moveTo(q.x, q.y); ctx.lineTo(q.x + S.line[0] * q.z, q.y + S.line[1] * q.z * t); } ctx.stroke(); }
+    else { ctx.fillStyle = S.col; for (const q of this.p) { ctx.moveTo(q.x + 3, q.y); ctx.arc(q.x, q.y, S.dot * q.z, 0, 7); } ctx.fill(); }
+    ctx.restore();
+  }
+}
+
 // ================= 무대 =================
 // pool: 그 장에 나오는 적과 뽑힐 비중 / panels: 칸 수(마지막 칸은 보스) / waves: 칸마다 몰려오는 무리 수 / size: 한 무리 인원
+const CAST = { muhyeok: { name: '진무혁', face: 0 }, halmi: { name: '객잔 할멈', face: 1 }, duchi: { name: '대장장이 두치', face: 2 }, gangseo: { name: '상처 입은 무인 강서', face: 3 }, baekro: { name: '떠돌이 고수 백로', face: 4 }, danju: { name: '징세관 단주악', face: 5 } };
+const TALK1 = {
+  start: [
+    ['halmi', '무혁아, 또 그 붉은 띠를 꺼냈구나.'],
+    ['muhyeok', '징세관 단주악이 저잣거리를 태우고 있습니다. 오늘은 못 본 척 못 하겠습니다.'],
+    ['halmi', '삼 년을 숨어 살았다. 네가 나서면 흑천맹이 네 이름을 다시 찾을 게야.'],
+    ['muhyeok', '이름은 이미 지워졌습니다. 남은 건 이 주먹뿐이지요.'],
+  ],
+  mid: [
+    ['duchi', '사, 살았다…! 당신, 삼 년 전에 죽었다던 진무혁 아니오?'],
+    ['muhyeok', '그 이름은 잊으시오. 단주악은 어디로 갔소?'],
+    ['duchi', '나루터요. 무인들의 이름이 적힌 명부를 배에 싣고 있소. 거기서 이름이 지워지면, 세상에 없던 사람이 되오.'],
+    ['duchi', '내 이름도 지워졌소. 대장장이 두치. 이제 아무도 내게 쇠를 맡기지 않소.'],
+    ['muhyeok', '객잔으로 가시오. 할멈이 화덕 하나쯤은 내줄 거요.'],
+  ],
+  boss: [
+    ['danju', '붉은 띠라… 그 띠는 네 사부 현묵과 함께 묻었을 텐데.'],
+    ['muhyeok', '사부의 이름을 함부로 입에 올리지 마라.'],
+    ['danju', '흐흐, 이름? 그자의 이름은 내 손으로 지웠다. 네 이름도 오늘 이 강물에 풀어 주마.'],
+  ],
+  clear: [
+    ['danju', '크윽… 네 사부의 죽음이… 사고였다고 믿느냐…?'],
+    ['muhyeok', '무슨 뜻이냐.'],
+    ['danju', '죽림으로 가 봐라… 청사령이… 그 밤의 밀서를 갖고 있다…'],
+    ['muhyeok', '…비가 그치면 떠나야겠군.'],
+  ],
+};
+const INN = { name: '잔월객잔', hub: true, bg: 'inn', gf: 0.66, weather: 'dust', panels: 1, waves: 0, size: [0, 0], elite: 0, pool: {} };
+// 객잔 사람들: need 만큼 장을 깨야 나타난다. say 는 진행에 따라 뒤엣것으로 바뀐다
+const FOLK = {
+  halmi:   { row: 0, x: 330, y: 360, need: 0, menu: [['수련하기', 'train'], ['그만', '']], say: [[['halmi', '밥은 먹고 다니느냐. 몸이 버텨야 주먹도 버틴다.']], [['halmi', '저잣거리 사람들이 네 이야기를 하더라. 이름은 모른다면서, 붉은 띠만은 기억하더구나.']], [['halmi', '빈방이 하나둘 차는구나. 지워진 사람들이 다시 밥을 먹으니, 그걸로 됐다.']]] },
+  gangseo: { row: 1, x: 640, y: 420, need: 0, menu: [['연환 연습', 'learn'], ['그만', '']], say: [[['gangseo', '나는 사방에서 들어온 칼에 졌소. 앞만 보는 연환으로는 넷을 이기지 못하오.'], ['gangseo', '숨이 차오르는 그 순간, 위로 솟고 아래를 울리고 앞을 뚫고 뒤를 쓸어 보시오.']], [['gangseo', '당신 연환을 보았소. 갈래를 섞을수록 기가 더 차오르더군. 한 가지만 고집하지 마시오.']]] },
+  baekro:  { row: 2, x: 930, y: 350, need: 0, menu: [['무한 대전', 'endless'], ['그만', '']], say: [[['baekro', '강호는 넓고 술은 적구나. 젊은이, 끝없이 몰려오는 적과 싸워 본 적 있나?'], ['baekro', '첫 싸움을 이기고 오면 자리를 마련해 주지.']], [['baekro', '이겼다더군. 그럼 끝이 없는 싸움도 해 봐야지. 몇 파나 버티는지 보겠네.']]] },
+  duchi:   { row: 3, x: 1190, y: 420, need: 1, menu: [['무공서 합성', 'forge'], ['그만', '']], say: [[], [['duchi', '무공서 조각을 두 장 맞대고 두드리면, 찢긴 무공이 다시 이어지오. 무엇과 무엇을 맞대느냐가 중요하오.']]] },
+};
+const INN_NEWS = { 1: [['halmi', '쯧, 비를 다 맞고 왔구나. 뜨거운 국이 있다.'], ['duchi', '객잔 뒤편에 화덕을 놓았소. 싸우다 주운 무공서 조각을 가져오시오. 두 장을 맞대면 새 무공이 되오.'], ['muhyeok', '찢긴 무공이라… 연환이 달라지겠군.']] };
 const CHAPTERS = [
-  { name: '1장 · 잔월객잔', bg: 'bg1', gf: 0.665, boss: 'danju', mid: 'm_ugom', openCut: ['cut3', '다시, 붉은 띠'], bossCut: ['cut4', '단주악'], panels: 5, waves: 2, size: [3, 5], elite: 0,
+  { name: '1장 · 잔월객잔', bg: 'bg1', gf: 0.665, scenes: [{ from: 0, bg: 'bg1', weather: 'leaf' }, { from: 2, bg: 'bg1b', weather: 'ember' }, { from: 4, bg: 'bg1c', weather: 'rain' }], folk: [{ id: 'duchi', panel: 2, x: 1180, y: 322, until: 'mid' }], talk: TALK1, boss: 'danju', mid: 'm_ugom', openCut: ['cut3', '다시, 붉은 띠'], bossCut: ['cut4', '단주악'], panels: 5, waves: 2, size: [3, 5], elite: 0,
     pool: { thug: 6, spear: 2 }, star: 'yh3',
     story: ['흑천맹을 떠나 숨어 살던 진무혁의 객잔에 징세관 단주악이 들이닥친다.', '찻잔이 깨지던 밤, 그는 다시 붉은 띠를 맨다.'] },
-  { name: '2장 · 죽림추혼', bg: 'bg2', gf: 0.535, boss: 'cheongsa', mid: 'm_sabi', openCut: ['cut5', '밀서'], bossCut: ['cut6', '청사령'], panels: 5, waves: 3, size: [4, 6], elite: 0.12,
+  { name: '2장 · 죽림추혼', weather: 'bamboo', bg: 'bg2', gf: 0.535, boss: 'cheongsa', mid: 'm_sabi', openCut: ['cut5', '밀서'], bossCut: ['cut6', '청사령'], panels: 5, waves: 3, size: [4, 6], elite: 0.12,
     pool: { thug: 5, spear: 2, bigak: 2, thrower: 2, brute: 1 }, star: 'nohit',
     story: ['단주악이 남긴 말 — 사부의 죽음은 사고가 아니었다.', '대나무 숲 너머, 그 밤의 밀서를 쫓는다.'] },
-  { name: '3장 · 흑천산문', bg: 'bg3', gf: 0.65, boss: 'boss', mid: 'm_gangu', bossCut: ['cut2', '철산귀'], panels: 6, waves: 3, size: [4, 6], elite: 0.18,
+  { name: '3장 · 흑천산문', weather: 'dust', bg: 'bg3', gf: 0.65, boss: 'boss', mid: 'm_gangu', bossCut: ['cut2', '철산귀'], panels: 6, waves: 3, size: [4, 6], elite: 0.18,
     pool: { thug: 4, spear: 2, shield: 2, monk: 2, brute: 2, thrower: 2, bigak: 1 }, star: 'breaks',
     story: ['밀서가 가리킨 곳은 흑천맹 산문.', '그 앞을 막아선 것은 옛 동료 철산귀였다. "돌아올 줄 알았다."'] },
-  { name: '4장 · 무명비고', bg: 'bg4', gf: 0.64, boss: 'baekmuk', mid: 'm_mujin', openCut: ['cut7', '지워진 이름'], bossCut: ['cut8', '백묵사'], panels: 6, waves: 3, size: [5, 7], elite: 0.24,
+  { name: '4장 · 무명비고', weather: 'dust', bg: 'bg4', gf: 0.64, boss: 'baekmuk', mid: 'm_mujin', openCut: ['cut7', '지워진 이름'], bossCut: ['cut8', '백묵사'], panels: 6, waves: 3, size: [5, 7], elite: 0.24,
     pool: { thug: 4, shield: 2, monk: 2, bigak: 2, hook: 1, seal: 1, thrower: 2, spear: 1 }, star: 'grade',
     story: ['철산귀가 쓰러지며 말했다. "비고에 가 봐라."', '흑천맹은 무인들의 이름과 무공을 지워 왔다.'] },
-  { name: '5장 · 묵천대전', bg: 'bg5', gf: 0.64, boss: 'mukcheon', mid: 'm_yeon', bossCut: ['cut9', '묵천존'], endCut: ['cut10', '파천'], panels: 7, waves: 3, size: [5, 8], elite: 0.32,
+  { name: '5장 · 묵천대전', weather: 'ember', bg: 'bg5', gf: 0.64, boss: 'mukcheon', mid: 'm_yeon', bossCut: ['cut9', '묵천존'], endCut: ['cut10', '파천'], panels: 7, waves: 3, size: [5, 8], elite: 0.32,
     pool: { thug: 4, flash: 2, hook: 1, brute: 2, shield: 2, monk: 1, bigak: 2, thrower: 2, spear: 1, seal: 1 }, star: 'yh5',
     story: ['지워진 명부에 사부의 이름이 있었다.', '검은 태양 아래, 맹주 묵천존이 기다린다.'] },
-  { name: '6장 · 설령잔도', bg: 'bg6', gf: 0.64, boss: 'hanwol', mid: 'm_cheongyeong', openCut: ['cut11', '설령'], bossCut: ['cut12', '한월'], panels: 6, waves: 3, size: [5, 8], elite: 0.34,
+  { name: '6장 · 설령잔도', weather: 'snow', bg: 'bg6', gf: 0.64, boss: 'hanwol', mid: 'm_cheongyeong', openCut: ['cut11', '설령'], bossCut: ['cut12', '한월'], panels: 6, waves: 3, size: [5, 8], elite: 0.34,
     pool: { thug: 3, spear: 2, bigak: 3, flash: 2, thrower: 3, shield: 1, seal: 1 }, star: 'nohit',
     story: ['쓰러진 묵천존이 웃었다. "나는 붓일 뿐. 쓰는 손은 북쪽에 있다."', '눈보라 치는 설령 잔도, 부채 소리가 먼저 들려왔다.'] },
-  { name: '7장 · 탁류수채', bg: 'bg7', gf: 0.64, boss: 'takrang', mid: 'm_pyo', openCut: ['cut13', '탁류'], bossCut: ['cut14', '탁랑귀'], panels: 7, waves: 3, size: [5, 8], elite: 0.38,
+  { name: '7장 · 탁류수채', weather: 'rain', bg: 'bg7', gf: 0.64, boss: 'takrang', mid: 'm_pyo', openCut: ['cut13', '탁류'], bossCut: ['cut14', '탁랑귀'], panels: 7, waves: 3, size: [5, 8], elite: 0.38,
     pool: { thug: 4, brute: 2, hook: 1, thrower: 2, spear: 2, monk: 2, shield: 2, bigak: 1 }, star: 'breaks',
     story: ['한월의 품에서 나온 것은 탁류수채로 가는 뱃길 표.', '비 내리는 강 위에서, 지워진 이름이 팔리고 있었다.'] },
-  { name: '8장 · 천문각', bg: 'bg8', gf: 0.64, boss: 'hyeonmuk', mid: 'm_mukyeong', openCut: ['cut15', '사부'], bossCut: ['cut16', '현묵'], endCut: ['cut17', '해원'], panels: 7, waves: 3, size: [6, 8], elite: 0.42,
+  { name: '8장 · 천문각', weather: 'leaf', bg: 'bg8', gf: 0.64, boss: 'hyeonmuk', mid: 'm_mukyeong', openCut: ['cut15', '사부'], bossCut: ['cut16', '현묵'], endCut: ['cut17', '해원'], panels: 7, waves: 3, size: [6, 8], elite: 0.42,
     pool: { thug: 3, flash: 2, hook: 1, brute: 2, shield: 2, monk: 2, bigak: 2, thrower: 2, spear: 1, seal: 1 }, star: 'yh5',
     story: ['장부의 마지막 장에 적힌 이름 — 현묵. 죽은 줄 알았던 사부.', '구름 위 천문각, 그는 처음부터 기다리고 있었다.'] },
 ];
@@ -958,13 +1022,18 @@ function levelOf(ch, hard) { const k = hard ? 1.5 : 1; return { hp: (1 + ch * 0.
 function chapterAssets(d, costume) {
   const sheets = [costume, costume + 'M', costume + 'A', costume + 'B', 'thug', 'thugM', 'thugA'];
   for (const kind of [...Object.keys(d.pool), ...(d.extra || []), d.boss, d.mid].filter(Boolean)) { const k = KINDS[kind].sheet; sheets.push(k, k + 'M', k + 'A'); }
-  const imgs = [d.bg, ...[d.openCut, d.bossCut, d.endCut].filter(Boolean).map(c => c[0])];
+  if (d.folk || d.hub) sheets.push('npc');
+  const imgs = [d.bg, ...(d.scenes || []).map(c => c.bg), ...[d.openCut, d.bossCut, d.endCut].filter(Boolean).map(c => c[0])];
   return { sheets, imgs };
 }
 class Stage {
-  constructor(ch, imgs, def = CHAPTERS[ch]) { this.chapter = ch; this.def = def; this.img = imgs[this.def.bg]; this.n = this.def.panels || 3; this.borders = Array.from({ length: this.n - 1 }, () => ({ broken: false })); this.queue = Array.from({ length: this.n }, () => []); this.ground = this.paintGround();
+  constructor(ch, imgs, def = CHAPTERS[ch]) { this.chapter = ch; this.def = def; this.n = this.def.panels || 3; this.weather = new Weather();
+    // 장면: 칸을 넘으면 장소(배경)·날씨·빛이 바뀐다. 따로 정하지 않은 장은 같은 장소에서 해가 기운다
+    const list = def.scenes || (this.n < 4 ? [{ from: 0 }] : [{ from: 0 }, { from: midPanel(def), shade: 'rgba(110,60,30,0.10)' }, { from: this.n - 1, shade: 'rgba(30,24,44,0.20)' }]);
+    this.scenes = list.map((c, i) => ({ img: imgs[c.bg || def.bg], gf: c.gf || def.gf || 0.6, weather: c.weather || def.weather, shade: c.shade, from: c.from, to: i + 1 < list.length ? list[i + 1].from : this.n })); this.borders = Array.from({ length: this.n - 1 }, () => ({ broken: false })); this.queue = Array.from({ length: this.n }, () => []); this.ground = this.paintGround();
     this.fore = Array.from({ length: 30 }, (_, i) => ({ x: i * 200 + rnd(-60, 60), r: rnd(40, 110), bl: Array.from({ length: 7 }, () => rnd(0.5, 0.9)), grass: Math.random() < 0.5 })); }
   panelX(i) { return i * PANEL; }
+  sceneOf(p) { return this.scenes.find(c => p >= c.from && p < c.to) || this.scenes[0]; }
   panelOf(x) { return clamp(Math.floor(x / PANEL), 0, this.n - 1); }
   get last() { return this.n - 1; }
   remaining(p) { return game.enemies.filter(e => e.panel === p && !e.dead).length + this.queue[p].reduce((t, w) => t + w.length, 0); }
@@ -1004,8 +1073,13 @@ class Stage {
     return c;
   }
   draw(cam) {
-    if (this.img) { const P = 0.055, gf = this.def.gf || 0.6, ar = this.img.height / this.img.width, iw = Math.max(W * 1.2, W + (this.n * PANEL - W) * P + 40, 254 / (1 - gf) / ar), ih = iw * ar, px = -cam * P; ctx.drawImage(this.img, px, 290 - ih * (this.def.gf || 0.6), iw, ih); }
-    else { ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H); }
+    ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+    for (const c of this.scenes) {
+      const x0 = this.panelX(c.from) - cam, x1 = this.panelX(c.to) - cam; if (!c.img || x1 < 0 || x0 > W) continue;
+      const P = 0.055, ar = c.img.height / c.img.width, span = (c.to - c.from) * PANEL, iw = Math.max(W * 1.2, W + (span + W) * P + 20, 254 / (1 - c.gf) / ar), ih = iw * ar;
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, H); ctx.clip(); ctx.drawImage(c.img, (x0 - W) * P, 290 - ih * c.gf, iw, ih);
+      if (c.shade) { ctx.fillStyle = c.shade; ctx.fillRect(x0, 0, x1 - x0, H); } ctx.restore();
+    }
     for (let i = 0; i < this.n; i++) { const sx = this.panelX(i) - cam; if (sx > W || sx + PANEL < 0) continue; ctx.drawImage(this.ground, sx, GT - 60); }
     ctx.fillStyle = INK; ctx.fillRect(0, 0, W, 12); ctx.fillRect(0, H - 12, W, 12);
     for (let i = 0; i <= this.n; i++) {
@@ -1019,6 +1093,7 @@ class Stage {
     }
   }
   drawFore(cam) {
+    if (this.def.hub) return;
     for (const f of this.fore) { if (!f.grass) continue; const x = f.x - cam * 1.25; if (x < -150 || x > W + 150) continue;
       ctx.strokeStyle = 'rgba(23,23,25,0.55)'; ctx.lineCap = 'round';
       for (let i = 0; i < 7; i++) { const a = -1.9 + i * 0.12 + Math.sin(performance.now() / 900 + f.x) * 0.05, L = f.r * f.bl[i]; ctx.lineWidth = 3 - i * 0.25; ctx.beginPath(); ctx.moveTo(x + i * 4, H); ctx.quadraticCurveTo(x + i * 4 + Math.cos(a) * L * 0.3, H - L * 0.6, x + i * 4 + Math.cos(a) * L * 0.6, H + Math.sin(a) * L); ctx.stroke(); } }
@@ -1136,6 +1211,103 @@ class Endless {
   }
 }
 
+// ================= 대화 =================
+// 말하는 사람 얼굴 + 이름 + 한 글자씩 나오는 글. 누르면 글을 다 보여 주고, 다시 누르면 다음. 끝에 고르기(menu)를 붙일 수 있다
+class Talk {
+  constructor(lines, done, menu) { this.lines = lines; this.done = done; this.menu = menu; this.i = 0; this.t = 0; this.age = 0; }
+  get line() { return this.lines[this.i]; }
+  get full() { return this.t * 38 >= this.line[1].length; }
+  get last() { return this.i >= this.lines.length - 1; }
+  update(dt) { this.t += dt; this.age += dt; }
+  buttons() { return this.menu && this.last && this.full ? this.menu.map(([label, act], i) => ({ label, act, x: 56 + i * 172, y: H - 80, w: 160, h: 44 })) : []; }
+  tap(p) {
+    if (this.age < 0.15) return;
+    if (p && p.x > W - 150 && p.y < 62 && !this.menu) { this.done(''); return; }
+    if (!this.full) { this.t = 99; return; }
+    const B = this.buttons(); if (B.length) { const b = p ? B.find(q => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h) : B[0]; if (b) { sound.gong(); this.done(b.act); } return; }
+    if (this.last) { this.done(''); return; }
+    this.i++; this.t = 0; sound.tone(520, 480, 0.05, 0.04);
+  }
+  draw(faces) {
+    const [who, text] = this.line, C = CAST[who], me = who === 'muhyeok', y = H - 176, h = 152, S = 236, fx = me ? 34 : W - 34 - S; ctx.save(); ctx.textBaseline = 'alphabetic';
+    const g = ctx.createLinearGradient(0, H - 320, 0, H); g.addColorStop(0, 'rgba(23,23,25,0)'); g.addColorStop(1, 'rgba(23,23,25,0.55)'); ctx.fillStyle = g; ctx.fillRect(0, H - 320, W, 320);
+    ctx.fillStyle = 'rgba(233,223,198,0.97)'; ctx.fillRect(24, y, W - 48, h); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(29, y + 5, W - 58, h - 10);
+    if (faces) { const k = Math.min(1, this.t * 6), bottom = y + h - 6; ctx.save(); ctx.beginPath(); ctx.rect(30, 0, W - 60, bottom); ctx.clip(); ctx.globalAlpha = 0.4 + 0.6 * k; ctx.drawImage(faces, C.face * 320, 0, 320, 320, fx + (me ? -1 : 1) * (1 - k) * 24, bottom - S * 0.915, S, S); ctx.restore(); }
+    ctx.font = "19px 'Noto Serif KR'"; const nw = ctx.measureText(C.name).width + 32, nx = me ? 292 : 50; ctx.fillStyle = INK; ctx.fillRect(nx, y - 18, nw, 34); ctx.fillStyle = CREAM; ctx.textAlign = 'left'; ctx.fillText(C.name, nx + 16, y + 6);
+    ctx.fillStyle = INK; ctx.font = "21px 'Noto Serif KR'"; para(text.slice(0, Math.floor(this.t * 38)), nx + 6, y + 50, W - 370, 31, text);
+    if (this.full && !this.buttons().length) { ctx.fillStyle = RED; ctx.beginPath(); const by = y + 124 + Math.sin(performance.now() / 180) * 3; const ax = me ? W - 58 : W - 290; ctx.moveTo(ax - 8, by); ctx.lineTo(ax + 8, by); ctx.lineTo(ax, by + 9); ctx.fill(); }
+    for (const b of this.buttons()) { ctx.fillStyle = b.act ? RED : INK; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = CREAM; ctx.lineWidth = 2; ctx.strokeRect(b.x + 4, b.y + 4, b.w - 8, b.h - 8); ctx.fillStyle = CREAM; ctx.font = "19px 'Noto Serif KR'"; ctx.textAlign = 'center'; ctx.fillText(b.label, b.x + b.w / 2, b.y + 30); }
+    if (!this.menu) { ctx.fillStyle = 'rgba(23,23,25,0.6)'; ctx.fillRect(W - 136, 16, 112, 34); ctx.fillStyle = CREAM; ctx.font = "15px 'Noto Serif KR'"; ctx.textAlign = 'center'; ctx.fillText('건너뛰기', W - 80, 38); }
+    ctx.restore();
+  }
+}
+// 줄바꿈 자리는 글 전체로 미리 정해, 한 글자씩 나올 때 낱말이 튀지 않게 한다
+function para(shown, x, y, maxW, lh, whole) { let line = '', yy = y, left = shown.length; for (const w of whole.split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line.slice(0, Math.max(0, left)), x, yy); left -= line.length + 1; line = w; yy += lh; } else line = t; } ctx.fillText(line.slice(0, Math.max(0, left)), x, yy); }
+
+// ================= 사람들(싸우지 않는 인물) =================
+class Folk extends Actor {
+  constructor(id, x, y) { super('npc', x, y, 0.66); this.id = id; this.F = FOLK[id]; this.ph = Math.random() * 6; this.face = -1; this.gone = 0; }
+  leave() { this.gone = 0.001; }
+  update(dt) { const h = game.hero; this.ph += dt; if (Math.abs(h.x - this.x) < 320) this.face = h.x > this.x ? 1 : -1; if (this.gone) { this.gone += dt; this.face = -1; } }
+  near() { const h = game.hero; return !this.gone && Math.abs(h.x - this.x) < 100 && Math.abs(h.y - this.y) < 95; }
+  draw() { const a = this.gone ? clamp(1.6 - this.gone, 0, 1) : 1; if (a <= 0) return; const p = this.F.row * 4 + (this.speaking ? 2 + (Math.floor(this.ph * 2.4) % 2) : Math.floor(this.ph * 0.9) % 2); SPR.draw('npc', p, this.x - game.cam, this.y, this.face, this.s, { native: -1, alpha: a, sy: 1 + Math.sin(this.ph * 2.2) * 0.008 }); }
+}
+
+// ================= 객잔 =================
+// 싸움과 싸움 사이에 돌아오는 곳. 가까이 가서 공격 버튼(대화)을 누르면 말을 걸고, 오른쪽 문으로 나가면 다음 장
+class Inn {
+  constructor(g, next) {
+    this.g = g; this.next = next; this.t = 0; this.level = g.meta.cleared; this.left = false;
+    this.folk = Object.keys(FOLK).filter(id => FOLK[id].need <= this.level).map(id => new Folk(id, FOLK[id].x, FOLK[id].y));
+    this.act = { train: () => { g.mode = 'shop'; }, learn: () => { g.tut = new Tutorial(g); }, endless: () => this.level ? g.startEndless() : g.talk([['baekro', '서두르지 말게. 첫 싸움부터 이기고 오게.']]), forge: () => { g.mode = 'forge'; } };
+  }
+  get near() { return this.g.tut ? null : this.folk.find(f => f.near()); }
+  update(dt) {
+    this.t += dt; for (const f of this.folk) f.update(dt);
+    const news = INN_NEWS[this.level], g = this.g; if (this.t > 0.6 && news && !g.meta.told['inn' + this.level]) { g.meta.told['inn' + this.level] = true; g.saveMeta(); g.talk(news); }
+    if (!this.left && !g.tut && g.hero.x > PANEL - 90) { this.left = true; g.depart(this.next); }
+  }
+  tap() { const f = this.near; if (!f) return false; this.speak(f); return true; }
+  speak(f) { const say = f.F.say[Math.min(this.level, f.F.say.length - 1)]; f.speaking = true; this.g.talk(say, act => { f.speaking = false; if (act) this.act[act](); }, f.F.menu); }
+  drawUI() {
+    const g = this.g, n = this.near; ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(233,223,198,0.8)'; ctx.fillRect(20, 16, 220, 36); ctx.fillStyle = INK; ctx.font = "18px 'Noto Serif KR'"; ctx.fillText('잔월객잔', 74, 35); ctx.font = "15px 'Noto Serif KR'"; ctx.fillText(`먹 ${g.meta.ink}`, 176, 35);
+    ctx.fillStyle = 'rgba(233,223,198,0.8)'; ctx.fillRect(248, 16, 262, 36);
+    PIECES.forEach((P, i) => { const x = 270 + i * 62; seal(P, x, 34, 14); ctx.fillStyle = INK; ctx.font = "16px 'Noto Serif KR'"; ctx.fillText(g.meta.pieces[P.id] || 0, x + 26, 35); });
+    for (const f of this.folk) { const h = f.head(), on = f === n; ctx.font = "14px 'Noto Serif KR'"; const nm = CAST[f.id].name, w = ctx.measureText(nm).width + 16; ctx.fillStyle = on ? RED : 'rgba(23,23,25,0.62)'; ctx.fillRect(h[0] - g.cam - w / 2, h[1] - 36, w, 22); ctx.fillStyle = CREAM; ctx.fillText(nm, h[0] - g.cam, h[1] - 24); }
+    const dx = PANEL - 96 - g.cam, q = Math.sin(performance.now() / 260) * 5; if (dx < W + 60) { ctx.fillStyle = RED; ctx.font = "19px 'Noto Serif KR'"; const t = CHAPTERS[this.next].name, w = ctx.measureText(t).width + 40; ctx.fillRect(Math.min(dx, W - w / 2 - 12) - w / 2, 214, w, 34); ctx.fillStyle = CREAM; ctx.fillText(t + ' ▶', Math.min(dx, W - w / 2 - 12), 232); ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(dx + q, 262); ctx.lineTo(dx + 24 + q, 276); ctx.lineTo(dx + q, 290); ctx.fill(); }
+    ctx.restore();
+  }
+}
+
+// ================= 무공서 조각과 합성 =================
+const PIECES = [{ id: 'sky', n: '하늘', c: '#3d6f94' }, { id: 'earth', n: '땅', c: '#855528' }, { id: 'wind', n: '바람', c: '#4f7a4a' }, { id: 'water', n: '물', c: '#5b4e8c' }];
+const PIECE = Object.fromEntries(PIECES.map(p => [p.id, p]));
+function seal(P, x, y, r) { ctx.save(); ctx.fillStyle = P.c; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.strokeStyle = CREAM; ctx.lineWidth = 1.2; ctx.strokeRect(x - r + 2.5, y - r + 2.5, r * 2 - 5, r * 2 - 5); ctx.fillStyle = CREAM; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${P.n.length > 1 ? r * 0.82 : r * 1.1}px 'Noto Serif KR'`; ctx.fillText(P.n, x, y + 1); ctx.restore(); }
+// 두 조각을 맞대면 연환 갈래 하나가 바뀐다. mod 는 공격 성질, later 는 [몇 초 뒤, 무엇을]
+const ARTS = [
+  { id: 'twin', name: '쌍룡추', pair: ['sky', 'sky'], dir: 'up', desc: '솟은 뒤 한 번 더 쳐올린다', later: [0.2, (g, h) => g.area(h, h.x + h.face * 40, h.y, 130, { dmg: 7, kind: 'launch', vx: 20, vy: 760, sfx: '퍽', p: 0.8, guardBreak: true })] },
+  { id: 'swallow', name: '비연추', pair: ['sky', 'wind'], dir: 'up', desc: '앞줄의 적까지 함께 띄운다', mod: { range: 250 } },
+  { id: 'cloud', name: '운무추', pair: ['sky', 'water'], dir: 'up', desc: '적을 띄우며 체력을 회복한다', later: [0.12, (g, h) => { h.heal(6); const c = h.center(); g.fx.ring(c[0], c[1], PIECE.water.c); }] },
+  { id: 'thunder', name: '낙뢰각', pair: ['sky', 'earth'], dir: 'down', desc: '떠오른 적을 다시 내리꽂는다', later: [0.4, (g, h) => g.area(h, h.x, h.y, 280, { dmg: 8, kind: 'spike', vx: 0, vy: -1250, sfx: '쾅', p: 0.9, air: true })] },
+  { id: 'quake', name: '지진각', pair: ['earth', 'earth'], dir: 'down', desc: '땅울림이 훨씬 넓어진다', mod: { around: 300, dmg: 12 } },
+  { id: 'mire', name: '침수각', pair: ['earth', 'water'], dir: 'down', desc: '둘레의 적이 한동안 비틀거린다', mod: { kind: 'light', kb: 40 }, later: [0.2, (g, h) => { for (const e of g.enemies) if (!e.dead && !e.airborne && Math.abs(e.x - h.x) < 230 && Math.abs(e.y - h.y) < 90) e.daze(1.8); }] },
+  { id: 'break', name: '파진보', pair: ['earth', 'wind'], dir: 'fwd', desc: '지나간 끝에서 충격파가 뻗는다', later: [0.28, (g, h) => { g.fx.wave(h.x + h.face * 40, h.y, h.face, false); g.area(h, h.x + h.face * 170, h.y, 170, { dmg: 9, kind: 'blast', vx: 620, vy: 300, sfx: '콰앙', p: 0.9 }); }] },
+  { id: 'gale', name: '질풍보', pair: ['wind', 'wind'], dir: 'fwd', desc: '꿰뚫은 뒤 되돌아오며 또 벤다', later: [0.3, (g, h) => { if (h.moveKey === 'y_fwd' && h.state === 'attack') { h.turn(); h.attack('y_fwd'); } }] },
+  { id: 'cyclone', name: '선풍각', pair: ['wind', 'water'], dir: 'back', desc: '두 번 돌며 더 멀리 쓸어 낸다', later: [0.24, (g, h) => { g.fx.arc(h, 2, 170, false); g.area(h, h.x, h.y, 200, { dmg: 8, kind: 'blast', vx: 400, vy: 280, away: true, sfx: '퍼억', p: 0.8 }); }] },
+  { id: 'eddy', name: '회류각', pair: ['water', 'water'], dir: 'back', desc: '밀어내는 대신 눈앞으로 끌어모은다', mod: { away: false, pull: true, around: 260, vx: 300, vy: 240 } },
+];
+const costOf = a => a.pair[0] === a.pair[1] ? { [a.pair[0]]: 5 } : { [a.pair[0]]: 3, [a.pair[1]]: 3 };
+class Pickup {
+  constructor(id, x, y) { this.P = PIECE[id]; this.x = x; this.y = y; this.z = 60; this.vx = rnd(-120, 120); this.vz = rnd(260, 420); this.t = 0; this.life = 1; }
+  update(dt) {
+    const h = game.hero; this.t += dt; this.vz -= 1400 * dt; this.z += this.vz * dt; this.x += this.vx * dt; if (this.z < 0) { this.z = 0; this.vz *= -0.35; this.vx *= 0.5; }
+    const dx = h.x - this.x, dy = h.y - this.y, d = Math.hypot(dx, dy); if (this.t > 0.45 && (d < 190 || this.t > 9)) { const v = Math.min(d, (500 + this.t * 80) * dt); this.x += dx / (d || 1) * v; this.y += dy / (d || 1) * v; }
+    if (this.t > 0.45 && d < 34) { this.life = 0; game.gather(this.P); }
+  }
+  draw() { const x = this.x - game.cam; ctx.fillStyle = 'rgba(30,22,14,0.25)'; ctx.beginPath(); ctx.ellipse(x, this.y, 13, 4, 0, 0, 7); ctx.fill(); seal(this.P, x, this.y - this.z - 16 + Math.sin(this.t * 4) * 3, 12); }
+}
+
 // ================= 첫 연습 =================
 // 글 대신 손으로 배운다: 걷기 → 치기 → 연환 3식. 연습 상대는 때리지 않고, 끝나면 그대로 첫 전투가 된다
 const LESSONS = [
@@ -1171,13 +1343,15 @@ const HINTS = [
   { id: 'back', text: '뒤로 밀기 — 무영보. 공격 직전에 피하면 저스트 반류', when: g => g.stage.chapter === 0 && g.stage.panelOf(g.hero.x) >= 2 },
   { id: 'down', text: '공중에서 아래로 밀기 — 낙천각', when: g => g.stage.chapter === 1 },
   { id: 'fwd', text: '앞으로 밀기 — 추풍보 돌진', when: g => g.stage.chapter === 1 && g.stage.panelOf(g.hero.x) >= 1 },
+  { id: 'piece', text: '무공서 조각 — 객잔에서 두 개를 합치면 연환 기술이 바뀐다', when: g => Object.values(g.meta.pieces).some(n => n > 0) },
   ...Object.entries(KINDS).filter(([, K]) => K.hint).map(([id, K]) => ({ id: 'k_' + id, text: K.hint, when: g => g.enemies.some(e => e.K === K && e.active && !e.dead) })),
 ];
 class Game {
   constructor(imgs) {
     this.imgs = imgs; this.input = new Input(); this.mode = 'title'; this.best = store.get('best', null); this.seenHints = new Set(store.get('hints', []));
     this.meta = Object.assign({ ink: 0, cleared: 0, seen: [], costume: 'hero', owned: ['hero'], hpLv: 0, firstPick: false, grades: {}, stars: {}, endlessBest: 0 }, store.get('meta', {}));
-    this.meta.opt = Object.assign({ sfx: true, bgm: true, vib: true, shake: true }, this.meta.opt || {}); this.meta.stars = this.meta.stars || {}; sound.setOpt(this.meta.opt);
+    this.meta.opt = Object.assign({ sfx: true, bgm: true, vib: true, shake: true }, this.meta.opt || {}); this.meta.stars = this.meta.stars || {};
+    this.meta.pieces = this.meta.pieces || {}; this.meta.arts = this.meta.arts || []; this.meta.slots = this.meta.slots || {}; this.meta.told = this.meta.told || {}; sound.setOpt(this.meta.opt);
     this.cs = { t: 0, hits: 0, yh: 0, breaks: 0 };
     this.newRun(0, true);
   }
@@ -1193,7 +1367,7 @@ class Game {
   }
   newRun(ch = 0, quiet = false) {
     this.bigup = []; this.stats = { breaks: 0, kills: 0, time: 0, cleared: 0, startCh: ch }; this.combo = new Combo(); this.heroHp = this.maxhp; this.seenBreakCut = false; this.freshRun = true;
-    this.sureBreak = false; this.chainPower = false; this.pendingStart = null; this.lastGain = 0; this.hard = !!this.meta.hard;
+    this.sureBreak = false; this.chainPower = false; this.pendingStart = null; this.startPick = false; this.lastGain = 0; this.banked = 0; this.inn = null; this.hard = !!this.meta.hard;
     // 뒤 장부터 시작하면 그 장 수만큼 비급을 무작위로 받고 시작
     const pool = BIGUP.slice(); for (let i = 0; i < ch; i++) this.bigup.push(pool.splice((Math.random() * pool.length) | 0, 1)[0].id);
     if (quiet) { this.startChapter(ch); return; }
@@ -1205,24 +1379,54 @@ class Game {
     this.prepareDef(d).then(() => { this.mode = 'play'; this.startChapter(-1, d); });
   }
   startChapter(ch, def = CHAPTERS[ch]) {
-    this.stage = new Stage(ch, this.imgs, def); this.endless = def.endless ? new Endless(this) : null; this.cs = { t: 0, hits: 0, yh: 0, breaks: this.stats.breaks }; this.fx = new FX(); this.ai = new Director(); this.projectiles = []; SPR.clearSkins();
+    this.stage = new Stage(ch, this.imgs, def); this.endless = def.endless ? new Endless(this) : null; this.cs = { t: 0, hits: 0, yh: 0, breaks: this.stats.breaks }; this.fx = new FX(); this.ai = new Director(); this.projectiles = []; this.items = []; SPR.clearSkins();
     const keepG = this.hero && !this.freshRun ? this.hero.gauge : 0; this.freshRun = false; this.hero = new Hero(180, 430, this.heroHp, keepG, this.meta.costume, this.maxhp);
     this.enemies = []; this.cam = 0; this.freeze = 0; this.flash = 0; this.shk = 0; this.cut = null; this.slow = 0; this.time = 0; this.hint = null; this.hintT = 0; this.combo.peak = 0;
     this.level = levelOf(Math.max(0, ch), this.hard);
     this.tut = null; const learn = ch === 0 && (this.wantTut || !this.meta.tut); this.wantTut = false;
-    if (!def.endless) rollWaves(def).forEach((waves, p) => {
+    if (!def.endless && !def.hub) rollWaves(def).forEach((waves, p) => {
       if (learn && p === 0) { this.stage.queue[0] = waves; return; }
       waves[0].forEach(kind => this.spawn(kind, this.stage.panelX(p) + rnd(p === 0 ? 620 : 360, PANEL - 120), rnd(GT + 12, GB - 8), p, p === 0));
       this.stage.queue[p] = waves.slice(1);
     });
     if (learn) this.tut = new Tutorial(this);
-    if (def.endless) this.fx.banner('무한 대전', '끝없이 몰려온다 — 얼마나 버티나'); else this.fx.banner(def.name.split(' · ')[0], def.name.split(' · ')[1]);
-    this.bossShown = !def.boss; this.midShown = !def.mid; this.storyT = def.story ? 5.5 : 0;
-    const oc = def.openCut; if (oc && this.imgs[oc[0]]) this.fx.later(1.4, () => { if (this.mode === 'play' && !this.cut) this.cutin(oc[0], oc[1]); });
+    this.folk = (def.folk || []).filter(f => !this.meta.told[ch + f.until]).map(f => Object.assign(new Folk(f.id, this.stage.panelX(f.panel) + f.x, f.y), { until: f.until }));
+    this.inn = def.hub ? new Inn(this, this.innNext) : null;
+    if (def.hub) { this.hero.y = 420; } else if (def.endless) this.fx.banner('무한 대전', '끝없이 몰려온다 — 얼마나 버티나'); else this.fx.banner(def.name.split(' · ')[0], def.name.split(' · ')[1]);
+    this.bossShown = !def.boss; this.midShown = !def.mid; this.storyT = def.story && !(def.talk && !this.meta.told[ch + 'start']) ? 5.5 : 0;
+    const oc = def.openCut, cut = () => { if (oc && this.imgs[oc[0]] && this.mode === 'play' && !this.cut) this.cutin(oc[0], oc[1]); };
+    this.fx.later(1.4, () => this.tell('start', cut));
   }
-  endTutorial() { this.tut = null; this.meta.tut = true; this.saveMeta(); this.cs = { t: 0, hits: 0, yh: 0, breaks: this.stats.breaks }; this.fx.banner('실전', '배운 대로 — 연환을 이어라'); }
+  endTutorial() { this.tut = null; this.meta.tut = true; this.saveMeta(); if (this.inn) { this.enemies = []; this.hero.breakChain(); return; } this.cs = { t: 0, hits: 0, yh: 0, breaks: this.stats.breaks }; this.fx.banner('실전', '배운 대로 — 연환을 이어라'); }
   // 연환 고리의 길이와 성공 구간: 연습은 넉넉하게, 처음 두 번은 조금 넉넉하게
   breathFor(yh) { return this.tut ? { t: 0, dur: 0.8, win: 0.34, cue: false } : { t: 0, dur: Math.max(0.32, 0.5 - yh * 0.018), win: yh < 2 ? 0.24 : BREATH_WIN, cue: false }; }
+  // ---- 이야기 ----
+  talk(lines, done, menu) { this.input.holding = false; this.dialog = new Talk(lines, act => { this.mode = 'play'; this.dialog = null; if (done) done(act); }, menu); this.mode = 'talk'; }
+  // 장마다 정해 둔 대화(start·mid·boss·clear)를 처음 한 번만 들려주고, 없거나 이미 들었으면 바로 이어 간다
+  tell(part, then) { const L = this.stage.def.talk, key = this.stage.chapter + part, go = then || (() => {}); if (!L || !L[part] || this.meta.told[key] || this.mode !== 'play') { go(); return; } this.meta.told[key] = true; this.saveMeta(); this.talk(L[part], go); }
+  // ---- 객잔 ----
+  goInn(next) { this.mode = 'loading'; this.loadingDef = INN; this.heroHp = this.maxhp; this.prepareDef(INN).then(() => { this.mode = 'play'; this.innNext = Math.min(next, CHAPTERS.length - 1); this.startChapter(-2, INN); this.prepare(this.innNext); }); }
+  enterInn() { const ch = this.nextCh; this.newRun(ch, true); this.startPick = this.meta.firstPick; this.goInn(ch); }
+  depart(ch) { if (this.startPick) { this.startPick = false; this.offerPick(); this.pendingStart = ch; return; } this.goChapter(ch); }
+  leaveMenu() { this.mode = this.inn ? 'play' : 'title'; }
+  // ---- 무공서 조각 ----
+  artOf(dir) { return ARTS.find(a => a.id === this.meta.slots[dir]); }
+  gather(P, quiet) { const m = this.meta.pieces; m[P.id] = (m[P.id] || 0) + 1; if (quiet) return; this.fx.text(this.hero.x, this.hero.y - 150, `${P.n} 조각`, P.c, 0.25); sound.tone(660, 990, 0.09, 0.07); }
+  drop(e) { const n = e.K.mid ? 3 : e.K.boss ? 5 : Math.random() < (e.elite ? 0.8 : 0.4) ? 1 : 0; for (let i = 0; i < n; i++) this.items.push(new Pickup(pick(PIECES).id, e.x, clamp(e.y, GT + 6, GB - 6))); }
+  gatherAll() { if (!this.items.length) return; for (const it of this.items) this.gather(it.P, true); this.fx.text(this.hero.x, this.hero.y - 150, `무공서 조각 ${this.items.length}장`, RED, 0.5); this.items = []; }
+  area(h, x, y, r, atk) { for (const e of this.enemies) if (!e.dead && Math.abs(e.x - x) < r && Math.abs(e.y - y) < 80 && (!atk.air || e.airborne)) e.hit(h, Object.assign({ stop: 0 }, atk)); }
+  forgeCards() { const w = Math.min(196, (W - 40) / 5 - 8), x0 = W / 2 - (w * 5 + 32) / 2; return ARTS.map((a, i) => ({ a, x: x0 + (i % 5) * (w + 8), y: 128 + ((i / 5) | 0) * 176, w, h: 168 })); }
+  forgeClick(p) {
+    const c = this.forgeCards().find(q => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h), m = this.meta; if (!c) { this.leaveMenu(); return; }
+    const { a } = c, cost = Object.entries(costOf(a));
+    if (m.arts.includes(a.id)) { m.slots[a.dir] = m.slots[a.dir] === a.id ? '' : a.id; sound.gong(); }
+    else if (cost.every(([k, n]) => (m.pieces[k] || 0) >= n)) { for (const [k, n] of cost) m.pieces[k] -= n; m.arts.push(a.id); m.slots[a.dir] = a.id; sound.hit(1); sound.step(8); this.made = { id: a.id, t: performance.now() }; }
+    else { sound.warn(); return; }
+    this.saveMeta();
+  }
+  // 번 먹을 그때그때 넣는다(객잔에서 그만둬도 사라지지 않게)
+  bank(total) { const gain = Math.max(0, total - (this.banked || 0)); this.banked = total; this.lastGain = (this.lastGain || 0) + gain; this.meta.ink += gain; }
+  earned(win) { const s = this.stats, yh = s.yhBest || 0, wave = this.endless ? this.endless.wave * 12 : 0; return Math.round((s.kills * 2 + s.breaks * 10 + s.cleared * 40 + Math.floor(this.combo.best / 2) + yh * 5 + wave + (win ? 150 : 0)) * (this.hard ? 2 : 1)); }
   has(id) { return this.bigup.includes(id); }
   chainTarget(h) {
     let best = null, bd = 1e9;
@@ -1253,6 +1457,8 @@ class Game {
     if (this.mode === 'title') { this.titleClick(p); return; }
     if (this.mode === 'shop') { this.shopClick(p); return; }
     if (this.mode === 'pick') { const i = this.pickHit(p); if (i >= 0) this.choose(i); return; }
+    if (this.mode === 'talk') { this.dialog.tap(p); return; }
+    if (this.mode === 'forge') { this.forgeClick(p); return; }
     if (this.mode === 'pause') { this.pauseClick(p); return; }
     if (this.mode === 'over' || this.mode === 'win') { this.mode = 'title'; sound.gong(); }
   }
@@ -1275,7 +1481,7 @@ class Game {
     if (hit.id === 'quit') { this.mode = 'title'; this.newRun(0, true); return; }
     o[hit.id] = !o[hit.id]; sound.setOpt(o); this.saveMeta(); if (hit.id === 'vib' && o.vib) platform.vibrate(30); sound.gong();
   }
-  musicMood() { if (this.mode !== 'play') return null; return this.enemies.some(e => e.K.boss && e.active && !e.dead) ? 'boss' : 'calm'; }
+  musicMood() { if (this.mode !== 'play' && this.mode !== 'talk') return null; return this.enemies.some(e => e.K.boss && e.active && !e.dead) ? 'boss' : 'calm'; }
   buzz(ms) { if (this.meta.opt.vib) platform.vibrate(ms); }
   onHeroHit() { this.cs.hits++; this.buzz(35); }
   noteYh(n) { this.cs.yh = Math.max(this.cs.yh, n); }
@@ -1296,7 +1502,7 @@ class Game {
     return b;
   }
   titleAct = {
-    go: () => this.newRun(this.nextCh), ch: b => this.newRun(b.ch), shop: () => { this.mode = 'shop'; }, endless: () => this.startEndless(),
+    go: () => this.meta.cleared ? this.enterInn() : this.newRun(0), ch: b => this.newRun(b.ch), shop: () => { this.mode = 'shop'; }, endless: () => this.startEndless(),
     settings: () => { this.mode = 'pause'; this.pauseFrom = 'title'; }, chapters: () => { this.titleSub = true; }, back: () => { this.titleSub = false; },
     hard: () => { this.meta.hard = !this.meta.hard; this.saveMeta(); this.newRun(0, true); },
     costume: () => { const owned = this.meta.owned, i = owned.indexOf(this.meta.costume); this.meta.costume = owned[(i + 1) % owned.length]; this.saveMeta(); this.prepare(0); this.newRun(0, true); },
@@ -1320,10 +1526,10 @@ class Game {
       if (p.x > x && p.x < x + 250 && p.y > 150 && p.y < 420) {
         if (it.done || this.meta.ink < it.cost) { sound.warn(); return; }
         this.meta.ink -= it.cost; if (it.id === 'hp') this.meta.hpLv++; if (it.id === 'pick') this.meta.firstPick = true; if (it.id === 'white') { this.meta.owned.push('heroW'); this.meta.costume = 'heroW'; this.prepare(0); }
-        this.saveMeta(); sound.gong(); this.newRun(0, true); return;
+        this.saveMeta(); sound.gong(); if (this.inn) { this.heroHp = this.maxhp; this.hero.train(this.maxhp); } else this.newRun(0, true); return;
       }
     }
-    this.mode = 'title';
+    this.leaveMenu();
   }
   offerPick() {
     const pool = BIGUP.filter(b => !this.has(b.id)); this.choices = []; while (this.choices.length < 3 && pool.length) this.choices.push(pool.splice((Math.random() * pool.length) | 0, 1)[0]);
@@ -1331,12 +1537,12 @@ class Game {
   }
   // 판이 끝나면 먹을 번다: 격파·파계·깬 장·최대 연격
   endRun(win) {
-    const s = this.stats, yh = s.yhBest || 0, wave = this.endless ? this.endless.wave * 12 : 0, gain = Math.round((s.kills * 2 + s.breaks * 10 + s.cleared * 40 + Math.floor(this.combo.best / 2) + yh * 5 + wave + (win ? 150 : 0)) * (this.hard ? 2 : 1));
+    const yh = this.stats.yhBest || 0;
     if (this.endless) { const t = this.endless.total; this.newRecord = t > (this.meta.endlessBest || 0); this.meta.endlessBest = Math.max(this.meta.endlessBest || 0, t); this.meta.endlessWave = Math.max(this.meta.endlessWave || 0, this.endless.wave); platform.submitScore(t); }
     this.meta.yhBest = Math.max(this.meta.yhBest || 0, yh);
-    this.lastGain = gain; this.meta.ink += gain; this.saveMeta(); this.saveBest(win);
+    this.gatherAll(); this.bank(this.earned(win)); this.saveMeta(); this.saveBest(win);
   }
-  key(code) { if (this.mode === 'pick') { const i = { Digit1: 0, Digit2: 1, Digit3: 2 }[code]; if (i !== undefined) this.choose(i); return; } if (this.mode === 'title') { this.newRun(this.nextCh); return; } if (this.mode === 'shop') { this.mode = 'title'; return; } this.click({ x: W / 2, y: H / 2 }); }
+  key(code) { if (this.mode === 'talk') { this.dialog.tap(); return; } if (this.mode === 'forge') { this.leaveMenu(); return; } if (this.mode === 'pick') { const i = { Digit1: 0, Digit2: 1, Digit3: 2 }[code]; if (i !== undefined) this.choose(i); return; } if (this.mode === 'title') { this.titleAct.go(); return; } if (this.mode === 'shop') { this.leaveMenu(); return; } this.click({ x: W / 2, y: H / 2 }); }
   punchAt(x, y) { if (this.meta.opt.shake) this.punch = { t: performance.now(), x: x - this.cam, y }; }
   // 화면 전체 멈춤은 큰 순간(파계·파갑·모아치기)에만 0.03초, 그것도 0.5초에 한 번까지. 보통 타격은 멈추지 않는다
   hitstop(ms) { const now = performance.now(); if (ms < 80 || now - (this.lastStop || 0) < 500) return; this.lastStop = now; this.freeze = 0.03; }
@@ -1365,18 +1571,20 @@ class Game {
   onDefeat(e) {
     this.stats.kills++; if (this.has('vital')) this.hero.heal(3); if (this.endless) this.endless.onKill(e);
     const hh = e.head();
+    if (!this.inn) this.drop(e);
+    if (e.K.mid) this.fx.later(1.1, () => this.tell('mid', () => this.folk.forEach(f => f.leave())));
     if (e.K.seal) { this.sureBreak = true; this.fx.text(hh[0], hh[1] - 40, '봉인 해제 — 다음 파계 확정', RED, 0.8); }
     if (e.K.catcher) { this.chainPower = true; this.fx.text(hh[0], hh[1] - 40, '연쇄력 상승', RED, 0.8); }
-    if (!this.endless && this.enemies.every(o => o.dead)) { this.slow = 0.25; this.fx.later(0.9, () => this.chapterClear()); }
+    if (!this.endless && this.enemies.every(o => o.dead)) { this.slow = 0.25; this.fx.later(1.0, () => this.tell('clear', () => this.chapterClear())); }
   }
   chapterClear() {
-    if (this.mode !== 'play') return;
+    if (this.mode !== 'play') return; this.gatherAll();
     const ch = this.stage.chapter, m = this.meta, grade = gradeOf(this.combo.peak), d = this.stage.def;
     this.heroHp = Math.min(this.maxhp, this.hero.hp + 20); this.stats.cleared++;
     m.cleared = Math.max(m.cleared, ch + 1); if (!m.grades[ch] || GRADES.indexOf(grade) < GRADES.indexOf(m.grades[ch])) m.grades[ch] = grade;
     const c = { t: this.cs.t, hits: this.cs.hits, yh: this.cs.yh, breaks: this.stats.breaks - this.cs.breaks, grade }, ch3 = CHALLENGE[d.star];
     const got = [true, c.t <= parTime(d), ch3.ok(c)], before = m.stars[ch] || [false, false, false], fresh = got.filter((v, i) => v && !before[i]).length;
-    m.stars[ch] = got.map((v, i) => v || before[i]); m.ink += fresh * 30;
+    m.stars[ch] = got.map((v, i) => v || before[i]); m.ink += fresh * 30; this.bank(this.earned(false));
     this.lastStars = { ch, got, fresh, lines: [`장 깨기`, `${parTime(d)}초 안에 (${Math.round(c.t)}초)`, ch3.text] };
     this.saveMeta();
     const ec = d.endCut, last = ch >= CHAPTERS.length - 1, next = () => { if (last) { this.endRun(true); this.mode = 'win'; } else this.offerPick(); };
@@ -1386,30 +1594,35 @@ class Game {
     const c = this.choices[i]; if (!c) return; this.bigup.push(c.id); sound.gong();
     if (!this.meta.seen.includes(c.id)) { this.meta.seen.push(c.id); this.saveMeta(); }
     if (this.pendingStart !== null) { const ch = this.pendingStart; this.pendingStart = null; this.goChapter(ch); return; }
-    this.goChapter(this.stage.chapter + 1);
+    this.goInn(this.stage.chapter + 1);
   }
   pickHit(p) { for (let i = 0; i < 3; i++) { const x = (W - 960) / 2 + 90 + i * 270; if (p.x > x && p.x < x + 240 && p.y > 150 && p.y < 430) return i; } return -1; }
   saveBest(win) { if (this.endless) return; const r = { win, ch: this.stage.chapter + 1, combo: this.combo.best, kills: this.stats.kills }; const b = this.best; if (!b || (r.win && !b.win) || r.kills > b.kills) { this.best = r; store.set('best', r); } }
   showHint() { if (this.hint || this.tut || this.time < (this.hintGap || 0)) return; this.hintGap = this.time + 0.5; for (const h of HINTS) if (!this.seenHints.has(h.id) && h.when(this)) { this.hint = h; this.hintT = 2.8; this.hintGap = this.time + 14; this.seenHints.add(h.id); store.set('hints', [...this.seenHints]); return; } }
   update(rdt) {
     this.input.update(rdt);
+    if (this.mode === 'talk') { this.dialog.update(rdt); this.input.take(); return; }
     if (this.mode !== 'play') { this.input.take(); return; }
     if (this.cut) { this.cut.t += rdt; if (this.cut.t > 1.05) { this.cut = null; if (this.afterCut) { const f = this.afterCut; this.afterCut = null; f(); } } return; }
     let dt = rdt; if (this.slow > 0) { this.slow -= rdt; dt = rdt * 0.3; }
     this.time += dt; this.stats.time += rdt; this.cs.t += rdt;
-    for (const ev of this.input.take()) this.hero.handle(ev);
+    for (const ev of this.input.take()) if (!(this.inn && ev === 'tap' && this.inn.tap())) this.hero.handle(ev); else break;
+    if (this.mode !== 'play') return;
+    this.stage.weather.update(rdt, this.stage.sceneOf(this.stage.panelOf(this.hero.x)).weather);
     this.fx.update(dt); this.combo.update(dt); this.shk *= Math.pow(0.02, rdt);
     if (this.storyT > 0) this.storyT -= rdt; else if (this.hint) { this.hintT -= rdt; if (this.hintT <= 0) this.hint = null; } else this.showHint();
     if (this.freeze > 0) { this.freeze -= rdt; return; }
     if (this.tut) this.tut.update(rdt);
     this.hero.update(dt);
+    for (const f of this.folk) f.update(dt); for (const it of this.items) it.update(dt); if (this.items.length) this.items = this.items.filter(q => q.life > 0);
+    if (this.inn) { this.inn.update(rdt); if (this.mode !== 'play') return; }
     for (const e of this.enemies) e.update(dt);
     for (const p of this.projectiles) p.update(dt); this.projectiles = this.projectiles.filter(p => p.life > 0);
     const p = this.stage.panelOf(this.hero.x);
     if (p < this.stage.last && !this.stage.borders[p].broken && this.stage.remaining(p) === 0 && this.hero.x > this.stage.panelX(p + 1) - 60) this.stage.breakBorder(p, 260, false);
     if (this.endless) { this.endless.update(dt); this.enemies = this.enemies.filter(e => !e.dead || e.fade > 0); } else this.reinforce(p);
     if (!this.midShown && p === midPanel(this.stage.def)) { const mb = this.enemies.find(e => e.K.mid && !e.dead); this.midShown = true; if (mb) { this.fx.banner('중간 보스', mb.K.title); sound.bossWarn(); } }
-    if (!this.bossShown && p === this.stage.last) { this.bossShown = true; const bc = this.stage.def.bossCut, b = this.enemies.find(e => e.K === KINDS[this.stage.def.boss]); if (bc && this.imgs[bc[0]]) this.cutin(bc[0], bc[1]); else if (b) this.fx.banner(b.K.title.split(' ').pop(), b.K.title); }
+    if (!this.bossShown && p === this.stage.last) { this.bossShown = true; const bc = this.stage.def.bossCut, b = this.enemies.find(e => e.K === KINDS[this.stage.def.boss]); if (bc && this.imgs[bc[0]]) { this.cutin(bc[0], bc[1]); this.afterCut = () => this.tell('boss'); } else if (b) this.fx.banner(b.K.title.split(' ').pop(), b.K.title); }
     const [x0, x1] = this.stage.heroBounds();
     this.cam += (clamp(this.hero.x - W * 0.42, x0, x1 - W) - this.cam) * Math.min(1, rdt * 6);
   }
@@ -1419,22 +1632,28 @@ class Game {
     if (this.punch) { const pk = 1 - (performance.now() - this.punch.t) / 110; if (pk > 0) { const z = 1 + 0.028 * pk; ctx.translate(this.punch.x, this.punch.y); ctx.scale(z, z); ctx.translate(-this.punch.x, -this.punch.y); } else this.punch = null; }
     this.stage.draw(this.cam);
     if (this.mode !== 'title') {
-      const actors = [this.hero, ...this.enemies.filter(e => !e.dead || e.fade > 0)].sort((a, b) => a.y - b.y);
+      const actors = [this.hero, ...this.folk, ...(this.inn ? this.inn.folk : []), ...this.enemies.filter(e => !e.dead || e.fade > 0)].sort((a, b) => a.y - b.y);
       for (const a of actors) a.shadow();
       for (const a of actors) a.draw();
+      for (const it of this.items) it.draw();
       for (const p of this.projectiles) p.draw();
       this.fx.draw(this.cam);
+      this.stage.weather.draw();
     }
     this.stage.drawFore(this.cam);
     ctx.restore();
     if (PAPER_FX) ctx.drawImage(PAPER_FX, 0, 0);
     if (this.flash > 0) { ctx.save(); const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.7); vg.addColorStop(0, 'rgba(23,23,25,0)'); vg.addColorStop(1, 'rgba(23,23,25,0.45)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); ctx.restore(); this.flash = 0; }
-    if (this.mode !== 'title' && this.mode !== 'shop' && this.mode !== 'loading') this.drawUI();
+    if (!['title', 'shop', 'loading', 'talk', 'forge'].includes(this.mode)) { if (this.inn) this.inn.drawUI(); this.drawUI(); }
     if (this.cut) this.drawCut();
     if (this.mode !== 'play') this.drawOverlay();
   }
   drawUI() {
     const h = this.hero; ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    if (!this.inn) this.drawHud(h);
+    this.drawPads(h); ctx.restore();
+  }
+  drawHud(h) {
     ctx.fillStyle = INK; ctx.fillRect(22, 24, 250, 18); ctx.fillStyle = RED; ctx.fillRect(25, 27, 244 * h.hp / h.maxhp, 12); ctx.fillStyle = 'rgba(255,220,200,0.5)'; ctx.fillRect(25, 27, 244 * h.hp / h.maxhp, 3);
     ctx.fillStyle = INK; ctx.fillRect(22, 46, 180, 12); ctx.fillStyle = h.gauge >= 100 ? (((performance.now() / 120) | 0) % 2 ? '#d9b45a' : '#f0d98a') : '#c9a24a'; ctx.fillRect(24, 48, 176 * h.gauge / 100, 8);
     ctx.font = "17px 'Noto Serif KR'"; ctx.fillStyle = INK; ctx.fillText('진무혁', 282, 34); ctx.font = "12px 'Noto Serif KR'"; ctx.fillText(h.gauge >= 100 ? '기 가득 — 1초 누르기: 묵천붕계' : '기', 210, 52);
@@ -1442,7 +1661,6 @@ class Game {
     const p = this.stage.panelOf(h.x), d = this.stage.def; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(233,223,198,0.72)'; ctx.fillRect(W / 2 - 118, 14, 236, 54); ctx.fillRect(276, 22, 58, 24); ctx.fillStyle = INK; ctx.font = "17px 'Noto Serif KR'"; ctx.textAlign = 'left'; ctx.fillText('진무혁', 282, 34); ctx.textAlign = 'center'; ctx.font = "15px 'Noto Serif KR'"; ctx.fillText(d.name, W / 2, 30);
     if (this.endless) { ctx.font = "18px 'Noto Serif KR'"; ctx.fillStyle = RED; ctx.fillText(`제 ${this.endless.wave}파 · 점수 ${this.endless.total}`, W / 2, 54); }
     else for (let i = 0; i < this.stage.n; i++) { ctx.font = "18px 'Noto Serif KR'"; ctx.fillStyle = i === p ? RED : 'rgba(23,23,25,0.35)'; ctx.fillText(i === midPanel(d) ? '◆' : i === this.stage.last ? '■' : String(i + 1), W / 2 - (this.stage.n - 1) * 15 + i * 30, 54); }
-    ctx.globalAlpha = 0.55; ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(W - 44, 30, 20, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = CREAM; ctx.fillRect(W - 51, 21, 5, 18); ctx.fillRect(W - 42, 21, 5, 18);
     const boss = this.enemies.find(e => e.K.boss && !e.dead && e.active);
     if (boss) { const bw = 420, bx = W / 2 - bw / 2; ctx.fillStyle = INK; ctx.fillRect(bx, 66, bw, 14); ctx.fillStyle = RED; ctx.fillRect(bx + 3, 69, (bw - 6) * Math.max(0, boss.hp) / boss.maxhp, 8); if (boss.iron) { ctx.fillStyle = 'rgba(243,234,214,0.5)'; ctx.fillRect(bx + 3, 69, bw - 6, 3); } ctx.font = "13px 'Noto Serif KR'"; ctx.fillStyle = INK; ctx.fillText(boss.K.title + (boss.iron ? ' — ' + (boss.ironName || '방어') + ' 전' : ''), W / 2, 92); }
     const c = this.combo;
@@ -1451,16 +1669,18 @@ class Game {
     const st = d.story;
     if (this.storyT > 0 && st && this.storyT < 4.4) { ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, this.storyT, (4.4 - this.storyT) * 2); ctx.fillStyle = 'rgba(23,23,25,0.82)'; ctx.fillRect(W / 2 - 330, 104, 660, 62); ctx.fillStyle = CREAM; ctx.font = "16px 'Noto Serif KR'"; st.forEach((l, i) => ctx.fillText(l, W / 2, 128 + i * 24)); ctx.globalAlpha = 1; }
     else if (this.hint) { ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, this.hintT); ctx.font = "14px 'Noto Serif KR'"; const hw = ctx.measureText(this.hint.text).width + 28; ctx.fillStyle = 'rgba(23,23,25,0.55)'; ctx.fillRect(W / 2 - hw / 2, 106, hw, 26); ctx.fillStyle = CREAM; ctx.fillText(this.hint.text, W / 2, 120); ctx.globalAlpha = 1; }
+  }
+  drawPads(h) {
+    ctx.globalAlpha = 0.55; ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(W - 44, 30, 20, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = CREAM; ctx.fillRect(W - 51, 21, 5, 18); ctx.fillRect(W - 42, 21, 5, 18);
     const inp = this.input; ctx.globalAlpha = 0.5;
     if (inp.stick) { ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(inp.stick.ox, inp.stick.oy, 46, 0, 7); ctx.stroke(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(clamp(inp.stick.x, inp.stick.ox - 46, inp.stick.ox + 46), clamp(inp.stick.y, inp.stick.oy - 46, inp.stick.oy + 46), 20, 0, 7); ctx.fill(); }
-    const bx = W - 104, by = H - 104; const br = h.breath, now = br && br.t >= br.dur - br.win; ctx.globalAlpha = now ? 0.95 : 0.6; ctx.fillStyle = now || inp.pad || inp.kb ? RED : INK; ctx.beginPath(); ctx.arc(bx, by, now ? 64 : 56, 0, 7); ctx.fill();
+    const bx = W - 104, by = H - 104; const br = h.breath, now = br && br.t >= br.dur - br.win; ctx.globalAlpha = now ? 0.95 : 0.6; ctx.fillStyle = now || (this.inn && this.inn.near) || inp.pad || inp.kb ? RED : INK; ctx.beginPath(); ctx.arc(bx, by, now ? 64 : 56, 0, 7); ctx.fill();
     if (inp.holding && inp.holdT > 0.22) { ctx.strokeStyle = h.gauge >= 100 && inp.holdT >= 1 ? '#f0d98a' : CREAM; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(bx, by, 64, -1.57, -1.57 + Math.min(1, inp.holdT) * 6.28); ctx.stroke(); }
-    ctx.globalAlpha = 1; ctx.fillStyle = CREAM; ctx.textAlign = 'center'; ctx.font = "22px 'Noto Serif KR'"; ctx.fillText(now ? '지금!' : '공격', bx, by);
+    ctx.globalAlpha = 1; ctx.fillStyle = CREAM; ctx.textAlign = 'center'; ctx.font = "22px 'Noto Serif KR'"; ctx.fillText(now ? '지금!' : this.inn && this.inn.near ? '대화' : '공격', bx, by);
     if (now) { ctx.fillStyle = RED; const f = h.face, words = this.tut ? ['승룡', '진천', '관천', '회선'] : null; [[0, -1], [0, 1], [f, 0], [-f, 0]].forEach(([ax, ay], i) => { const px = bx + ax * 80, py = by + ay * 80; ctx.beginPath(); ctx.moveTo(px + ax * 11, py + ay * 11); ctx.lineTo(px + ay * 9 - ax * 3, py + ax * 9 - ay * 3); ctx.lineTo(px - ay * 9 - ax * 3, py - ax * 9 - ay * 3); ctx.fill(); if (words) { ctx.font = "14px 'Noto Serif KR'"; ctx.fillText(words[i], ax ? (ax > 0 ? W - 22 : bx - 104) : ay > 0 ? bx - 40 : bx, ax ? by - 20 : ay > 0 ? H - 20 : by - 100); } }); ctx.fillStyle = CREAM; }
     if (this.tut) this.tut.draw();
     ctx.globalAlpha = 0.55; ctx.fillStyle = inp.jumpFlash > 0 ? RED : INK; ctx.beginPath(); ctx.arc(JUMP_BTN.x, JUMP_BTN.y, JUMP_BTN.r, 0, 7); ctx.fill();
     ctx.globalAlpha = 1; ctx.fillStyle = CREAM; ctx.font = "22px 'Noto Serif KR'"; ctx.font = "18px 'Noto Serif KR'"; ctx.fillText('점프', JUMP_BTN.x, JUMP_BTN.y);
-    ctx.restore();
   }
   drawCut() {
     const k = this.cut.t, img = this.imgs[this.cut.img]; ctx.save(); ctx.fillStyle = `rgba(23,23,25,${Math.min(0.72, k * 3)})`; ctx.fillRect(0, 0, W, H);
@@ -1502,6 +1722,20 @@ class Game {
         ctx.fillStyle = RED; ctx.font = "26px 'Noto Serif KR'"; ctx.fillText(it.name, x + 125, 215); ctx.fillStyle = INK; ctx.font = "15px 'Noto Serif KR'"; wrap(it.desc, x + 125, 262, 200, 22);
         ctx.font = "20px 'Noto Serif KR'"; ctx.fillStyle = it.done ? '#6b8f7a' : this.meta.ink >= it.cost ? INK : '#9a8f7a'; ctx.fillText(it.done ? '익힘' : it.cost === 0 ? '무료' : `먹 ${it.cost}`, x + 125, 392); });
       ctx.fillStyle = '#c9bfa6'; ctx.font = "15px 'Noto Serif KR'"; ctx.fillText('바깥을 누르면 돌아간다', W / 2, 470);
+    } else if (this.mode === 'talk') {
+      this.dialog.draw(this.imgs.faces);
+    } else if (this.mode === 'forge') {
+      const m = this.meta, DIR = { up: '위', down: '아래', fwd: '앞', back: '뒤' }; dim(); ctx.fillStyle = CREAM; ctx.font = "32px 'Noto Serif KR'"; ctx.fillText('무공서 합성', W / 2, 52);
+      ctx.textAlign = 'left'; PIECES.forEach((P, i) => { const x = W / 2 - 200 + i * 108; seal(P, x, 88, 15); ctx.fillStyle = CREAM; ctx.font = "19px 'Noto Serif KR'"; ctx.fillText(m.pieces[P.id] || 0, x + 24, 95); }); ctx.textAlign = 'center';
+      for (const { a, x, y, w, h } of this.forgeCards()) {
+        const own = m.arts.includes(a.id), on = m.slots[a.dir] === a.id, cost = costOf(a), can = Object.entries(cost).every(([k, n]) => (m.pieces[k] || 0) >= n), cx = x + w / 2, fresh = this.made && this.made.id === a.id && performance.now() - this.made.t < 700;
+        btn(x, y, w, h, own ? PAPER : can ? '#d8cba6' : '#4a4740', on || fresh ? RED : INK); if (on) { ctx.strokeStyle = RED; ctx.lineWidth = 5; ctx.strokeRect(x + 3, y + 3, w - 6, h - 6); }
+        a.pair.forEach((k, i) => seal(PIECE[k], cx - 28 + i * 56, y + 30, 15)); ctx.fillStyle = own || can ? INK : '#a39c8a'; ctx.font = "20px 'Noto Serif KR'"; ctx.fillText('+', cx, y + 37);
+        ctx.font = "21px 'Noto Serif KR'"; ctx.fillStyle = own ? RED : can ? INK : '#a39c8a'; ctx.fillText(a.name, cx, y + 76); ctx.font = "13px 'Noto Serif KR'"; ctx.fillStyle = own || can ? '#5a5348' : '#8d8778'; ctx.fillText(`연환 때 ${DIR[a.dir]}로 밀기`, cx, y + 96);
+        ctx.font = "14px 'Noto Serif KR'"; ctx.fillStyle = own || can ? INK : '#a39c8a'; wrap(a.desc, cx, y + 118, w - 24, 18);
+        ctx.font = "14px 'Noto Serif KR'"; ctx.fillStyle = on ? RED : own ? '#4f7a4a' : can ? RED : '#a39c8a'; ctx.fillText(on ? '쓰는 중' : own ? '눌러서 쓰기' : can ? '눌러서 합성' : Object.entries(cost).map(([k, n]) => `${PIECE[k].n} ${m.pieces[k] || 0}/${n}`).join(' · '), cx, y + h - 14);
+      }
+      ctx.fillStyle = '#c9bfa6'; ctx.font = "14px 'Noto Serif KR'"; ctx.fillText('바깥을 누르면 돌아간다', W / 2, 512);
     } else if (this.mode === 'pick') {
       dim(); const ls = this.lastStars; if (ls && this.pendingStart === null) { ctx.font = "16px 'Noto Serif KR'"; ctx.fillStyle = '#e9c46a'; ctx.fillText(`${CHAPTERS[ls.ch].name.split(' · ')[0]} 별  ` + ls.got.map((v, i) => (v ? '★ ' : '☆ ') + ls.lines[i]).join('   ') + (ls.fresh ? `   (새 별 +${ls.fresh * 30} 먹)` : ''), W / 2, 50); }
       ctx.fillStyle = CREAM; ctx.font = "38px 'Noto Serif KR'"; ctx.fillText('비급을 하나 고르라', W / 2, 100); ctx.font = "15px 'Noto Serif KR'"; ctx.fillText('고른 비급은 이번 판 끝까지 기술의 규칙을 바꾼다', W / 2, 130);
@@ -1537,7 +1771,7 @@ function wrap(text, x, y, maxW, lh) { const words = text.split(' '); let line = 
 // ================= 시작 =================
 let game;
 ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0); ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H); ctx.fillStyle = CREAM; ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.fillText('먹을 가는 중…', W / 2, H / 2);
-const names = ['bg1', 'cut1', 'cut3', 'cut4', 'title', 'icons'];
+const names = ['bg1', 'faces', 'cut1', 'cut3', 'cut4', 'title', 'icons'];
 Promise.all([...names.map(n => load('img/' + n + '.webp')), fetch('img/sprites.json').then(r => r.json()), document.fonts ? document.fonts.load("40px 'Black Han Sans'").catch(() => 0) : 0, document.fonts ? document.fonts.load("20px 'Noto Serif KR'").catch(() => 0) : 0]).then(async r => {
   const imgs = {}; names.forEach((n, i) => { if (r[i]) imgs[n] = r[i]; });
   SPR = new Sprites(r[names.length]); ICONS = imgs.icons; initTextures();
