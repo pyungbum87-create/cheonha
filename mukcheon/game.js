@@ -9,7 +9,7 @@ let scale = 1, dpr = 1;
 function fit() {
   const vw = (window.visualViewport ? visualViewport.width : innerWidth), vh = (window.visualViewport ? visualViewport.height : innerHeight);
   const nw = Math.round(clamp(H * vw / Math.max(1, vh), 960, 1280));
-  if (nw !== W) { W = nw; if (typeof JUMP_BTN !== 'undefined') { JUMP_BTN.x = W - 228; } if (PAPER_FX) initTextures(); }
+  if (nw !== W) { W = nw; if (PAPER_FX) initTextures(); }
   dpr = Math.min(devicePixelRatio || 1, 2); scale = Math.min(vw / W, vh / H); cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px';
   const ox = window.visualViewport ? visualViewport.offsetLeft : 0, oy = window.visualViewport ? visualViewport.offsetTop : 0;
   cv.style.left = Math.round(ox + (vw - W * scale) / 2) + 'px'; cv.style.top = Math.round(oy + (vh - H * scale) / 2) + 'px'; cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr); }
@@ -109,7 +109,9 @@ class Sprites {
     ctx.restore();
   }
 }
-const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+// 웹 주소로 열 때는 판 번호를 붙여, 휴대폰에 남은 옛 파일 대신 새 파일을 받게 한다
+const BUILD = '12.22-다', fresh = src => /github\.io$/.test(location.hostname) ? src + '?v=' + encodeURIComponent(BUILD) : src;
+const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = fresh(src); });
 
 // ================= 질감 =================
 let PAPER_FX = null;
@@ -212,7 +214,7 @@ class Input {
       if (Math.hypot(p.x - (W - 44), p.y - 30) < 30) { game.pause(); e.preventDefault(); return; }
       if (game.tut && game.tut.skipHit(p)) { game.tut.finish(); return; }
       if (game.cut) { game.cut.t = Math.max(game.cut.t, 0.95); return; }
-      if (Math.hypot(p.x - JUMP_BTN.x, p.y - JUMP_BTN.y) < JUMP_BTN.r + 8) { this.events.push('jump'); this.jumpFlash = 0.15; e.preventDefault(); return; }
+      const pad = PADS.find(b => b.on() && Math.hypot(p.x - (W - b.dx), p.y - (H - b.dy)) < b.r + 7); if (pad) { this.events.push(pad.send()); pad.lit = 0.15; e.preventDefault(); return; }
       if (p.x < W * 0.45 && !this.stick) this.stick = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y };
       else if (!this.pad) { this.pad = { id: e.pointerId, ox: p.x, oy: p.y, swiped: false }; this.press(); }
       e.preventDefault();
@@ -237,13 +239,13 @@ class Input {
       if (game.mode !== 'play') { if (['Enter', 'Space', 'KeyJ', 'KeyX', 'Digit1', 'Digit2', 'Digit3'].includes(e.code)) game.key(e.code); return; }
       if (e.code === 'KeyJ') { this.press(); this.kb = true; }
       if (e.code === 'Space' || e.code === 'KeyX') this.events.push('jump');
-      const map = { KeyK: 'up', KeyL: 'back', KeyU: 'fwd', KeyI: 'down' }; if (map[e.code]) this.events.push(map[e.code]);
+      const map = { KeyK: 'up', KeyL: 'back', KeyU: 'fwd', KeyI: 'down', KeyO: { hold: 1 } }; if (map[e.code]) this.events.push(map[e.code]);
     });
     addEventListener('keyup', e => { this.keys[e.code] = false; if (e.code === 'KeyJ' && this.kb) { this.lift(); this.holding = false; this.kb = false; } });
     addEventListener('blur', () => { this.keys = {}; });
   }
   update(dt) {
-    if (this.holding) this.holdT += dt; this.jumpFlash = Math.max(0, (this.jumpFlash || 0) - dt);
+    if (this.holding) this.holdT += dt; for (const b of PADS) b.lit = Math.max(0, b.lit - dt);
     let x = 0, y = 0; const k = this.keys;
     if (k.ArrowLeft || k.KeyA) x -= 1; if (k.ArrowRight || k.KeyD) x += 1; if (k.ArrowUp || k.KeyW) y -= 1; if (k.ArrowDown || k.KeyS) y += 1;
     if (this.stick) { const dx = this.stick.x - this.stick.ox, dy = this.stick.y - this.stick.oy, m = Math.hypot(dx, dy); if (m > 8) { x = dx / Math.max(m, 46); y = dy / Math.max(m, 46); } }
@@ -256,7 +258,16 @@ class Input {
 }
 
 // ================= 비급 =================
-const JUMP_BTN = { x: W - 228, y: H - 66, r: 40 };
+// 공격 버튼을 둘러싼 기술 버튼. 피시의 K·U·L·I 를 손가락으로 누르는 자리이고, 연환의 '지금!' 순간에는 같은 자리가 네 갈래로 바뀐다
+const hotNow = () => { const b = game.hero.breath; return !!b && b.t >= b.dur - b.win; };
+const skillsOn = () => game.meta.opt.pad && !game.inn, branchName = d => (game.artOf(d) || { name: BRANCH[d][1] }).name;
+const PADS = [
+  { id: 'jump', dx: 228, dy: 66, r: 40, lit: 0, on: () => true, send: () => hotNow() && skillsOn() ? 'down' : 'jump', label: () => hotNow() && skillsOn() ? branchName('down') : '점프' },
+  { id: 'back', dx: 234, dy: 158, r: 36, lit: 0, on: skillsOn, send: () => 'back', label: () => hotNow() ? branchName('back') : '회피' },
+  { id: 'up', dx: 172, dy: 230, r: 36, lit: 0, on: skillsOn, send: () => game.hero.air ? 'down' : 'up', label: () => hotNow() ? branchName('up') : game.hero.air ? '찍기' : '띄우기' },
+  { id: 'fwd', dx: 82, dy: 246, r: 36, lit: 0, on: skillsOn, send: () => 'fwd', label: () => hotNow() ? branchName('fwd') : '돌진' },
+  { id: 'super', dx: 268, dy: 246, r: 40, lit: 0, gold: true, on: () => skillsOn() && game.hero.gauge >= 100 && !hotNow(), send: () => ({ hold: 1 }), label: () => '붕계' },
+];
 fit();
 const BIGUP = [
   { id: 'chain', name: '연쇄파경', desc: '날아간 적이 부딪힐 때 충격파가 터진다' },
@@ -353,7 +364,7 @@ class Hero extends Actor {
       this.buffer = null; if (this.pressed && this.state === 'attack' && this.t < 0.17) this.setState(this.air ? 'air' : 'idle'); }
     this.inputDir = Math.abs(g.input.move.x) > 0.3; if (this.inputDir) this.face = g.input.move.x > 0 ? 1 : -1;
     if (ev === 'jump') { if (!this.air && this.can()) { this.setState('air'); this.vz = 700; this.z = 1; this.airHits = 0; sound.whoosh(0.2); g.fx.dust(this.x, this.y); } else if (!this.air) this.queue(ev); return; }
-    if (ev === 'back') { if (this.can()) { this.setState('dodge'); this.inv = 0.34; this.vx = -this.face * 600; this.dodgeFrom = [this.x, this.y]; sound.whoosh(0.3); g.ai.onDodge(this); } else this.queue(ev); return; }
+    if (ev === 'back') { if (this.can()) { this.setState('dodge'); this.inv = 0.34; if (this.inputDir) this.face = -this.face; this.vx = -this.face * 600; this.dodgeFrom = [this.x, this.y]; sound.whoosh(0.3); g.ai.onDodge(this); } else this.queue(ev); return; }
     if (ev === 'fwd') { if (!this.air && this.can()) { this.attack('dash'); this.state = 'dash'; const sp = g.has('stride') ? 1000 : 720; this.vx = this.face * sp; } else if (!this.air) this.queue(ev); return; }
     if (ev === 'up') { if (!this.air && this.can()) this.attack('upper'); else if (!this.air) this.queue(ev); return; }
     if (ev === 'down') { if (this.air && this.can()) this.attack('spike'); return; }
@@ -1214,19 +1225,19 @@ class Endless {
 // ================= 대화 =================
 // 말하는 사람 얼굴 + 이름 + 한 글자씩 나오는 글. 누르면 글을 다 보여 주고, 다시 누르면 다음. 끝에 고르기(menu)를 붙일 수 있다
 class Talk {
-  constructor(lines, done, menu) { this.lines = lines; this.done = done; this.menu = menu; this.i = 0; this.t = 0; this.age = 0; }
+  constructor(lines, done, menu) { this.lines = lines; this.done = done; this.menu = menu; this.i = 0; this.t = 0; this.age = 0; this.rest = 0; }
   get line() { return this.lines[this.i]; }
   get full() { return this.t * 38 >= this.line[1].length; }
   get last() { return this.i >= this.lines.length - 1; }
-  update(dt) { this.t += dt; this.age += dt; }
+  update(dt) { this.t += dt; this.age += dt; this.rest = this.full ? this.rest + dt : 0; }
   buttons() { return this.menu && this.last && this.full ? this.menu.map(([label, act], i) => ({ label, act, x: 56 + i * 172, y: H - 80, w: 160, h: 44 })) : []; }
   tap(p) {
-    if (this.age < 0.15) return;
+    if (this.age < (this.menu ? 0.2 : 1)) return; // 싸우며 누르던 손이 첫 줄을 넘기지 않게 잠깐 받지 않는다
     if (p && p.x > W - 150 && p.y < 62 && !this.menu) { this.done(''); return; }
-    if (!this.full) { this.t = 99; return; }
+    if (!this.full) { this.t = 99; return; } if (this.rest < 0.35) return;
     const B = this.buttons(); if (B.length) { const b = p ? B.find(q => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h) : B[0]; if (b) { sound.gong(); this.done(b.act); } return; }
     if (this.last) { this.done(''); return; }
-    this.i++; this.t = 0; sound.tone(520, 480, 0.05, 0.04);
+    this.i++; this.t = 0; this.rest = 0; sound.tone(520, 480, 0.05, 0.04);
   }
   draw(faces) {
     const [who, text] = this.line, C = CAST[who], me = who === 'muhyeok', y = H - 176, h = 152, S = 236, fx = me ? 34 : W - 34 - S; ctx.save(); ctx.textBaseline = 'alphabetic';
@@ -1314,7 +1325,7 @@ const LESSONS = [
   { label: '왼쪽을 밀어 걷기', key: '방향키', spot: () => [150, H - 118], done: T => Math.abs(T.g.hero.x - T.x0) > 150 },
   { label: '톡톡 눌러 치기', key: 'J', foes: 1, spot: () => [W - 104, H - 104], done: T => T.g.combo.n >= 4 },
   { label: '고리가 과녁에 겹칠 때 톡', key: 'J', foes: 3, spot: () => [W - 104, H - 104], count: T => Math.min(3, T.g.cs.yh), done: T => T.g.cs.yh >= 3 },
-  { label: '「지금!」 때 버튼 밀기', key: 'K·I·U·L', foes: 3, spot: () => [W - 104, H - 104], goal: 2, enter: T => { T.g.cs.kinds = new Set(); }, count: T => Math.min(2, T.g.cs.kinds ? T.g.cs.kinds.size : 0), done: T => T.g.cs.kinds && T.g.cs.kinds.size >= 2 },
+  { get label() { return skillsOn() || game.meta.opt.pad ? '「지금!」 때 둘레 버튼 누르기' : '「지금!」 때 버튼 밀기'; }, key: 'K·I·U·L', foes: 3, spot: () => [W - 104, H - 104], goal: 2, enter: T => { T.g.cs.kinds = new Set(); }, count: T => Math.min(2, T.g.cs.kinds ? T.g.cs.kinds.size : 0), done: T => T.g.cs.kinds && T.g.cs.kinds.size >= 2 },
 ];
 class Tutorial {
   constructor(g) { this.g = g; this.x0 = g.hero.x; this.foes = []; this.t = 0; this.enter(0); }
@@ -1328,7 +1339,7 @@ class Tutorial {
     const L = LESSONS[this.i], [x, y] = L.spot(), pc = matchMedia('(hover: hover)').matches, pulse = (performance.now() / 700) % 1, left = x < W / 2; ctx.save(); ctx.textBaseline = 'middle';
     ctx.strokeStyle = RED; ctx.lineWidth = 5; ctx.globalAlpha = 1 - pulse; ctx.beginPath(); ctx.arc(x, y, 60 + pulse * 34, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
     if (left && !this.g.input.stick) { const q = Math.sin(performance.now() / 380) * 30; ctx.globalAlpha = 0.55; ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(x, y, 46, 0, 7); ctx.stroke(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x + q, y, 20, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
-    const text = L.label + (pc ? ` (${L.key})` : '') + (L.count ? `  ${L.count(this)}/${L.goal || 3}` : ''); ctx.font = "20px 'Noto Serif KR'"; const w = ctx.measureText(text).width + 32, bx = left ? 40 : W - 40 - w, by = y - 146;
+    const text = L.label + (pc ? ` (${L.key})` : '') + (L.count ? `  ${L.count(this)}/${L.goal || 3}` : ''); ctx.font = "20px 'Noto Serif KR'"; const w = ctx.measureText(text).width + 32, bx = left ? 40 : W - 40 - w, by = y - (left || !skillsOn() ? 146 : 240);
     ctx.fillStyle = 'rgba(23,23,25,0.84)'; ctx.fillRect(bx, by, w, 40); ctx.fillStyle = CREAM; ctx.textAlign = 'left'; ctx.fillText(text, bx + 16, by + 21);
     ctx.fillStyle = 'rgba(23,23,25,0.55)'; ctx.fillRect(W - 204, 14, 112, 32); ctx.fillStyle = CREAM; ctx.font = "15px 'Noto Serif KR'"; ctx.textAlign = 'center'; ctx.fillText('연습 건너뛰기', W - 148, 31); ctx.restore();
   }
@@ -1336,13 +1347,13 @@ class Tutorial {
 
 // ================= 게임 =================
 const HINTS = [
-  { id: 'jump', text: '점프 후 공중에서도 톡톡 — 아래로 밀면 낙천각', when: g => g.time > 9 },
+  { id: 'jump', text: '점프 후 공중에서도 톡톡 — 찍기로 내려찍는다', when: g => g.time > 9 },
   { id: 'palm', text: '4번째 진악장으로 적을 칸 테두리에 날려라', when: g => g.combo.best >= 4 },
   { id: 'hold', text: '길게 눌렀다 놓기 — 파계장', when: g => g.stats.breaks >= 1 },
-  { id: 'up', text: '위로 밀기 — 승천권! 떠오르면 톡톡 공중 연격', when: g => g.stage.chapter === 0 && g.stage.panelOf(g.hero.x) >= 1 },
-  { id: 'back', text: '뒤로 밀기 — 무영보. 공격 직전에 피하면 저스트 반류', when: g => g.stage.chapter === 0 && g.stage.panelOf(g.hero.x) >= 2 },
-  { id: 'down', text: '공중에서 아래로 밀기 — 낙천각', when: g => g.stage.chapter === 1 },
-  { id: 'fwd', text: '앞으로 밀기 — 추풍보 돌진', when: g => g.stage.chapter === 1 && g.stage.panelOf(g.hero.x) >= 1 },
+  { id: 'up', text: '띄우기(위로 밀기) — 떠오르면 톡톡 공중 연격', when: g => g.stage.chapter === 0 && g.stage.panelOf(g.hero.x) >= 1 },
+  { id: 'back', text: '회피(뒤로 밀기) — 맞기 직전에 피하면 반류', when: g => g.stage.chapter === 0 && g.stage.panelOf(g.hero.x) >= 2 },
+  { id: 'down', text: '공중에서 찍기(아래로 밀기) — 낙천각', when: g => g.stage.chapter === 1 },
+  { id: 'fwd', text: '돌진(앞으로 밀기) — 멀리 있는 적에게 파고든다', when: g => g.stage.chapter === 1 && g.stage.panelOf(g.hero.x) >= 1 },
   { id: 'piece', text: '무공서 조각 — 객잔에서 두 개를 합치면 연환 기술이 바뀐다', when: g => Object.values(g.meta.pieces).some(n => n > 0) },
   ...Object.entries(KINDS).filter(([, K]) => K.hint).map(([id, K]) => ({ id: 'k_' + id, text: K.hint, when: g => g.enemies.some(e => e.K === K && e.active && !e.dead) })),
 ];
@@ -1350,7 +1361,7 @@ class Game {
   constructor(imgs) {
     this.imgs = imgs; this.input = new Input(); this.mode = 'title'; this.best = store.get('best', null); this.seenHints = new Set(store.get('hints', []));
     this.meta = Object.assign({ ink: 0, cleared: 0, seen: [], costume: 'hero', owned: ['hero'], hpLv: 0, firstPick: false, grades: {}, stars: {}, endlessBest: 0 }, store.get('meta', {}));
-    this.meta.opt = Object.assign({ sfx: true, bgm: true, vib: true, shake: true }, this.meta.opt || {}); this.meta.stars = this.meta.stars || {};
+    this.meta.opt = Object.assign({ sfx: true, bgm: true, vib: true, shake: true, pad: true }, this.meta.opt || {}); this.meta.stars = this.meta.stars || {};
     this.meta.pieces = this.meta.pieces || {}; this.meta.arts = this.meta.arts || []; this.meta.slots = this.meta.slots || {}; this.meta.told = this.meta.told || {}; sound.setOpt(this.meta.opt);
     this.cs = { t: 0, hits: 0, yh: 0, breaks: 0 };
     this.newRun(0, true);
@@ -1392,10 +1403,11 @@ class Game {
     if (learn) this.tut = new Tutorial(this);
     this.folk = (def.folk || []).filter(f => !this.meta.told[ch + f.until]).map(f => Object.assign(new Folk(f.id, this.stage.panelX(f.panel) + f.x, f.y), { until: f.until }));
     this.inn = def.hub ? new Inn(this, this.innNext) : null;
-    if (def.hub) { this.hero.y = 420; } else if (def.endless) this.fx.banner('무한 대전', '끝없이 몰려온다 — 얼마나 버티나'); else this.fx.banner(def.name.split(' · ')[0], def.name.split(' · ')[1]);
+    if (def.hub) { this.hero.y = 420; } else if (def.endless) this.fx.banner('무한 대전', '끝없이 몰려온다 — 얼마나 버티나');
     this.bossShown = !def.boss; this.midShown = !def.mid; this.storyT = def.story && !(def.talk && !this.meta.told[ch + 'start']) ? 5.5 : 0;
-    const oc = def.openCut, cut = () => { if (oc && this.imgs[oc[0]] && this.mode === 'play' && !this.cut) this.cutin(oc[0], oc[1]); };
-    this.fx.later(1.4, () => this.tell('start', cut));
+    // 이야기가 있으면 적이 나오기 전에 먼저 다 듣고, 그다음 장 이름과 컷이 나오며 싸움이 시작된다
+    const oc = def.openCut, open = () => { this.quiet = false; if (def.hub || def.endless) return; const [a, b] = def.name.split(' · '); this.fx.banner(a, b); this.fx.later(1.4, () => { if (oc && this.imgs[oc[0]] && this.mode === 'play' && !this.cut) this.cutin(oc[0], oc[1]); }); };
+    this.owed = null; this.quiet = !!(def.talk && def.talk.start && !this.meta.told[ch + 'start']); if (this.quiet) this.fx.later(0.3, () => this.tell('start', open)); else open();
   }
   endTutorial() { this.tut = null; this.meta.tut = true; this.saveMeta(); if (this.inn) { this.enemies = []; this.hero.breakChain(); return; } this.cs = { t: 0, hits: 0, yh: 0, breaks: this.stats.breaks }; this.fx.banner('실전', '배운 대로 — 연환을 이어라'); }
   // 연환 고리의 길이와 성공 구간: 연습은 넉넉하게, 처음 두 번은 조금 넉넉하게
@@ -1460,6 +1472,7 @@ class Game {
     if (this.mode === 'talk') { this.dialog.tap(p); return; }
     if (this.mode === 'forge') { this.forgeClick(p); return; }
     if (this.mode === 'pause') { this.pauseClick(p); return; }
+    if (this.mode === 'book') { this.bookClick(p); return; }
     if (this.mode === 'over' || this.mode === 'win') { this.mode = 'title'; sound.gong(); }
   }
   // ---- 멈춤 · 설정 (소리·음악·진동·화면 흔들림) ----
@@ -1469,14 +1482,23 @@ class Game {
   pauseButtons() {
     const o = this.meta.opt, play = this.pauseFrom === 'play', x = W / 2 - 150, b = [];
     b.push(play ? { id: 'resume', label: '계속하기', y: 118 } : { id: 'learn', label: '연환 연습 다시 하기', y: 118 });
-    b.push({ id: 'sfx', label: `효과음 · ${o.sfx ? '켜짐' : '꺼짐'}`, y: 178 }, { id: 'bgm', label: `배경음악 · ${o.bgm ? '켜짐' : '꺼짐'}`, y: 232 }, { id: 'vib', label: `진동 · ${o.vib ? '켜짐' : '꺼짐'}`, y: 286 }, { id: 'shake', label: `화면 흔들림 · ${o.shake ? '켜짐' : '꺼짐'}`, y: 340 });
-    b.push(play ? { id: 'quit', label: '처음 화면으로', y: 410 } : { id: 'resume', label: '돌아가기', y: 410 });
-    return b.map(q => Object.assign(q, { x, w: 300, h: 44 }));
+    [['sfx', '효과음'], ['bgm', '배경음악'], ['vib', '진동'], ['shake', '화면 흔들림'], ['pad', '기술 버튼']].forEach(([id, n], i) => b.push({ id, label: `${n} · ${o[id] ? '켜짐' : '꺼짐'}`, x: W / 2 - 204 + (i % 2) * 208, y: 182 + ((i / 2) | 0) * 54, w: 200 }));
+    b.push({ id: 'book', label: '지난 이야기', x: W / 2 + 4, y: 290, w: 200 });
+    b.push(play ? { id: 'quit', label: '처음 화면으로', y: 372 } : { id: 'resume', label: '돌아가기', y: 372 });
+    return b.map(q => Object.assign({ x, w: 300, h: 44 }, q));
+  }
+  // 들은 이야기는 언제든 장마다 다시 읽는다
+  heard(ch) { const T = CHAPTERS[ch].talk; return T ? ['start', 'mid', 'boss', 'clear'].filter(k => T[k] && this.meta.told[ch + k]).flatMap(k => T[k]) : []; }
+  bookButtons() { return CHAPTERS.map((d, i) => ({ ch: i, label: d.name, open: this.heard(i).length > 0, x: W / 2 - 310 + (i % 2) * 316, y: 118 + ((i / 2) | 0) * 72, w: 304, h: 58 })); }
+  bookClick(p) {
+    const b = this.bookButtons().find(q => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h); if (!b) { this.mode = 'pause'; return; } if (!b.open) { sound.warn(); return; }
+    this.talk(this.heard(b.ch), () => { this.mode = 'book'; });
   }
   pauseClick(p) {
     const hit = this.pauseButtons().find(b => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h); if (!hit) return;
     const o = this.meta.opt;
     if (hit.id === 'resume') { this.closePause(); return; }
+    if (hit.id === 'book') { this.mode = 'book'; return; }
     if (hit.id === 'learn') { this.wantTut = true; this.newRun(0); return; }
     if (hit.id === 'quit') { this.mode = 'title'; this.newRun(0, true); return; }
     o[hit.id] = !o[hit.id]; sound.setOpt(o); this.saveMeta(); if (hit.id === 'vib' && o.vib) platform.vibrate(30); sound.gong();
@@ -1542,7 +1564,7 @@ class Game {
     this.meta.yhBest = Math.max(this.meta.yhBest || 0, yh);
     this.gatherAll(); this.bank(this.earned(win)); this.saveMeta(); this.saveBest(win);
   }
-  key(code) { if (this.mode === 'talk') { this.dialog.tap(); return; } if (this.mode === 'forge') { this.leaveMenu(); return; } if (this.mode === 'pick') { const i = { Digit1: 0, Digit2: 1, Digit3: 2 }[code]; if (i !== undefined) this.choose(i); return; } if (this.mode === 'title') { this.titleAct.go(); return; } if (this.mode === 'shop') { this.leaveMenu(); return; } this.click({ x: W / 2, y: H / 2 }); }
+  key(code) { if (this.mode === 'talk') { this.dialog.tap(); return; } if (this.mode === 'forge') { this.leaveMenu(); return; } if (this.mode === 'book') { this.mode = 'pause'; return; } if (this.mode === 'pick') { const i = { Digit1: 0, Digit2: 1, Digit3: 2 }[code]; if (i !== undefined) this.choose(i); return; } if (this.mode === 'title') { this.titleAct.go(); return; } if (this.mode === 'shop') { this.leaveMenu(); return; } this.click({ x: W / 2, y: H / 2 }); }
   punchAt(x, y) { if (this.meta.opt.shake) this.punch = { t: performance.now(), x: x - this.cam, y }; }
   // 화면 전체 멈춤은 큰 순간(파계·파갑·모아치기)에만 0.03초, 그것도 0.5초에 한 번까지. 보통 타격은 멈추지 않는다
   hitstop(ms) { const now = performance.now(); if (ms < 80 || now - (this.lastStop || 0) < 500) return; this.lastStop = now; this.freeze = 0.03; }
@@ -1572,7 +1594,7 @@ class Game {
     this.stats.kills++; if (this.has('vital')) this.hero.heal(3); if (this.endless) this.endless.onKill(e);
     const hh = e.head();
     if (!this.inn) this.drop(e);
-    if (e.K.mid) this.fx.later(1.1, () => this.tell('mid', () => this.folk.forEach(f => f.leave())));
+    if (e.K.mid) this.owed = { t: 0, panel: e.panel };
     if (e.K.seal) { this.sureBreak = true; this.fx.text(hh[0], hh[1] - 40, '봉인 해제 — 다음 파계 확정', RED, 0.8); }
     if (e.K.catcher) { this.chainPower = true; this.fx.text(hh[0], hh[1] - 40, '연쇄력 상승', RED, 0.8); }
     if (!this.endless && this.enemies.every(o => o.dead)) { this.slow = 0.25; this.fx.later(1.0, () => this.tell('clear', () => this.chapterClear())); }
@@ -1612,10 +1634,13 @@ class Game {
     this.fx.update(dt); this.combo.update(dt); this.shk *= Math.pow(0.02, rdt);
     if (this.storyT > 0) this.storyT -= rdt; else if (this.hint) { this.hintT -= rdt; if (this.hintT <= 0) this.hint = null; } else this.showHint();
     if (this.freeze > 0) { this.freeze -= rdt; return; }
-    if (this.tut) this.tut.update(rdt);
+    if (this.tut && !this.quiet) this.tut.update(rdt);
     this.hero.update(dt);
     for (const f of this.folk) f.update(dt); for (const it of this.items) it.update(dt); if (this.items.length) this.items = this.items.filter(q => q.life > 0);
     if (this.inn) { this.inn.update(rdt); if (this.mode !== 'play') return; }
+    if (this.quiet) return;
+    // 중간 보스 뒤 대화는 남은 적까지 다 쓰러진 뒤에 나온다
+    if (this.owed && this.stage.remaining(this.owed.panel) === 0 && (this.owed.t += rdt) > 0.9) { this.owed = null; this.tell('mid', () => this.folk.forEach(f => f.leave())); }
     for (const e of this.enemies) e.update(dt);
     for (const p of this.projectiles) p.update(dt); this.projectiles = this.projectiles.filter(p => p.life > 0);
     const p = this.stage.panelOf(this.hero.x);
@@ -1632,7 +1657,7 @@ class Game {
     if (this.punch) { const pk = 1 - (performance.now() - this.punch.t) / 110; if (pk > 0) { const z = 1 + 0.028 * pk; ctx.translate(this.punch.x, this.punch.y); ctx.scale(z, z); ctx.translate(-this.punch.x, -this.punch.y); } else this.punch = null; }
     this.stage.draw(this.cam);
     if (this.mode !== 'title') {
-      const actors = [this.hero, ...this.folk, ...(this.inn ? this.inn.folk : []), ...this.enemies.filter(e => !e.dead || e.fade > 0)].sort((a, b) => a.y - b.y);
+      const actors = [this.hero, ...this.folk, ...(this.inn ? this.inn.folk : []), ...(this.quiet ? [] : this.enemies.filter(e => !e.dead || e.fade > 0))].sort((a, b) => a.y - b.y);
       for (const a of actors) a.shadow();
       for (const a of actors) a.draw();
       for (const it of this.items) it.draw();
@@ -1644,7 +1669,7 @@ class Game {
     ctx.restore();
     if (PAPER_FX) ctx.drawImage(PAPER_FX, 0, 0);
     if (this.flash > 0) { ctx.save(); const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.7); vg.addColorStop(0, 'rgba(23,23,25,0)'); vg.addColorStop(1, 'rgba(23,23,25,0.45)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); ctx.restore(); this.flash = 0; }
-    if (!['title', 'shop', 'loading', 'talk', 'forge'].includes(this.mode)) { if (this.inn) this.inn.drawUI(); this.drawUI(); }
+    if (!['title', 'shop', 'loading', 'talk', 'forge', 'book'].includes(this.mode)) { if (this.inn) this.inn.drawUI(); this.drawUI(); }
     if (this.cut) this.drawCut();
     if (this.mode !== 'play') this.drawOverlay();
   }
@@ -1656,7 +1681,7 @@ class Game {
   drawHud(h) {
     ctx.fillStyle = INK; ctx.fillRect(22, 24, 250, 18); ctx.fillStyle = RED; ctx.fillRect(25, 27, 244 * h.hp / h.maxhp, 12); ctx.fillStyle = 'rgba(255,220,200,0.5)'; ctx.fillRect(25, 27, 244 * h.hp / h.maxhp, 3);
     ctx.fillStyle = INK; ctx.fillRect(22, 46, 180, 12); ctx.fillStyle = h.gauge >= 100 ? (((performance.now() / 120) | 0) % 2 ? '#d9b45a' : '#f0d98a') : '#c9a24a'; ctx.fillRect(24, 48, 176 * h.gauge / 100, 8);
-    ctx.font = "17px 'Noto Serif KR'"; ctx.fillStyle = INK; ctx.fillText('진무혁', 282, 34); ctx.font = "12px 'Noto Serif KR'"; ctx.fillText(h.gauge >= 100 ? '기 가득 — 1초 누르기: 묵천붕계' : '기', 210, 52);
+    ctx.font = "17px 'Noto Serif KR'"; ctx.fillStyle = INK; ctx.fillText('진무혁', 282, 34); ctx.font = "12px 'Noto Serif KR'"; ctx.fillText(h.gauge >= 100 ? '기 가득 — 묵천붕계' : '기', 210, 52);
     this.bigup.forEach((id, i) => drawIcon(BIGUP.findIndex(b => b.id === id), 24 + i * 30, 66, 26));
     const p = this.stage.panelOf(h.x), d = this.stage.def; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(233,223,198,0.72)'; ctx.fillRect(W / 2 - 118, 14, 236, 54); ctx.fillRect(276, 22, 58, 24); ctx.fillStyle = INK; ctx.font = "17px 'Noto Serif KR'"; ctx.textAlign = 'left'; ctx.fillText('진무혁', 282, 34); ctx.textAlign = 'center'; ctx.font = "15px 'Noto Serif KR'"; ctx.fillText(d.name, W / 2, 30);
     if (this.endless) { ctx.font = "18px 'Noto Serif KR'"; ctx.fillStyle = RED; ctx.fillText(`제 ${this.endless.wave}파 · 점수 ${this.endless.total}`, W / 2, 54); }
@@ -1677,10 +1702,13 @@ class Game {
     const bx = W - 104, by = H - 104; const br = h.breath, now = br && br.t >= br.dur - br.win; ctx.globalAlpha = now ? 0.95 : 0.6; ctx.fillStyle = now || (this.inn && this.inn.near) || inp.pad || inp.kb ? RED : INK; ctx.beginPath(); ctx.arc(bx, by, now ? 64 : 56, 0, 7); ctx.fill();
     if (inp.holding && inp.holdT > 0.22) { ctx.strokeStyle = h.gauge >= 100 && inp.holdT >= 1 ? '#f0d98a' : CREAM; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(bx, by, 64, -1.57, -1.57 + Math.min(1, inp.holdT) * 6.28); ctx.stroke(); }
     ctx.globalAlpha = 1; ctx.fillStyle = CREAM; ctx.textAlign = 'center'; ctx.font = "22px 'Noto Serif KR'"; ctx.fillText(now ? '지금!' : this.inn && this.inn.near ? '대화' : '공격', bx, by);
-    if (now) { ctx.fillStyle = RED; const f = h.face, words = this.tut ? ['승룡', '진천', '관천', '회선'] : null; [[0, -1], [0, 1], [f, 0], [-f, 0]].forEach(([ax, ay], i) => { const px = bx + ax * 80, py = by + ay * 80; ctx.beginPath(); ctx.moveTo(px + ax * 11, py + ay * 11); ctx.lineTo(px + ay * 9 - ax * 3, py + ax * 9 - ay * 3); ctx.lineTo(px - ay * 9 - ax * 3, py - ax * 9 - ay * 3); ctx.fill(); if (words) { ctx.font = "14px 'Noto Serif KR'"; ctx.fillText(words[i], ax ? (ax > 0 ? W - 22 : bx - 104) : ay > 0 ? bx - 40 : bx, ax ? by - 20 : ay > 0 ? H - 20 : by - 100); } }); ctx.fillStyle = CREAM; }
-    if (this.tut) this.tut.draw();
-    ctx.globalAlpha = 0.55; ctx.fillStyle = inp.jumpFlash > 0 ? RED : INK; ctx.beginPath(); ctx.arc(JUMP_BTN.x, JUMP_BTN.y, JUMP_BTN.r, 0, 7); ctx.fill();
-    ctx.globalAlpha = 1; ctx.fillStyle = CREAM; ctx.font = "22px 'Noto Serif KR'"; ctx.font = "18px 'Noto Serif KR'"; ctx.fillText('점프', JUMP_BTN.x, JUMP_BTN.y);
+    if (now && !skillsOn()) { ctx.fillStyle = RED; const f = h.face, words = this.tut ? ['승룡', '진천', '관천', '회선'] : null; [[0, -1], [0, 1], [f, 0], [-f, 0]].forEach(([ax, ay], i) => { const px = bx + ax * 80, py = by + ay * 80; ctx.beginPath(); ctx.moveTo(px + ax * 11, py + ay * 11); ctx.lineTo(px + ay * 9 - ax * 3, py + ax * 9 - ay * 3); ctx.lineTo(px - ay * 9 - ax * 3, py - ax * 9 - ay * 3); ctx.fill(); if (words) { ctx.font = "14px 'Noto Serif KR'"; ctx.fillText(words[i], ax ? (ax > 0 ? W - 22 : bx - 104) : ay > 0 ? bx - 40 : bx, ax ? by - 20 : ay > 0 ? H - 20 : by - 100); } }); ctx.fillStyle = CREAM; }
+    if (this.tut && !this.quiet) this.tut.draw();
+    for (const b of PADS) {
+      if (!b.on()) continue; const x = W - b.dx, y = H - b.dy, hot = now && skillsOn(), text = b.label();
+      ctx.globalAlpha = hot ? 0.92 : 0.5; ctx.fillStyle = b.lit > 0 || hot ? RED : b.gold ? '#8a6a1e' : INK; ctx.beginPath(); ctx.arc(x, y, b.r, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1; if (b.gold) { ctx.strokeStyle = '#f0d98a'; ctx.lineWidth = 3; ctx.stroke(); } ctx.fillStyle = CREAM; ctx.textAlign = 'center'; ctx.font = `${text.length > 2 ? 16 : 18}px 'Noto Serif KR'`; ctx.fillText(text, x, y);
+    }
   }
   drawCut() {
     const k = this.cut.t, img = this.imgs[this.cut.img]; ctx.save(); ctx.fillStyle = `rgba(23,23,25,${Math.min(0.72, k * 3)})`; ctx.fillRect(0, 0, W, H);
@@ -1746,8 +1774,12 @@ class Game {
     } else if (this.mode === 'pause') {
       const ti = this.pauseFrom === 'title' && this.imgs.title; if (ti) { const sc = Math.max(W / ti.width, H / ti.height); ctx.drawImage(ti, (W - ti.width * sc) / 2, (H - ti.height * sc) / 2, ti.width * sc, ti.height * sc); }
       dim(); ctx.fillStyle = CREAM; ctx.font = "34px 'Noto Serif KR'"; ctx.fillText(this.pauseFrom === 'play' ? '잠시 멈춤' : '설정', W / 2, 82);
-      for (const b of this.pauseButtons()) { btn(b.x, b.y, b.w, b.h, b.id === 'resume' ? PAPER : '#2a2826', b.id === 'resume' ? INK : '#8a7a5c'); ctx.fillStyle = b.id === 'resume' ? INK : CREAM; ctx.font = "18px 'Noto Serif KR'"; ctx.fillText(b.label, W / 2, b.y + 29); }
-      ctx.font = "13px 'Noto Serif KR'"; ctx.fillStyle = '#c9bfa6'; ctx.fillText(meter.line, W / 2, 490);
+      for (const b of this.pauseButtons()) { btn(b.x, b.y, b.w, b.h, b.id === 'resume' ? PAPER : '#2a2826', b.id === 'resume' ? INK : '#8a7a5c'); ctx.fillStyle = b.id === 'resume' ? INK : CREAM; ctx.font = "18px 'Noto Serif KR'"; ctx.fillText(b.label, b.x + b.w / 2, b.y + 29); }
+      ctx.font = "13px 'Noto Serif KR'"; ctx.fillStyle = '#c9bfa6'; ctx.fillText(meter.line + ' · ' + BUILD + '판', W / 2, 490);
+    } else if (this.mode === 'book') {
+      dim(); ctx.fillStyle = CREAM; ctx.font = "34px 'Noto Serif KR'"; ctx.fillText('지난 이야기', W / 2, 82);
+      for (const b of this.bookButtons()) { btn(b.x, b.y, b.w, b.h, b.open ? PAPER : '#2a2826', b.open ? INK : '#5c5444'); ctx.fillStyle = b.open ? INK : '#8d8778'; ctx.font = "19px 'Noto Serif KR'"; ctx.fillText(b.open ? b.label : b.label.split(' · ')[0] + ' · 아직 듣지 못함', b.x + b.w / 2, b.y + 36); }
+      ctx.font = "14px 'Noto Serif KR'"; ctx.fillStyle = '#c9bfa6'; ctx.fillText('바깥을 누르면 돌아간다', W / 2, 470);
     } else if (this.mode === 'loading') {
       dim(); ctx.fillStyle = CREAM; ctx.font = "24px 'Noto Serif KR'"; ctx.fillText('먹을 가는 중…', W / 2, H / 2 - 10); ctx.font = "16px 'Noto Serif KR'"; ctx.fillStyle = '#c9bfa6'; ctx.fillText(this.loadingDef.name, W / 2, H / 2 + 24);
     } else {
@@ -1772,7 +1804,7 @@ function wrap(text, x, y, maxW, lh) { const words = text.split(' '); let line = 
 let game;
 ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0); ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H); ctx.fillStyle = CREAM; ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.fillText('먹을 가는 중…', W / 2, H / 2);
 const names = ['bg1', 'faces', 'cut1', 'cut3', 'cut4', 'title', 'icons'];
-Promise.all([...names.map(n => load('img/' + n + '.webp')), fetch('img/sprites.json').then(r => r.json()), document.fonts ? document.fonts.load("40px 'Black Han Sans'").catch(() => 0) : 0, document.fonts ? document.fonts.load("20px 'Noto Serif KR'").catch(() => 0) : 0]).then(async r => {
+Promise.all([...names.map(n => load('img/' + n + '.webp')), fetch(fresh('img/sprites.json')).then(r => r.json()), document.fonts ? document.fonts.load("40px 'Black Han Sans'").catch(() => 0) : 0, document.fonts ? document.fonts.load("20px 'Noto Serif KR'").catch(() => 0) : 0]).then(async r => {
   const imgs = {}; names.forEach((n, i) => { if (r[i]) imgs[n] = r[i]; });
   SPR = new Sprites(r[names.length]); ICONS = imgs.icons; initTextures();
   const costume = (store.get('meta', {}) || {}).costume || 'hero';

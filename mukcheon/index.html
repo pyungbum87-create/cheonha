@@ -5,6 +5,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>묵천파권</title>
 <meta name="claude:search" content="모바일 가로 화면용 무협 벨트스크롤 액션 게임. 만화풍으로 그린 무인이 버튼 하나로 연타·띄우기·공중 콤보를 넣고, 날려 보낸 적이 다른 적을 쓰러뜨리며 만화 칸 테두리를 찢는다. 세 장을 지나며 비급을 골라 매 판 다른 무공을 쓰고 흑천맹 간부와 싸운다. 수묵화 배경과 만화 컷인이 나오는 로그라이트형 격투 게임.">
@@ -21,6 +22,9 @@ canvas{display:block;position:fixed;left:0;top:0;touch-action:none}
 <body>
 <canvas id="c"></canvas>
 <div id="rot">휴대폰을 가로로 돌려 주세요<br>묵천파권</div>
-<script src="game.js"></script>
+<script>
+// 저장된 옛 파일이 아니라 늘 최신 게임을 받는다
+(s=>{s.src='game.js'+(/github\.io$/.test(location.hostname)?'?t='+Math.floor(Date.now()/60000):'');document.body.appendChild(s)})(document.createElement('script'));
+</script>
 </body>
 </html>
