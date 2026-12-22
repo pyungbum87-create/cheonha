@@ -67,9 +67,9 @@ function heroCry(W) { const i = W.heroI; if (i === undefined || !W.alive[i] || W
   for (const S of W.squads) if (S.side === 0 && S.alive && Math.hypot(S.cx - W.x[i], S.cy - W.y[i]) < CRY.r) { if (!(S.cryT > 0)) { S.cryBase = S.dmgMul; S.dmgMul = S.cryBase * CRY.atk; } S.cryT = CRY.dur; addMorale(W, S, CRY.morale, "함성"); }
   W.fxq.push({ k: "cry", x: W.x[i], y: W.y[i], r: CRY.r }); }
 function cryTick(W, dt) { W.cryCd = Math.max(0, (W.cryCd || 0) - dt); for (const S of W.squads) if (S.cryT > 0) { S.cryT -= dt; if (S.cryT <= 0) { S.cryT = 0; S.dmgMul = S.cryBase; } } }
-const HERO_CMDS = { musou: W => heroMusou(W), dodge: W => heroDodge(W), cry: W => heroCry(W), heavy: W => heroHeavy(W) };
+const HERO_CMDS = { musou: W => heroMusou(W), dodge: W => heroDodge(W), cry: W => heroCry(W), heavy: W => heroHeavy(W), fleet: (W, c) => { if (W.naval) W.naval.command(W, c.o, c.ids); } };
 /* 일기토 강타 (2026-12-06 사장님 "무쌍만 한참 모아 쓰기"): 5초마다 앞쪽 넓게 크게 한 번, 밀쳐냄 + 무쌍 게이지 15 */
-function heroHeavy(W) { const i = W.heroI; if (i === undefined || !W.alive[i] || (W.heavyCd || 0) > 0) return; W.heavyCd = 5; const S = W.squads[W.heroS];
+function heroHeavy(W) { const i = W.heroI; if (i === undefined || !W.alive[i] || (W.heavyCd || 0) > 0 || W.def.ext) return; W.heavyCd = 5; const S = W.squads[W.heroS];
   const n = heroArc(W, i, S, 40, 3.4, 6 * (W.def.heroMul || 1), 240, 3); W.musou = Math.min(100, (W.musou || 0) + 15); W.hcd = 0.45;
   W.fxq.push({ k: "hslash", x: W.x[i], y: W.y[i], a: Math.atan2(W.fy[i], W.fx[i]), big: true, n }, { k: "skfx", tex: "sk_slash", col: [1, 0.85, 0.45], x: W.x[i] + W.fx[i] * 22, y: W.y[i] + W.fy[i] * 22, ang: Math.atan2(W.fy[i], W.fx[i]), size: 90 }); }
 /** 그 자리가 이 병사를 막는 벽 칸 안인가 (벽 충돌과 같은 규칙) */
@@ -98,7 +98,7 @@ function bossTick(W, dt) { // P1 적장 큰 한방: 0.75초 예고(붉은 원) �
       S.bx = W.x[m] + dx / dd * reach; S.by = W.y[m] + dy / dd * reach; S.bwT = el ? 0.55 : 0.75; S.perfUsed = 0; W.fxq.push({ k: "bwarn", x: S.bx, y: S.by, bi: m, dur: S.bwT, r: S.bR }); } }
 }
 function heroMusou(W) {
-  const i = W.heroI; if (i === undefined || W.musou < 100 || !W.alive[i] || W.die[i] > 0) return;
+  const i = W.heroI; if (i === undefined || W.def.ext || W.musou < 100 || !W.alive[i] || W.die[i] > 0) return;
   W.musou = 0; const n = heroArc(W, i, W.squads[W.heroS], 70, 7, 3 * (W.def.heroMul || 1), 260, 24); W.fxq.push({ k: "hmusou", x: W.x[i], y: W.y[i], n }); event(W, "hero_musou", { n });
 }
 function countDying(W, side) { let n = 0; for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.die[i] > 0 && W.side[i] === side) n++; return n; }
@@ -127,6 +127,7 @@ function landArrow(W, a) {
   // 시험 옵션: 방패병은 정면에서 오는 화살도 막음 (1 = 끔)
   if (CFG.orders.shieldArrowFront && CFG.orders.shieldArrowFront !== 1 && TYPES[W.type[t]] === "shield" && !T.routed && ((a.x0 - T.cx) * T.fx + (a.y0 - T.cy) * T.fy) > 0) dmg *= CFG.orders.shieldArrowFront;
   if (T.onWall && !W.squads[a.src].onWall) dmg *= 0.8; /* 성가퀴 뒤에 숨은 성벽 위 병사: 아래에서 쏜 화살은 덜 아프다 */
+  if (W.naval) dmg *= 0.3; /* 뱃전 방패에 숨어 쏜다 */
   applyDmg(W, t, dmg, W.squads[a.src], "arrow");
 }
 function hitUnit(W, i, t, S, mul) {
@@ -176,7 +177,7 @@ function unitDown(W, t, S) {
 }
 function separate(W) {
   buildGrid(W);
-  const gw = W.gw, gh = W.gh;
+  const gw = W.gw, gh = W.gh, calm = CrowdCalm.on(W);
   for (let i = 0; i < W.hi; i++) {
     if (!W.alive[i] || W.die[i] > 0) continue;
     const ri = CFG.units[TYPES[W.type[i]]].r;
@@ -185,9 +186,9 @@ function separate(W) {
       for (let ox = -1; ox <= 1; ox++) { const xx = cx + ox; if (xx < 0 || xx >= gw) continue;
         for (let j = W.grid[yy * gw + xx]; j !== -1 && n < 14; j = W.gnext[j]) { if (j === i || W.die[j] > 0 || (W.dodgeT > 0 && (i === W.heroI || j === W.heroI))) continue; n++; // 구르는 동안 병사 사이 통과 (벽·건물은 막힘)
           const dx = W.x[i] - W.x[j], dy = W.y[i] - W.y[j], d2 = dx * dx + dy * dy, rr = ri + CFG.units[TYPES[W.type[j]]].r;
-          if (d2 < rr * rr && d2 > 0.0001) { let k = 0.25; if (W.side[i] !== W.side[j]) { const di = W.squads[W.sq[i]].order.kind === "defend", dj = W.squads[W.sq[j]].order.kind === "defend"; k = di && !dj ? 0.12 : dj && !di ? 0.88 : 0.5; } // 방어 진형은 밀리지 않음
+          if (d2 < rr * rr * (calm ? 0.86 : 1) && d2 > 0.0001) { /* 후열 대기 판: 살짝 겹친 것까지 밀지 않아 떨림을 줄인다 */ let k = 0.25; if (W.side[i] !== W.side[j]) { const di = W.squads[W.sq[i]].order.kind === "defend", dj = W.squads[W.sq[j]].order.kind === "defend"; k = di && !dj ? 0.12 : dj && !di ? 0.88 : 0.5; } // 방어 진형은 밀리지 않음
             const d = Math.sqrt(d2), p = (rr - d) / d * k; W.x[i] += dx * p; W.y[i] += dy * p; } } } }
-    if (W.field && W.field.pinned(W, i)) continue; /* 성벽 위 고정 병사 */
+    if (W.naval && W.naval.pinned(W, i)) continue; if (W.field && W.field.pinned(W, i)) continue; /* 성벽 위 고정 병사 */
     // 지형 벽 밀어내기
     for (const w of W.walls) { const [x, y, ww, hh, , pass, kinds, only] = w; if (only && !(W.side[i] === only.side && only.kinds.has(TYPES[W.type[i]]))) continue; if (pass === W.side[i] && (!kinds || kinds.has(TYPES[W.type[i]]))) continue; /* only: 이 칸은 그 쪽 그 병종만 막음 */ if (W.x[i] > x - ri && W.x[i] < x + ww + ri && W.y[i] > y - ri && W.y[i] < y + hh + ri) {
       const l = W.x[i] - (x - ri), r = x + ww + ri - W.x[i], t = W.y[i] - (y - ri), b = y + hh + ri - W.y[i], m = Math.min(l, r, t, b);

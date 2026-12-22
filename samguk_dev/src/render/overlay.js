@@ -49,7 +49,7 @@ function drawOverlay(W) {
     { const hp0 = W.alive[W.heroI] ? W.hp[W.heroI] : 0; if (HURT.W !== W) { HURT.W = W; HURT.hp = hp0; } if (hp0 < HURT.hp - 0.5) { const big = HURT.hp - hp0 > 8; HURT.t = now; HURT.big = big; SFX.play("hurt"); if (big) { shake(160, 5); } } HURT.hp = hp0; // 주인공 피격: 화면 가장자리 붉게
       const ha = Math.max(0, 1 - (now - HURT.t) / 380) * (HURT.big ? 0.55 : 0.32) + (hp0 < CFG.units.hero.hp * 0.3 ? 0.12 + 0.06 * Math.sin(now / 160) : 0); if (ha > 0.01) { const vg = c.createRadialGradient(SW / 2, SH / 2, Math.min(SW, SH) * 0.35, SW / 2, SH / 2, Math.max(SW, SH) * 0.7); vg.addColorStop(0, "rgba(200,0,0,0)"); vg.addColorStop(1, `rgba(200,0,0,${ha})`); c.fillStyle = vg; c.fillRect(0, 0, SW, SH); } }
     for (let k = DUST.length - 1; k >= 0; k--) { const F = DUST[k], p = (now - F.t0) / F.dur; if (p >= 1) { DUST.splice(k, 1); continue; } const [fx, fy] = w2s(F.x, F.y); decDraw(c, F.k, fx, fy - p * 10 * cam.z, (F.w0 + (F.w1 - F.w0) * p) * cam.z, 0.9 * (1 - p)); }
-    skfxDraw(c, now); /* 장수 기술 효과 그림 */
+    skfxDraw(c, now); /* 장수 기술 효과 그림 */ if (W.naval) NavalPainter.over(c, W, now); SkillHud.draw(c, now);
     if (W.def.duel) { const hb = $("#heavyBtn"); if (hb) hb.style.setProperty("--cd", Math.min(1, (W.heavyCd || 0) / 5).toFixed(2)); } /* 강타 재사용 대기 */
     for (let k = OFX.length - 1; k >= 0; k--) { const F = OFX[k], p = (now - F.t0) / F.dur; if (p >= 1) { OFX.splice(k, 1); continue; } const [fx, fy] = w2s(F.x, F.y); fxDraw(c, F.k, fx, fy, (F.w0 + (F.w1 - F.w0) * p) * cam.z, F.rot, 1 - p * p); }
     for (let k = DNUM.length - 1; k >= 0; k--) { const D = DNUM[k], p = (now - D.t0) / 650; if (p >= 1) { DNUM.splice(k, 1); continue; } if (!D.v) continue; const [nx, ny] = w2s(D.x, D.y); const sz = (D.big ? 20 : 15) * (p < 0.15 ? 1 + (0.15 - p) * 4 : 1);
@@ -125,13 +125,14 @@ function drawOverlay(W) {
     if (OPT.showHit) { c.strokeStyle = side === 0 ? "rgba(120,200,255,.6)" : "rgba(255,160,120,.6)"; c.lineWidth = 1; c.beginPath(); c.arc(F[0], F[1], OPT.flagR, 0, 6.3); c.stroke(); }
     return F;
   };
-  for (const S of W.squads) {
-    if (S.alive === 0 || S.hidden) { S._flag = null; continue; } /* 숲 속 복병은 깃발도 숨김 */
+  if (!W.naval) for (const S of W.squads) {
+    if (S.alive === 0 || S.hidden || S.onWall) { S._flag = null; continue; } /* 숲 속 복병은 깃발도 숨김 */
     if (S.side === 1 && !S.boss) { const mc = memberCenter(W, S), [sx, sy] = w2s(mc[0], mc[1]), /* 적 깃발은 실제 병사들 가운데에 */ fh = fwidth(S)[1] * cam.z, tall = S.skin && W.def.journey && !W.def.ch ? (S.big ? 64 : 46) * cam.z + 8 : 0; S._flag = drawFlag(sx, sy - Math.max(24, fh / 2 + 22, tall), true, S.officer ? "#d89a2a" : "#c8653a", S.officer ? S.officer.name : S.skin === "thug" ? "불" : S.skin === "bandit" ? "도" : S.skin === "brute" ? "덩" : TNAME[S.type], S.alive, S.morale, { routed: S.routed, defend: S.order.kind === "defend" }, S.id, 1); continue; }
     S._flag = null;
   }
   const FP = [], spot = (x, y) => { for (let k = 0; k < 4 && FP.some(p => Math.abs(p[0] - x) < 44 && Math.abs(p[1] - y) < 22); k++) x += (k % 2 ? -1 : 1) * 46 * (k + 1); FP.push([x, y]); return x; }; /* 아군 깃발끼리 겹치면 옆으로 비킴 */
-  for (const I of CI) {
+  if (W.naval) for (const I of CI) { const s = I.L.ship; if (s) I.C._flag = I.L._flag = w2s(s.x, s.y); } /* 수군전: 배 위 이름표가 깃발을 대신, 누르고 끄는 자리는 배 가운데 */
+  else for (const I of CI) {
     const C = I.C, sel = selSet.has(C.id), mor = corpsMorale(C);
     if (agg) { // 군단 깃발 하나: 군단 중심 위
       const [ax, ay, bx] = I.box; const fy0 = Math.max(topH + 14, ay - 26), F = drawFlag(spot(I.c[0], fy0), fy0, true, "#c8402f", C.name, I.n, mor, { sel, routed: I.L.routed, defend: I.kind === "defend" }, "c" + C.id, 0);

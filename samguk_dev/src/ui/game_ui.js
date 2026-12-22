@@ -3,7 +3,7 @@
 // =====================================================================
 let W = null, running = false, paused = false, acc = 0, lastT = 0, curId = null, adPre = false, perfMode = null;
 const ft = []; let simMs = 0, drawMs = 0;
-function startBattle(id, opts = {}) { UI.spk = null; document.body.classList.toggle("duel", !!(opts.def && opts.def.duel)); /* 일기토: 군대 지휘 화면 숨김 */ autoQ.next = 5; autoQ.down = 0; if (quality === "auto") { const learned = +(Save.get("sgtd_cg_qlv") || 2); const want = Math.max(1.25, Math.min(2, learned || 2)); if (qLevel !== want) { qLevel = want; resize(); } } /* 2026-12-07 끊김: 이 폰에서 지난번에 낮춘 화질로 바로 시작(판마다 2배로 시작했다가 낮추며 멈칫하던 것) */ pxPreload(); loadHold = performance.now() + 2500; try { const d0 = opts.def || {}; animLoad([(HeroArt.mine(d0) || heroSkin(d0.rank)).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => c.look || GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))).then(() => { loadHold = 0; }, () => { loadHold = 0; }); } catch (e) { loadHold = 0; } /* 2026-12-05 끊김: 그림을 다 불러 아틀라스에 넣을 때까지(최대 2.5초) 전투 시간을 멈춤 — 싸우는 도중에 아틀라스를 다시 만들며 멈칫하던 것 */
+function startBattle(id, opts = {}) { UI.spk = null; document.body.classList.toggle("duel", !!(opts.def && opts.def.duel)); document.body.classList.toggle("naval", !!(opts.def && opts.def.naval)); /* 일기토: 군대 지휘 화면 숨김 */ autoQ.next = 5; autoQ.down = 0; if (quality === "auto") { const learned = +(Save.get("sgtd_cg_qlv") || 2); const want = Math.max(1.25, Math.min(2, learned || 2)); if (qLevel !== want) { qLevel = want; resize(); } } /* 2026-12-07 끊김: 이 폰에서 지난번에 낮춘 화질로 바로 시작(판마다 2배로 시작했다가 낮추며 멈칫하던 것) */ pxPreload(); loadHold = performance.now() + 2500; try { const d0 = opts.def || {}; animLoad([(HeroArt.mine(d0) || heroSkin(d0.rank)).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => c.look || GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))).then(() => { loadHold = 0; }, () => { loadHold = 0; }); } catch (e) { loadHold = 0; } /* 2026-12-05 끊김: 그림을 다 불러 아틀라스에 넣을 때까지(최대 2.5초) 전투 시간을 멈춤 — 싸우는 도중에 아틀라스를 다시 만들며 멈칫하던 것 */
   if (OPT.match !== "data") applyMatch();
   const def = Object.assign({ id }, opts.def || SCN[id]);
   const so = { adReserve: adPre && !opts.perf, allyAI: !!opts.allyAI, script: opts.script, autoReserve: !!opts.autoReserve || (!opts.perf && OPT.reserveMode === "auto") };
@@ -20,7 +20,7 @@ function startBattle(id, opts = {}) { UI.spk = null; document.body.classList.tog
   $("#slowBtn").style.display = OPT.slowMode === "button" ? "" : "none"; $("#slowBtn").classList.remove("on"); $("#ovBtn").classList.remove("on");
   resize(); clampCam(); updateUI(true); hint();
   if (def.brief && !opts.perf && !opts.script) showBrief(def);
-  else if (!opts.perf && !opts.script && LEARN.drag < 1) firstCoach();
+  else if (!opts.perf && !opts.script && LEARN.drag < 1 && !W.def.naval) firstCoach();
 }
 function firstCoach() { const C = aliveCorps()[0]; if (!C) return; UI.coach = { kind: "drag", from: () => C._flag || [SW / 2, SH * 0.7], to: () => { const f = C._flag || [SW / 2, SH * 0.7]; return [f[0], Math.max(topH + 60, f[1] - 160)]; }, until: performance.now() + 4500 }; toast("깃발을 <b>끌어서</b> 놓으면 이동 · <b>길게</b> 누르면 전술", 4.5); }
 // 전투 전 작전 설명 (전투는 멈춘 상태)
@@ -31,21 +31,21 @@ function storyBox(def) { const P = { "나": "por/" + heroSkin(def.rank || "말�
   return `<div class="story">${def.story.map(([n, t]) => n ? `<div class="sl"><img src="${pic(n)}" alt="" onerror="this.style.visibility='hidden'"><div><b>${n}</b><span>${t}</span></div></div>` : `<p class="sn">${t}</p>`).join("")}</div>`; }
 function showBrief(def) {
   paused = true; const army = !(def.journey && !def.ch) && !def.duel, seen = (() => { try { return Save.get("sgtd_m1_ctrl_" + (army ? "a" : "h")) === "1"; } catch (e) { return false; } })();
-  const ctrl = army ? `<div class="gest"><div><b>끌어 놓기</b><span>깃발을 끌어<br>이동 · 적 위면 공격</span></div><div><b>깃발 누르기</b><span>그 군단만<br>돌격·측면·방어</span></div><div><b>두 손가락</b><span>확대·축소</span></div></div>
+  const ctrl = def.naval ? `<div class="gest"><div><b>왼쪽 끌기</b><span>기함을<br>몬다</span></div><div><b>지휘</b><span>돌격·불화살<br>방어·후퇴</span></div><div><b>활·기술</b><span>저절로<br>쏜다</span></div></div><p>배 이름표를 누르고 지휘를 누르면 그 배만 움직인다</p>` : army ? `<div class="gest"><div><b>끌어 놓기</b><span>깃발을 끌어<br>이동 · 적 위면 공격</span></div><div><b>깃발 누르기</b><span>그 군단만<br>돌격·측면·방어</span></div><div><b>두 손가락</b><span>확대·축소</span></div></div>
     <p><b>지휘</b> 단추를 누르면 돌격·측면·방어·후퇴 중 고른다(군단을 골라 두면 그 군단만) · 진형은 명령에 따라 저절로 바뀐다</p>`
-    : `<div class="gest"><div><b>왼쪽 끌기</b><span>주인공 이동<br>공격은 자동</span></div><div><b>회피</b><span>적 공격을<br>피한다</span></div><div><b>무쌍</b><span>게이지가 차면<br>큰 기술</span></div></div>
-    ${def.duel ? "<p>결투장 밖으로는 나갈 수 없다 · 둘러선 병사들은 구경만 한다</p>" : "<p><b>지휘</b> = 눌러서 돌격·측면·방어·후퇴 · <b>함성</b> = 주변 아군 잠시 강해짐</p>"}`;
+    : `<div class="gest"><div><b>왼쪽 끌기</b><span>주인공 이동<br>공격은 자동</span></div><div><b>회피</b><span>적 공격을<br>피한다</span></div><div><b>기술</b><span>시간이 차면<br>저절로 나간다</span></div></div>
+    ${def.duel ? "<p>결투장 밖으로는 나갈 수 없다 · 둘러선 병사들은 구경만 한다</p>" : "<p><b>지휘</b> = 눌러서 돌격·측면·방어·후퇴 · 장수 기술은 양쪽 모두 저절로 나간다</p>"}`;
   panel(`<div class="resbox brief"><h1>${def.name}</h1>${def.story ? storyBox(def) : ""}${def.journey ? portRow(def) : ""}${def.brief.map(t => `<p class="bline">${t}</p>`).join("")}</div>
   <details class="ctrl"${seen ? "" : " open"}><summary>조작 방법</summary>${ctrl}</details>
   <div class="row"><button class="btn main" id="bGo" style="min-height:54px;font-size:18px">전투 시작</button></div>`);
-  $("#bGo").onclick = () => { try { Save.set("sgtd_m1_ctrl_" + (army ? "a" : "h"), "1"); } catch (e) {} $("#panel").style.display = "none"; paused = false; lastT = performance.now(); acc = 0; if (!UI.tut && LEARN.drag < 1) firstCoach(); if (UI.tut) tutor(); if (W && W.def.city) cityIntro(); };
+  $("#bGo").onclick = () => { try { Save.set("sgtd_m1_ctrl_" + (army ? "a" : "h"), "1"); } catch (e) {} $("#panel").style.display = "none"; paused = false; lastT = performance.now(); acc = 0; if (!UI.tut && LEARN.drag < 1 && !W.def.naval) firstCoach(); if (UI.tut) tutor(); if (W && W.def.city) cityIntro(); };
 }
 /* 2026-12-07 공성·수성 시작 연출 (지피티 상의 B안): 성 전체를 멀리서 보여 준 뒤 0.7초 머물고 1.8초 동안 내 장수에게 다가간다. 같은 맵에서 카메라만 움직임 */
 function cityIntro() { const C = W.def.city, L = W.def.cityWall, z0 = Math.max(SW / (750 * baseZ()), Math.min(SH * 0.85 / (1050 * baseZ()), SW / (750 * baseZ()))), vh = SH / (z0 * baseZ()) / 2, cy = Math.max(vh, Math.min(W.FH - vh, L ? (L.y + (C.inY0 + C.inY1) / 2) / 2 : W.FH / 2)); /* 맵 밖(검은 곳)이 보이지 않게 */
   UI.camAnim = { x0: 375, y0: cy, z0, x1: cam.x, y1: cam.y, z1: cam.zf, t0: performance.now() + 700, d: 1800 }; cam.x = 375; cam.y = cy; cam.zf = z0; cam.z = z0 * baseZ(); }
 const ZOOMS = [[20, 4.3], [45, 4.0], [90, 3.2], [150, 2.5], [400, 1.75], [1200, 1.1], [4000, 0.85], [1e9, 0.68]]; /* 2026-12-04: 47명 판이 2.8배로 너무 멀다(사장님) → 원래 표의 약 1.5배를 90명까지 유지하고 천천히 줄임 */ /* 2026-12-02 오후: 병력 적을 때 1.3~1.5배 더 크게(20명 이하 4.3) → 1200명부터 전과 같음 */
 const busy = () => UI.sel.length > 0 || !!UI.g || !!UI.radial || !!UI.pick || !!UI.ov;
-function zoomOf(lv) { return Math.max(W && W.def.prologue ? Math.max(ZOOMS[lv][1], 1.75) : ZOOMS[lv][1], (W && W.def.camMin) || 0); } /* 삼국지 천하대결: 판마다 최소 확대(병사가 너무 작아지지 않게) */ /* 2026-12-05 프롤로그: 병사가 너무 작다(사장님) → 조금 가까이 (화면 안 병사 수가 줄어 가벼워짐) */
+function zoomOf(lv) { if (W && W.def.naval) return NavalStage.ZOOM; return Math.max(W && W.def.prologue ? Math.max(ZOOMS[lv][1], 1.75) : ZOOMS[lv][1], (W && W.def.camMin) || 0); } /* 삼국지 천하대결: 판마다 최소 확대(병사가 너무 작아지지 않게) */ /* 2026-12-05 프롤로그: 병사가 너무 작다(사장님) → 조금 가까이 (화면 안 병사 수가 줄어 가벼워짐) */
 function zoomForCount(force) {
   const n = W.counts[0]; let lv = 0; while (n > ZOOMS[lv][0]) lv++;
   if (force) { cam.level = lv; cam.tz = zoomOf(lv); UI.zoomPending = undefined; return; }
@@ -62,7 +62,7 @@ function updateCamera(dt) {
   cam.z = cam.zf * baseZ();
   // G1.1: 선택·명령 입력 중에는 자동 추적하지 않음. 손으로 옮긴 뒤 6초간도 멈춤
   if (W.heroI !== undefined && W.alive[W.heroI] && !busy()) { const hv = W.hin || [0, 0]; cam.lx = (cam.lx || 0) + (hv[0] * 40 - (cam.lx || 0)) * Math.min(1, dt * 2); cam.ly = (cam.ly || 0) + (hv[1] * 55 - (cam.ly || 0)) * Math.min(1, dt * 2); // 가는 방향 앞을 더 보여줌
-    cam.x += (W.x[W.heroI] + cam.lx - cam.x) * Math.min(1, dt * 5); cam.y += (W.y[W.heroI] + cam.ly - 30 / cam.zf - cam.y) * Math.min(1, dt * 5); }
+    cam.x += (W.x[W.heroI] + cam.lx - cam.x) * Math.min(1, dt * 5); cam.y += (W.y[W.heroI] + cam.ly - (W.naval ? 165 : 30 / cam.zf) - cam.y) * Math.min(1, dt * 5); }
   else if (UI.autoCam && !busy() && performance.now() - cam.followAt > 6000) {
     let sx = 0, sy = 0, n = 0, front = 1e9;
     const hd = W.heroI !== undefined; /* 장수가 쓰러진 뒤: 지금 싸우는 아군 부대 쪽을 따라감 (가로도) */ let fx = 0, fy = 0, fn = 0;
@@ -99,7 +99,7 @@ function frame(now) {
   if (performance.now() < (UI.hstop || 0) || performance.now() < loadHold) acc = 0; else if (!paused && (!W.over || W.finale)) { acc += dt * fts; let n = 0; const s0 = performance.now(), mx = stepMs > 6 ? 2 : 4; while (acc >= W.dt && n < mx) { step(W); acc -= W.dt; n++; } if (n === mx) acc = 0; if (n) stepMs = stepMs * 0.8 + (performance.now() - s0) / n * 0.2; zoomForCount(false); } /* 2026-12-06 멈춤: 한 틱 계산이 무거워지면(난전) 한 화면에 계산을 4번까지 몰아 해서 더 느려지는 악순환 → 6ms 넘으면 2번까지만(게임이 잠깐 느려질 뿐 화면은 안 멈춤) */
   const a1 = performance.now();
   spawnFx(W); updateCamera(dt);
-  BGM.want(bgmScene(W)); if (!PERF_OFF.has("bg")) drawBg(W); if (!PERF_OFF.has("gl")) render(W, W.over ? 1 : Math.min(1, acc / W.dt)); if (!PERF_OFF.has("ov")) drawOverlay(W); /* PERF_OFF: 개발 시험용(층별 끄기로 끊김 원인 재기), 평소엔 비어 있음 */
+  BGM.want(bgmScene(W)); if (!PERF_OFF.has("bg")) { NavalPainter.alpha = W.over ? 1 : Math.min(1, acc / W.dt); drawBg(W); } if (!PERF_OFF.has("gl")) render(W, W.over ? 1 : Math.min(1, acc / W.dt)); if (!PERF_OFF.has("ov")) drawOverlay(W); /* PERF_OFF: 개발 시험용(층별 끄기로 끊김 원인 재기), 평소엔 비어 있음 */
   if (UI.fbT) { const l = performance.now() - UI.fbT; if (l >= 0 && l < 3000) CTL.lat.push(l); UI.fbT = 0; }
   const a2 = performance.now(); simMs = simMs * 0.9 + (a1 - a0) * 0.1; drawMs = drawMs * 0.9 + (a2 - a1) * 0.1; frame.lastSim = a1 - a0; frame.lastDraw = a2 - a1;
   if (now - (frame.uiT || 0) > 200) { frame.uiT = now; updateUI(false); genBarRender(); perfTick(); autoQuality(); hintTick(); }

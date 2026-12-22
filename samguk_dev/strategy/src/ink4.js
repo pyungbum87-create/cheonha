@@ -6,7 +6,7 @@ const SIEGE_PLAN_TXT = { starve:'고사 작전', tunnel:'땅굴', inside:'내응
 
 /* 우리가 성을 친다: 왼쪽에서 진격, 오른쪽 성벽 위에는 적 궁수 */
 function pxAssault(ctx, A){
-  const bg = inkBg(Object.assign({}, A, { castle:'R' })), vg = vignette(), R = seeded(hashStr('as' + A.seed + A.plan));
+  BArt.scene(A); const bg = inkBg(Object.assign({}, A, { castle:'R' })), vg = vignette(), R = seeded(hashStr('as' + A.seed + A.plan));
   const meWin = (A.myLoss/(A.myBefore||1)) <= (A.foeLoss/(A.foeBefore||1)), plan = A.plan || '';
   const w = 168, X0 = VW - w + 14, baseY = GY0 + 34, h = 54 + Math.round((A.wall||0)/3.2), top = baseY - h;
   const gx = X0 + 14, gw = 48, gh = Math.min(48, h*.62);
@@ -66,16 +66,16 @@ function pxAssault(ctx, A){
     for (const [[x, y, mv, climb], m] of list){
       if (paL && m.lad != null && climb > 0 && climb < 1 && !(m.fallT != null && t > m.fallT)) continue;
       if (m.lad != null && climb > 0 && m.fallT == null && !meWin && t > .66 && m.climbIdx===0){}
-      if (m.fallT != null && t > m.fallT){ const k = cl01((t - m.fallT)/.08); const fy = m.lad != null && climb > 0 ? lerp(y, baseY + 8, ease(k)) : y; ctx.save(); ctx.translate(x, fy); ctx.rotate(-1.4*k); ctx.translate(-x, -fy); blitFig(ctx, figSprite(m.type, A.myCol, 'idle'), x, fy, .62, false, 12, 37, 1 - cl01((t - m.fallT - .1)/.2)*.8); ctx.restore(); continue; }
-      const pose = climb > 0 ? 'charge' : mv ? (Math.sin(tt*14 + m.ph) > 0 ? 'charge' : 'idle') : (TG_RANGED.has(m.type) ? 'charge' : Math.sin(tt*8 + m.ph) > .3 ? 'charge' : 'idle');
-      blitFig(ctx, figSprite(m.type, A.myCol, pose), x, y - (mv ? Math.abs(Math.sin(tt*14 + m.ph))*1.5 : 0), climb > 0 ? .55 : .62 + (y - 240)/400, false, 12, 37);
+      if (m.fallT != null && t > m.fallT){ const k = cl01((t - m.fallT)/.08); const fy = m.lad != null && climb > 0 ? lerp(y, baseY + 8, ease(k)) : y; if (BArt.fall(ctx, m.type, false, x, fy, .62, false, k, 1 - cl01((t - m.fallT - .1)/.2)*.8)) continue; ctx.save(); ctx.translate(x, fy); ctx.rotate(-1.4*k); ctx.translate(-x, -fy); blitFig(ctx, figSprite(m.type, A.myCol, 'idle'), x, fy, .62, false, 12, 37, 1 - cl01((t - m.fallT - .1)/.2)*.8); ctx.restore(); continue; }
+      const pose = climb > 0 ? 'climb' : mv ? 'run' : (TG_RANGED.has(m.type) ? 'charge' : Math.sin(tt*8 + m.ph) > .3 ? 'charge' : 'idle');
+      blitFig(ctx, figSprite(m.type, A.myCol, pose), x, y, climb > 0 ? .55 : .62 + (y - 240)/400, false, 12, 37);
     }
     // 수비병 (성벽 위)
     for (const d of defs){
-      if (d.fallT != null && t > d.fallT){ const k = cl01((t - d.fallT)/.1), fy = lerp(d.y, baseY + 6, ease(k)); ctx.save(); ctx.translate(d.x, fy); ctx.rotate(1.6*k); ctx.translate(-d.x, -fy); blitFig(ctx, figSprite('bow', A.foeCol, 'idle'), d.x, fy, .55, true, 12, 37, 1 - k*.5); ctx.restore(); continue; }
+      if (d.fallT != null && t > d.fallT){ const k = cl01((t - d.fallT)/.1), fy = lerp(d.y, baseY + 6, ease(k)); if (BArt.fall(ctx, 'bow', true, d.x, fy, .55, true, k, 1 - k*.5)) continue; ctx.save(); ctx.translate(d.x, fy); ctx.rotate(1.6*k); ctx.translate(-d.x, -fy); blitFig(ctx, figSprite('bow', A.foeCol, 'idle'), d.x, fy, .55, true, 12, 37, 1 - k*.5); ctx.restore(); continue; }
       const shoot = Math.sin(tt*6 + d.ph) > 0;
       ctx.globalAlpha = starving ? .75 : 1;
-      blitFig(ctx, figSprite(d.bow ? 'bow' : cvF==='heavy' ? 'shield' : 'spear', cvF==='heavy' && !d.bow ? shade(A.foeCol, .7) : A.foeCol, d.bow && shoot ? 'charge' : 'idle'), d.x, d.y + (starving ? 3 : 0), .55, true, 12, 37);
+      blitFig(ctx, figSprite(d.bow ? 'bow' : cvF==='heavy' ? 'shield' : 'spear', cvF==='heavy' && !d.bow ? A.foeCol : A.foeCol, d.bow && shoot ? 'charge' : 'idle'), d.x, d.y + (starving ? 3 : 0), .55, true, 12, 37);
       ctx.globalAlpha = 1;
     }
     // 깃발
@@ -86,7 +86,7 @@ function pxAssault(ctx, A){
     { const k = ease(cl01((t - .1)/.4));
       if (cvM==='cav') for (let i = 0; i < 5; i++){ const x = 90 + i*40 + k*210 + Math.sin(tt*.6 + i)*10, y = 306 + (i%2)*20; blitFig(ctx, figSprite('cav', A.myCol, Math.sin(tt*3 + i) > 0 ? 'a' : 'b'), x, y, .72, false, 28, 38); }
       else if (cvM==='eleph') for (let i = 0; i < 2; i++){ const hit = t > .5 ? Math.abs(Math.sin((t - .5)*40))*8 : 0; drawElephant(ctx, lerp(110, gx - 62, k) - i*74 + hit, baseY + 30 + i*20, .82, false, A.myCol, tt + i); if (t > .5 && i===0 && hit > 6) puff(ctx, gx, baseY - 6, 18, .4, '160,140,110'); }
-      else if (cvM==='heavy') for (let i = 0; i < 7; i++) blitFig(ctx, figSprite('shield', shade(A.myCol, .7), 'idle'), lerp(170, 500, k) + (i%2)*10, 258 + i*11, .66, false, 12, 37);
+      else if (cvM==='heavy') for (let i = 0; i < 7; i++) blitFig(ctx, figSprite('shield', A.myCol, 'idle'), lerp(170, 500, k) + (i%2)*10, 258 + i*11, .66, false, 12, 37);
       else if (cvM==='ranged') for (let i = 0; i < 7; i++) blitFig(ctx, figSprite('bow', A.myCol, Math.sin(tt*5 + i) > 0 ? 'charge' : 'idle'), 330 + (i%2)*16, 256 + i*12, .64, false, 12, 37); }
     // 화살
     for (const a of arrows){ if (t < a.t0 || t > a.t0 + a.dur) continue; const k = (t - a.t0)/a.dur, p1 = pos(a.tg, a.t0 + a.dur), x = lerp(a.d.x - 6, p1[0], k), y = lerp(a.d.y - 22, p1[1] - 12, k) - Math.sin(k*Math.PI)*24;
@@ -113,7 +113,7 @@ function pxAssault(ctx, A){
 
 /* 우리가 성을 지킨다: 성벽 위에서 내려다보며 싸운다 */
 function pxWallTop(ctx, A){
-  const bg = inkBg(Object.assign({}, A, { castle:null })), vg = vignette(), R = seeded(hashStr('wt' + A.seed + A.plan));
+  BArt.scene(A); const bg = inkBg(Object.assign({}, A, { castle:null })), vg = vignette(), R = seeded(hashStr('wt' + A.seed + A.plan));
   const meWin = (A.myLoss/(A.myBefore||1)) <= (A.foeLoss/(A.foeBefore||1)), plan = A.plan || '';
   const PY = 300; // 성가퀴 윗선
   const cvM = CORPS_V[A.myCorps], cvF = CORPS_V[A.foeCorps];
@@ -135,9 +135,9 @@ function pxWallTop(ctx, A){
     // 적군
     const list = foes.map(f => [fpos(f, t), f]).sort((a, b) => a[0][1] - b[0][1]);
     for (const [[x, y, s, mv], f] of list){
-      if (f.fallT != null && t > f.fallT){ const k = cl01((t - f.fallT)/.06); if (k >= 1 && t > f.fallT + .25) continue; ctx.save(); ctx.translate(x, y); ctx.rotate(1.3*k); ctx.translate(-x, -y); blitFig(ctx, figSprite(f.cav ? 'cav' : 'spear', A.foeCol, 'idle'), x, y, s, true, f.cav ? 28 : 12, f.cav ? 38 : 37, 1 - cl01((t - f.fallT - .08)/.15)); ctx.restore(); continue; }
-      const pose = f.cav ? (mv ? (Math.sin(tt*16 + f.ph) > 0 ? 'a' : 'b') : 'idle') : (mv ? (Math.sin(tt*14 + f.ph) > 0 ? 'charge' : 'idle') : 'charge');
-      blitFig(ctx, figSprite(f.cav ? 'cav' : cvF==='heavy' ? 'shield' : cvF==='ranged' && f.ph > 3 ? 'bow' : 'spear', cvF==='heavy' && !f.cav ? shade(A.foeCol, .7) : A.foeCol, pose), x, y, s, x > 320, f.cav ? 28 : 12, f.cav ? 38 : 37);
+      if (f.fallT != null && t > f.fallT){ const k = cl01((t - f.fallT)/.06); if (k >= 1 && t > f.fallT + .25) continue; if (BArt.fall(ctx, f.cav ? 'cav' : 'spear', true, x, y, s, true, k, 1 - cl01((t - f.fallT - .08)/.15))) continue; ctx.save(); ctx.translate(x, y); ctx.rotate(1.3*k); ctx.translate(-x, -y); blitFig(ctx, figSprite(f.cav ? 'cav' : 'spear', A.foeCol, 'idle'), x, y, s, true, f.cav ? 28 : 12, f.cav ? 38 : 37, 1 - cl01((t - f.fallT - .08)/.15)); ctx.restore(); continue; }
+      const pose = mv ? 'S' : f.cav ? 'Sidle' : y > PY - 10 ? 'Satk' : 'Sidle'; /* 우리 쪽으로 다가오니 앞모습 */
+      blitFig(ctx, figSprite(f.cav ? 'cav' : cvF==='heavy' ? 'shield' : cvF==='ranged' && f.ph > 3 ? 'bow' : 'spear', cvF==='heavy' && !f.cav ? A.foeCol : A.foeCol, pose), x, y, s, false, f.cav ? 28 : 12, f.cav ? 38 : 37);
     }
     if (cvF==='eleph') for (let i = 0; i < 3; i++){ const k = ease(cl01((t - .08 - i*.04)/.42)), back = meWin && t > .8 ? ease(cl01((t - .8)/.2))*40 : 0, y = lerp(206, PY - 8, k) - back; drawElephant(ctx, 150 + i*170, y, .34 + .5*cl01((y - 196)/(PY - 196)), i===2, A.foeCol, tt + i); }
     // 우리 화살 (멀어질수록 작게)
@@ -145,9 +145,9 @@ function pxWallTop(ctx, A){
       ctx.strokeStyle = 'rgba(30,20,10,.9)'; ctx.lineWidth = 2*(1 - k) + .8; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (a.s.x < fx ? -1 : 1)*L*.4, y + L*.6); ctx.stroke(); if (plan==='rain') glow(ctx, x, y, 6, .3, '255,230,170'); }
     // 우리 병사 (성가퀴 뒤, 아랫몸은 가려진다)
     for (const m of mine){
-      if (m.fallT != null && t > m.fallT){ const k = cl01((t - m.fallT)/.1); ctx.save(); ctx.translate(m.x, PY + 40); ctx.rotate(-1.2*k); ctx.translate(-m.x, -(PY + 40)); blitFig(ctx, figSprite('spear', A.myCol, 'idle'), m.x, PY + 40 + k*20, 1.35, false, 12, 37, 1 - k); ctx.restore(); continue; }
+      if (m.fallT != null && t > m.fallT){ const k = cl01((t - m.fallT)/.1); if (BArt.fall(ctx, 'spear', false, m.x, PY + 40 + k*20, 1.7, false, k, 1 - k)) continue; ctx.save(); ctx.translate(m.x, PY + 40); ctx.rotate(-1.2*k); ctx.translate(-m.x, -(PY + 40)); blitFig(ctx, figSprite('spear', A.myCol, 'idle'), m.x, PY + 40 + k*20, 1.35, false, 12, 37, 1 - k); ctx.restore(); continue; }
       const shoot = m.bow && Math.sin(tt*5 + m.ph) > -.2;
-      blitFig(ctx, figSprite(m.bow || cvM==='ranged' ? 'bow' : cvM==='heavy' ? 'shield' : 'spear', cvM==='heavy' && !m.bow ? shade(A.myCol, .7) : A.myCol, shoot || (!m.bow && Math.sin(tt*7 + m.ph) > .4) ? 'charge' : 'idle'), m.x, PY + 42, 1.35, m.x > 320 && !m.bow ? true : false, 12, 37);
+      blitFig(ctx, figSprite(m.bow || cvM==='ranged' ? 'bow' : cvM==='heavy' ? 'shield' : 'spear', cvM==='heavy' && !m.bow ? A.myCol : A.myCol, shoot || (!m.bow && t > .45) ? 'Natk' : 'N'), m.x, PY + 42, 1.9, false, 12, 37);
     }
     // 성가퀴 (앞쪽 돌 난간)
     const pp_ = paArt('parapet');
@@ -165,7 +165,7 @@ function pxWallTop(ctx, A){
       if (pushed >= 1) continue;
       ctx.save(); ctx.translate(L.x, PY + 30); ctx.rotate(pushed*.9); ctx.globalAlpha = 1 - pushed*.6;
       ctx.strokeStyle = '#5a3a1c'; ctx.lineWidth = 3; const lh = 46*up; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-6, -lh); ctx.moveTo(6, 0); ctx.lineTo(6, -lh); for (let r = 8; r < lh; r += 9){ ctx.moveTo(-6, -r); ctx.lineTo(6, -r); } ctx.stroke();
-      if (t > L.t0 + .08 && pushed < .3){ const c = ease(cl01((t - L.t0 - .08)/.08)); blitFig(ctx, figSprite('spear', A.foeCol, 'charge'), 0, -lh + 40 - c*26, 1.0, true, 12, 37); }
+      if (t > L.t0 + .08 && pushed < .3){ const c = ease(cl01((t - L.t0 - .08)/.08)); blitFig(ctx, figSprite('spear', A.foeCol, 'Satk'), 0, -lh + 40 - c*26, 1.3, false, 12, 37); }
       ctx.restore();
       if (pushed > 0 && pushed < .5) puff(ctx, L.x + 10, PY + 10, 14, .4, '150,130,100');
     }

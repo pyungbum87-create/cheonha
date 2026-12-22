@@ -42,9 +42,9 @@ class DuelSkills {
     return { list: list.slice(0, Math.max(n, DuelSkills.FAMOUS[g.gid] ? 2 : 1)), cdMul: +(1.2 - i / 330).toFixed(3), col: DuelSkills.COL[g.gid] || DuelSkills.KIND_COL[kind] };
   }
   /* 적 기술 표(ESK)에 이 적장 기술을 등록하고 키 목록을 돌려준다 (위력은 무력에 비례) */
-  static register(g) { const P = DuelSkills.pick(g), k = 0.6 + (g.m || 60) / 250;
-    const keys = P.list.map(([n, kind], j) => { const key = `D${j}:${n}`, T = DuelSkills.TPL[kind]; ESK[key] = Object.assign({ n, k: kind, col: P.col }, T, T.dmg ? { dmg: +(T.dmg * k).toFixed(1) } : {}); return key; });
-    return { keys, names: P.list.map(x => x[0]), cdMul: P.cdMul }; }
+  static register(g, tag = "") { const P = DuelSkills.pick(g), k = 0.6 + (g.m || 60) / 250;
+    const keys = P.list.map(([n, kind], j) => { const key = `${tag}D${j}:${n}`, T = DuelSkills.TPL[kind]; ESK[key] = Object.assign({ n, k: kind, col: P.col }, T, T.dmg ? { dmg: +(T.dmg * k).toFixed(1) } : {}); return key; });
+    return { keys, names: P.list.map(x => x[0]), cdMul: P.cdMul, col: P.col }; }
 }
 DuelSkills.BOW = new Set(["gung"]);
 

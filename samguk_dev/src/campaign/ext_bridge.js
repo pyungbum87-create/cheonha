@@ -95,7 +95,7 @@ class ExtBattle {
   static init(W) {
     W.extInit = true; const q = ExtBattle.req; if (!q) return;
     document.body.classList.toggle("siegedef", !!(W.field && W.field.wall && W.field.wall.attSide)); /* 수성 때만 「성문 열고 출격」 단추 */
-    ExtBattle.kind(q).init(W, q);
+    ExtBattle.kind(q).init(W, q); PassiveSkills.setup(W, q); W.musou = 0; /* 무쌍 없음: 모든 장수가 기술을 스스로 쓴다 */
     const h = W.heroI, B = W.squads.find(S => S.side === 1 && S.boss), bm = B && B.members[0]; W.hpStart = [h !== undefined ? W.hp[h] : 1, bm !== undefined ? W.hp[bm] : 1]; /* 결과에 쓸 시작 체력 */
   }
   /* 끝: 결과 화면을 보여 주고, 단추를 누르면 전략 화면으로 결과를 보낸다 */
@@ -206,7 +206,7 @@ class FieldKind {
     if (siege) { T.hills.length = 0; CastleKind.apply(T, q, weDefend); } /* 성 종류에 따라 성벽·지형 */
     const terrLines = siege ? [] : TerrainKit.apply(T, q); /* 야전만: 강·숲·평지 */
     { const gx = GearFx.of(q.my.general); T.heroSpd = gx.spd; } /* 내 장수 말 → 이동 (판 데이터로 넘김) */
-    T.objectives = [{ type: "stalemate", sec: 45, after: 60 }]; /* 공통: 45초 동안 아무도 안 쓰러지면 남은 힘으로 판정 */
+    T.objectives = [{ type: "stalemate", sec: 45, after: siege ? 115 : 60 }]; /* 공통: 45초 동안 아무도 안 쓰러지면 남은 힘으로 판정 */
     if (siege && weDefend) T.objectives = [{ type: "survive", sec: 240, why: "성을 지켜 냈다" }, { type: "stalemate", sec: 45, after: 60, edge: 0.5 }]; /* 수성은 절반만 남아도 지킨 것 */
     if (siege && !weDefend) T.objectives.push({ type: "capture", points: [{ x: T.cityWall.gate.x, y: 430, r: 120, name: "관아" }], need: Math.round(T._castle.need * 1.6) /* 2026-12-06: 성문 뚫고 금방 끝나던 것 → 관아를 더 오래 지켜야 함락 */, minRatio: 0.4, clear: true /* 관아 둘레 적을 몰아내야 점령 진행 */, why: "관아를 점령해 성을 함락했다" }); /* 성 안 관아를 10초 지키면 승리 (적 전멸까지 안 가도 됨) */
     const sc = new ScenarioBuilder(q, T).build(), fu = foeUnits - (T._foeCut || 0);

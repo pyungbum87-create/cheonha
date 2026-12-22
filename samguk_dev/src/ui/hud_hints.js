@@ -6,7 +6,7 @@ let cardSig = "";
 const ORDER_NAME = { hold: "대기", move: "이동", attack: "공격", defend: "방어", charge: "돌격", flank: "측면 공격", retreat: "후퇴" };
 function updateUI(force) { if (W && W.heroI !== undefined && W.heroDown && !UI.heroHid) { UI.heroHid = true; /* 2026-12-03: 장수가 쓰러진 뒤엔 장수 조작(이동판·회피·무쌍)을 숨김 — 전엔 눌러도 아무 일 없는 버튼이 남아 있었음 */ for (const id of ["#joyZone", "#musouBtn", "#dodgeBtn", "#cryBtn", "#formBtn"]) $(id).style.display = "none"; }
   if (!W) return;
-  cleanSel();
+  SkillHud.tick(); cleanSel();
   $("#hAlly").textContent = DN(W.counts[0]).toLocaleString(); $("#hEnemy").textContent = DN(W.counts[1]).toLocaleString();
   const left = W.reserve.total - W.reserve.deployed, av = reserveAvailable(W);
   $("#hRes").textContent = `예비 ${left.toLocaleString()} · 손실 ${DN(W.stats.lost[0]).toLocaleString()}`; $("#hTime").textContent = fmtTime(W.t);
@@ -145,12 +145,13 @@ $("#strip").addEventListener("click", e => {
 });
 /* 2026-12-06 사장님 "무쌍 옆에 돌격·방어·후퇴·측면": 고른 군단이 있으면 그 군단만, 없으면 전군. 지휘(누른 채 밀기) 대신 */
 const QCMD = { DIR: { charge: "up", defend: "left", retreat: "right" },
-  run(k) { if (!W || W.over) return; const sel = UI.sel.length ? selSquads() : null;
+  FLEET: { charge: "ram", flank: "fire", defend: "guard", retreat: "back" }, FLEET_SAY: { ram: "전선은 돌격하라! 들이받아라", fire: "불화살을 쏘아라!", guard: "배를 멈추고 불을 꺼라", back: "노를 거꾸로 저어라" },
+  run(k) { if (!W || W.over) return; if (W.def.naval) { const o = QCMD.FLEET[k], ids = UI.sel.map(c => W.corps[c]).flatMap(C => C ? C.squads.map(i => W.squads[i].ship.id) : []); enqueue({ k: "fleet", o, ids: [...new Set(ids)] }); showBanner(QCMD.FLEET_SAY[o]); UI.sel = []; updateUI(true); return; } const sel = UI.sel.length ? selSquads() : null;
     if (sel && sel.length) cmdTactic(k, sel, "strip"); else if (QCMD.DIR[k]) cmdPick(QCMD.DIR[k]); else cmdTactic(k, cmdArmy(), "strip");
     updateUI(true); } };
 /* 지휘 단추: 누르면 왼쪽 위로 부채꼴(위 돌격 → 측면 → 방어 → 왼쪽 후퇴), 고르면 닫힘, 바깥 누르면 취소 */
 QCMD.ANG = [90, 120, 150, 180]; QCMD.R = 130;
-QCMD.open = on => { document.body.classList.toggle("qopen", on); UI.qOpen = on; if (!on) return; const r = $("#qBtn").getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+QCMD.open = on => { const fb = document.querySelector('#qcmd [data-q="flank"]'); if (fb) fb.textContent = W && W.def.naval ? "불화살" : "측면"; document.body.classList.toggle("qopen", on); UI.qOpen = on; if (!on) return; const r = $("#qBtn").getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   [...document.querySelectorAll("#qcmd button")].forEach((b, k) => { const a = QCMD.ANG[k] * Math.PI / 180; b.style.left = (cx + Math.cos(a) * QCMD.R - 28) + "px"; b.style.top = (cy - Math.sin(a) * QCMD.R - 28) + "px"; }); };
 $("#qBtn").addEventListener("click", e => { e.stopPropagation(); QCMD.open(!UI.qOpen); });
 $("#qVeil").addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); QCMD.open(false); });

@@ -1,6 +1,6 @@
 /* ---------- 전투 장면 ---------- */
 function pxFight(ctx, A){
-  const bg = inkBg(A), vg = vignette(), R = seeded(hashStr('f' + A.seed + A.myT + A.foeT));
+  BArt.scene(A); const bg = inkBg(A), vg = vignette(), R = seeded(hashStr('f' + A.seed + A.myT + A.foeT));
   const DUR = 5.2;
   const meWin = (A.myLoss/(A.myBefore||1)) <= (A.foeLoss/(A.foeBefore||1));
   const tot = (A.myBefore + A.foeBefore) || 1;
@@ -78,24 +78,25 @@ function pxFight(ctx, A){
       if (m.gen){
         const x = S.x0 + S.dir*(advAt(S, t) + 6), mv = Math.abs(advAt(S, t+.012) - advAt(S, t)) > .03;
         const sw = melee ? Math.sin(tt*10 + m.ph) : 0;
-        if (mv) for (let k = 0; k < 3; k++){ const ag = ((tt*3 + k/3) % 1); puff(ctx, x - S.dir*(26 + ag*30), m.y + 14 - ag*10, 6 + ag*18, .28*(1 - ag), '176,154,120'); }
-        drawHorseman(ctx, x, m.y + 16, .74, !S.isMe, S.col, { t: tt + m.ph, g: tt*2.4, run: mv, wa: melee ? -.7 + sw*.8 : -1.0, lean: melee ? .12 : 0, weapon: m.weapon, horse: m.horse, look: m.look });
+        
+        BArt.gen(ctx, (S.isMe ? A.myBody : A.foeBody) || 'gkang', x, m.y + 16, 50, !S.isMe, mv && !melee ? { c:'walk', p: tt*1.3 + m.ph } : melee ? { c:'atk', p: (tt*1.1 + m.ph) % 1 } : { c:'idle' }, tt + m.ph);
         ctx.font = '700 11px Pretendard, sans-serif'; ctx.textAlign = 'center'; const nw = ctx.measureText(S.nm||'').width + 10;
-        ctx.fillStyle = 'rgba(12,8,4,.72)'; ctx.fillRect(x - nw/2, m.y - 58, nw, 15); ctx.fillStyle = S.col; ctx.fillRect(x - nw/2, m.y - 58, 3, 15); ctx.fillStyle = '#f4ecdc'; ctx.fillText(S.nm||'', x + 1, m.y - 47);
+        ctx.fillStyle = 'rgba(12,8,4,.72)'; ctx.fillRect(x - nw/2, m.y - 54, nw, 15); ctx.fillStyle = S.col; ctx.fillRect(x - nw/2, m.y - 54, 3, 15); ctx.fillStyle = '#f4ecdc'; ctx.fillText(S.nm||'', x + 1, m.y - 43);
         continue;
       }
       const [x, y] = posOf(m, t), flip = !S.isMe, s = m.s;
       const ft = TG_MOUNTED.has(m.type), mv = Math.abs(posOf(m, t + .012)[0] - x) > .25;
       let pose = 'idle';
       if (ft) pose = mv ? (Math.sin(tt*16 + m.ph) > 0 ? 'a' : 'b') : 'idle';
-      else if (TG_RANGED.has(m.type)) pose = (S.tac==='fire' && t > .14 && t < .36) ? 'charge' : 'idle';
-      else if (m.type==='shield') pose = 'wall';
-      else if (melee && m.c < 4) pose = Math.sin(tt*9 + m.ph) > 0 ? 'charge' : 'idle';
-      else if (mv && (S.tac==='charge' || t > .4)) pose = 'charge';
+      else if (TG_RANGED.has(m.type)) pose = mv ? 'run' : (S.tac==='fire' && t > .14 && t < .36) || melee ? 'charge' : 'idle';
+      else if (m.type==='shield') pose = mv ? 'run' : melee && m.c < 3 ? 'charge' : 'wall';
+      else if (melee && m.c < 3) pose = 'charge'; /* 뒷줄은 무기를 들고 기다린다 */
+      else if (mv) pose = 'run';
       const spr = figSprite(m.type, S.col, ft && pose==='idle' ? 'idle' : pose), ax = ft ? 28 : 12, ay = ft ? 38 : 37;
-      const bob = mv ? Math.abs(Math.sin(tt*14 + m.ph))*1.6*s : 0;
+      const bob = 0;
       if (m.fallT != null && t > m.fallT){
         const k = cl01((t - m.fallT)/.05), al = 1 - cl01((t - m.fallT - .06)/.25)*.8;
+        if (BArt.fall(ctx, m.type, !S.isMe, x, y, s, flip, (t - m.fallT)/.08, al)) continue;
         ctx.save(); ctx.translate(x, y); ctx.rotate((S.isMe ? -1 : 1)*1.45*ease(k)); ctx.translate(-x, -y);
         blitFig(ctx, spr, x, y, s, flip, ax, ay, al); ctx.restore();
         if (k < 1) puff(ctx, x, y - 4, 16*s, .4*(1-k), '150,130,100');
@@ -154,7 +155,7 @@ function pxFight(ctx, A){
 
 /* ---------- 일기토 장면 ---------- */
 function pxDuel(ctx, A){
-  const bg = inkBg(Object.assign({}, A, { castle:null })), vg = vignette(), R = seeded(hashStr('d' + A.seed));
+  BArt.scene(A); const bg = inkBg(Object.assign({}, A, { castle:null })), vg = vignette(), R = seeded(hashStr('d' + A.seed)), bodyMe = A.myBody || 'gkang', bodyFoe = A.foeBody || 'gmuk'; BArt.get(bodyMe); BArt.get(bodyFoe);
   let rounds = A.rounds && A.rounds.length ? A.rounds : (A.win ? [{ k:'w', mh:100, fh:55 }, { k:'d', mh:90, fh:45 }, { k:'w', mh:90, fh:0 }] : [{ k:'l', mh:60, fh:100 }, { k:'d', mh:50, fh:90 }, { k:'l', mh:0, fh:90 }]);
   const N = rounds.length, T0 = .17, slot = (.80 - T0)/N, FY = 300, SC = 1.5;
   const wOf = nm => ['spear','blade','spear','sword'][hashStr(nm||'x')%4], hOf = nm => ['#6a4326','#d9d3c4','#2c2420','#8a5a32'][(hashStr(nm||'x')>>3)%4];
@@ -162,8 +163,8 @@ function pxDuel(ctx, A){
   const wMe = rMe ? rMe.weapon : wOf(A.myName), wFoe = rFoe ? rFoe.weapon : wOf(A.foeName), hMe = rMe ? rMe.horse : hOf(A.myName), hFoe = rFoe ? rFoe.horse : hOf(A.foeName);
   const H0 = A.hp0 || [100, 100], LIVE = !!A.live;
   const loserMe = !A.win && !A.draw, winnerMe = !!A.win;
-  const crowd = []; for (let i=0;i<9;i++){ const isMe = i < 5, y = GY0 + 60 + (i%3)*26 + R()*6; crowd.push({ isMe, x: isMe ? 30 + (i%3)*34 + R()*10 : VW - 30 - ((i-5)%3)*34 - R()*10, y, s: .62 + .45*(y-GY0)/(GY1-GY0), ph: R()*6 }); }
-  const OFF0 = 168, OFFC = 64;
+  const crowd = []; for (let i=0;i<9;i++){ const isMe = i < 5, y = GY0 + 60 + (i%3)*26 + R()*6; crowd.push({ isMe, x: isMe ? 78 + (i%3)*24 + R()*8 : VW - 78 - ((i-5)%3)*24 - R()*8, y: y - 34, s: 2.1 + .5*(y-GY0)/(GY1-GY0), ph: R()*6 }); }
+  const OFF0 = 132, OFFC = 50, GH = 112; /* 걸어서 싸운다: 마주 선 거리 · 맞붙는 거리 · 장수 키 */
   const offOf = u => u < .34 ? lerp(OFF0, OFFC, ease(u/.34)) : u < .42 ? OFFC : lerp(OFFC, OFF0, ease((u-.42)/.58));
   return (t, prev) => {
     const tt = A.clk != null ? A.clk : t*5.4;
@@ -182,7 +183,7 @@ function pxDuel(ctx, A){
     ctx.drawImage(bg, 0, 0);
     // 관중 + 깃발
     const finished = t >= .84;
-    for (const c of crowd){ const cheer = finished && (c.isMe === winnerMe) && !A.draw, bob = cheer ? Math.abs(Math.sin(tt*10 + c.ph))*5*c.s : 0; blitFig(ctx, figSprite('spear', c.isMe ? A.myCol : A.foeCol, 'idle'), c.x, c.y - bob, c.s, !c.isMe, 12, 37); }
+    for (const c of crowd){ const cheer = finished && (c.isMe === winnerMe) && !A.draw, bob = cheer ? Math.abs(Math.sin(tt*10 + c.ph))*5*c.s : 0; blitFig(ctx, figSprite('spear', c.isMe ? A.myCol : A.foeCol, 'Sidle'), c.x, c.y - bob, c.s, !c.isMe, 12, 37); }
     drawBanner(ctx, 92, 262, 96, A.myCol, tt, -1, 0, 1.15); drawBanner(ctx, VW - 92, 262, 96, A.foeCol, tt, 1, 2, 1.15);
     // 장수
     const dirs = [true, false];
@@ -191,49 +192,25 @@ function pxDuel(ctx, A){
       const mineRes = rd ? (rd.k==='d' ? 0 : (rd.k==='w') === isMe ? 1 : -1) : 0;
       const dir = isMe ? -1 : 1;
       let x = 320 + dir*(off + (mineRes < 0 ? 30*imp : 0));
-      let wa = lerp(-1.05, .55, ease(cl01((u - .27)/.1)));
-      if (u > .40) wa = lerp(.55, -.55, ease(cl01((u - .40)/.3)));
-      if (i < 0 || t < T0) wa = -1.05 + Math.sin(tt*3 + (isMe?0:2))*.08;
-      if (t >= .80) wa = (isMe === winnerMe && !A.draw) ? -1.35 : -.2;
-      let lean = i < 0 ? 0 : (u < .34 ? .16*ease(u/.34) : mineRes > 0 ? .16 : mineRes < 0 ? -.32*imp : 0);
-      let rear = mineRes < 0 ? imp*.9 : (t >= .80 && isMe === winnerMe && !A.draw ? .8*ease(cl01((t - .8)/.06)) : 0);
-      const moving = t >= T0 && t < .80 && ((u < .36) || (u > .42));
-      const g = tt*1.8 + (isMe ? 0 : .5);
-      const col = isMe ? A.myCol : A.foeCol;
-      if (t >= .80 && ((isMe && loserMe) || (!isMe && !A.win && false))){}
-      const isLoser = (t >= .80 && !A.draw && (isMe ? loserMe : !loserMe));
-      let pa = null;
-      if (i >= 0 && t >= T0 && t < .80){
-        if (u >= .27 && u < .335) pa = { c:'wind', p:(u - .27)/.065 };
-        else if (u >= .335 && u < .42) pa = { c: mineRes < 0 ? 'hit' : 'strike', p:(u - .335)/.085 };
-        else if (u >= .42 && u < .62) pa = { c: mineRes < 0 ? 'rehit' : 'recov', p:(u - .42)/.2 };
-      }
-      if (t >= .80 && !isLoser && isMe === winnerMe && !A.draw) pa = { c:'wind', p:(t - .80)/.06 };
-      if (isLoser && paRider(ctx, x, FY, SC, !isMe, col, { t: tt, weapon: isMe ? wMe : wFoe, pa: t < .84 ? { c:'hit', p:(t - .80)/.04 } : { c:'fall', p:(t - .84)/.12 } })){ continue; }
-      if (isLoser){
-        const k = ease(cl01((t - .80)/.12)), bolt = ease(cl01((t - .83)/.17));
-        drawHorseman(ctx, x + dir*(bolt*160), FY, SC, !isMe, col, { t: tt, g: tt*3, run: true, noRider:true, horse: isMe ? hMe : hFoe, rear: .2 });
-        const rx = x + dir*(18 + k*30), ry = FY - 60 + k*58;
-        ctx.save(); ctx.translate(rx, ry); ctx.rotate(dir*(-1)*-1.6*k*(isMe ? -1 : 1)); ctx.translate(-rx, -ry);
-        blitFig(ctx, figSprite(isMe ? 'spear' : 'spear', col, 'idle'), rx, ry + 38*1.3, 1.5, !isMe, 12, 37); ctx.restore();
-        continue;
-      }
-      const tip = drawHorseman(ctx, x, FY, SC, !isMe, col, { t: tt + (isMe?0:1), g, run: moving, pa, wa, lean: lean*(isMe?1:1), rear, weapon: isMe ? wMe : wFoe, horse: isMe ? hMe : hFoe, look: isMe ? rMe : rFoe });
-      tips.push(tip);
+      const isLoser = t >= .80 && !A.draw && !A.fled && (isMe ? loserMe : !loserMe), isWin = t >= .80 && !A.draw && isMe===winnerMe, sp = rd && rd.sp && (rd.sp==='me')===isMe;
+      /* 서기 → 다가가기 → 젖혔다가 치기 → 맞거나 거두기 → 물러서기. 걷는 칸은 움직인 거리에 맞춘다 */
+      const act = isLoser ? { c:'down', p:(t - .80)/.10 } : isWin ? { c:'win', p:(t - .80)/.08 } : i < 0 || t >= .80 ? { c:'idle' }
+        : u < .27 ? { c:'walk', p:(OFF0 - off)/62 } : u < .40 ? { c: sp ? 'sp' : 'atk', p:(u - .25)/.12 } : u < .58 ? (mineRes < 0 ? { c:'hurt', p:(u - .39)/.05 } : { c: sp ? 'spback' : 'back', p:(u - .47)/.10 }) : u < .99 ? { c:'walk', p:(OFF0 - off)/62 } : { c:'idle' };
+      if (!BArt.gen(ctx, isMe ? bodyMe : bodyFoe, x, FY, GH, !isMe, act, tt + (isMe ? 0 : .7))){ ctx.fillStyle = 'rgba(20,14,8,.25)'; ctx.beginPath(); ctx.ellipse(x, FY, 34, 7, 0, 0, TWO_PI); ctx.fill(); }
     }
     // 충돌 연출
     if (rd && u > .335 && u < .62 && t < .80){
-      const k = cl01((u - .335)/.2), cx = 320, cy = 190;
+      const k = cl01((u - .335)/.2), cx = 320, cy = 238;
       glow(ctx, cx, cy, 120*(1 - k*.5), .75*(1 - k), '255,230,170');
       if (rd.sp){ glow(ctx, cx, cy, 220*(1 - k*.3), .9*(1 - k), rd.sp==='me' ? '255,200,80' : '255,90,60'); for (let q = 0; q < 3; q++) slashArc(ctx, cx, cy + 6, 70 + q*16, -2.8 + q*.4, .9, k, rd.sp!=='me'); }
-      if (rd.tac){ glow(ctx, rd.tac==='me' ? 320 - off : 320 + off, 200, 90, .6*(1 - k), '140,200,255'); }
+      if (rd.tac){ glow(ctx, rd.tac==='me' ? 320 - off : 320 + off, 240, 90, .6*(1 - k), '140,200,255'); }
       if (rd.k==='w'){ slashArc(ctx, cx, cy + 6, 66, -2.5, .6, k, false); }
       else if (rd.k==='l'){ slashArc(ctx, cx, cy + 6, 66, -2.5, .6, k, true); }
       else { slashArc(ctx, cx, cy + 6, 62, -2.6, .3, k, false); slashArc(ctx, cx, cy + 6, 62, -2.6, .3, k, true); }
       sparkBurst(ctx, cx, cy + 12, k, seeded(hashStr('s' + i)), 16, '#fff0b8');
       paFx(ctx, 'fx_slash', cx, cy, 190*(.75 + k*.4), 1 - k, rd.k==='l' ? .3 : -.3, rd.k==='l');
-      if (rd.k!=='d') paFx(ctx, 'fx_ink', rd.k==='w' ? 320 + off : 320 - off, 210, 120*(.6 + k*.6), .8*(1 - k));
-      if (rd.k!=='d'){ const lx = rd.k==='w' ? 320 + (off + 6) : 320 - (off + 6); inkSplat(ctx, lx, 214 + k*10, 26*(.5 + k), .65*(1 - k*.5), '110,22,16', seeded(hashStr('i' + i))); }
+      if (rd.k!=='d') paFx(ctx, 'fx_ink', rd.k==='w' ? 320 + off : 320 - off, 250, 120*(.6 + k*.6), .8*(1 - k));
+      if (rd.k!=='d'){ const lx = rd.k==='w' ? 320 + (off + 6) : 320 - (off + 6); inkSplat(ctx, lx, 252 + k*10, 26*(.5 + k), .65*(1 - k*.5), '110,22,16', seeded(hashStr('i' + i))); }
       if (u > .335 && u < .37){ ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(0, 0, VW, VH); }
     }
     ctx.restore();
@@ -247,7 +224,7 @@ function pxDuel(ctx, A){
     if (t > .80 && A.died){ ctx.fillStyle = `rgba(0,0,0,${.55*cl01((t - .86)/.1)})`; ctx.fillRect(0, 0, VW, VH); }
     const cut = document.getElementById('pxCut'); if (cut) cut.style.opacity = t > .02 && t < .19 ? Math.min(1, (t-.02)*30, (.19-t)*30) : 0;
     pxText('pxCap', `일기토 · <b style="color:${A.myCol}">${esc(A.myName)}</b> <i>대</i> <b style="color:${A.foeCol}">${esc(A.foeName)}</b>${i >= 0 && t < .80 ? ` · ${i+1}합` : ''}`, 'pxcap' + (t > .2 && t < .92 ? ' on' : ''));
-    const big = t > .84 ? (A.died ? '그대가 쓰러졌다…' : A.draw ? '승부를 가리지 못했다' : A.win ? (A.cap ? `${esc(A.foeName)} 생포!` : '일기토 승리!') : (A.fled ? '말머리를 돌렸다' : '일격을 허용했다')) : '';
+    const big = t > .84 ? (A.died ? '그대가 쓰러졌다…' : A.draw ? '승부를 가리지 못했다' : A.win ? (A.cap ? `${esc(A.foeName)} 생포!` : '일기토 승리!') : (A.fled ? '발길을 돌렸다' : '일격을 허용했다')) : '';
     pxText('pxBig', big, 'pxbig ' + (A.win ? 'win' : 'bad') + (big ? ' on' : ''));
   };
 }

@@ -141,15 +141,16 @@ function flagTint(img, side) { try { const cv = document.createElement("canvas")
 function drawBg(W) {
   const c = bg; c.setTransform(BD, 0, 0, BD, 0, 0); c.fillStyle = "#0b0e11"; c.fillRect(0, 0, SW, SH);
   const [x0, y0] = w2s(0, 0), [x1, y1] = w2s(750, W.FH);
-  if (ENVI.ok) { drawGround(c, W, x0, y0, x1, y1); } else {
+  if (W.def.naval) NavalPainter.draw(c, W); else if (ENVI.ok) { drawGround(c, W, x0, y0, x1, y1); } else {
   const gr = c.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, "#2a2c25"); gr.addColorStop(1, "#2f3529"); c.fillStyle = gr; c.fillRect(x0, y0, x1 - x0, y1 - y0);
   c.strokeStyle = "rgba(255,255,255,.035)"; c.lineWidth = 1; const step = 100 * cam.z;
   for (let y = y0; y < y1; y += step) { c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); } }
   drawClouds(c, W);
-  { const now = performance.now(); for (let k = GDEC.length - 1; k >= 0; k--) { const D = GDEC[k], p = (now - D.t0) / D.life; if (p >= 1 || D.W !== W) { GDEC.splice(k, 1); continue; } const [dx, dy] = w2s(D.x, D.y); decDraw(c, D.k, dx, dy, D.w * cam.z, p < 0.7 ? 1 : (1 - p) / 0.3); } }
+  if (!W.def.naval) { const now = performance.now(); for (let k = GDEC.length - 1; k >= 0; k--) { const D = GDEC[k], p = (now - D.t0) / D.life; if (p >= 1 || D.W !== W) { GDEC.splice(k, 1); continue; } const [dx, dy] = w2s(D.x, D.y); decDraw(c, D.k, dx, dy, D.w * cam.z, p < 0.7 ? 1 : (1 - p) / 0.3); } }
   { const now = performance.now(); for (const B of BWARN) { const p = Math.min(1, (now - B.t0) / B.dur), [bx, by] = w2s(B.x, B.y), R = B.r * cam.z * 1.15; // 적장 예고: 그림 원 + 안쪽부터 차오름 (바닥에)
       if (FXI.warn_ring) { fxDraw(c, "warn_ring", bx, by, R * 2.3, 0, 0.75 + 0.25 * Math.sin(now / 60), 1.4); fxDraw(c, "warn_fill", bx, by, R * 2.3 * (0.25 + 0.75 * p), 0, 0.35 + 0.65 * p, 1.4); }
       else { c.fillStyle = `rgba(220,40,20,${0.12 + 0.1 * Math.sin(now / 50)})`; c.beginPath(); c.ellipse(bx, by, R, R * 0.62, 0, 0, 6.283); c.fill(); } } }
+  if (W.def.naval) return; /* 물 위: 소품·깃발·안전 지대 없음 */
   if (ENVI.ok) { drawStanding(c, W); drawBounds(c, W); } /* 바닥 효과 위에 집·소품, 그 위에 0장 경계 어둡게 */
   // 안전 지대
   const [sx0, sy0] = w2s(0, W.FH - 160); c.fillStyle = "rgba(79,134,198,.07)"; c.fillRect(x0, sy0, x1 - x0, y1 - sy0);

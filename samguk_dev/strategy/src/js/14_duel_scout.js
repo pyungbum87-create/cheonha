@@ -3,7 +3,7 @@ const DMOVE = { heavy:['강타','내려찍어 방어를 깨뜨린다','강'], qu
 // 필살: 연달아 두 번 이기면(기세 2) 쓸 수 있다. 무엇으로 막든 꿰뚫지만, 받아치기에는 절반만 들어간다
 const DSP = { do:'일도양단', mo:'용린창', geuk:'천극난무', geom:'섬광일섬', gung:'연환시', pyeon:'철편격' };
 const DBEATS = { heavy:'guard', quick:'heavy', guard:'quick' };
-const DHINT = { heavy:'적이 병기를 높이 치켜든다. 강타가 올 듯하다.', quick:'적이 말 배를 박찰 채비를 한다. 속공이 올 듯하다.', guard:'적이 고삐를 당기며 자세를 낮춘다. 받아칠 듯하다.' };
+const DHINT = { heavy:'적이 병기를 높이 치켜든다. 강타가 올 듯하다.', quick:'적이 앞발에 힘을 싣는다. 속공이 올 듯하다.', guard:'적이 병기를 거두며 자세를 낮춘다. 받아칠 듯하다.' };
 function duelStart(B){
   const foe = B.ps==='att' ? B.def : B.att;
   const fp = foe.gid ? person(foe.gid) : null;
@@ -22,7 +22,7 @@ function duelStart(B){
 /* 책략: 한 일기토에 하나씩 한 번. 실력(무력) 차이가 작을수록 잘 통하고, 크게 밀리면 거의 안 통한다 */
 const DTAC = {
   taunt: ['도발', '욕', '적장을 욕보여 성나게 한다. 통하면 두 합 동안 강타만 휘두른다'],
-  feint: ['거짓 패주', '꾀', '말머리를 돌려 달아나는 척하다 쫓아온 적을 되친다'],
+  feint: ['거짓 패주', '꾀', '등을 돌려 달아나는 척하다 쫓아온 적을 되친다'],
   breath:['숨 고르기', '숨', '한 합을 버티며 기력을 되찾고 적의 버릇을 읽는다']
 };
 const duelEff = ds => clamp(1.1 - Math.abs(ds.my - ds.fm)/45 + (ds.my > ds.fm ? .2 : 0), .2, 1);
@@ -40,7 +40,7 @@ function duelTac(ds, m, f, myK, foK){
   } else if (m==='feint'){
     const chase = f==='heavy' || f==='quick' || f==='sp', p = clamp(.3 + .5*e + ji, .1, .9);
     if (!chase) line = '적장은 쫓아오지 않고 자리를 지켰다. 서로 숨만 골랐다.';
-    else if (Math.random() < p){ res = 'me'; df = Math.round(34*myK*(.6 + .5*e)*rnd(.9,1.1)); ds.ms++; ds.fs = 0; line = '쫓아온 적장의 옆구리로 말머리를 휙 돌려 되쳤다!'; }
+    else if (Math.random() < p){ res = 'me'; df = Math.round(34*myK*(.6 + .5*e)*rnd(.9,1.1)); ds.ms++; ds.fs = 0; line = '쫓아온 적장의 옆구리로 휙 돌아서며 되쳤다!'; }
     else { res = 'foe'; dm = hitMe(1); ds.fs++; ds.ms = 0; line = '수를 읽혔다! 등 뒤로 적의 일격이 떨어졌다.'; }
   } else {
     heal = Math.round(6 + 14*e); ds.mh = Math.min(100, ds.mh + heal); ds.read = 1;
@@ -125,7 +125,7 @@ function duelFinish(B, out){
     const ko = ds.fh <= 0;
     foe.morale = Math.max(0, foe.morale - (ko ? 42 : 30)); mine.morale = Math.min(130, mine.morale + 20); G.duels++; xpGain(mine.gid, 'm', 20);
     if (ko && foe.gid && duelDeath(foe.gid, me().m)){ B.lastDuel.killed = foe.gid; }
-    B.log = [`${me().n}의 일격! ${J(foe.name,'이')} 말에서 떨어졌다.`];
+    B.log = [`${me().n}의 일격! ${J(foe.name,'이')} 쓰러졌다.`];
     if (B.lastDuel.killed){ foe.morale = Math.max(0, foe.morale - 15); B.log.push(`${J(foe.name,'이')} 그 자리에서 숨을 거두었다! 적진이 술렁인다.`); }
     else if (Math.random() < (ko ? .5 : .3)){ B.duelCap = foe.gid; B.lastDuel.cap = true; foe.morale = Math.max(0, foe.morale-20); B.log.push(`${J(foe.name,'을')} 사로잡았다!`); }
     { const L = Armory.loot(foe.gid, 1, '일기토에서 꺾은'); if (L){ B.log.push(L); B.lastDuel.loot = L; } } /* 2026-12-06 일기토 승리 → 상대가 낀 장비 하나(무기 먼저) */
@@ -134,15 +134,15 @@ function duelFinish(B, out){
     let h = Math.round(rnd(15,30)*(ds.mh<=0 ? 1 : .6)); if (me().tr==='강철') h = Math.round(h*.6); if (lg('mu') >= 5) h = Math.round(h*.6);
     PlayerHP.add(-h);
     B.log = [`${foe.name}의 창끝이 그대를 스쳤다. 체력 -${h}`];
-    if (ds.mh<=0 && (G.hp<=0 || (me().tr!=='강철' && Math.random()<.06))){ G.dead = '전사'; B.lastDuel.died = true; B.log.push('그대는 말에서 떨어져 다시 일어나지 못했다.'); endB(B, B.ps==='att' ? 'def' : 'att'); }
-    else if (ds.mh<=0 && foe.fid && foe.fid!==G.pfac && !SIM && Math.random() < .3){ B.pCap = foe.fid; B.log.push(`말에서 떨어진 그대를 ${foe.name}의 병사들이 에워쌌다…`); endB(B, B.ps==='att' ? 'def' : 'att'); }
+    if (ds.mh<=0 && (G.hp<=0 || (me().tr!=='강철' && Math.random()<.06))){ G.dead = '전사'; B.lastDuel.died = true; B.log.push('그대는 쓰러져 다시 일어나지 못했다.'); endB(B, B.ps==='att' ? 'def' : 'att'); }
+    else if (ds.mh<=0 && foe.fid && foe.fid!==G.pfac && !SIM && Math.random() < .3){ B.pCap = foe.fid; B.log.push(`쓰러진 그대를 ${foe.name}의 병사들이 에워쌌다…`); endB(B, B.ps==='att' ? 'def' : 'att'); }
   } else if (out==='draw'){
     mine.morale = Math.max(0, mine.morale - 8); foe.morale = Math.max(0, foe.morale - 8);
     PlayerHP.add(-4);
-    B.log = ['승부를 가리지 못한 채 두 장수가 말머리를 돌렸다.'];
+    B.log = ['승부를 가리지 못한 채 두 장수가 병기를 거두었다.'];
   } else if (out==='fled'){
     mine.morale = Math.max(0, mine.morale - 15); foe.morale = Math.min(130, foe.morale + 8);
-    B.log = ['그대는 말머리를 돌려 진으로 돌아왔다. 병사들이 웅성거린다.'];
+    B.log = ['그대는 발길을 돌려 진으로 돌아왔다. 병사들이 웅성거린다.'];
   }
   B.ds = null;
   if (B.kind==='hduel'){ B.done = true; B.winner = out==='win' ? 'att' : 'def'; finishBattle(); return; }

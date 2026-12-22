@@ -18,7 +18,7 @@ function nskHit(W, S, list, dmg, kb, x, y) { for (const j of list) { applyDmg(W,
 function namedSkillsTick(W) {
   if (!W.def.journey || W.tick % 4) return; const cd = W.nskCd || (W.nskCd = {});
   for (const S of W.squads) {
-    if (S.side || !S.guard || !S.alive || !S.compRef) continue; const nm = S.compRef.name, K = NSK[nm]; if (!K || (cd[nm] || 0) > W.t) continue;
+    if (S.side || !S.guard || !S.alive || !S.compRef || S.psk) continue; const nm = S.compRef.name, K = NSK[nm]; if (!K || (cd[nm] || 0) > W.t) continue;
     const m = nskUnit(W, S); if (m === undefined) continue; const x = W.x[m], y = W.y[m], lvM = 1 + 0.08 * ((S.compRef.lv || 1) - 1); let used = false;
     if (nm === "강철운") { const near = nskFoes(W, x, y, 120); if (near.length >= 3) { let tx = 0, ty = 0; for (const j of near) { tx += W.x[j]; ty += W.y[j]; } tx = tx / near.length - x; ty = ty / near.length - y; const d = Math.hypot(tx, ty) || 1, ux = tx / d, uy = ty / d;
         const line = nskFoes(W, x, y, 150).filter(j => { const rx = W.x[j] - x, ry = W.y[j] - y, f = rx * ux + ry * uy; return f > -5 && f < 150 && Math.abs(-rx * uy + ry * ux) < 18; }).slice(0, 10);
@@ -97,7 +97,7 @@ function eskRage(W, S, K, nm, m) { if (S.rage || K.tier < 3 || !S.boss) return; 
 function eskTick(W) {
   if (!W.def.journey || W.tick % 3 || (typeof window !== "undefined" && window.__noEsk)) return; const ch = W.def.ch || 0, H = W.squads.find(q => q.hero && q.alive), h = W.heroI;
   for (const S of W.squads) {
-    if (S.side !== 1 || !S.alive) continue; const nm = eskName(S), K = nm && ESK[nm]; if (!K) continue;
+    if (S.side !== 1 || !S.alive || S.psk) continue; const nm = eskName(S), K = nm && ESK[nm]; if (!K) continue;
     if ((S.eskT || 0) > W.t || (typeof window !== "undefined" && window.__eskOff && window.__eskOff.includes(K.k))) continue; const m = nskUnit(W, S); if (m === undefined) continue; const x = W.x[m], y = W.y[m];
     eskRage(W, S, K, nm, m);
     let tx, ty; const hd = H && h !== undefined && W.alive[h] ? Math.hypot(W.x[h] - x, W.y[h] - y) : 1e9, reach = ESK_REACH[K.k] ? ESK_REACH[K.k](K) : 120;
@@ -116,11 +116,11 @@ function eskTick(W) {
   for (let q = W.eskQ.length - 1; q >= 0; q--) { const A = W.eskQ[q]; if (W.t < A.t) continue; W.eskQ.splice(q, 1); if (!A.S.alive) continue;
     if (A.f) { A.f(); continue; } /* 'call': 그때 다시 겨냥(늑대 사냥) */
     if (A.dash !== undefined && W.alive[A.dash]) { W.kx[A.dash] += A.ux * A.len * 1.6; W.ky[A.dash] += A.uy * A.len * 1.6; }
-    const inA = ESK_HIT[A.a]; let n = 0;
-    for (const T of W.squads) { if (T.side || !T.alive || T.watch) continue; for (const j of T.members) { if (!W.alive[j] || W.die[j] > 0 || !inA(W, A, j)) continue;
+    if (W.naval) W.naval.skillHit(A); const inA = ESK_HIT[A.a]; let n = 0;
+    for (const T of W.squads) { if (T.side === A.S.side || !T.alive || T.watch) continue; for (const j of T.members) { if (!W.alive[j] || W.die[j] > 0 || !inA(W, A, j)) continue;
       if (A.knock) { const ex = W.x[j] - A.x, ey = W.y[j] - A.y, ed = Math.hypot(ex, ey) || 1; W.kx[j] += ex / ed * A.knock; W.ky[j] += ey / ed * A.knock; }
       if (T.hero) { if (W.dodgeT > 0) { W.fxq.push({ k: "perfect", x: W.x[j], y: W.y[j] }); W.musou = Math.min(100, (W.musou || 0) + 12); continue; } applyDmg(W, j, A.dmg * 2.5 * (W.def.heroTaken || CFG.heroTaken), A.S, "melee"); }
-      else applyDmg(W, j, A.dmg * 0.45, A.S, "melee"); n++; if (n > 8) break; } } /* 병사에겐 약하게(최대 9명), 장수에게 위협 */
+      else applyDmg(W, j, A.dmg * (T.side ? PassiveSkills.hurt(W, A, T) : 0.45), A.S, "melee"); n++; if (n > (T.side ? 14 : 8)) break; } } /* 병사에겐 약하게(최대 9명), 장수에게 위협 */
     const T0 = ESK[eskName(A.S)] || {}; { const tex = ESK_TEX[T0.k] || ESK_HIT_TEX[A.a]; if (tex) W.fxq.push({ k: "skfx", tex, col: A.c || T0.col || ESK_C.red, x: A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, y: A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y, ang: A.ux !== undefined ? Math.atan2(A.uy, A.ux) : 0, size: A.a === "line" ? A.len : (A.r || 40) * 2.2 }); } /* 2026-12-06 기술 효과 그림(색은 장수별) */
     W.fxq.push({ k: "bslam", x: A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, y: A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y, hit: n > 0, r: A.a === "line" ? 40 : Math.min(A.r, 70), tier: T0.tier || 1 }); }
 }

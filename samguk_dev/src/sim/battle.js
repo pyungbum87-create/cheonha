@@ -35,6 +35,7 @@ function createWorld(def, seed, opts = {}) {
   event(W, "battle_start", { scn: def.id || def.name, seed, ally: W.counts[0], enemy: W.counts[1], reserve: total });
   g2GenInit(W, def);
   W.field = def.hills || def.cityWall || def.zones ? new BattleField(def) : null; /* 삼국지 천하대결: 언덕 높이·성벽 */
+  if (def.fleet) { W.squads[W.heroS].shipKey = "a0"; W.naval = new Fleet(W, def.fleet); } /* 수군전: 병사를 갑판에 태운다 */
   return W;
 }
 function event(W, type, data) { W.log.push({ t: +W.t.toFixed(2), type, ...data }); }
@@ -50,7 +51,7 @@ function spawnSquad(W, side, s, enterFromEdge) {
   if (s.morale !== undefined) S.morale = s.morale;
   if (s.hpMul) for (const m of S.members) W.hp[m] *= s.hpMul; S.dmgMul = s.dmgMul || 1; S.big = s.big || 0; S.label = s.label || null; if (s.spdMul) S.spdMul = s.spdMul;
   if (s.comp) { S.guard = true; S.compRef = s.comp; S.spdMul = 42 / U.speed; /* 동료: 주인공(42)과 같은 속도로 함께 다님 */ const lv = s.comp.lv || 1; for (const m of S.members) W.hp[m] *= 3 * (1 + 0.1 * (Math.min(lv, 10) - 1)); } // 동료(이름 있는 장수): 체력 3배 + 레벨: 체력 +10%/레벨, 최대 Lv10
-  if (s.npc) S.npc = true; if (s.officer) S.officer = s.officer; if (s.eskKey) S.eskKey = s.eskKey; if (s.bsk) S.bsk = s.bsk; /* 체형 그림과 별개로 두목 기술은 예전 갈래 */ if (s.eskKeys) S.eskKeys = s.eskKeys; if (s.eskCdMul) S.eskCdMul = s.eskCdMul; if (s.watch) S.watch = true; /* 구경꾼(일기토): 기술에 맞지 않음 */ /* 빌려 쓰는 적 기술(일기토 적장) */ if (side === 0 && !s.hero && !s.comp && !s.npc) assignCorps(W, S, s.corps); // npc = 구출 대상·수레 등 명령할 수 없는 아군
+  if (s.ship) S.shipKey = s.ship; if (s.npc) S.npc = true; if (s.officer) S.officer = s.officer; if (s.eskKey) S.eskKey = s.eskKey; if (s.bsk) S.bsk = s.bsk; /* 체형 그림과 별개로 두목 기술은 예전 갈래 */ if (s.eskKeys) S.eskKeys = s.eskKeys; if (s.eskCdMul) S.eskCdMul = s.eskCdMul; if (s.watch) S.watch = true; /* 구경꾼(일기토): 기술에 맞지 않음 */ /* 빌려 쓰는 적 기술(일기토 적장) */ if (side === 0 && !s.hero && !s.comp && !s.npc) assignCorps(W, S, s.corps); // npc = 구출 대상·수레 등 명령할 수 없는 아군
   return S;
 }
 // 군단: 사람이 직접 다루는 단위 (최대 CFG.maxCorps개). 부대(최대 400명)는 군단 아래 하위 단위
@@ -205,10 +206,11 @@ function step(W) {
   // 플레이어 명령은 틱 경계에서만 적용 (같은 시드 + 같은 틱 명령 = 같은 결과)
   if (W.replay) { while (W.replayIdx < W.replay.length && W.replay[W.replayIdx].tick <= W.tick) applyCmd(W, W.replay[W.replayIdx++]); }
   else if (W.cmdQ.length) { for (const c of W.cmdQ) { c.tick = W.tick; W.cmdLog.push(c); applyCmd(W, c); } W.cmdQ.length = 0; }
-  g2SpdTick(W); if (W.def.prologue) proStep(W); if (W.def.journey) jStep(W); runStageEvents(W); if (W.def.journey) { namedSkillsTick(W); eskTick(W); } else runCompanionSkills(W); officerTick(W); // 판 중간 사건 · 장수 스킬 자동 발동
+  g2SpdTick(W); if (W.def.prologue) proStep(W); if (W.def.journey) jStep(W); runStageEvents(W); if (W.def.journey) { if (W.def.ext) PassiveSkills.tick(W); namedSkillsTick(W); eskTick(W); } else runCompanionSkills(W); officerTick(W); // 판 중간 사건 · 장수 스킬 자동 발동
   for (const S of W.squads) if (S.alive && S.flankUntil > W.t) S.morale = Math.max(0, S.morale - (CFG.orders.flankedDrain || 4) * W.dt); // G2: 포위당하면 사기 지속 하락
   for (const S of W.squads) if (S.boss && S.alive) S.morale = 100; // 적장은 도망치지 않음
   if (W.field) W.field.tick(W);
+  if (W.naval) W.naval.tick(W);
   if (W.def.ext && !W.extInit) ExtBattle.init(W); /* 전략 화면 장수 능력치·사기 반영 */
   if (W.def.duel) DuelStage.keep(W); /* 일기토: 밀쳐내기에 결투장 밖으로 튕겨 나가지 않게 */
   const dt = W.dt, C = CFG; W.t += dt; W.tick++;
@@ -220,6 +222,7 @@ function step(W) {
   // 이전 위치 저장 (화면 보간)
   for (let i = 0; i < W.hi; i++) { W.px[i] = W.x[i]; W.py[i] = W.y[i]; }
   buildGrid(W);
+  const calmOn = CrowdCalm.on(W);
   // 부대 단위
   for (const S of W.squads) {
     if (S.alive === 0) continue;
@@ -260,10 +263,11 @@ function step(W) {
     } else if (o.kind === "hold" && S.side === 0 && S.engaged > S.alive * 0.3) { /* 교전 중에는 자리 유지 */ }
     // 전투 중이면 부대 중심이 병사 무리를 따라가게
     if (S.engaged > S.alive * 0.5 && !ORD.FIRM.has(o.kind)) { S.cx += ((S.mx || S.cx) - S.cx) * 0.05; S.cy += ((S.my || S.cy) - S.cy) * 0.05; }
+    if (calmOn) CrowdCalm.regroup(W, S); /* 막혀서 뒤처진 병사들 쪽으로 부대 중심을 되돌림 */
     S.engPrev = S.engaged; S.engaged = 0; S.lagSum = 0; S.lagN = 0; S.sx = 0; S.sy = 0;
   }
   // 병사 단위
-  const tk = W.tick & 3; W.attOn.fill(0, 0, W.hi);
+  const calm = CrowdCalm.on(W) ? CrowdCalm.of(W) : null, tk = W.tick & 3; W.attOn.fill(0, 0, W.hi);
   if (!W.melA) { W.melA = new Uint8Array(MAXU); W.melB = new Uint8Array(MAXU); } { const t = W.melA; W.melA = W.melB; W.melB = t; W.melB.fill(0, 0, W.hi); } // melA = 지난 틱 근접전 여부
   for (let i = 0; i < W.hi; i++) {
     if (!W.alive[i]) continue;
@@ -301,7 +305,8 @@ function step(W) {
         else { vx = (sp[0] - W.x[i]) * 2; vy = (sp[1] - W.y[i]) * 2; }
       } else if (!ranged && W.attOn[t] >= (W.def.journey && t === W.heroI ? 4 : CFG.meleeSlots)) {
         // 한 병사를 동시에 때릴 수 있는 인원은 제한 (전선 폭이 중요해지는 이유)
-        if (W.def.journey && S.side === 1) { /* 2026-12-04 여정 적: 자리가 꽉 차도 멍하니 서 있지 않고 둘레를 돌며 빈틈을 노림(포위) — 사장님 "적이 얼탄다" */
+        if (calm && t !== W.heroI && (W.t * 0.45 + i * 0.37) % 1 > 0.45) { vx = 0; vy = 0; } /* 때릴 자리가 없으면 뒤에서 무기를 들고 기다리다가, 번갈아 옆으로 돌아 빈틈을 찾는다(후열) */
+        else if (W.def.journey && (S.side === 1 || calm)) { /* 2026-12-04 여정 적: 자리가 꽉 차도 멍하니 서 있지 않고 둘레를 돌며 빈틈을 노림(포위) — 사장님 "적이 얼탄다" */
           const a = Math.atan2(W.y[i] - W.y[t], W.x[i] - W.x[t]) + ((i & 1) ? 1 : -1) * 0.9 * dt, rr = contact + 15, gx = W.x[t] + Math.cos(a) * rr - W.x[i], gy = W.y[t] + Math.sin(a) * rr - W.y[i], gd = Math.hypot(gx, gy) || 1, v = Math.min(sp2, gd * 4); vx = gx / gd * v; vy = gy / gd * v; }
         else { W.tgt[i] = -1; vx = 0; vy = 0; }
       } else {
@@ -317,12 +322,13 @@ function step(W) {
       W.fx[i] += (dx / d - W.fx[i]) * 0.3; W.fy[i] += (dy / d - W.fy[i]) * 0.3;
     } else {
       const dx = sp[0] - W.x[i], dy = sp[1] - W.y[i], d = Math.hypot(dx, dy);
-      if (d > 1) { const v = Math.min(sp2 * 1.25, d * 3); vx = dx / d * v; vy = dy / d * v; }
+      if (d > (calm && !ORD.TRAVEL.has(S.order.kind) ? 7 : 1)) { const v = Math.min(sp2 * 1.25, d * 3); vx = dx / d * v; vy = dy / d * v; }
       const tf = d > 6 ? [dx / d, dy / d] : [S.fx, S.fy]; W.fx[i] += (tf[0] - W.fx[i]) * 0.2; W.fy[i] += (tf[1] - W.fy[i]) * 0.2;
     }
     if (W.kx[i] || W.ky[i]) { vx += W.kx[i]; vy += W.ky[i]; W.kx[i] *= 0.82; W.ky[i] *= 0.82; if (Math.abs(W.kx[i]) + Math.abs(W.ky[i]) < 4) { W.kx[i] = 0; W.ky[i] = 0; } }
     if (W.field) { const Z = W.field.zones; if (Z) { const st = Z.steer(W.x[i], W.y[i], vx, vy); if (st) { vx = st[0]; vy = st[1]; } }
       const k = W.field.speedMul(W.x[i], W.y[i], vx, vy) * (Z ? Z.speed(W.x[i], W.y[i], TYPES[W.type[i]]) : 1); vx *= k; vy *= k; } /* 언덕 내리막 가속·오르막 감속 · 2026-12-06 여울목·숲 (강 건너편이면 여울목으로 돌아감) */
+    if (calm && !S.boss && !S.compRef && !W.kx[i] && !W.ky[i]) { const k = calm.walk(W, i, vx, vy); vx *= k; vy *= k; } /* 앞이 막히면 서서 기다림 (sim/crowd_calm.js) */
     W.x[i] += vx * dt; W.y[i] += vy * dt;
   }
   // 서로 밀기 + 지형

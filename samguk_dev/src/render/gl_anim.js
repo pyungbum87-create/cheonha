@@ -44,7 +44,7 @@ const TT1 = [1, 1, 1];
 function namedH(S) { return (S.officer ? S.officer.scale : 1) * namedH0(S); }
 function compTier(lv) { return lv >= 7 ? 2 : lv >= 4 ? 1 : 0; } /* 장수 성장 외형: 1~3 기본 · 4~6 숙련 · 7~10 명장 */
 const GSK = { "강철운": "gkang", "한태산": "ghan", "백서린": "gbaek", "윤천익": "gyun", "진무현": "gjin" }, GSP = { gcheol: "_slam", gmuk: "_sweep", gwi: "_strike" }; /* 이름 있는 장수 전용 그림 */
-window.__rg = () => ({ GSK, REG, ANM, cam, BGM, SFX, applyDmg, atl: typeof ATL !== "undefined" && ATL ? [ATL.width, ATL.height, ATL.used] : null }); /* 시험용 */
+window.__rg = () => ({ SoldierPose, GSK, REG, ANM, cam, BGM, SFX, applyDmg, atl: typeof ATL !== "undefined" && ATL ? [ATL.width, ATL.height, ATL.used] : null }); /* 시험용 */
 function gSkin(S) { const k = S.compRef ? S.compRef.look || GSK[S.compRef.name] : S.skin && S.skin[0] === "g" ? S.skin : null; return k && REG["ch_" + k] ? k : null; }
 function namedH0(S) { const gk = gSkin(S); if (gk) return (gk === "gyun" ? 42 : gk === "gcheol" || gk === "gmuk" || gk === "gwi" || HeroArt.has(gk) ? 38 : S.boss ? 35 /* 체형 그림을 쓴 적장도 조금 크게 */ : S.compRef && gk === "gjin" ? 33 : 32) * (S.compRef ? [1, 1.04, 1.07][compTier(S.compRef.lv || 1)] : 1);
   return S.hero ? (HeroArt.mine(W && W.def) ? 38 : 34) : S.compRef ? 31 * [1, 1.04, 1.07][compTier(S.compRef.lv || 1)] : S.skin === "wolf" || S.skin === "nk" ? 46 : S.skin === "chief" ? 38 : S.big ? 36 : 29; }

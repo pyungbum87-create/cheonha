@@ -1,6 +1,7 @@
 /* ---------- 병사·장수 그림 ---------- */
 const FIGS = new Map();
 function figSprite(type, col, pose){
+  { const bf = BArt.fig(type, col, pose); if (bf) return bf; } /* 전투와 같은 병사 그림 */
   if (typeof paFig === 'function'){ const pf = paFig(type, col, pose); if (pf) return pf; }
   const key = type+'|'+col+'|'+pose; let c = FIGS.get(key); if (c) return c;
   const S = 2, W = TG_MOUNTED.has(type) ? 56 : 36, H = 40;
@@ -64,6 +65,7 @@ function drawCavFig(x, col, pose){
   x.strokeStyle = col; x.lineWidth = 2.4; x.beginPath(); x.moveTo(26, 14); x.lineTo(hx, hy); x.stroke();
 }
 function blitFig(ctx, spr, x, y, sc, flip, ax, ay, alpha){
+  if (spr.__ba) return BArt.blit(ctx, spr, x, y, sc, flip, alpha);
   if (spr.__pa) return paBlit(ctx, spr, x, y, sc, flip, alpha);
   ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
   if (alpha != null && alpha < 1) ctx.globalAlpha = Math.max(0, alpha);

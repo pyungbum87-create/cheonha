@@ -91,6 +91,17 @@
 - 만들기: `python3 tools/hero/hero_sheet.py <원본 폴더> <id>` → 동작 시트(`samguk/battle/anim/<id>`)와 정지 그림(`src/assets/hero_<id>.js`). 배경 지우기·크기·발 위치·밝기 맞춤(`tone`)까지 자동.
 - 장수 추가할 때 고칠 곳: `src/manifest.json`(hero_<id>.js), `src/render/hero_art.js`의 `HeroArt.OWN`, `strategy/src/js/13_battle_plan_rt.js`의 `BODY.over`. 그 뒤 전투·전략 둘 다 빌드.
 
+## 2026-12-22(3): 전투 동작 전면 손질 — 자동 기술 · 위아래 공격 그림 · 수군전 · 일기토 그림
+- 요청: "일기토 이 그림 어떻게 해결?(막대 인형) · 무쌍 넣지 말고 아군·적군 장수 모두 일정 시간에 기술이 나가게 · UI도 수정 · 지피티와 상의해 수성·평야·수군 전투를 자연스러운 동작으로, 한계는 피해서 · 전체 점검".
+- 상의: ChatGPT 6.3 Astra 「삼국지 전투 개선」(병사 8장·배 3장도 여기서 그림).
+- **자동 기술** `sim/passive_skills.js` `PassiveSkills`: 내 장수·도우미·적장이 같은 규칙(일반 10초·전술 20초·필살 38초 × 지략, 같은 장수 2.5초 간격, 한 진영 큰 기술 동시 1개). 기술 표는 `DuelSkills`. 무쌍·강타·함성 단추 없앰(함성은 25초마다 자동). 화면 = `ui/skill_hud.js`(왼쪽 위 칩, 일기토는 적장 칩도 오른쪽). 손으로 하는 것 = 이동·회피·지휘.
+- **병사 동작**: 앞·뒤 서기와 공격(sN·sS·aN·aS)을 `tools/hero/army_sheet.py`로 기존 시트에 더함(그림 = 2줄×4칸). 고르기는 `render/soldier_pose.js`(실제로 옮겨 간 거리로 걷기 판단, 방향 0.9초 유지). 밀리기만 하는 병사는 `sim/crowd_calm.js`로 서서 기다림(우리가 성을 칠 때는 예전 규칙). 화면에서 잰 수성 헛걸음 11%, 야전 3%(전엔 이동 경로로 잰 값 70~80%).
+- **수군전** `sim/fleet.js`(규칙)·`campaign/naval_stage.js`(판)·`render/naval_painter.js`(그림): 배가 한 덩어리로 움직이고 병사는 갑판 자리에 고정. 활·불화살·들이받기·갑판 싸움·침몰, 150초 판정. 강을 낀 성의 성 밖 싸움·원군 요격·거병이 대상(`NAVY.on`, 13_battle_plan_rt.js). 공성·수성은 그대로. 배 그림 = `tools/hero/ship_art.py`.
+- **카드 일기토·지켜보는 일기토·맡긴 싸움·공성 장면**: `strategy/src/ink7.js` `BArt`가 `battle/anim` 그림을 그대로 씀(말 탄 그림은 장수마다 없어 걸어서 싸움). 글도 말 표현을 뺌.
+- 그 밖: 성 안 길 세로 줄무늬, 분홍색 기병 대장, 성벽 위 궁병 깃발 겹침 고침. 공성은 115초 전에는 "전선이 굳어" 끝나지 않음.
+- 회귀 기준: 전투 규칙이 바뀌어 24판 지문을 새로 저장(--update). 결과 흐름은 이전과 비슷한지 눈으로 확인(공성 6판 모두 함락, 수성 3판 모두 지킴).
+- 남은 일: 실제 폰 FPS, 기술 재사용 시간·수군전 난이도 손맛 확인. 장수 전용 그림은 관우만(조조·유비·장비·조운·여포 대기).
+
 ## 빌드·확인
 ```
 cd /home/claude/cheonha && python3 samguk_dev/build.py      # 전투 → samguk/battle/index.html

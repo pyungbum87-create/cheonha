@@ -180,12 +180,14 @@ const DuelAsk = {
 /* 체형 그림: gkang 날렵한 창수 · ghan 수염 난 거구(방패) · gcheol 중갑 거한 · gmuk 키 큰 흑갑 · gwi 도포 검객 · gjin 책사 · gbaek 여장수 · gyun 기마(기병 대장일 때 전투 쪽에서) */
 const BODY = { over: { menghuo:'gcheol', xuchu:'ghan', dianwei:'ghan', zhangfei:'ghan', huangzhong:'ghan', guanyu:'gguanyu', lvbu:'gmuk', taishici:'gmuk', zhaoyun:'gkang', machao:'gkang', zhugeliang:'gjin', simayi:'gjin', zhouyu:'gwi', luxun:'gwi' },
   rules: [[p => p.female, 'gbaek'], [p => p.i >= 85 && p.m < 72, 'gjin'], [p => p.m >= 93, 'gcheol'], [p => p.m >= 86 && p.l >= 78, 'gmuk'], [p => p.m >= 80, 'ghan'], [p => p.i >= 78 && p.m < 80, 'gwi']] };
+/* 수군전 (2026-12-22): 강을 낀 성의 성 밖 싸움·원군 요격·거병은 배 싸움으로. 공성·수성은 그대로 */
+const NAVY = { on: B => TERRAIN[B.to]==='river' && !(isSiege(B) && city(B.to).wall > 0 && !B.field) };
 const RT = {
   open(){
     const B = G.battle; if (!B || B.done) return;
     if (B.stage==='unit'){ const mine = B[B.ps]; setUnit(mine, aiUnit(mine, B.to, (B.ps==='att'?B.def:B.att).u)); B.stage = null; }
     const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att, t = city(B.to);
-    const req = { title: B.field ? `${t.n} 성 밖 싸움` : B.relief ? `${t.n} 원군 요격` : isSiege(B) ? `${t.n} ${B.ps==='att' ? '공성전' : '수성전'}` : `${t.n} 전투`, kind: isSiege(B) && t.wall > 0 && !B.field ? 'siege' : 'field', ps: B.ps,
+    const req = { title: NAVY.on(B) ? `${t.n} 수군전` : B.field ? `${t.n} 성 밖 싸움` : B.relief ? `${t.n} 원군 요격` : isSiege(B) ? `${t.n} ${B.ps==='att' ? '공성전' : '수성전'}` : `${t.n} 전투`, kind: NAVY.on(B) ? 'naval' : isSiege(B) && t.wall > 0 && !B.field ? 'siege' : 'field', ps: B.ps,
       my: { troops: Math.round(mine.troops), name: mine.name, unit: mine.u }, foe: { troops: Math.round(foe.troops), name: foe.name, unit: foe.u }, terrain: TERRAIN[B.to] || 'plain' };
     /* 장수·도우미·사기·훈련·계책을 함께 보낸다 (전투에서 계책 성공 여부를 다시 판정하지 않음) */
     const gen = s => ({ gid: s.gid || null, name: s.name, m: s.st.m, i: s.st.i, l: s.st.l, img: RT.img(s.gid), look: RT.body(s.gid), gear: s.gid && G.people[s.gid] ? Armory.battle(G.people[s.gid]) : [] }); /* 2026-12-06 장착 장비 → 전투 효과 */

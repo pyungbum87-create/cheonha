@@ -258,6 +258,16 @@ body.formopen .gbtn:not(#formBtn),body.formopen #musouBtn{opacity:.12;pointer-ev
 .ext #panel .xpf img,.ext #panel .xpn{border-color:#b59a63;box-shadow:0 2px 6px rgba(80,55,20,.3)}
 .ext #panel .ctrl{background:rgba(255,251,240,.75);border-color:#d6c59c;color:#2a221a}.ext #panel .gest div{background:#fffaf0;border-color:#d6c59c}.ext #panel .gest b,.ext #panel summary{color:#8e2a1c}.ext #panel .gest span{color:#4a3e2e}
 .ext #panel .btn.main{background:#a3322a!important;border:1px solid #7d231c!important;border-image:none!important;color:#fff!important;text-shadow:none}
+/* 2026-12-22 무쌍·강타·함성 단추 없음: 손으로 하는 것은 이동·회피·지휘. 기술은 칩으로 남은 시간만 */
+.ext #musouBtn,.ext #heavyBtn,.ext #cryBtn{display:none!important}
+.ext #dodgeBtn{right:74px;bottom:calc(var(--botH,130px) + 12px);width:72px;height:72px;font-size:14px}.ext #qBtn{width:52px;height:52px;bottom:calc(var(--botH,130px) + 14px);right:14px}
+.duel #dodgeBtn{right:18px!important;bottom:calc(var(--botH,0px) + 26px + env(safe-area-inset-bottom))!important;width:84px;height:84px}
+#skBar,#skBarR{display:none}.ext #skBar,.ext #skBarR{display:flex;position:fixed;z-index:6;flex-direction:column;gap:4px;pointer-events:none;left:10px;align-items:flex-start}.ext #skBarR{left:auto;right:10px;align-items:flex-end}
+.skc{position:relative;display:flex;align-items:center;gap:6px;height:24px;max-width:150px;padding:0 8px;border-radius:5px;overflow:hidden;background:rgba(30,25,20,.78);border:1px solid rgba(214,197,156,.45);font-size:12px;color:#d9ccb0}
+.skc i{position:absolute;inset:0;background:linear-gradient(90deg,rgba(163,50,42,.55),rgba(201,140,58,.6));transform-origin:left;transform:scaleX(0);transition:transform .2s linear}
+.skc b{position:relative;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.skc em{position:relative;font-style:normal;font-weight:800;color:#ffe9a8;min-width:14px;text-align:right}
+.skc.on{border-color:#ffe08a;color:#fff;box-shadow:0 0 10px rgba(255,205,110,.7)}#skBarR .skc i{background:linear-gradient(90deg,rgba(60,70,120,.6),rgba(150,60,60,.6))}
+.naval #dodgeBtn,.naval #strip{display:none!important}.naval #qBtn{width:72px;height:72px;font-size:16px;right:16px}
 </style>
 </head>
 <body>
@@ -268,7 +278,7 @@ body.formopen .gbtn:not(#formBtn),body.formopen #musouBtn{opacity:.12;pointer-ev
   <div style="text-align:right"><span class="enemy" id="hEnemy">0</span><small>적군</small></div>
   <button id="slowBtn" data-l="느리게" data-lon="원래 속도" title="느리게: 시간을 늦추고 지휘"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11M6.5 21h11"/><path d="M8 3c0 4.6 4 5.3 4 9s-4 4.4-4 9M16 3c0 4.6-4 5.3-4 9s4 4.4 4 9"/><path class="f" d="M9.6 6.6h4.8L12 9.6zM9.2 19.6c.6-1.6 1.6-2.4 2.8-2.6 1.2.2 2.2 1 2.8 2.6z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M4 6l7.5 6L4 18zM12.5 6L20 12l-7.5 6z"/></svg></i></button><button id="camBtn" data-l="내 장수" title="화면이 내 장수(내 군대)를 따라감"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/><circle cx="12" cy="9.6" r="2.4"/><path d="M7.6 17.2c.8-2.6 2.4-3.7 4.4-3.7s3.6 1.1 4.4 3.7"/></svg></i></button><button id="ovBtn" data-l="전체 지도" data-lon="돌아가기" title="전장 전체 보기 / 다시 누르면 돌아감"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.2 9 4.2l6 2 5.5-2v13.6L15 19.8l-6-2-5.5 2z"/><path d="M9 4.2v13.6M15 6.2v13.6"/><path class="f" d="M17.2 9.2a1.5 1.5 0 1 1 .01 0z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5"/><circle cx="12" cy="9.6" r="2.4"/><path d="M7.6 17.2c.8-2.6 2.4-3.7 4.4-3.7s3.6 1.1 4.4 3.7"/></svg></i></button><button id="pauseBtn" data-l="멈춤" data-lon="계속" title="일시정지"><i class="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg></i><i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M8 5l11 7-11 7z"/></svg></i></button>
 </div>
-<div id="cmdMenu"></div><div id="joyZone"></div><div id="musouBtn"><b>무쌍</b><i></i></div><div id="dodgeBtn" class="gbtn"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h11"/><path d="M11 7l5 5-5 5"/><path d="M19 5v14"/></svg></span><span class="gl">회피</span></div><div id="gCharge" class="gbtn"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg></span><span class="gl">호위</span></div><div id="cryBtn" class="gbtn"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></svg></span><span class="gl">함성</span></div><div id="formBtn" class="gbtn" aria-label="진형"></div><div id="formMenu"></div><div id="bot"><button id="allBtn">전군</button><div id="cards"></div></div><div id="strip"></div><div id="pick"></div>
+<div id="cmdMenu"></div><div id="joyZone"></div><div id="skBar"></div><div id="skBarR"></div><div id="musouBtn"><b>무쌍</b><i></i></div><div id="dodgeBtn" class="gbtn"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h11"/><path d="M11 7l5 5-5 5"/><path d="M19 5v14"/></svg></span><span class="gl">회피</span></div><div id="gCharge" class="gbtn"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg></span><span class="gl">호위</span></div><div id="cryBtn" class="gbtn"><span class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></svg></span><span class="gl">함성</span></div><div id="formBtn" class="gbtn" aria-label="진형"></div><div id="formMenu"></div><div id="bot"><button id="allBtn">전군</button><div id="cards"></div></div><div id="strip"></div><div id="pick"></div>
 <div id="qVeil"></div><div id="qcmd"><button data-q="charge" type="button">돌격</button><button data-q="flank" type="button">측면</button><button data-q="defend" type="button">방어</button><button data-q="retreat" type="button">후퇴</button></div><button id="qBtn" type="button">지휘</button><button id="heavyBtn" type="button"><b>강타</b><i></i></button><button id="fleeBtn" type="button">물러나기</button><button id="sallyBtn" type="button">성문 열고 출격</button><div id="hint"></div><div id="banner"></div><div id="perf"></div>
 <div id="adv"><div style="font-size:18px;font-weight:800">광고 재생 중 (모의)</div><div id="advT" style="font-size:40px;font-weight:900">2</div><button class="btn" id="advCancel" style="flex:none;min-width:160px">취소</button></div>
 
@@ -727,7 +737,7 @@ function nskHit(W, S, list, dmg, kb, x, y) { for (const j of list) { applyDmg(W,
 function namedSkillsTick(W) {
   if (!W.def.journey || W.tick % 4) return; const cd = W.nskCd || (W.nskCd = {});
   for (const S of W.squads) {
-    if (S.side || !S.guard || !S.alive || !S.compRef) continue; const nm = S.compRef.name, K = NSK[nm]; if (!K || (cd[nm] || 0) > W.t) continue;
+    if (S.side || !S.guard || !S.alive || !S.compRef || S.psk) continue; const nm = S.compRef.name, K = NSK[nm]; if (!K || (cd[nm] || 0) > W.t) continue;
     const m = nskUnit(W, S); if (m === undefined) continue; const x = W.x[m], y = W.y[m], lvM = 1 + 0.08 * ((S.compRef.lv || 1) - 1); let used = false;
     if (nm === "강철운") { const near = nskFoes(W, x, y, 120); if (near.length >= 3) { let tx = 0, ty = 0; for (const j of near) { tx += W.x[j]; ty += W.y[j]; } tx = tx / near.length - x; ty = ty / near.length - y; const d = Math.hypot(tx, ty) || 1, ux = tx / d, uy = ty / d;
         const line = nskFoes(W, x, y, 150).filter(j => { const rx = W.x[j] - x, ry = W.y[j] - y, f = rx * ux + ry * uy; return f > -5 && f < 150 && Math.abs(-rx * uy + ry * ux) < 18; }).slice(0, 10);
@@ -806,7 +816,7 @@ function eskRage(W, S, K, nm, m) { if (S.rage || K.tier < 3 || !S.boss) return; 
 function eskTick(W) {
   if (!W.def.journey || W.tick % 3 || (typeof window !== "undefined" && window.__noEsk)) return; const ch = W.def.ch || 0, H = W.squads.find(q => q.hero && q.alive), h = W.heroI;
   for (const S of W.squads) {
-    if (S.side !== 1 || !S.alive) continue; const nm = eskName(S), K = nm && ESK[nm]; if (!K) continue;
+    if (S.side !== 1 || !S.alive || S.psk) continue; const nm = eskName(S), K = nm && ESK[nm]; if (!K) continue;
     if ((S.eskT || 0) > W.t || (typeof window !== "undefined" && window.__eskOff && window.__eskOff.includes(K.k))) continue; const m = nskUnit(W, S); if (m === undefined) continue; const x = W.x[m], y = W.y[m];
     eskRage(W, S, K, nm, m);
     let tx, ty; const hd = H && h !== undefined && W.alive[h] ? Math.hypot(W.x[h] - x, W.y[h] - y) : 1e9, reach = ESK_REACH[K.k] ? ESK_REACH[K.k](K) : 120;
@@ -825,11 +835,11 @@ function eskTick(W) {
   for (let q = W.eskQ.length - 1; q >= 0; q--) { const A = W.eskQ[q]; if (W.t < A.t) continue; W.eskQ.splice(q, 1); if (!A.S.alive) continue;
     if (A.f) { A.f(); continue; } /* 'call': 그때 다시 겨냥(늑대 사냥) */
     if (A.dash !== undefined && W.alive[A.dash]) { W.kx[A.dash] += A.ux * A.len * 1.6; W.ky[A.dash] += A.uy * A.len * 1.6; }
-    const inA = ESK_HIT[A.a]; let n = 0;
-    for (const T of W.squads) { if (T.side || !T.alive || T.watch) continue; for (const j of T.members) { if (!W.alive[j] || W.die[j] > 0 || !inA(W, A, j)) continue;
+    if (W.naval) W.naval.skillHit(A); const inA = ESK_HIT[A.a]; let n = 0;
+    for (const T of W.squads) { if (T.side === A.S.side || !T.alive || T.watch) continue; for (const j of T.members) { if (!W.alive[j] || W.die[j] > 0 || !inA(W, A, j)) continue;
       if (A.knock) { const ex = W.x[j] - A.x, ey = W.y[j] - A.y, ed = Math.hypot(ex, ey) || 1; W.kx[j] += ex / ed * A.knock; W.ky[j] += ey / ed * A.knock; }
       if (T.hero) { if (W.dodgeT > 0) { W.fxq.push({ k: "perfect", x: W.x[j], y: W.y[j] }); W.musou = Math.min(100, (W.musou || 0) + 12); continue; } applyDmg(W, j, A.dmg * 2.5 * (W.def.heroTaken || CFG.heroTaken), A.S, "melee"); }
-      else applyDmg(W, j, A.dmg * 0.45, A.S, "melee"); n++; if (n > 8) break; } } /* 병사에겐 약하게(최대 9명), 장수에게 위협 */
+      else applyDmg(W, j, A.dmg * (T.side ? PassiveSkills.hurt(W, A, T) : 0.45), A.S, "melee"); n++; if (n > (T.side ? 14 : 8)) break; } } /* 병사에겐 약하게(최대 9명), 장수에게 위협 */
     const T0 = ESK[eskName(A.S)] || {}; { const tex = ESK_TEX[T0.k] || ESK_HIT_TEX[A.a]; if (tex) W.fxq.push({ k: "skfx", tex, col: A.c || T0.col || ESK_C.red, x: A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, y: A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y, ang: A.ux !== undefined ? Math.atan2(A.uy, A.ux) : 0, size: A.a === "line" ? A.len : (A.r || 40) * 2.2 }); } /* 2026-12-06 기술 효과 그림(색은 장수별) */
     W.fxq.push({ k: "bslam", x: A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, y: A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y, hit: n > 0, r: A.a === "line" ? 40 : Math.min(A.r, 70), tier: T0.tier || 1 }); }
 }
@@ -845,6 +855,96 @@ const ESK_HIT = {
 };
 /* hitUnit에서: 광폭(공격 1.6배) · 철문진(부대가 받는 피해 30% 감소) */
 function eskDmgMul(W, S, T) { let m = 1; if (S.frenzyT > W.t) m *= 1.6; if (T.wallT > W.t) m *= 0.7; return m; }
+
+// =====================================================================
+// 후열 대기 (2026-12-22 사장님 "자연스러운 동작으로", 상담 「삼국지 전투 개선」)
+//  - 앞이 막혀 밀리기만 하는 병사는 잠깐 서서 기다렸다가 자리가 나면 나아간다(예전엔 수성에서 70~80%가 제자리 헛걸음).
+//  - 0.4초마다 "가려던 거리"와 "실제로 나아간 거리"를 견줘 35%도 못 갔으면 0.6~1.4초 쉰다. 무작위(W.R)는 쓰지 않아 재현이 같다.
+//  - 전략 화면이 띄운 전투(ext)에만 적용. 장수·적장은 제외.
+// =====================================================================
+class CrowdCalm {
+  static STEP = 8; static MOVE = new Set(["move", "charge", "retreat", "flank"]);
+  static of(W) { return W.calm || (W.calm = new CrowdCalm()); }
+  static on(W) { return !!W.def.ext && !W.def.duel && !(W.def.cityWall && !W.def.cityWall.attSide); } /* 우리가 성을 칠 때는 성문으로 몰려드는 힘이 승패라 예전 규칙 그대로 */
+  constructor() { this.x = new Float32Array(MAXU); this.y = new Float32Array(MAXU); this.want = new Float32Array(MAXU); this.until = new Float32Array(MAXU); this.gen = new Uint16Array(MAXU); this.n = new Uint8Array(MAXU); }
+  /** 부대 중심과 병사들이 45 넘게 벌어졌으면 중심을 병사들 쪽으로 (중심만 앞서 가 서로 못 찾고 멈추던 것) */
+  static regroup(W, S) { if ((S.lagAvg || 0) < 45 || CrowdCalm.MOVE.has(S.order.kind) || S.hero || S.ship || S.onWall || !S.alive) return; let x = 0, y = 0, n = 0; for (const i of S.members) if (W.alive[i] && W.die[i] <= 0) { x += W.x[i]; y += W.y[i]; n++; } if (!n) return; S.cx += (x / n - S.cx) * 0.08; S.cy += (y / n - S.cy) * 0.08; }
+  /** 이번 틱에 걸을 비율(1 = 그대로, 0 = 서서 기다림) */
+  walk(W, i, vx, vy) {
+    if (this.gen[i] !== W.gen[i]) { this.gen[i] = W.gen[i]; this.x[i] = W.x[i]; this.y[i] = W.y[i]; this.want[i] = 0; this.until[i] = 0; this.n[i] = 0; }
+    this.want[i] += Math.hypot(vx, vy) * W.dt;
+    if ((W.tick + i) % CrowdCalm.STEP === 0) {
+      const net = Math.hypot(W.x[i] - this.x[i], W.y[i] - this.y[i]);
+      if (W.t >= this.until[i] && this.want[i] > 2) {
+        if (net < this.want[i] * 0.35) { this.n[i] = Math.min(CrowdCalm.MOVE.has(W.squads[W.sq[i]].order.kind) ? 1 : 3, this.n[i] + 1); this.until[i] = W.t + (0.5 + (i * 37 % 9) * 0.08) * this.n[i]; } /* 계속 막히면 점점 오래(최대 약 3초), 가는 길이면 짧게 기다린다 */
+        else this.n[i] = 0; }
+      this.x[i] = W.x[i]; this.y[i] = W.y[i]; this.want[i] = 0;
+    }
+    return W.t < this.until[i] ? 0 : 1;
+  }
+}
+
+// =====================================================================
+// 장수 자동 기술 (2026-12-22 사장님 "무쌍 같은 건 넣지 말고, 아군 장수건 적군 장수건 일정 시간에 기술이 나가도록")
+//  - 내 장수·도우미·적장이 같은 규칙으로 각자 기술 1~3개를 재사용 시간마다 스스로 쓴다. 단추(무쌍·강타·함성)는 없앴다.
+//  - 기술 이름·모양은 일기토 기술 표(DuelSkills)를 그대로 쓰고, 맞히기는 적장 기술 처리(eskTick의 eskQ)를 함께 쓴다.
+//  - 상담 수치(추정값): 일반 10초 · 전술 20초 · 필살 38초 / 같은 장수 최소 간격 2.5초 / 한 진영 큰 기술 동시 1개 / 양쪽 간격 0.8초 / 처음은 장수마다 다르게.
+//  - 닿는 거리에 적이 없으면 쓰지 않고 기다린다.
+// =====================================================================
+class PassiveSkills {
+  static CD = [10, 20, 38];
+  static POW = [1, 1.25, 1.7];
+  static GAP = 2.5; static SIDE = 1.8; static ANY = 0.8;
+  static BUFF = new Set(["frenzy", "wall", "cry"]);
+  static CRY = { key: "cry", n: "함성", k: "cry", cd: 25, pow: 1 };
+  /** 이 부대(장수 한 명)에게 기술을 붙인다. g = 전략 화면이 보낸 장수, k = 차례(처음 쓰는 때를 어긋나게) */
+  static equip(W, S, g, k) {
+    if (!S || !g || S.psk) return; const sk = DuelSkills.register(Object.assign({ m: 60 }, g), "P" + S.id + ":"), P = PassiveSkills;
+    S.psk = sk.keys.map((key, j) => ({ key, n: sk.names[j], k: ESK[key].k, cd: +(P.CD[Math.min(j, 2)] * sk.cdMul).toFixed(1), pow: P.POW[Math.min(j, 2)], at: 3.5 + k * 1.3 + j * 6 }));
+    S.pskCol = sk.col; S.pskGap = 0; if (S.hero && !W.def.duel) S.psk.push(Object.assign({ at: 9 }, P.CRY));
+  }
+  static setup(W, q) {
+    let k = 0; const H = W.squads[W.heroS], B = W.squads.find(S => S.side === 1 && S.boss), hs = q.my.helpers || [];
+    if (H) PassiveSkills.equip(W, H, q.my.general || { m: 70, i: 60, l: 70 }, k++); if (B) PassiveSkills.equip(W, B, q.foe.general || { m: 60 }, k++);
+    for (const S of W.squads) if (S.compRef && !S.side) PassiveSkills.equip(W, S, hs.find(h => h.gid === S.compRef.gid), k++);
+    W.pskSide = [0, 0]; W.pskAny = 0;
+  }
+  /** 닿는 거리 안의 적: 적 장수를 먼저, 없으면 가장 가까운 병사 */
+  static aim(W, S, x, y, r) {
+    const G = W.squads.find(E => E.side !== S.side && E.alive && !E.hidden && (E.hero || E.boss)), g = G && nskUnit(W, G);
+    if (g !== undefined && G && Math.hypot(W.x[g] - x, W.y[g] - y) < r) return g;
+    const t = nearestEnemy(W, W.squads.length ? nskUnit(W, S) : -1, r); return t >= 0 && !(W.squads[W.sq[t]].watch) ? t : undefined;
+  }
+  static crowd(W, S, x, y, r) { let n = 0; for (const E of W.squads) { if (E.side === S.side || !E.alive || E.watch) continue; for (const j of E.members) if (W.alive[j] && W.die[j] <= 0 && Math.hypot(W.x[j] - x, W.y[j] - y) < r && ++n > 5) return n; } return n; }
+  static tick(W) {
+    if (W.tick % 3 || W.over) return; const P = PassiveSkills;
+    for (const S of W.squads) {
+      if (!S.psk || !S.alive || S.routed || W.t < S.pskGap) continue; const m = nskUnit(W, S); if (m === undefined) continue;
+      for (let j = S.psk.length - 1; j >= 0; j--) { const A = S.psk[j]; if (W.t < A.at) continue;
+        if (!P.BUFF.has(A.k) && (W.t < W.pskSide[S.side] || W.t < W.pskAny)) continue;
+        if (P.cast(W, S, A, m)) break; A.at = Math.max(A.at, W.t + 0.35); }
+    }
+  }
+  static cast(W, S, A, m) {
+    const x = W.x[m], y = W.y[m], K = ESK[A.key], reach = K ? ESK_REACH[K.k](K) : 170, near = PassiveSkills.aim(W, S, x, y, Math.min(reach, 170));
+    if (near === undefined) return false; if (!W.def.duel && !W.squads[W.sq[near]].boss && !W.squads[W.sq[near]].hero && PassiveSkills.crowd(W, S, x, y, Math.min(reach + 20, 170)) < 3) return false;
+    const dx = W.x[near] - x, dy = W.y[near] - y, d = Math.hypot(dx, dy) || 1, big = !PassiveSkills.BUFF.has(A.k);
+    A.at = W.t + A.cd; S.pskGap = W.t + PassiveSkills.GAP; S.castT = W.t + 0.9; W.fx[m] = dx / d; W.fy[m] = dy / d; if (big) { W.pskSide[S.side] = W.t + PassiveSkills.SIDE; W.pskAny = W.t + PassiveSkills.ANY; }
+    W.fxq.push({ k: "skname", sq: S.id, n: A.n, side: S.side, col: S.pskCol }); event(W, "passive_skill", { side: S.side, who: S.label || S.name, sk: A.n });
+    if (!K) { heroCry(W); return true; }
+    S.eskKey = A.key; W.fxq.push({ k: "eskcast", tier: Math.min(K.tier, 3), x, y }); if (ESK_CAST_TEX[K.k]) W.fxq.push({ k: "skfx", tex: ESK_CAST_TEX[K.k], col: S.pskCol, x, y, ang: 0, size: 120, dur: 900 });
+    const c = { x, y, tx: W.x[near], ty: W.y[near], ux: dx / d, uy: dy / d, m, dmg: (K.dmg || 0) * A.pow * (S.side ? (W.def.duel ? 0.55 : 1) : W.def.heroMul || 1), S, col: S.side && big ? ESK_C.red : S.pskCol, more: j2more(A), Q: W.eskQ || (W.eskQ = []) };
+    (PassiveSkills.PAT[K.k] || ESK_PAT[K.k])(W, S, K, c); return true;
+  }
+  /* 진영을 가리지 않게 다시 쓴 모양: 포효(우리 편 둘레를 사납게) · 연속 덮침(그때마다 다시 겨냥) */
+  static PAT = {
+    roar: (W, S, K, c) => { escCirc(W, c, 0.6, c.x, c.y, K.r, c.col, { knock: 200 }); for (const E of W.squads) if (E.side === S.side && E.alive && E !== S && !E.watch && Math.hypot(E.cx - c.x, E.cy - c.y) < 170) { E.frenzyT = W.t + 5; W.fxq.push({ k: "skring", x: E.cx, y: E.cy, r: 30, c: c.col, dur: 5 }); } },
+    hunt: (W, S, K, c) => { for (let q = 0; q < 3; q++) c.Q.push({ t: W.t + q * 0.85, a: "call", S, f: () => { const m = nskUnit(W, S); if (m === undefined) return; const h = PassiveSkills.aim(W, S, W.x[m], W.y[m], 190); if (h === undefined) return; const dx = W.x[h] - W.x[m], dy = W.y[h] - W.y[m], d = Math.hypot(dx, dy) || 1; escLine(W, c, 0.55, W.x[m], W.y[m], dx / d, dy / d, Math.min(K.len, d + 24), { dash: m }); } }); }
+  };
+  /** 우리 편 기술이 적 병사·적장에게 주는 피해 배율 */
+  static hurt(W, A, T) { const h = A.S.hero; return T.boss ? (W.def.duel ? 2.6 : h ? 2.6 : 1.4) : h ? 0.9 : 0.6; }
+}
+const j2more = A => A.pow >= 1.6 ? 1 : 0; /* 필살(세 번째)은 줄·고리 하나 더 */
 
 // =====================================================================
 // 부장 (적 정예 지휘관) — 기존 적 그림에 색·크기·이름표·금색 고리만 더한다 (새 그림 없음)
@@ -1194,6 +1294,127 @@ class SiegeStages {
 function fieldElev(x, y) { return typeof W !== "undefined" && W && W.field ? W.field.elev(x, y) : 0; }
 
 // =====================================================================
+// 수군전 규칙 (2026-12-22 사장님 "수군 전투도 자연스럽게, 한계가 있으면 그 부분을 피해서", 상담 「삼국지 전투 개선」)
+//  - 배 한 척이 한 덩어리로 미끄러지고, 병사는 갑판 위 정해진 자리에 붙어 활쏘기·찌르기만 한다(걷지 않으니 어색할 것이 없다).
+//  - 배는 뱃길 3개를 따라 앞으로만 나아간다: 제자리 회전·뒤돌기·지나치기 없음. 아군은 위로, 적은 아래로.
+//  - 활(저절로) · 불화살(불이 붙으면 배와 병사가 깎임) · 들이받기(정면) · 갈고리로 묶고 갑판 싸움 · 기울며 가라앉기.
+//  - 끝: 기함이 가라앉으면 바로 승패, 150초면 기함 60% + 함대 40%로 판정.
+//  수치는 상담 권장값에서 시작한 추정값. 배 길이 L, 폭 B.
+// =====================================================================
+class Ship {
+  static L = 180; static B = 82; static CRUISE = 40; static RAM = 118;
+  constructor(id, side, lane, x, y, flag) { Object.assign(this, { id, side, lane, x, y, flag, vx: 0, vy: 0, hp: flag ? 190 : 100, hp0: flag ? 190 : 100, mode: "line", fire: 0, tie: null, tieT: 0, sink: 0, goal: null, ph: id * 1.7, fireCd: 8 + id * 1.9, ramCd: 0, seats: [], hitT: -9, heel: 0 }); }
+  get up() { return this.side ? 1 : -1; }            /* 나아가는 쪽 (아군 위 = -1) */
+  /** 배가 상함. 0이 되면 가라앉기 시작 (sinking이 처리) */
+  damage(n) { this.hp = Math.max(0, this.hp - n); }
+  scuttle() { this.sink = 0.001; this.hp = 0; }
+  get live() { return this.hp > 0 && !this.sink; }
+  get bow() { return this.y + this.up * Ship.L * 0.46; }
+}
+class Fleet {
+  static SEC = 150; static LANES = [215, 375, 535]; static GAP = 118; /* 활을 쏘며 버티는 뱃머리 사이 거리 */
+  /* 갑판 자리(배 길이·폭 비율, 뱃머리 쪽이 +): 앞 두 줄 = 창병, 뒤 = 궁병 */
+  static SEAT = { spear: [[0.215, -0.13], [0.215, 0.13], [0.125, -0.21], [0.125, 0], [0.125, 0.21]], archer: [[0.035, -0.27], [0.035, 0], [0.035, 0.27], [-0.055, -0.29], [-0.055, 0], [-0.055, 0.29], [-0.145, -0.29], [-0.145, 0.29], [-0.145, 0], [0.125, 0]], lead: [[-0.1, 0]] };
+  constructor(W, list) {
+    this.ships = list.map((q, k) => new Ship(k, q.side, q.lane, q.x, q.y, q.flag)); this.seat = new Map(); this.said = {};
+    for (const s of this.ships) { const c = { spear: 0, archer: 0, lead: 0 };
+      for (const S of W.squads) { if (S.shipKey !== list[s.id].key) continue; S.ship = s; S.noRout = 1; const kind = S.hero || S.boss ? "lead" : RANGED.has(S.type) ? "archer" : "spear";
+        for (const i of S.members) { const P = Fleet.SEAT[kind], p = P[c[kind]++ % P.length]; this.seat.set(i, [s, p[0], p[1]]); this.pinned(W, i); W.px[i] = W.x[i]; W.py[i] = W.y[i]; } } }
+  }
+  /** 병사를 갑판 자리에 붙인다 (밀려나지 않음). 배에 탄 병사면 true */
+  pinned(W, i) { const q = this.seat.get(i); if (!q) return false; const s = q[0]; W.x[i] = s.x + q[2] * Ship.B; W.y[i] = s.y + s.up * q[1] * Ship.L + Fleet.bob(W, s); return true; }
+  /** 물결에 따라 아주 조금 오르내림 (배와 병사가 같이) */
+  static bob(W, s) { return Math.sin(W.t * 1.9 + s.ph) * 1.3; }
+  foes(s) { return this.ships.filter(q => q.side !== s.side && q.live); }
+  /** 같은 뱃길 앞쪽에서 가장 가까운 적선 */
+  ahead(s) { let b = null, bd = 1e9; for (const q of this.foes(s)) { const dx = Math.abs(q.x - s.x), d = Math.abs(q.y - s.y); if (dx < Ship.B * 0.95 && d < bd) { bd = d; b = q; } } return b; }
+  near(s) { let b = null, bd = 1e9; for (const q of this.foes(s)) { const d = Math.abs(q.x - s.x) * 1.3 + Math.abs(q.y - s.y); if (d < bd) { bd = d; b = q; } } return b; }
+  crew(W, s) { let n = 0; for (const [i, q] of this.seat) if (q[0] === s && W.alive[i] && W.die[i] <= 0) n++; return n; }
+  tick(W) {
+    const dt = W.dt; for (const s of this.ships) { s.px = s.x; s.py = s.y; }
+    for (const S of W.squads) { if (!S.ship) continue; const s = S.ship, o = S.order; S.morale = Math.max(S.morale, 60); S.routed = false;
+      if (S.side === 0 && !S.hero && Fleet.GO.has(o.kind)) { const E = o.target !== undefined ? W.squads[o.target] : null; s.goal = E ? [E.cx, E.cy] : [o.tx, o.ty]; s.mode = Fleet.CALM.has(o.kind) ? "goto" : "ram"; }
+      S.order = { kind: "hold" }; S.charging = 0; S.cx = s.x; S.cy = s.y; S.fx = 0; S.fy = s.up; }
+    if (W.t > 0.3) for (const s of this.ships) this.sail(W, s, dt);
+    this.apart(); this.contact(W);
+    for (const s of this.ships) { this.burn(W, s, dt); this.shootFire(W, s, dt); this.sinking(W, s, dt); }
+    this.board(W); this.foeMind(W); this.stage(W);
+    if (this.salvo) this.salvo = this.salvo.filter(a => { if (W.t < a.t) return true; if (a.to.live) { a.to.fire = Math.max(a.to.fire, a.to.mode === "guard" ? 4 : 8); a.to.damage(4); W.fxq.push({ k: "bslam", x: a.to.x, y: a.to.y, hit: true, r: 30 }); } return false; });
+  }
+  /* 물 위 움직임: 목표 속도까지 1.5초쯤 걸려 붙고, 옆으로는 나아가는 동안에만 천천히 */
+  sail(W, s, dt) {
+    if (s.sink || s.tie) { s.vx *= 0.9; s.vy *= 0.92; s.x += s.vx * dt; s.y += s.vy * dt; s.heel += (0 - s.heel) * dt; return; }
+    const A = this.ahead(s) || this.near(s), up = s.up; let wy = 0, wx = 0;
+    if (s === this.mine && (W.hin[0] || W.hin[1])) { wx = W.hin[0] * 34; wy = W.hin[1] * (W.hin[1] * up > 0 ? 58 : 30); s.mode = "line"; }
+    else if (Fleet.MODE[s.mode]) { const v = Fleet.MODE[s.mode](this, W, s, A, up); wx = v[0]; wy = v[1]; }
+    const k = Math.min(1, dt / 0.75); s.vx += (wx - s.vx) * k; s.vy += (wy - s.vy) * k * (Math.abs(wy) > 80 ? 1.4 : 1); s.x += s.vx * dt; s.y += s.vy * dt; s.heel += (Math.max(-1, Math.min(1, s.vx / 30)) - s.heel) * Math.min(1, dt * 1.5);
+    s.x = Math.max(70, Math.min(680, s.x)); s.y = Math.max(120, Math.min(W.FH - 110, s.y));
+  }
+  static CALM = new Set(["move"]); static GO = new Set(["move", "charge", "attack", "flank"]);
+  static MODE = {
+    /* 줄을 지어 나아가다 활 거리에서 버틴다. 뒷줄은 앞줄 뒤에서 기다린다 */
+    line: (F, W, s, A, up) => { const wx = Math.max(-14, Math.min(14, (Fleet.LANES[s.lane] - s.x) * 0.5)); if (!A) return [wx, up * 20]; const gap = Math.abs(A.y - s.y) - Ship.L * 0.92, want = Fleet.GAP + (s.flag ? 70 : 0); return [wx, gap > want + 6 ? up * Math.min(Ship.CRUISE, (gap - want) * 0.9) : gap < want - 40 ? -up * 12 : 0]; },
+    goto: (F, W, s, A, up) => { const g = s.goal; if (!g) { s.mode = "line"; return [0, 0]; } const dx = g[0] - s.x, dy = g[1] - s.y; if (Math.hypot(dx, dy) < 14) { s.mode = "guard"; s.guardT = W.t + 6; return [0, 0]; } return [Math.max(-24, Math.min(24, dx)), Math.max(-1, Math.min(1, dy / 40)) * (dy * up > 0 ? 52 : 26)]; },
+    ram: (F, W, s, A, up) => { const T = F.ahead(s) || F.near(s); if (!T) { s.mode = "line"; return [0, 0]; } const dx = T.x - s.x; return [Math.max(-40, Math.min(40, dx * 0.9)), up * (Math.abs(dx) > Ship.B * 0.6 && Math.abs(T.y - s.y) < Ship.L * 1.25 ? 6 : Ship.RAM)]; },
+    guard: (F, W, s) => { if (s.guardT && W.t > s.guardT) { s.guardT = 0; s.mode = "line"; } return [0, 0]; },
+    back: (F, W, s, A, up) => { if (W.t > (s.guardT || 0)) { s.guardT = 0; s.mode = "line"; } return [0, -up * 30]; }
+  };
+  /* 우리 편끼리 겹치지 않게: 옆이면 옆으로, 앞뒤면 뒤 배가 물러섬 */
+  apart() { const L = this.ships.filter(s => !s.sink); for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) { const p = L[a], q = L[b]; if (p.side !== q.side) continue; const dx = q.x - p.x, dy = q.y - p.y, ox = Ship.B + 12 - Math.abs(dx), oy = Ship.L * 0.95 - Math.abs(dy); if (ox <= 0 || oy <= 0) continue;
+    if (ox < oy) { const m = ox * 0.12 * (dx >= 0 ? 1 : -1); if (!p.tie) p.x -= m; if (!q.tie) q.x += m; } else { const back = (dy * p.up > 0) ? p : q; if (!back.tie) { back.y -= back.up * oy * 0.12; back.vy *= 0.8; } } } }
+  /* 적선과 뱃머리가 닿음: 빠르면 들이받기, 그 뒤 갈고리로 묶어 갑판 싸움 */
+  contact(W) {
+    for (const s of this.ships) { if (s.side || !s.live) continue; for (const q of this.foes(s)) { const dx = Math.abs(q.x - s.x), d = s.y - q.y; if (dx > Ship.B * 0.85 || d > Ship.L * 0.92) continue;
+      const m = (Ship.L * 0.92 - d) / 2; s.y += m; q.y -= m; if (s.tie || q.tie) { s.vy = Math.max(0, s.vy); q.vy = Math.min(0, q.vy); continue; } if (W.t < s.ramCd && W.t < q.ramCd) continue;
+      const v = q.vy - s.vy; s.ramCd = q.ramCd = W.t + 17; s.tie = q; q.tie = s; s.tieT = q.tieT = W.t + 12;
+      if (v > 62) { const at = Math.abs(s.vy) >= Math.abs(q.vy) ? s : q, df = at === s ? q : s, pw = Math.min(1.25, v / 110) * (df.mode === "guard" ? 0.6 : 1); df.damage(34 * pw); at.damage(9); df.hitT = at.hitT = W.t; W.fxq.push({ k: "ramhit", x: (s.x + q.x) / 2, y: (s.y + q.y) / 2 }, { k: "banner", text: at.side ? "적선이 들이받았다! 갑판 싸움이다" : "적선을 들이받았다! 갑판 싸움이다" }); this.toss(W, df, 2, at); }
+      else this.say(W, "tie", "뱃전이 맞닿았다! 갈고리를 걸고 갑판 싸움이다"); s.vy = q.vy = 0; s.mode = s.mode === "ram" ? "line" : s.mode; q.mode = "line"; } }
+    for (const s of this.ships) if (s.tie && (W.t > s.tieT || !s.tie.live || !s.live)) { const q = s.tie; s.tie = null; if (q.tie === s) q.tie = null; if (s.live) s.vy = -s.up * 34; if (q.live) q.vy = -q.up * 34; }
+  }
+  /* 충격에 병사 몇이 물에 떨어짐 */
+  toss(W, s, n, by) { let k = 0; for (const [i, q] of this.seat) { if (q[0] !== s || k >= n || !W.alive[i] || W.die[i] > 0) continue; const S = W.squads[W.sq[i]]; if (S.hero || S.boss) continue; W.hp[i] = 0; unitDown(W, i, by ? W.squads.find(T => T.ship === by) || null : null); k++; } }
+  /* 묶인 두 배: 앞쪽 창병이 맞은편 앞 병사를 찌른다 */
+  board(W) {
+    for (const [i, q] of this.seat) { const s = q[0]; if (!s.tie || !W.alive[i] || W.die[i] > 0) continue; const S = W.squads[W.sq[i]], lead = S.hero || S.boss; if (RANGED.has(S.type) && !lead) continue;
+      let t = -1, bd = 118; for (const [j, r] of this.seat) { if (r[0] !== s.tie || !W.alive[j] || W.die[j] > 0) continue; const d = Math.hypot(W.x[j] - W.x[i], W.y[j] - W.y[i]); if (d < bd) { bd = d; t = j; } }
+      if (t < 0) continue; const dx = W.x[t] - W.x[i], dy = W.y[t] - W.y[i], d = Math.hypot(dx, dy) || 1; W.fx[i] = dx / d; W.fy[i] = dy / d; if (lead) continue; W.tgt[i] = t;
+      if (W.cd[i] <= 0) { W.cd[i] = 1.25 + (i % 5) * 0.08; const T = W.squads[W.sq[t]]; if (!T.hero && !T.boss) hitUnit(W, i, t, S, 0.62); } } }
+  burn(W, s, dt) { if (s.fire <= 0 || s.sink) return; const g = s.mode === "guard"; s.fire -= dt * (g ? 2.2 : 1); s.damage(dt * (g ? 1.6 : 3.4)); s.burnT = (s.burnT || 0) + dt; if (s.burnT > 2.6) { s.burnT = 0; this.toss(W, s, 1); } }
+  /* 불화살: 배마다 재사용 대기, 활 거리 안의 가장 가까운 적선 */
+  shootFire(W, s, dt) { s.fireCd -= dt; if (!s.live || s.fireCd > 0 || s.mode === "guard") return; const T = this.near(s); if (!T || Math.abs(T.x - s.x) > 210 || Math.abs(T.y - s.y) > Ship.L * 2.1 || !this.crew(W, s)) { s.fireCd = 1; return; }
+    s.fireCd = 17 + (s.id * 5 % 7); this.fireAt(W, s, T); }
+  fireAt(W, s, T) { W.fxq.push({ k: "firevolley", x0: s.x, y0: s.y + s.up * 30, x1: T.x, y1: T.y }); (this.salvo || (this.salvo = [])).push({ t: W.t + 0.95, to: T }); if (!s.side) this.say(W, "fire", "불화살을 쏘아라!"); }
+  sinking(W, s, dt) {
+    if (!s.sink && (s.hp <= 0 || this.crew(W, s) === 0)) { s.scuttle(); W.fxq.push({ k: "shipsink", x: s.x, y: s.y }, { k: "banner", text: s.flag ? (s.side ? "적 기함이 가라앉는다!" : "우리 기함이 가라앉는다!") : s.side ? "적선 한 척을 가라앉혔다!" : "우리 배 한 척이 가라앉는다!" }); }
+    if (s.sink) { const a = s.sink; s.sink = Math.min(1, s.sink + dt / 3.4); if (a < 0.35 && s.sink >= 0.35) for (const [i, q] of this.seat) if (q[0] === s && W.alive[i] && W.die[i] <= 0 && i !== W.heroI) { W.hp[i] = 0; unitDown(W, i, null); } } }
+  /* 적 함대: 활로 견주다가 차례로 한 척씩 돌격. 뒷줄은 앞이 비면 나온다 */
+  foeMind(W) { if (W.t < (this.nextMind || 26)) return; this.nextMind = W.t + 13; const c = this.ships.filter(s => s.side && s.live && !s.tie && s.mode === "line" && !s.flag && this.ahead(s)); if (c.length) { c.sort((a, b) => b.hp - a.hp); c[0].mode = "ram"; this.say(W, "ram", "적선이 들이받으러 온다!"); } else { const f = this.ships.find(s => s.side && s.flag && s.live && !s.tie); if (f && W.t > 70) f.mode = "ram"; } }
+  /* 자동 지휘(시험·오래 손을 놓았을 때): 앞줄부터 차례로 돌격 */
+  stage(W) { if (W.t < (this.nextAuto || 38)) return; this.nextAuto = W.t + 15; if (this.cmdT && W.t - this.cmdT < 25) return; const c = this.ships.filter(s => !s.side && s.live && !s.tie && s.mode === "line" && !s.flag && this.ahead(s)); if (c.length) c.sort((a, b) => b.hp - a.hp)[0].mode = "ram"; }
+  say(W, k, t) { if ((this.said[k] || -99) > W.t - 9) return; this.said[k] = W.t; W.fxq.push({ k: "banner", text: t }); }
+  /** 장수 기술이 배에도 닿으면 배가 상한다 */
+  skillHit(A) { const cx = A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, cy = A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y; for (const s of this.ships) if (s.live && s.side !== A.S.side && Math.abs(s.x - cx) < Ship.B * 0.5 + 34 && Math.abs(s.y - cy) < Ship.L * 0.5 + 30) { s.damage(Math.min(9, (A.dmg || 4) * 0.45)); s.hitT = -9; } }
+  get mine() { return this.ships.find(s => !s.side && s.flag); }
+  /** 지휘 단추: ram 돌격 · fire 불화살 · guard 방어(멈춰 불을 끄고 덜 맞음) · back 물러나기. ids = 고른 배(없으면 모두) */
+  command(W, k, ids) { this.cmdT = W.t; const all = !ids || !ids.length, L = this.ships.filter(s => !s.side && s.live && (all || ids.includes(s.id))), f = Fleet.ORDER[k]; return f ? f(this, W, L, all) : 0; }
+  setMode(L, mode, until) { for (const s of L) { s.mode = mode; s.goal = null; s.guardT = until; } return L.length; }
+  static ORDER = {
+    ram: (F, W, L, all) => F.setMode(all ? L.filter(s => !s.flag) : L, "ram", 0), /* 모두에게 내리면 기함은 남는다 */
+    guard: (F, W, L) => F.setMode(L, "guard", W.t + 12), back: (F, W, L) => F.setMode(L, "back", W.t + 5),
+    fire: (F, W, L) => { let n = 0; for (const s of L) { const T = F.near(s); if (T && s.fireCd < 12 && Math.abs(T.y - s.y) < Ship.L * 2.4) { s.fireCd = 17; F.fireAt(W, s, T); n++; } } if (!n) W.fxq.push({ k: "tip", text: "불화살을 다시 메기는 중" }); return n; }
+  };
+  score(side) { const L = this.ships.filter(s => s.side === side), f = L.find(s => s.flag), r = s => Math.max(0, s.hp) / s.hp0; return 0.6 * (f ? r(f) : 0) + 0.4 * L.reduce((n, s) => n + r(s), 0) / (L.length || 1); }
+}
+/** 수군전 끝: 기함 침몰 = 바로 승패, 시간이 다 되면 남은 배로 판정 */
+class FleetEnd extends Objective {
+  constructor(o) { super("end"); this.o = o; }
+  check(W) { const F = W.naval; if (!F) return null; const a = F.ships.find(s => !s.side && s.flag), b = F.ships.find(s => s.side && s.flag);
+    if (b.sink >= 0.9) return { win: true, why: "적 기함을 가라앉혔다" }; if (a.sink >= 0.9) return { win: false, why: "우리 기함이 가라앉았다" };
+    if (W.t < Fleet.SEC) return null; const x = F.score(0), y = F.score(1); return x >= y ? { win: true, why: `해가 저물도록 버텨 강을 지켰다 (함대 ${Math.round(x * 100)} 대 ${Math.round(y * 100)})` } : { win: false, why: `강을 내주었다 (함대 ${Math.round(x * 100)} 대 ${Math.round(y * 100)})` }; }
+}
+OBJECTIVE_TYPES.fleet = FleetEnd;
+
+// =====================================================================
 // 2. 전투 계산 (화면과 완전히 분리: 화질을 바꿔도 결과 동일)
 // =====================================================================
 CFG.heroTaken = 0.12;
@@ -1230,6 +1451,7 @@ function createWorld(def, seed, opts = {}) {
   event(W, "battle_start", { scn: def.id || def.name, seed, ally: W.counts[0], enemy: W.counts[1], reserve: total });
   g2GenInit(W, def);
   W.field = def.hills || def.cityWall || def.zones ? new BattleField(def) : null; /* 삼국지 천하대결: 언덕 높이·성벽 */
+  if (def.fleet) { W.squads[W.heroS].shipKey = "a0"; W.naval = new Fleet(W, def.fleet); } /* 수군전: 병사를 갑판에 태운다 */
   return W;
 }
 function event(W, type, data) { W.log.push({ t: +W.t.toFixed(2), type, ...data }); }
@@ -1245,7 +1467,7 @@ function spawnSquad(W, side, s, enterFromEdge) {
   if (s.morale !== undefined) S.morale = s.morale;
   if (s.hpMul) for (const m of S.members) W.hp[m] *= s.hpMul; S.dmgMul = s.dmgMul || 1; S.big = s.big || 0; S.label = s.label || null; if (s.spdMul) S.spdMul = s.spdMul;
   if (s.comp) { S.guard = true; S.compRef = s.comp; S.spdMul = 42 / U.speed; /* 동료: 주인공(42)과 같은 속도로 함께 다님 */ const lv = s.comp.lv || 1; for (const m of S.members) W.hp[m] *= 3 * (1 + 0.1 * (Math.min(lv, 10) - 1)); } // 동료(이름 있는 장수): 체력 3배 + 레벨: 체력 +10%/레벨, 최대 Lv10
-  if (s.npc) S.npc = true; if (s.officer) S.officer = s.officer; if (s.eskKey) S.eskKey = s.eskKey; if (s.bsk) S.bsk = s.bsk; /* 체형 그림과 별개로 두목 기술은 예전 갈래 */ if (s.eskKeys) S.eskKeys = s.eskKeys; if (s.eskCdMul) S.eskCdMul = s.eskCdMul; if (s.watch) S.watch = true; /* 구경꾼(일기토): 기술에 맞지 않음 */ /* 빌려 쓰는 적 기술(일기토 적장) */ if (side === 0 && !s.hero && !s.comp && !s.npc) assignCorps(W, S, s.corps); // npc = 구출 대상·수레 등 명령할 수 없는 아군
+  if (s.ship) S.shipKey = s.ship; if (s.npc) S.npc = true; if (s.officer) S.officer = s.officer; if (s.eskKey) S.eskKey = s.eskKey; if (s.bsk) S.bsk = s.bsk; /* 체형 그림과 별개로 두목 기술은 예전 갈래 */ if (s.eskKeys) S.eskKeys = s.eskKeys; if (s.eskCdMul) S.eskCdMul = s.eskCdMul; if (s.watch) S.watch = true; /* 구경꾼(일기토): 기술에 맞지 않음 */ /* 빌려 쓰는 적 기술(일기토 적장) */ if (side === 0 && !s.hero && !s.comp && !s.npc) assignCorps(W, S, s.corps); // npc = 구출 대상·수레 등 명령할 수 없는 아군
   return S;
 }
 // 군단: 사람이 직접 다루는 단위 (최대 CFG.maxCorps개). 부대(최대 400명)는 군단 아래 하위 단위
@@ -1400,10 +1622,11 @@ function step(W) {
   // 플레이어 명령은 틱 경계에서만 적용 (같은 시드 + 같은 틱 명령 = 같은 결과)
   if (W.replay) { while (W.replayIdx < W.replay.length && W.replay[W.replayIdx].tick <= W.tick) applyCmd(W, W.replay[W.replayIdx++]); }
   else if (W.cmdQ.length) { for (const c of W.cmdQ) { c.tick = W.tick; W.cmdLog.push(c); applyCmd(W, c); } W.cmdQ.length = 0; }
-  g2SpdTick(W); if (W.def.prologue) proStep(W); if (W.def.journey) jStep(W); runStageEvents(W); if (W.def.journey) { namedSkillsTick(W); eskTick(W); } else runCompanionSkills(W); officerTick(W); // 판 중간 사건 · 장수 스킬 자동 발동
+  g2SpdTick(W); if (W.def.prologue) proStep(W); if (W.def.journey) jStep(W); runStageEvents(W); if (W.def.journey) { if (W.def.ext) PassiveSkills.tick(W); namedSkillsTick(W); eskTick(W); } else runCompanionSkills(W); officerTick(W); // 판 중간 사건 · 장수 스킬 자동 발동
   for (const S of W.squads) if (S.alive && S.flankUntil > W.t) S.morale = Math.max(0, S.morale - (CFG.orders.flankedDrain || 4) * W.dt); // G2: 포위당하면 사기 지속 하락
   for (const S of W.squads) if (S.boss && S.alive) S.morale = 100; // 적장은 도망치지 않음
   if (W.field) W.field.tick(W);
+  if (W.naval) W.naval.tick(W);
   if (W.def.ext && !W.extInit) ExtBattle.init(W); /* 전략 화면 장수 능력치·사기 반영 */
   if (W.def.duel) DuelStage.keep(W); /* 일기토: 밀쳐내기에 결투장 밖으로 튕겨 나가지 않게 */
   const dt = W.dt, C = CFG; W.t += dt; W.tick++;
@@ -1415,6 +1638,7 @@ function step(W) {
   // 이전 위치 저장 (화면 보간)
   for (let i = 0; i < W.hi; i++) { W.px[i] = W.x[i]; W.py[i] = W.y[i]; }
   buildGrid(W);
+  const calmOn = CrowdCalm.on(W);
   // 부대 단위
   for (const S of W.squads) {
     if (S.alive === 0) continue;
@@ -1455,10 +1679,11 @@ function step(W) {
     } else if (o.kind === "hold" && S.side === 0 && S.engaged > S.alive * 0.3) { /* 교전 중에는 자리 유지 */ }
     // 전투 중이면 부대 중심이 병사 무리를 따라가게
     if (S.engaged > S.alive * 0.5 && !ORD.FIRM.has(o.kind)) { S.cx += ((S.mx || S.cx) - S.cx) * 0.05; S.cy += ((S.my || S.cy) - S.cy) * 0.05; }
+    if (calmOn) CrowdCalm.regroup(W, S); /* 막혀서 뒤처진 병사들 쪽으로 부대 중심을 되돌림 */
     S.engPrev = S.engaged; S.engaged = 0; S.lagSum = 0; S.lagN = 0; S.sx = 0; S.sy = 0;
   }
   // 병사 단위
-  const tk = W.tick & 3; W.attOn.fill(0, 0, W.hi);
+  const calm = CrowdCalm.on(W) ? CrowdCalm.of(W) : null, tk = W.tick & 3; W.attOn.fill(0, 0, W.hi);
   if (!W.melA) { W.melA = new Uint8Array(MAXU); W.melB = new Uint8Array(MAXU); } { const t = W.melA; W.melA = W.melB; W.melB = t; W.melB.fill(0, 0, W.hi); } // melA = 지난 틱 근접전 여부
   for (let i = 0; i < W.hi; i++) {
     if (!W.alive[i]) continue;
@@ -1496,7 +1721,8 @@ function step(W) {
         else { vx = (sp[0] - W.x[i]) * 2; vy = (sp[1] - W.y[i]) * 2; }
       } else if (!ranged && W.attOn[t] >= (W.def.journey && t === W.heroI ? 4 : CFG.meleeSlots)) {
         // 한 병사를 동시에 때릴 수 있는 인원은 제한 (전선 폭이 중요해지는 이유)
-        if (W.def.journey && S.side === 1) { /* 2026-12-04 여정 적: 자리가 꽉 차도 멍하니 서 있지 않고 둘레를 돌며 빈틈을 노림(포위) — 사장님 "적이 얼탄다" */
+        if (calm && t !== W.heroI && (W.t * 0.45 + i * 0.37) % 1 > 0.45) { vx = 0; vy = 0; } /* 때릴 자리가 없으면 뒤에서 무기를 들고 기다리다가, 번갈아 옆으로 돌아 빈틈을 찾는다(후열) */
+        else if (W.def.journey && (S.side === 1 || calm)) { /* 2026-12-04 여정 적: 자리가 꽉 차도 멍하니 서 있지 않고 둘레를 돌며 빈틈을 노림(포위) — 사장님 "적이 얼탄다" */
           const a = Math.atan2(W.y[i] - W.y[t], W.x[i] - W.x[t]) + ((i & 1) ? 1 : -1) * 0.9 * dt, rr = contact + 15, gx = W.x[t] + Math.cos(a) * rr - W.x[i], gy = W.y[t] + Math.sin(a) * rr - W.y[i], gd = Math.hypot(gx, gy) || 1, v = Math.min(sp2, gd * 4); vx = gx / gd * v; vy = gy / gd * v; }
         else { W.tgt[i] = -1; vx = 0; vy = 0; }
       } else {
@@ -1512,12 +1738,13 @@ function step(W) {
       W.fx[i] += (dx / d - W.fx[i]) * 0.3; W.fy[i] += (dy / d - W.fy[i]) * 0.3;
     } else {
       const dx = sp[0] - W.x[i], dy = sp[1] - W.y[i], d = Math.hypot(dx, dy);
-      if (d > 1) { const v = Math.min(sp2 * 1.25, d * 3); vx = dx / d * v; vy = dy / d * v; }
+      if (d > (calm && !ORD.TRAVEL.has(S.order.kind) ? 7 : 1)) { const v = Math.min(sp2 * 1.25, d * 3); vx = dx / d * v; vy = dy / d * v; }
       const tf = d > 6 ? [dx / d, dy / d] : [S.fx, S.fy]; W.fx[i] += (tf[0] - W.fx[i]) * 0.2; W.fy[i] += (tf[1] - W.fy[i]) * 0.2;
     }
     if (W.kx[i] || W.ky[i]) { vx += W.kx[i]; vy += W.ky[i]; W.kx[i] *= 0.82; W.ky[i] *= 0.82; if (Math.abs(W.kx[i]) + Math.abs(W.ky[i]) < 4) { W.kx[i] = 0; W.ky[i] = 0; } }
     if (W.field) { const Z = W.field.zones; if (Z) { const st = Z.steer(W.x[i], W.y[i], vx, vy); if (st) { vx = st[0]; vy = st[1]; } }
       const k = W.field.speedMul(W.x[i], W.y[i], vx, vy) * (Z ? Z.speed(W.x[i], W.y[i], TYPES[W.type[i]]) : 1); vx *= k; vy *= k; } /* 언덕 내리막 가속·오르막 감속 · 2026-12-06 여울목·숲 (강 건너편이면 여울목으로 돌아감) */
+    if (calm && !S.boss && !S.compRef && !W.kx[i] && !W.ky[i]) { const k = calm.walk(W, i, vx, vy); vx *= k; vy *= k; } /* 앞이 막히면 서서 기다림 (sim/crowd_calm.js) */
     W.x[i] += vx * dt; W.y[i] += vy * dt;
   }
   // 서로 밀기 + 지형
@@ -1629,9 +1856,9 @@ function heroCry(W) { const i = W.heroI; if (i === undefined || !W.alive[i] || W
   for (const S of W.squads) if (S.side === 0 && S.alive && Math.hypot(S.cx - W.x[i], S.cy - W.y[i]) < CRY.r) { if (!(S.cryT > 0)) { S.cryBase = S.dmgMul; S.dmgMul = S.cryBase * CRY.atk; } S.cryT = CRY.dur; addMorale(W, S, CRY.morale, "함성"); }
   W.fxq.push({ k: "cry", x: W.x[i], y: W.y[i], r: CRY.r }); }
 function cryTick(W, dt) { W.cryCd = Math.max(0, (W.cryCd || 0) - dt); for (const S of W.squads) if (S.cryT > 0) { S.cryT -= dt; if (S.cryT <= 0) { S.cryT = 0; S.dmgMul = S.cryBase; } } }
-const HERO_CMDS = { musou: W => heroMusou(W), dodge: W => heroDodge(W), cry: W => heroCry(W), heavy: W => heroHeavy(W) };
+const HERO_CMDS = { musou: W => heroMusou(W), dodge: W => heroDodge(W), cry: W => heroCry(W), heavy: W => heroHeavy(W), fleet: (W, c) => { if (W.naval) W.naval.command(W, c.o, c.ids); } };
 /* 일기토 강타 (2026-12-06 사장님 "무쌍만 한참 모아 쓰기"): 5초마다 앞쪽 넓게 크게 한 번, 밀쳐냄 + 무쌍 게이지 15 */
-function heroHeavy(W) { const i = W.heroI; if (i === undefined || !W.alive[i] || (W.heavyCd || 0) > 0) return; W.heavyCd = 5; const S = W.squads[W.heroS];
+function heroHeavy(W) { const i = W.heroI; if (i === undefined || !W.alive[i] || (W.heavyCd || 0) > 0 || W.def.ext) return; W.heavyCd = 5; const S = W.squads[W.heroS];
   const n = heroArc(W, i, S, 40, 3.4, 6 * (W.def.heroMul || 1), 240, 3); W.musou = Math.min(100, (W.musou || 0) + 15); W.hcd = 0.45;
   W.fxq.push({ k: "hslash", x: W.x[i], y: W.y[i], a: Math.atan2(W.fy[i], W.fx[i]), big: true, n }, { k: "skfx", tex: "sk_slash", col: [1, 0.85, 0.45], x: W.x[i] + W.fx[i] * 22, y: W.y[i] + W.fy[i] * 22, ang: Math.atan2(W.fy[i], W.fx[i]), size: 90 }); }
 /** 그 자리가 이 병사를 막는 벽 칸 안인가 (벽 충돌과 같은 규칙) */
@@ -1660,7 +1887,7 @@ function bossTick(W, dt) { // P1 적장 큰 한방: 0.75초 예고(붉은 원) �
       S.bx = W.x[m] + dx / dd * reach; S.by = W.y[m] + dy / dd * reach; S.bwT = el ? 0.55 : 0.75; S.perfUsed = 0; W.fxq.push({ k: "bwarn", x: S.bx, y: S.by, bi: m, dur: S.bwT, r: S.bR }); } }
 }
 function heroMusou(W) {
-  const i = W.heroI; if (i === undefined || W.musou < 100 || !W.alive[i] || W.die[i] > 0) return;
+  const i = W.heroI; if (i === undefined || W.def.ext || W.musou < 100 || !W.alive[i] || W.die[i] > 0) return;
   W.musou = 0; const n = heroArc(W, i, W.squads[W.heroS], 70, 7, 3 * (W.def.heroMul || 1), 260, 24); W.fxq.push({ k: "hmusou", x: W.x[i], y: W.y[i], n }); event(W, "hero_musou", { n });
 }
 function countDying(W, side) { let n = 0; for (let i = 0; i < W.hi; i++) if (W.alive[i] && W.die[i] > 0 && W.side[i] === side) n++; return n; }
@@ -1689,6 +1916,7 @@ function landArrow(W, a) {
   // 시험 옵션: 방패병은 정면에서 오는 화살도 막음 (1 = 끔)
   if (CFG.orders.shieldArrowFront && CFG.orders.shieldArrowFront !== 1 && TYPES[W.type[t]] === "shield" && !T.routed && ((a.x0 - T.cx) * T.fx + (a.y0 - T.cy) * T.fy) > 0) dmg *= CFG.orders.shieldArrowFront;
   if (T.onWall && !W.squads[a.src].onWall) dmg *= 0.8; /* 성가퀴 뒤에 숨은 성벽 위 병사: 아래에서 쏜 화살은 덜 아프다 */
+  if (W.naval) dmg *= 0.3; /* 뱃전 방패에 숨어 쏜다 */
   applyDmg(W, t, dmg, W.squads[a.src], "arrow");
 }
 function hitUnit(W, i, t, S, mul) {
@@ -1738,7 +1966,7 @@ function unitDown(W, t, S) {
 }
 function separate(W) {
   buildGrid(W);
-  const gw = W.gw, gh = W.gh;
+  const gw = W.gw, gh = W.gh, calm = CrowdCalm.on(W);
   for (let i = 0; i < W.hi; i++) {
     if (!W.alive[i] || W.die[i] > 0) continue;
     const ri = CFG.units[TYPES[W.type[i]]].r;
@@ -1747,9 +1975,9 @@ function separate(W) {
       for (let ox = -1; ox <= 1; ox++) { const xx = cx + ox; if (xx < 0 || xx >= gw) continue;
         for (let j = W.grid[yy * gw + xx]; j !== -1 && n < 14; j = W.gnext[j]) { if (j === i || W.die[j] > 0 || (W.dodgeT > 0 && (i === W.heroI || j === W.heroI))) continue; n++; // 구르는 동안 병사 사이 통과 (벽·건물은 막힘)
           const dx = W.x[i] - W.x[j], dy = W.y[i] - W.y[j], d2 = dx * dx + dy * dy, rr = ri + CFG.units[TYPES[W.type[j]]].r;
-          if (d2 < rr * rr && d2 > 0.0001) { let k = 0.25; if (W.side[i] !== W.side[j]) { const di = W.squads[W.sq[i]].order.kind === "defend", dj = W.squads[W.sq[j]].order.kind === "defend"; k = di && !dj ? 0.12 : dj && !di ? 0.88 : 0.5; } // 방어 진형은 밀리지 않음
+          if (d2 < rr * rr * (calm ? 0.86 : 1) && d2 > 0.0001) { /* 후열 대기 판: 살짝 겹친 것까지 밀지 않아 떨림을 줄인다 */ let k = 0.25; if (W.side[i] !== W.side[j]) { const di = W.squads[W.sq[i]].order.kind === "defend", dj = W.squads[W.sq[j]].order.kind === "defend"; k = di && !dj ? 0.12 : dj && !di ? 0.88 : 0.5; } // 방어 진형은 밀리지 않음
             const d = Math.sqrt(d2), p = (rr - d) / d * k; W.x[i] += dx * p; W.y[i] += dy * p; } } } }
-    if (W.field && W.field.pinned(W, i)) continue; /* 성벽 위 고정 병사 */
+    if (W.naval && W.naval.pinned(W, i)) continue; if (W.field && W.field.pinned(W, i)) continue; /* 성벽 위 고정 병사 */
     // 지형 벽 밀어내기
     for (const w of W.walls) { const [x, y, ww, hh, , pass, kinds, only] = w; if (only && !(W.side[i] === only.side && only.kinds.has(TYPES[W.type[i]]))) continue; if (pass === W.side[i] && (!kinds || kinds.has(TYPES[W.type[i]]))) continue; /* only: 이 칸은 그 쪽 그 병종만 막음 */ if (W.x[i] > x - ri && W.x[i] < x + ww + ri && W.y[i] > y - ri && W.y[i] < y + hh + ri) {
       const l = W.x[i] - (x - ri), r = x + ww + ri - W.x[i], t = W.y[i] - (y - ri), b = y + hh + ri - W.y[i], m = Math.min(l, r, t, b);
@@ -2138,7 +2366,7 @@ const TT1 = [1, 1, 1];
 function namedH(S) { return (S.officer ? S.officer.scale : 1) * namedH0(S); }
 function compTier(lv) { return lv >= 7 ? 2 : lv >= 4 ? 1 : 0; } /* 장수 성장 외형: 1~3 기본 · 4~6 숙련 · 7~10 명장 */
 const GSK = { "강철운": "gkang", "한태산": "ghan", "백서린": "gbaek", "윤천익": "gyun", "진무현": "gjin" }, GSP = { gcheol: "_slam", gmuk: "_sweep", gwi: "_strike" }; /* 이름 있는 장수 전용 그림 */
-window.__rg = () => ({ GSK, REG, ANM, cam, BGM, SFX, applyDmg, atl: typeof ATL !== "undefined" && ATL ? [ATL.width, ATL.height, ATL.used] : null }); /* 시험용 */
+window.__rg = () => ({ SoldierPose, GSK, REG, ANM, cam, BGM, SFX, applyDmg, atl: typeof ATL !== "undefined" && ATL ? [ATL.width, ATL.height, ATL.used] : null }); /* 시험용 */
 function gSkin(S) { const k = S.compRef ? S.compRef.look || GSK[S.compRef.name] : S.skin && S.skin[0] === "g" ? S.skin : null; return k && REG["ch_" + k] ? k : null; }
 function namedH0(S) { const gk = gSkin(S); if (gk) return (gk === "gyun" ? 42 : gk === "gcheol" || gk === "gmuk" || gk === "gwi" || HeroArt.has(gk) ? 38 : S.boss ? 35 /* 체형 그림을 쓴 적장도 조금 크게 */ : S.compRef && gk === "gjin" ? 33 : 32) * (S.compRef ? [1, 1.04, 1.07][compTier(S.compRef.lv || 1)] : 1);
   return S.hero ? (HeroArt.mine(W && W.def) ? 38 : 34) : S.compRef ? 31 * [1, 1.04, 1.07][compTier(S.compRef.lv || 1)] : S.skin === "wolf" || S.skin === "nk" ? 46 : S.skin === "chief" ? 38 : S.big ? 36 : 29; }
@@ -2339,8 +2567,49 @@ const ON_EVENT = {
   captain_slain: d => { showBanner(d.escape ? `적장 ${jo(d.name, "이/가")} 패해 달아난다!` : `적장 ${jo(d.name, "을/를")} 베었다!`, true); UI.capSlow = performance.now() + 1100; burst(d.x, d.y, [1, 0.5, 0.3], 34); burst(d.x, d.y, [1, 0.9, 0.5], 28);
     for (let k = 0; k < 28; k++) { const an = k / 28 * 6.283; P.push({ x: d.x, y: d.y, vx: Math.cos(an) * 220, vy: Math.sin(an) * 220, l: 0.55, l0: 0.55, s: 16, c: [1, 0.78, 0.4], add: true }); } },
 };
+// [soldier_pose.js] 병사 자세 고르기: 걷나 서 있나, 어느 쪽을 보나, 공격 몇째 칸인가 (2026-12-22, 화면 전용 — 전투 계산은 읽기만)
+//  - 밀려서 떨리는 것은 걷기로 치지 않는다: 최근 0.5초 동안 "실제로 옮겨 간 거리"로 판단(시작 36% · 멈춤 20% · 0.15초 유지).
+//  - 방향은 0.9초 동안 지키고, 경계에서 15도 넘게 돌아야 바꾼다. 공격을 시작하면 거둘 때까지 그대로.
+//  - 위아래로 싸울 때는 앞모습·뒷모습 공격 그림(aS·aN)을 쓴다(예전엔 칠 때만 갑자기 옆으로 돌았다).
+class SoldierPose {
+  static T = 0.5; static KEEP = 0.9;
+  static x = new Float32Array(MAXI); static y = new Float32Array(MAXI); static t = new Float64Array(MAXI); static v = new Float32Array(MAXI); static mv = new Uint8Array(MAXI); static off = new Float64Array(MAXI);
+  static dir = new Uint8Array(MAXI); static fl = new Uint8Array(MAXI); static dt = new Float64Array(MAXI); static gen = new Uint16Array(MAXI);
+  /** 걷는 중인가 (speed = 병종의 보통 걸음 속도) */
+  static moving(W, i, wx, wy, speed, now) {
+    const P = SoldierPose, s = now / 1000;
+    if (P.gen[i] !== W.gen[i]) { P.gen[i] = W.gen[i]; P.x[i] = wx; P.y[i] = wy; P.t[i] = s; P.v[i] = 0; P.mv[i] = 0; P.dt[i] = 0; P.dir[i] = 0; P.off[i] = 0; }
+    const e = s - P.t[i]; if (e >= P.T || e < 0) { P.v[i] = e > 1.5 || e <= 0 ? 0 : Math.hypot(wx - P.x[i], wy - P.y[i]) / e; P.x[i] = wx; P.y[i] = wy; P.t[i] = s; }
+    if (P.mv[i]) { if (P.v[i] > speed * 0.2) P.off[i] = s; else if (s - P.off[i] > 0.15) P.mv[i] = 0; } else if (P.v[i] > speed * 0.36) { P.mv[i] = 1; P.off[i] = s; }
+    return P.mv[i] === 1;
+  }
+  /** 보는 쪽: 0 옆 · 1 위(뒷모습) · 2 아래(앞모습). hold = 공격 동작 중(바꾸지 않음) */
+  static face(i, fx, fy, now, hold) {
+    const P = SoldierPose, s = now / 1000, cur = P.dir[i] - 1, a = Math.atan2(Math.abs(fy), Math.abs(fx)) * 57.3;
+    const lim = cur === 0 ? 65 : 35, d = a > lim ? (fy < 0 ? 1 : 2) : 0, f = d ? P.fl[i] : fx < -0.2 ? 1 : fx > 0.2 ? 0 : P.fl[i]; /* 앞·뒷모습일 때는 좌우를 뒤집지 않음 */
+    if (cur < 0) { P.dir[i] = d + 1; P.fl[i] = f; P.dt[i] = s; }
+    else if (!hold && (d !== cur || f !== P.fl[i]) && s - P.dt[i] > P.KEEP) { P.dir[i] = d + 1; P.fl[i] = f; P.dt[i] = s; }
+    return P.dir[i] - 1;
+  }
+  static NAME = ["E", "N", "S"];
+  /** 동작 칸 고르기: c = 이 병종의 동작 표, k = "m_aspear" 같은 이름 → { nm, m, k } */
+  static pick(c, k, d, st) {
+    const f = (nm, p) => { const m = c[nm]; return m ? { nm, m, k: Math.max(0, Math.min(m.n - 1, Math.floor(p * m.n))) } : null; }, D = SoldierPose.NAME[d], wE = k + "_wE", bow = !!c[k + "_draw>" + k + "_loose"];
+    if (st.dead !== undefined) return f(wE + ">" + k + "_down", Math.min(1, st.dead * 2.2));
+    if (st.atk) { const h = st.since, pre = st.cd;                              /* h = 친 뒤 지난 시간, pre = 치기까지 남은 시간 */
+      const v = d ? c["a" + D] : null; if (v) return { nm: "a" + D, m: v, k: h < 0.12 ? 1 : h < 0.34 ? 2 : 0 };
+      if (bow) return h < 0.3 ? f(k + "_draw>" + k + "_loose", h / 0.15) : f(wE + ">" + k + "_draw", (0.2 - pre) / 0.2);
+      return h < 0.1 ? f(wE + ">" + k + "_atk", 0.5 + h / 0.2) : h < 0.34 ? f(wE + ">" + k + "_atk", 1 - (h - 0.1) / 0.24) : f(wE + ">" + k + "_atk", (0.2 - pre) / 0.4); }
+    if (st.moving) return f("w" + D, st.phase);
+    return f("s" + D, 0) || { nm: "w" + D, m: c["w" + D], k: SoldierPose.still(c["w" + D]) };
+  }
+  /** 서기 그림이 따로 없을 때: 걷기 칸 가운데 두 발이 가장 모인(폭이 좁은) 칸 */
+  static still(m) { if (m.st === undefined) { let b = 0; m.f.forEach((r, j) => { if (r[2] < m.f[b][2]) b = j; }); m.st = b; } return m.st; }
+}
+
 // [render_main.js] 한 화면 그리기(render): 땅 위 병사·효과를 WebGL로 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function render(W, alpha) {
+  NavalPainter.alpha = alpha;
   sN = 0; aN = 0; culled = 0; drawnU = 0;
   const z = cam.z, uscale = z * 1.0, now = performance.now(), fdt = Math.min(0.1, (now - (render.lt || now)) / 1000) || 1 / 60; render.lt = now;
   // 기병 대장 = 기병 부대마다 첫 번째 생존 병사 (등 깃발로 부대 식별)
@@ -2372,8 +2641,8 @@ function render(W, alpha) {
       const spd = Math.hypot(ANIM.vx[i], ANIM.vy[i]);
       if (W.cd[i] > ANIM.pcd[i] + 0.25) { ANIM.hitT[i] = now / 1000; if (name !== "archer" && !dying && FXS.spark.length < 64 && SPR.spark0) FXS.spark.push({ x: wx + W.fx[i] * 11, y: wy + W.fy[i] * 11, t0: now }); } ANIM.pcd[i] = W.cd[i]; // 공격 직후 쿨다운이 다시 차오름 = 타격 순간
       const uk = name === "hero" ? "jin" : name === "cavalry" && ANIM.capt[i] ? "captain" : name, M = ART.meta[uk];
-      let an = "idle", fr = 0; const sinceHit = now / 1000 - ANIM.hitT[i], moving = spd > 6;
-      if (!dying && sinceHit < 0.3) { an = "attack"; fr = 2 + Math.min(2, (sinceHit / 0.1) | 0); }           // 3번째 장 = 타격 → 4·5번째
+      let an = "idle", fr = 0; const sinceHit = now / 1000 - ANIM.hitT[i], moving = !dying && !W.naval && SoldierPose.moving(W, i, wx, wy, CFG.units[name].speed, now);
+      if (!dying && sinceHit < 0.34) { an = "attack"; fr = 2 + Math.min(2, (sinceHit / 0.1) | 0); }           // 3번째 장 = 타격 → 4·5번째
       else if (!dying && W.tgt[i] >= 0 && !moving && W.cd[i] < 0.2) { an = "attack"; fr = W.cd[i] >= 0.1 ? 0 : 1; } // 타격 0.2초 전부터 1·2번째
       else if (moving && !dying) { an = name === "cavalry" ? "run" : "walk"; if (name === "cavalry" && FXS.dust.length < 64 && SPR.dust0 && Math.random() < fdt * 0.8) FXS.dust.push({ x: wx - ANIM.vx[i] / spd * 8, y: wy - ANIM.vy[i] / spd * 8, t0: now }); }
       const TT = S.officer ? S.officer.tint : TT1; // 부장: 색 입히기
@@ -2381,7 +2650,7 @@ function render(W, alpha) {
       if (!(fxv === fxv) || !(fyv === fyv)) { fxv = 0; fyv = side ? 1 : -1; }
       // ART-2 시험: 0장 마을에서는 새 인물 그림(정지 그림 1장) + 코드 움직임 — 걸음 흔들림·베기 기울임·맞으면 밀림
       const gk = gSkin(S); let skn = gk ? "ch_" + gk : (W.def.journey && (!W.def.ch || S.skin === "wolf" || (S.npc && S.skin && ANM[S.skin] && ANM[S.skin].clips))) /* 2026-12-04: 1장~ 피난민·백성도 자기 그림(삿갓) */ || ((S.hero || S.compRef) && ANM[S.hero ? (HeroArt.mine(W.def) || heroSkin(W.def.rank)).slice(3) : "c" + S.type] && ANM[S.hero ? (HeroArt.mine(W.def) || heroSkin(W.def.rank)).slice(3) : "c" + S.type].clips) ? (S.hero ? (HeroArt.mine(W.def) || heroSkin(W.def.rank)) : S.compRef ? "ch_c" + S.type : S.skin && (name !== "cavalry" || S.skin === "chief" || S.skin === "wolf") ? "ch_" + S.skin : null) : null; let pose = 1; const skn0 = skn; // 십인장부터 갑옷 차림
-      if (gk) { const won = W.result && (W.result.win ? !S.side : S.side), P2 = dying ? "_down" : S.bwT > 0 && GSP[gk] ? GSP[gk] : W.hit[i] > 0.02 || now / 1000 - (ANIM.hurtT ? ANIM.hurtT[i] : -9) < 0.22 ? "_hurt" : an === "attack" && fr >= 2 ? "_atk" : won ? (gk === "gcheol" ? "_taunt" : GSP[gk] ? "_command" : "_cheer") : ""; if (W.hit[i] > 0.02) { if (!ANIM.hurtT) ANIM.hurtT = new Float32Array(MAXI).fill(-9); ANIM.hurtT[i] = now / 1000; } if (P2 && REG[skn + P2]) { pose = CHAF[skn.slice(3) + P2] || 1; skn += P2; } } /* 장수 전용: 필살·맞음·공격·승리 */
+      if (gk) { const won = W.result && (W.result.win ? !S.side : S.side), P2 = dying ? "_down" : S.bwT > 0 && GSP[gk] ? GSP[gk] : S.castT > W.t ? GSP[gk] || "_atk" : W.hit[i] > 0.02 || now / 1000 - (ANIM.hurtT ? ANIM.hurtT[i] : -9) < 0.22 ? "_hurt" : an === "attack" && fr >= 2 ? "_atk" : won ? (gk === "gcheol" ? "_taunt" : GSP[gk] ? "_command" : "_cheer") : ""; if (W.hit[i] > 0.02) { if (!ANIM.hurtT) ANIM.hurtT = new Float32Array(MAXI).fill(-9); ANIM.hurtT[i] = now / 1000; } if (P2 && REG[skn + P2]) { pose = CHAF[skn.slice(3) + P2] || 1; skn += P2; } } /* 장수 전용: 필살·맞음·공격·승리 */
       else if (skn && S.hero) { const dv = W.dodgeV || [1, 0], P2 = HeroArt.pose(skn, dying ? "_down" : W.dodgeT > 0 ? "" /* 회피: 구르기 그림은 안 씀. 1단계 비키기 / 2단계 번개 대시 (아래 DSH) */ : now - (UI.muT || 0) < 450 && REG[skn + HeroArt.pose(skn, "_musou")] ? "_musou" : now - (UI.ctT || 0) < 320 && REG[skn + HeroArt.pose(skn, "_counter")] ? "_counter" : now - (UI.hsT || 0) < (UI.hsP === "_atk3" ? 300 : 230) ? (UI.hsP && REG[skn + HeroArt.pose(skn, UI.hsP)] ? UI.hsP : "_atk") : now - HURT.t < 260 ? "_hurt" : W.result && W.result.win ? "_cheer" : ""); if (P2 && REG[skn + P2]) { pose = CHAF[skn.slice(3) + P2] || 1; skn += P2; } } // 자세 바꾸기 (정지 그림 여러 장)
       else if (skn && skn !== "ch_brute" && skn !== "ch_chief") { const P2 = dying ? "_down" : W.hit[i] > 0.02 || now / 1000 - (ANIM.hurtT ? ANIM.hurtT[i] : -9) < 0.22 ? "_hurt" : an === "attack" && fr >= 2 ? "_atk" : S.compRef && W.result && W.result.win ? "_cheer" : ""; if (W.hit[i] > 0.02) { if (!ANIM.hurtT) ANIM.hurtT = new Float32Array(MAXI).fill(-9); ANIM.hurtT[i] = now / 1000; } if (P2 && REG[skn + P2]) { pose = CHAF[skn.slice(3) + P2] || 1; skn += P2; } } // 동료·적: 칠 때·쓰러질 때
       if (skn === "ch_brute" && dying && REG.ch_brute_down) { skn = "ch_brute_down"; pose = CHAF.brute_down || 1; } else if (skn === "ch_brute" && S.bwT > 0 && REG.ch_brute_atk) { skn = "ch_brute_atk"; pose = CHAF.brute_atk || 1; } else if (skn === "ch_brute" && S.bcd > 3.6 && REG.ch_brute_slam) { skn = "ch_brute_slam"; pose = CHAF.brute_slam || 1; }
@@ -2426,16 +2695,11 @@ function render(W, alpha) {
         keyA[sN] = sy - 0.5; putS(stage, sN++, sx, sy - 1 * z, w * 0.75, h * 0.16, REG.dot.u0, REG.dot.v0, REG.dot.u1, REG.dot.v1, 0, 0, 0.35 * (dying ? a : 1), 0, 0, 0, 0); // 발밑 그림자
         keyA[sN] = sy; putS(stage, sN++, cx, cy, w, hh, flip ? RG.u1 : RG.u0, RG.v0, flip ? RG.u0 : RG.u1, RG.v1, tilt, fl, dying ? Math.max(a, 0.55) : 1, 0, (dying ? 0.6 : 1) * TT[0], (dying ? 0.6 : 1) * TT[1], (dying ? 0.6 : 1) * TT[2]);
         continue; }
-      { const mk = name === "spear" ? (side ? "m_espear" : "m_aspear") : name === "shield" ? (side ? "m_eshield" : "m_ashield") : name === "archer" ? (side ? "m_earcher" : "m_aarcher") : name === "cavalry" && !ANIM.capt[i] && !S.boss ? (side ? "m_ecav" : "m_acav") : null, MA = mk && ANM[mk] && ANM[mk].clips;
+      { const mk = name === "spear" ? (side ? "m_espear" : "m_aspear") : name === "shield" ? (side ? "m_eshield" : "m_ashield") : name === "archer" ? (side ? "m_earcher" : "m_aarcher") : name === "cavalry" && (W.def.ext || !ANIM.capt[i]) && !S.boss ? (side ? "m_ecav" : "m_acav") : null, MA = mk && ANM[mk] && ANM[mk].clips;
         if (MA) { // 1장 대군: 런팟 연속 동작 (아군 붉은색·적 남색 그림, 옆모습 공격·쓰러짐)
-          const HB = (mk.endsWith("spear") ? 38 : mk.endsWith("cav") ? 48 : 31) /* 2026-12-06 사장님 "병사 더 크게"·상담: 보병 키를 맞추고 약 15% 키움, 기병은 보병의 약 1.5배 */ * (W.def.prologue ? 1.12 : 1) /* 2026-12-05 프롤로그 병사 조금 크게 */ * (S.big ? 1.4 : ANIM.capt[i] ? 1.12 : 1) * (S.officer ? S.officer.scale : 1), ver = Math.abs(fyv) > Math.abs(fxv) * 1.2, d3 = ver ? (fyv < 0 ? "N" : "S") : "E", fl2 = fxv < -0.05 || (Math.abs(fxv) <= 0.05 && ANIM.fl && ANIM.fl[i]);
+          const HB = (mk.endsWith("spear") ? 38 : mk.endsWith("cav") ? 48 : 31) /* 2026-12-06 사장님 "병사 더 크게"·상담: 보병 키를 맞추고 약 15% 키움, 기병은 보병의 약 1.5배 */ * (W.def.prologue ? 1.12 : 1) /* 2026-12-05 프롤로그 병사 조금 크게 */ * (S.big ? 1.4 : ANIM.capt[i] ? 1.12 : 1) * (S.officer ? S.officer.scale : 1), d3 = SoldierPose.face(i, fxv, fyv, now, an === "attack" || dying), fl2 = SoldierPose.fl[i] === 1;
           if (!ANIM.fl) ANIM.fl = new Uint8Array(MAXI); ANIM.fl[i] = fl2 ? 1 : 0;
-          const f = (nm, p) => { const c0 = MA[nm]; return c0 ? { nm, m: c0, k: Math.max(0, Math.min(c0.n - 1, Math.floor(p * c0.n))) } : null; }, wE = mk + "_wE";
-          let F2 = null;
-          if (dying) F2 = f(wE + ">" + mk + "_down", Math.min(1, (1 - a) * 2.2));
-          else if (an === "attack") { if (mk.endsWith("archer")) F2 = sinceHit < 0.3 ? f(mk + "_draw>" + mk + "_loose", sinceHit / 0.15) : f(wE + ">" + mk + "_draw", (0.2 - W.cd[i]) / 0.2);
-            else F2 = sinceHit < 0.1 ? f(wE + ">" + mk + "_atk", 0.5 + sinceHit / 0.2) : sinceHit < 0.3 ? f(wE + ">" + mk + "_atk", 1 - (sinceHit - 0.1) / 0.2) : f(wE + ">" + mk + "_atk", (0.2 - W.cd[i]) / 0.4); }
-          if (!F2) F2 = f("w" + d3, moving ? ((ANIM.dist[i] / (HB * 0.9)) % 1 + 1) % 1 : 0);
+          const F2 = SoldierPose.pick(MA, mk, d3, dying ? { dead: 1 - a } : { atk: an === "attack", since: sinceHit, cd: W.cd[i], moving, phase: ((ANIM.dist[i] / (HB * 0.9)) % 1 + 1) % 1 });
           const AR = F2 && REG["A:" + mk + ":" + F2.nm + ":" + F2.k];
           if (AR) { const kk = HB * z / (F2.m.b || 56), w = AR.w * kk, hh = AR.h * kk, ax = (fl2 ? AR.w - F2.m.ax : F2.m.ax) * kk, hk = !dying && W.hit[i] > 0 ? W.hit[i] / 0.12 : 0, kx = -W.fx[i] * 3 * z * hk, ky = -W.fy[i] * 3 * z * hk;
             const cx = sx - ax + w / 2 + kx + waver * 4 * z, cy = sy - F2.m.ay * kk + hh / 2 + ky, ca = dying ? Math.max(a, 0.55) : 1;
@@ -2644,15 +2908,16 @@ function flagTint(img, side) { try { const cv = document.createElement("canvas")
 function drawBg(W) {
   const c = bg; c.setTransform(BD, 0, 0, BD, 0, 0); c.fillStyle = "#0b0e11"; c.fillRect(0, 0, SW, SH);
   const [x0, y0] = w2s(0, 0), [x1, y1] = w2s(750, W.FH);
-  if (ENVI.ok) { drawGround(c, W, x0, y0, x1, y1); } else {
+  if (W.def.naval) NavalPainter.draw(c, W); else if (ENVI.ok) { drawGround(c, W, x0, y0, x1, y1); } else {
   const gr = c.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, "#2a2c25"); gr.addColorStop(1, "#2f3529"); c.fillStyle = gr; c.fillRect(x0, y0, x1 - x0, y1 - y0);
   c.strokeStyle = "rgba(255,255,255,.035)"; c.lineWidth = 1; const step = 100 * cam.z;
   for (let y = y0; y < y1; y += step) { c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); } }
   drawClouds(c, W);
-  { const now = performance.now(); for (let k = GDEC.length - 1; k >= 0; k--) { const D = GDEC[k], p = (now - D.t0) / D.life; if (p >= 1 || D.W !== W) { GDEC.splice(k, 1); continue; } const [dx, dy] = w2s(D.x, D.y); decDraw(c, D.k, dx, dy, D.w * cam.z, p < 0.7 ? 1 : (1 - p) / 0.3); } }
+  if (!W.def.naval) { const now = performance.now(); for (let k = GDEC.length - 1; k >= 0; k--) { const D = GDEC[k], p = (now - D.t0) / D.life; if (p >= 1 || D.W !== W) { GDEC.splice(k, 1); continue; } const [dx, dy] = w2s(D.x, D.y); decDraw(c, D.k, dx, dy, D.w * cam.z, p < 0.7 ? 1 : (1 - p) / 0.3); } }
   { const now = performance.now(); for (const B of BWARN) { const p = Math.min(1, (now - B.t0) / B.dur), [bx, by] = w2s(B.x, B.y), R = B.r * cam.z * 1.15; // 적장 예고: 그림 원 + 안쪽부터 차오름 (바닥에)
       if (FXI.warn_ring) { fxDraw(c, "warn_ring", bx, by, R * 2.3, 0, 0.75 + 0.25 * Math.sin(now / 60), 1.4); fxDraw(c, "warn_fill", bx, by, R * 2.3 * (0.25 + 0.75 * p), 0, 0.35 + 0.65 * p, 1.4); }
       else { c.fillStyle = `rgba(220,40,20,${0.12 + 0.1 * Math.sin(now / 50)})`; c.beginPath(); c.ellipse(bx, by, R, R * 0.62, 0, 0, 6.283); c.fill(); } } }
+  if (W.def.naval) return; /* 물 위: 소품·깃발·안전 지대 없음 */
   if (ENVI.ok) { drawStanding(c, W); drawBounds(c, W); } /* 바닥 효과 위에 집·소품, 그 위에 0장 경계 어둡게 */
   // 안전 지대
   const [sx0, sy0] = w2s(0, W.FH - 160); c.fillStyle = "rgba(79,134,198,.07)"; c.fillRect(x0, sy0, x1 - x0, y1 - sy0);
@@ -2749,7 +3014,7 @@ class FieldPainter {
     const P = bioPat(c, "t_town"), fade = 60 * z, wallLo = C.wallSide === "lo"; if (P) { P.setTransform(new DOMMatrix([s2, 0, 0, s2, ox, oy])); c.fillStyle = P; c.fillRect(0, a, SW, b - a);
       for (let k = 0; k < 6; k++) { c.globalAlpha = 1 - (k + 1) / 7; const y = wallLo ? b + k * fade / 6 : a - (k + 1) * fade / 6; c.fillRect(0, y, SW, fade / 6); } c.globalAlpha = 1; }
     const R = C.road, [rx] = w2s(R.x, 0), [, r0] = w2s(0, Math.min(R.y0, R.y1)), [, r1] = w2s(0, Math.max(R.y0, R.y1)), rw = R.w * z, Q = bioPat(c, "x_road"); /* 성문→관아 밟혀 다져진 길(가장자리는 흐리게) */
-    if (Q) { Q.setTransform(new DOMMatrix([s2, 0, 0, s2, ox, oy])); c.fillStyle = Q; c.globalAlpha = 0.45; c.fillRect(rx - rw * 0.62, r0, rw * 1.24, r1 - r0); c.globalAlpha = 0.9; c.fillRect(rx - rw * 0.42, r0, rw * 0.84, r1 - r0); c.globalAlpha = 1; }
+    if (Q) { Q.setTransform(new DOMMatrix([s2, 0, 0, s2, ox, oy])); c.fillStyle = Q; for (let k = 0; k < 9; k++) { const hw = rw * (0.95 - k * 0.075); c.globalAlpha = 0.2; c.fillRect(rx - hw, r0, hw * 2, r1 - r0); } c.globalAlpha = 1; /* 2026-12-22 가장자리가 세로 줄로 보이던 것 → 아홉 겹으로 서서히 */ }
     for (const p of C.props) { const im = bioImg(p.k); if (!im) continue; const [sx, sy] = w2s(p.x, p.y), h = p.h * z, w = h * im.width / im.height; if (sy < -10 || sy - h > SH + 10 || sx + w / 2 < -10 || sx - w / 2 > SW + 10) continue;
       c.fillStyle = "rgba(48,36,24,.32)"; c.beginPath(); c.ellipse(sx, sy - h * 0.02, w * 0.6, w * 0.13, 0, 0, 6.283); c.fill(); /* 밑동 둘레 밟힌 흙 */
       c.fillStyle = "rgba(14,12,8,.34)"; c.beginPath(); c.ellipse(sx + w * 0.1, sy - h * 0.06, w * 0.5, w * 0.09, 0, 0, 6.283); c.fill(); /* 왼쪽 위 빛 → 오른쪽 아래 그림자 */
@@ -2865,6 +3130,60 @@ function drawWeather(c, W, now) {
   if (k !== weatherKey) { weatherKey = k; weatherNow = k && WEATHER[k] ? WEATHER[k]() : null; }
   if (weatherNow) weatherNow.draw(c, SW, SH, now);
 }
+
+// [naval_painter.js] 수군전 그림 (2026-12-22): 강물·물살·배·불·불화살·가라앉기. 배는 바닥 층(bg)에, 병사는 그 위(gl)에 그려져 갑판에 선 것처럼 보인다
+class NavalPainter {
+  static alpha = 1; static VOL = []; static SPL = []; static DROP = [];
+  static ART = { a: "b_ship_a", e: "b_ship_e", aF: "b_flag_a", eF: "b_flag_e" };
+  static WARM = ["b_ship_a", "b_ship_e", "b_flag_a", "b_flag_e", "t_river", "p_reedbed", "p_reeds", "f_fire1", "f_fire2", "f_fire3", "f_fire4", "f_smoke1", "f_smoke2"];
+  /** 배 그림의 갑판 가운데(그림 안 비율) — tools/hero/ship_art.py가 잰 값 */
+  static at(s) { const k = NavalPainter.alpha; return [s.px === undefined ? s.x : s.px + (s.x - s.px) * k, s.py === undefined ? s.y : s.py + (s.y - s.py) * k]; }
+  static sea(c, W) {
+    const z = cam.z, t = performance.now() / 1000, P = bioPat(c, "t_river"), s2 = 300 * z / 512, [ox, oy] = w2s(0, 0);
+    c.fillStyle = "#2f5a63"; c.fillRect(0, 0, SW, SH);
+    if (P) { P.setTransform(new DOMMatrix([s2, 0, 0, s2, ox + t * 5 * z, oy + t * 3 * z])); c.fillStyle = P; c.fillRect(0, 0, SW, SH);
+      if (qLevel >= 1.5) { P.setTransform(new DOMMatrix([s2 * 1.37, 0, 0, s2 * 1.37, ox - t * 7 * z, oy + t * 6 * z])); c.globalAlpha = 0.35; c.fillRect(0, 0, SW, SH); c.globalAlpha = 1; } }
+    for (const [wx, dir] of [[18, 1], [732, -1]]) { const [sx] = w2s(wx, 0), w = 70 * z, g = c.createLinearGradient(sx - dir * w * 0.3, 0, sx + dir * w, 0); g.addColorStop(0, "#6d5a38"); g.addColorStop(0.32, "rgba(109,90,56,.85)"); g.addColorStop(0.5, "rgba(190,200,180,.35)"); g.addColorStop(1, "rgba(60,90,90,0)");
+      c.fillStyle = "#6d5a38"; if (dir > 0) c.fillRect(-10, 0, sx - w * 0.3 + 10, SH); else c.fillRect(sx + w * 0.3, 0, SW, SH); c.fillStyle = g; c.fillRect(Math.min(sx - dir * w * 0.3, sx + dir * w), 0, w * 1.3, SH); } /* 양쪽 강기슭 */
+    const R = bioImg("p_reedbed"); if (R) for (let k = 0; k < 14; k++) { const wy = 60 + k * 112 + (k * 37 % 50), L = k % 2, [sx, sy] = w2s(L ? 742 : 8, wy), w = (70 + k * 13 % 30) * z, h = w * R.height / R.width; if (sy < -10 || sy - h > SH) continue; c.drawImage(R, sx - w / 2, sy - h, w, h); }
+  }
+  static draw(c, W) {
+    NavalPainter.sea(c, W); const F = W.naval; if (!F) return; const z = cam.z, t = performance.now() / 1000, L = F.ships.slice().sort((a, b) => a.y - b.y);
+    for (const s of L) NavalPainter.wake(c, s, z, t); for (const s of L) NavalPainter.ship(c, W, s, z, t);
+  }
+  /* 항적: 배 뒤로 벌어지는 물살 두 갈래(속도에 따라 길이), 뱃머리 물보라 */
+  static wake(c, s, z, t) {
+    if (s.sink > 0.4) return; const [x, y] = NavalPainter.at(s), v = Math.hypot(s.vx, s.vy), fwd = s.vy * s.up > 0, k = Math.min(1, v / 60), up = s.up, [sx, sy] = w2s(x, y), B = Ship.B * z, H = Ship.L * z;
+    c.lineCap = "round"; const g = c.createRadialGradient(sx, sy, B * 0.2, sx, sy, B); g.addColorStop(0, "rgba(10,30,36,.55)"); g.addColorStop(0.7, "rgba(10,30,36,.28)"); g.addColorStop(1, "rgba(10,30,36,0)"); c.save(); c.translate(sx, sy); c.scale(0.8, H / B * 0.62); c.translate(-sx, -sy); c.fillStyle = g; c.fillRect(sx - B, sy - B, B * 2, B * 2); c.restore(); /* 배 밑 그늘 */
+    if (k < 0.08 || !fwd) return; for (let q = 0; q < 3; q++) { const p = (t * (0.7 + k * 0.6) + q / 3 + s.ph) % 1, a = (1 - p) * 0.42 * k, w = B * (0.32 + p * (0.35 + 0.4 * k)), yy = sy - up * H * (0.18 + p * (0.3 + 0.55 * k)); c.strokeStyle = `rgba(225,240,240,${a})`; c.lineWidth = (3 - 2 * p) * z * 0.8; c.beginPath(); c.moveTo(sx - w, yy); c.quadraticCurveTo(sx, yy + up * 14 * z, sx + w, yy); c.stroke(); }
+    c.strokeStyle = `rgba(240,248,248,${0.55 * k})`; c.lineWidth = 2.2 * z; const by = sy + up * H * 0.44; c.beginPath(); c.moveTo(sx - B * 0.42, by - up * H * 0.16); c.quadraticCurveTo(sx - B * 0.2, by, sx, by + up * 3 * z); c.quadraticCurveTo(sx + B * 0.2, by, sx + B * 0.42, by - up * H * 0.16); c.stroke(); /* 뱃머리 물살 */
+  }
+  static ship(c, W, s, z, t) {
+    const im = bioImg(NavalPainter.ART[(s.side ? "e" : "a") + (s.flag ? "F" : "")]), [x, y] = NavalPainter.at(s), [sx, sy0] = w2s(x, y), sk = s.sink || 0; if (sk >= 1) return;
+    const h = Ship.L * (s.flag ? 1.18 : 1.08) * z, hit = Math.max(0, 1 - (W.t - s.hitT) / 0.5), sy = sy0 + Fleet.bob(W, s) * z + sk * 16 * z, w = im ? h * im.width / im.height : Ship.B * z;
+    c.save(); c.translate(sx + (hit ? Math.sin(t * 60) * 3 * hit : 0), sy); c.rotate(s.heel * 0.06 + Math.sin(t * 1.7 + s.ph) * 0.008 + sk * 0.22 * (s.id % 2 ? 1 : -1)); c.scale(1 - sk * 0.12, 1 - sk * 0.3); c.globalAlpha = sk > 0.35 ? Math.max(0, 1 - (sk - 0.35) / 0.65) : 1;
+    if (im) c.drawImage(im, -w / 2, -h / 2, w, h); else { c.fillStyle = s.side ? "#3a4256" : "#6a3a28"; c.beginPath(); c.ellipse(0, 0, w / 2, h / 2, 0, 0, 6.283); c.fill(); }
+    if (sk) { c.globalCompositeOperation = "source-atop"; } c.restore();
+    if (sk) for (let q = 0; q < 6; q++) { const p = (t * 0.8 + q / 6) % 1, a = (1 - p) * 0.5; c.strokeStyle = `rgba(230,242,242,${a})`; c.lineWidth = 2 * z; c.beginPath(); c.ellipse(sx, sy, w * (0.3 + p * 0.6), h * (0.2 + p * 0.3), 0, 0, 6.283); c.stroke(); }
+    if (s.fire > 0 || (sk && sk < 0.5)) NavalPainter.fire(c, s, sx, sy, w, h, z, t);
+  }
+  static fire(c, s, sx, sy, w, h, z, t) { for (let q = 0; q < 4; q++) { const im = bioImg("f_fire" + (1 + ((Math.floor(t * 9) + q) % 4))); if (!im) continue; const fx = sx + ((q * 0.37 + s.ph) % 1 - 0.5) * w * 0.62, fy = sy + ((q * 0.53 + s.ph * 0.7) % 1 - 0.5) * h * 0.55, fh = (26 + q * 5) * z, fw = fh * im.width / im.height; c.drawImage(im, fx - fw / 2, fy - fh, fw, fh); }
+    const sm = bioImg("f_smoke1"); if (sm) for (let q = 0; q < 2; q++) { const p = (t * 0.35 + q / 2 + s.ph) % 1, r = (30 + p * 46) * z; c.globalAlpha = 0.42 * (1 - p); c.drawImage(sm, sx - r / 2 + p * 16 * z, sy - h * 0.2 - p * 80 * z - r / 2, r, r); c.globalAlpha = 1; } }
+  /* 병사 위에 덮는 층(ov): 불화살 줄기, 물보라, 배 체력 */
+  static over(c, W, now) {
+    const F = W.naval, z = cam.z; if (!F) return;
+    for (let k = NavalPainter.VOL.length - 1; k >= 0; k--) { const V = NavalPainter.VOL[k], p = (now - V.t0) / 950; if (p >= 1.05) { NavalPainter.VOL.splice(k, 1); continue; } for (let q = 0; q < 7; q++) { const e = Math.min(1, p * 1.05 - q * 0.012); if (e <= 0) continue; const at = e2 => { const [a, b] = w2s(V.x0 + (q - 3) * 7, V.y0), [d, f] = w2s(V.x1 + (q - 3) * 9, V.y1 + (q % 3 - 1) * 16); return [a + (d - a) * e2, b + (f - b) * e2 - Math.sin(e2 * Math.PI) * 46 * z]; }, [x, y] = at(e), [x2, y2] = at(Math.max(0, e - 0.07));
+        c.strokeStyle = "rgba(255,170,70,.9)"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x2, y2); c.lineTo(x, y); c.stroke(); c.fillStyle = "#fff0b0"; c.beginPath(); c.arc(x, y, 2.6, 0, 6.283); c.fill(); } }
+    for (let k = NavalPainter.SPL.length - 1; k >= 0; k--) { const S = NavalPainter.SPL[k], p = (now - S.t0) / 700; if (p >= 1) { NavalPainter.SPL.splice(k, 1); continue; } const [x, y] = w2s(S.x, S.y); c.fillStyle = `rgba(232,244,246,${0.85 * (1 - p)})`; for (let q = 0; q < 16; q++) { const a = q * 0.393 + S.ph, r = (14 + q % 4 * 9) * S.k * z * p * 1.6; c.beginPath(); c.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.6 - Math.sin(p * Math.PI) * (18 + q % 5 * 6) * z * S.k, (3.6 - 2 * p) * z * 0.7, 0, 6.283); c.fill(); } }
+    for (const s of F.ships) { if (s.sink) continue; const [x, y] = NavalPainter.at(s), [sx, sy] = w2s(x, y - Ship.L * 0.5), w = 58 * Math.min(1.3, z), yy = Math.max(topH + 66, sy - 4 * z); if (sx < -60 || sx > SW + 60 || yy > SH - botH - 10) continue;
+      c.fillStyle = "rgba(20,16,12,.75)"; c.fillRect(sx - w / 2 - 1, yy - 1, w + 2, 7); c.fillStyle = s.side ? "#5f7fd0" : "#d8574a"; c.fillRect(sx - w / 2, yy, w * Math.max(0, s.hp / s.hp0), 5); c.font = "bold 12px sans-serif"; c.textAlign = "center"; c.fillStyle = s.side ? "#d6e0ff" : "#ffe0d2"; c.fillText((s.side ? "적 " : "") + (s.flag ? "기함" : s.side ? "전선" : NavalStage.NAME(s.id)) + (s.fire > 0 ? " · 불" : s.tie ? " · 접전" : s.mode === "ram" ? " · 돌격" : s.mode === "guard" ? " · 방어" : ""), sx, yy - 4); }
+  }
+  static splash(x, y, k) { NavalPainter.SPL.push({ x, y, k, t0: performance.now(), ph: Math.random() * 6 }); }
+}
+FX_ON.firevolley = f => { NavalPainter.VOL.push(Object.assign({ t0: performance.now() }, f)); SFX.play("swing", true); };
+FX_ON.ramhit = f => { NavalPainter.splash(f.x, f.y, 1.5); shake(380, 9); buzz(40); SFX.play("slam"); };
+FX_ON.shipsink = f => { NavalPainter.splash(f.x, f.y, 1.8); shake(260, 6); SFX.play("fire"); };
+{ const land = FX_ON.bslam; FX_ON.bslam = f => { if (!W || !W.naval) return land(f); NavalPainter.splash(f.x, f.y, 0.7); if (f.hit) { OFX.push({ k: "impact", x: f.x, y: f.y - 10, t0: performance.now(), dur: 260, w0: 40, w1: 74, rot: 0 }); SFX.play("hit", true); } }; } /* 물 위에서는 땅이 갈라지지 않는다 */
 
 // ===== 2026-12-05 큰 타격 효과 (pixelfx, MIT · patch-gg/pixelfx) =====
 // 효과 코드를 미리 그림 묶음(fx/*.webp + json, 15fps)으로 구워 두고, 맨 위 2D 화면(ov)에 월드 위치·확대에 맞춰 재생.
@@ -3168,7 +3487,7 @@ function drawOverlay(W) {
     { const hp0 = W.alive[W.heroI] ? W.hp[W.heroI] : 0; if (HURT.W !== W) { HURT.W = W; HURT.hp = hp0; } if (hp0 < HURT.hp - 0.5) { const big = HURT.hp - hp0 > 8; HURT.t = now; HURT.big = big; SFX.play("hurt"); if (big) { shake(160, 5); } } HURT.hp = hp0; // 주인공 피격: 화면 가장자리 붉게
       const ha = Math.max(0, 1 - (now - HURT.t) / 380) * (HURT.big ? 0.55 : 0.32) + (hp0 < CFG.units.hero.hp * 0.3 ? 0.12 + 0.06 * Math.sin(now / 160) : 0); if (ha > 0.01) { const vg = c.createRadialGradient(SW / 2, SH / 2, Math.min(SW, SH) * 0.35, SW / 2, SH / 2, Math.max(SW, SH) * 0.7); vg.addColorStop(0, "rgba(200,0,0,0)"); vg.addColorStop(1, `rgba(200,0,0,${ha})`); c.fillStyle = vg; c.fillRect(0, 0, SW, SH); } }
     for (let k = DUST.length - 1; k >= 0; k--) { const F = DUST[k], p = (now - F.t0) / F.dur; if (p >= 1) { DUST.splice(k, 1); continue; } const [fx, fy] = w2s(F.x, F.y); decDraw(c, F.k, fx, fy - p * 10 * cam.z, (F.w0 + (F.w1 - F.w0) * p) * cam.z, 0.9 * (1 - p)); }
-    skfxDraw(c, now); /* 장수 기술 효과 그림 */
+    skfxDraw(c, now); /* 장수 기술 효과 그림 */ if (W.naval) NavalPainter.over(c, W, now); SkillHud.draw(c, now);
     if (W.def.duel) { const hb = $("#heavyBtn"); if (hb) hb.style.setProperty("--cd", Math.min(1, (W.heavyCd || 0) / 5).toFixed(2)); } /* 강타 재사용 대기 */
     for (let k = OFX.length - 1; k >= 0; k--) { const F = OFX[k], p = (now - F.t0) / F.dur; if (p >= 1) { OFX.splice(k, 1); continue; } const [fx, fy] = w2s(F.x, F.y); fxDraw(c, F.k, fx, fy, (F.w0 + (F.w1 - F.w0) * p) * cam.z, F.rot, 1 - p * p); }
     for (let k = DNUM.length - 1; k >= 0; k--) { const D = DNUM[k], p = (now - D.t0) / 650; if (p >= 1) { DNUM.splice(k, 1); continue; } if (!D.v) continue; const [nx, ny] = w2s(D.x, D.y); const sz = (D.big ? 20 : 15) * (p < 0.15 ? 1 + (0.15 - p) * 4 : 1);
@@ -3244,13 +3563,14 @@ function drawOverlay(W) {
     if (OPT.showHit) { c.strokeStyle = side === 0 ? "rgba(120,200,255,.6)" : "rgba(255,160,120,.6)"; c.lineWidth = 1; c.beginPath(); c.arc(F[0], F[1], OPT.flagR, 0, 6.3); c.stroke(); }
     return F;
   };
-  for (const S of W.squads) {
-    if (S.alive === 0 || S.hidden) { S._flag = null; continue; } /* 숲 속 복병은 깃발도 숨김 */
+  if (!W.naval) for (const S of W.squads) {
+    if (S.alive === 0 || S.hidden || S.onWall) { S._flag = null; continue; } /* 숲 속 복병은 깃발도 숨김 */
     if (S.side === 1 && !S.boss) { const mc = memberCenter(W, S), [sx, sy] = w2s(mc[0], mc[1]), /* 적 깃발은 실제 병사들 가운데에 */ fh = fwidth(S)[1] * cam.z, tall = S.skin && W.def.journey && !W.def.ch ? (S.big ? 64 : 46) * cam.z + 8 : 0; S._flag = drawFlag(sx, sy - Math.max(24, fh / 2 + 22, tall), true, S.officer ? "#d89a2a" : "#c8653a", S.officer ? S.officer.name : S.skin === "thug" ? "불" : S.skin === "bandit" ? "도" : S.skin === "brute" ? "덩" : TNAME[S.type], S.alive, S.morale, { routed: S.routed, defend: S.order.kind === "defend" }, S.id, 1); continue; }
     S._flag = null;
   }
   const FP = [], spot = (x, y) => { for (let k = 0; k < 4 && FP.some(p => Math.abs(p[0] - x) < 44 && Math.abs(p[1] - y) < 22); k++) x += (k % 2 ? -1 : 1) * 46 * (k + 1); FP.push([x, y]); return x; }; /* 아군 깃발끼리 겹치면 옆으로 비킴 */
-  for (const I of CI) {
+  if (W.naval) for (const I of CI) { const s = I.L.ship; if (s) I.C._flag = I.L._flag = w2s(s.x, s.y); } /* 수군전: 배 위 이름표가 깃발을 대신, 누르고 끄는 자리는 배 가운데 */
+  else for (const I of CI) {
     const C = I.C, sel = selSet.has(C.id), mor = corpsMorale(C);
     if (agg) { // 군단 깃발 하나: 군단 중심 위
       const [ax, ay, bx] = I.box; const fy0 = Math.max(topH + 14, ay - 26), F = drawFlag(spot(I.c[0], fy0), fy0, true, "#c8402f", C.name, I.n, mor, { sel, routed: I.L.routed, defend: I.kind === "defend" }, "c" + C.id, 0);
@@ -3334,7 +3654,7 @@ function drawRadial(c) {
 // =====================================================================
 let W = null, running = false, paused = false, acc = 0, lastT = 0, curId = null, adPre = false, perfMode = null;
 const ft = []; let simMs = 0, drawMs = 0;
-function startBattle(id, opts = {}) { UI.spk = null; document.body.classList.toggle("duel", !!(opts.def && opts.def.duel)); /* 일기토: 군대 지휘 화면 숨김 */ autoQ.next = 5; autoQ.down = 0; if (quality === "auto") { const learned = +(Save.get("sgtd_cg_qlv") || 2); const want = Math.max(1.25, Math.min(2, learned || 2)); if (qLevel !== want) { qLevel = want; resize(); } } /* 2026-12-07 끊김: 이 폰에서 지난번에 낮춘 화질로 바로 시작(판마다 2배로 시작했다가 낮추며 멈칫하던 것) */ pxPreload(); loadHold = performance.now() + 2500; try { const d0 = opts.def || {}; animLoad([(HeroArt.mine(d0) || heroSkin(d0.rank)).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => c.look || GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))).then(() => { loadHold = 0; }, () => { loadHold = 0; }); } catch (e) { loadHold = 0; } /* 2026-12-05 끊김: 그림을 다 불러 아틀라스에 넣을 때까지(최대 2.5초) 전투 시간을 멈춤 — 싸우는 도중에 아틀라스를 다시 만들며 멈칫하던 것 */
+function startBattle(id, opts = {}) { UI.spk = null; document.body.classList.toggle("duel", !!(opts.def && opts.def.duel)); document.body.classList.toggle("naval", !!(opts.def && opts.def.naval)); /* 일기토: 군대 지휘 화면 숨김 */ autoQ.next = 5; autoQ.down = 0; if (quality === "auto") { const learned = +(Save.get("sgtd_cg_qlv") || 2); const want = Math.max(1.25, Math.min(2, learned || 2)); if (qLevel !== want) { qLevel = want; resize(); } } /* 2026-12-07 끊김: 이 폰에서 지난번에 낮춘 화질로 바로 시작(판마다 2배로 시작했다가 낮추며 멈칫하던 것) */ pxPreload(); loadHold = performance.now() + 2500; try { const d0 = opts.def || {}; animLoad([(HeroArt.mine(d0) || heroSkin(d0.rank)).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => c.look || GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))).then(() => { loadHold = 0; }, () => { loadHold = 0; }); } catch (e) { loadHold = 0; } /* 2026-12-05 끊김: 그림을 다 불러 아틀라스에 넣을 때까지(최대 2.5초) 전투 시간을 멈춤 — 싸우는 도중에 아틀라스를 다시 만들며 멈칫하던 것 */
   if (OPT.match !== "data") applyMatch();
   const def = Object.assign({ id }, opts.def || SCN[id]);
   const so = { adReserve: adPre && !opts.perf, allyAI: !!opts.allyAI, script: opts.script, autoReserve: !!opts.autoReserve || (!opts.perf && OPT.reserveMode === "auto") };
@@ -3351,7 +3671,7 @@ function startBattle(id, opts = {}) { UI.spk = null; document.body.classList.tog
   $("#slowBtn").style.display = OPT.slowMode === "button" ? "" : "none"; $("#slowBtn").classList.remove("on"); $("#ovBtn").classList.remove("on");
   resize(); clampCam(); updateUI(true); hint();
   if (def.brief && !opts.perf && !opts.script) showBrief(def);
-  else if (!opts.perf && !opts.script && LEARN.drag < 1) firstCoach();
+  else if (!opts.perf && !opts.script && LEARN.drag < 1 && !W.def.naval) firstCoach();
 }
 function firstCoach() { const C = aliveCorps()[0]; if (!C) return; UI.coach = { kind: "drag", from: () => C._flag || [SW / 2, SH * 0.7], to: () => { const f = C._flag || [SW / 2, SH * 0.7]; return [f[0], Math.max(topH + 60, f[1] - 160)]; }, until: performance.now() + 4500 }; toast("깃발을 <b>끌어서</b> 놓으면 이동 · <b>길게</b> 누르면 전술", 4.5); }
 // 전투 전 작전 설명 (전투는 멈춘 상태)
@@ -3362,21 +3682,21 @@ function storyBox(def) { const P = { "나": "por/" + heroSkin(def.rank || "말�
   return `<div class="story">${def.story.map(([n, t]) => n ? `<div class="sl"><img src="${pic(n)}" alt="" onerror="this.style.visibility='hidden'"><div><b>${n}</b><span>${t}</span></div></div>` : `<p class="sn">${t}</p>`).join("")}</div>`; }
 function showBrief(def) {
   paused = true; const army = !(def.journey && !def.ch) && !def.duel, seen = (() => { try { return Save.get("sgtd_m1_ctrl_" + (army ? "a" : "h")) === "1"; } catch (e) { return false; } })();
-  const ctrl = army ? `<div class="gest"><div><b>끌어 놓기</b><span>깃발을 끌어<br>이동 · 적 위면 공격</span></div><div><b>깃발 누르기</b><span>그 군단만<br>돌격·측면·방어</span></div><div><b>두 손가락</b><span>확대·축소</span></div></div>
+  const ctrl = def.naval ? `<div class="gest"><div><b>왼쪽 끌기</b><span>기함을<br>몬다</span></div><div><b>지휘</b><span>돌격·불화살<br>방어·후퇴</span></div><div><b>활·기술</b><span>저절로<br>쏜다</span></div></div><p>배 이름표를 누르고 지휘를 누르면 그 배만 움직인다</p>` : army ? `<div class="gest"><div><b>끌어 놓기</b><span>깃발을 끌어<br>이동 · 적 위면 공격</span></div><div><b>깃발 누르기</b><span>그 군단만<br>돌격·측면·방어</span></div><div><b>두 손가락</b><span>확대·축소</span></div></div>
     <p><b>지휘</b> 단추를 누르면 돌격·측면·방어·후퇴 중 고른다(군단을 골라 두면 그 군단만) · 진형은 명령에 따라 저절로 바뀐다</p>`
-    : `<div class="gest"><div><b>왼쪽 끌기</b><span>주인공 이동<br>공격은 자동</span></div><div><b>회피</b><span>적 공격을<br>피한다</span></div><div><b>무쌍</b><span>게이지가 차면<br>큰 기술</span></div></div>
-    ${def.duel ? "<p>결투장 밖으로는 나갈 수 없다 · 둘러선 병사들은 구경만 한다</p>" : "<p><b>지휘</b> = 눌러서 돌격·측면·방어·후퇴 · <b>함성</b> = 주변 아군 잠시 강해짐</p>"}`;
+    : `<div class="gest"><div><b>왼쪽 끌기</b><span>주인공 이동<br>공격은 자동</span></div><div><b>회피</b><span>적 공격을<br>피한다</span></div><div><b>기술</b><span>시간이 차면<br>저절로 나간다</span></div></div>
+    ${def.duel ? "<p>결투장 밖으로는 나갈 수 없다 · 둘러선 병사들은 구경만 한다</p>" : "<p><b>지휘</b> = 눌러서 돌격·측면·방어·후퇴 · 장수 기술은 양쪽 모두 저절로 나간다</p>"}`;
   panel(`<div class="resbox brief"><h1>${def.name}</h1>${def.story ? storyBox(def) : ""}${def.journey ? portRow(def) : ""}${def.brief.map(t => `<p class="bline">${t}</p>`).join("")}</div>
   <details class="ctrl"${seen ? "" : " open"}><summary>조작 방법</summary>${ctrl}</details>
   <div class="row"><button class="btn main" id="bGo" style="min-height:54px;font-size:18px">전투 시작</button></div>`);
-  $("#bGo").onclick = () => { try { Save.set("sgtd_m1_ctrl_" + (army ? "a" : "h"), "1"); } catch (e) {} $("#panel").style.display = "none"; paused = false; lastT = performance.now(); acc = 0; if (!UI.tut && LEARN.drag < 1) firstCoach(); if (UI.tut) tutor(); if (W && W.def.city) cityIntro(); };
+  $("#bGo").onclick = () => { try { Save.set("sgtd_m1_ctrl_" + (army ? "a" : "h"), "1"); } catch (e) {} $("#panel").style.display = "none"; paused = false; lastT = performance.now(); acc = 0; if (!UI.tut && LEARN.drag < 1 && !W.def.naval) firstCoach(); if (UI.tut) tutor(); if (W && W.def.city) cityIntro(); };
 }
 /* 2026-12-07 공성·수성 시작 연출 (지피티 상의 B안): 성 전체를 멀리서 보여 준 뒤 0.7초 머물고 1.8초 동안 내 장수에게 다가간다. 같은 맵에서 카메라만 움직임 */
 function cityIntro() { const C = W.def.city, L = W.def.cityWall, z0 = Math.max(SW / (750 * baseZ()), Math.min(SH * 0.85 / (1050 * baseZ()), SW / (750 * baseZ()))), vh = SH / (z0 * baseZ()) / 2, cy = Math.max(vh, Math.min(W.FH - vh, L ? (L.y + (C.inY0 + C.inY1) / 2) / 2 : W.FH / 2)); /* 맵 밖(검은 곳)이 보이지 않게 */
   UI.camAnim = { x0: 375, y0: cy, z0, x1: cam.x, y1: cam.y, z1: cam.zf, t0: performance.now() + 700, d: 1800 }; cam.x = 375; cam.y = cy; cam.zf = z0; cam.z = z0 * baseZ(); }
 const ZOOMS = [[20, 4.3], [45, 4.0], [90, 3.2], [150, 2.5], [400, 1.75], [1200, 1.1], [4000, 0.85], [1e9, 0.68]]; /* 2026-12-04: 47명 판이 2.8배로 너무 멀다(사장님) → 원래 표의 약 1.5배를 90명까지 유지하고 천천히 줄임 */ /* 2026-12-02 오후: 병력 적을 때 1.3~1.5배 더 크게(20명 이하 4.3) → 1200명부터 전과 같음 */
 const busy = () => UI.sel.length > 0 || !!UI.g || !!UI.radial || !!UI.pick || !!UI.ov;
-function zoomOf(lv) { return Math.max(W && W.def.prologue ? Math.max(ZOOMS[lv][1], 1.75) : ZOOMS[lv][1], (W && W.def.camMin) || 0); } /* 삼국지 천하대결: 판마다 최소 확대(병사가 너무 작아지지 않게) */ /* 2026-12-05 프롤로그: 병사가 너무 작다(사장님) → 조금 가까이 (화면 안 병사 수가 줄어 가벼워짐) */
+function zoomOf(lv) { if (W && W.def.naval) return NavalStage.ZOOM; return Math.max(W && W.def.prologue ? Math.max(ZOOMS[lv][1], 1.75) : ZOOMS[lv][1], (W && W.def.camMin) || 0); } /* 삼국지 천하대결: 판마다 최소 확대(병사가 너무 작아지지 않게) */ /* 2026-12-05 프롤로그: 병사가 너무 작다(사장님) → 조금 가까이 (화면 안 병사 수가 줄어 가벼워짐) */
 function zoomForCount(force) {
   const n = W.counts[0]; let lv = 0; while (n > ZOOMS[lv][0]) lv++;
   if (force) { cam.level = lv; cam.tz = zoomOf(lv); UI.zoomPending = undefined; return; }
@@ -3393,7 +3713,7 @@ function updateCamera(dt) {
   cam.z = cam.zf * baseZ();
   // G1.1: 선택·명령 입력 중에는 자동 추적하지 않음. 손으로 옮긴 뒤 6초간도 멈춤
   if (W.heroI !== undefined && W.alive[W.heroI] && !busy()) { const hv = W.hin || [0, 0]; cam.lx = (cam.lx || 0) + (hv[0] * 40 - (cam.lx || 0)) * Math.min(1, dt * 2); cam.ly = (cam.ly || 0) + (hv[1] * 55 - (cam.ly || 0)) * Math.min(1, dt * 2); // 가는 방향 앞을 더 보여줌
-    cam.x += (W.x[W.heroI] + cam.lx - cam.x) * Math.min(1, dt * 5); cam.y += (W.y[W.heroI] + cam.ly - 30 / cam.zf - cam.y) * Math.min(1, dt * 5); }
+    cam.x += (W.x[W.heroI] + cam.lx - cam.x) * Math.min(1, dt * 5); cam.y += (W.y[W.heroI] + cam.ly - (W.naval ? 165 : 30 / cam.zf) - cam.y) * Math.min(1, dt * 5); }
   else if (UI.autoCam && !busy() && performance.now() - cam.followAt > 6000) {
     let sx = 0, sy = 0, n = 0, front = 1e9;
     const hd = W.heroI !== undefined; /* 장수가 쓰러진 뒤: 지금 싸우는 아군 부대 쪽을 따라감 (가로도) */ let fx = 0, fy = 0, fn = 0;
@@ -3430,7 +3750,7 @@ function frame(now) {
   if (performance.now() < (UI.hstop || 0) || performance.now() < loadHold) acc = 0; else if (!paused && (!W.over || W.finale)) { acc += dt * fts; let n = 0; const s0 = performance.now(), mx = stepMs > 6 ? 2 : 4; while (acc >= W.dt && n < mx) { step(W); acc -= W.dt; n++; } if (n === mx) acc = 0; if (n) stepMs = stepMs * 0.8 + (performance.now() - s0) / n * 0.2; zoomForCount(false); } /* 2026-12-06 멈춤: 한 틱 계산이 무거워지면(난전) 한 화면에 계산을 4번까지 몰아 해서 더 느려지는 악순환 → 6ms 넘으면 2번까지만(게임이 잠깐 느려질 뿐 화면은 안 멈춤) */
   const a1 = performance.now();
   spawnFx(W); updateCamera(dt);
-  BGM.want(bgmScene(W)); if (!PERF_OFF.has("bg")) drawBg(W); if (!PERF_OFF.has("gl")) render(W, W.over ? 1 : Math.min(1, acc / W.dt)); if (!PERF_OFF.has("ov")) drawOverlay(W); /* PERF_OFF: 개발 시험용(층별 끄기로 끊김 원인 재기), 평소엔 비어 있음 */
+  BGM.want(bgmScene(W)); if (!PERF_OFF.has("bg")) { NavalPainter.alpha = W.over ? 1 : Math.min(1, acc / W.dt); drawBg(W); } if (!PERF_OFF.has("gl")) render(W, W.over ? 1 : Math.min(1, acc / W.dt)); if (!PERF_OFF.has("ov")) drawOverlay(W); /* PERF_OFF: 개발 시험용(층별 끄기로 끊김 원인 재기), 평소엔 비어 있음 */
   if (UI.fbT) { const l = performance.now() - UI.fbT; if (l >= 0 && l < 3000) CTL.lat.push(l); UI.fbT = 0; }
   const a2 = performance.now(); simMs = simMs * 0.9 + (a1 - a0) * 0.1; drawMs = drawMs * 0.9 + (a2 - a1) * 0.1; frame.lastSim = a1 - a0; frame.lastDraw = a2 - a1;
   if (now - (frame.uiT || 0) > 200) { frame.uiT = now; updateUI(false); genBarRender(); perfTick(); autoQuality(); hintTick(); }
@@ -3469,6 +3789,29 @@ function perfTick() {
   if (el.style.display !== "none") { const L = CTL.lat.slice(-30); el.textContent = `FPS ${s.fps.toFixed(0)} · 느린5% ${s.p95.toFixed(1)}ms\n계산 ${simMs.toFixed(1)} · 그리기 ${drawMs.toFixed(1)}ms\n개체 ${W.counts[0] + W.counts[1]} · 그림 ${drawnU} (생략 ${culled})\n해상도 ${DPR}x · 반응 ${L.length ? Math.max(...L).toFixed(0) : "-"}ms`; }
   if (perfMode && perfMode.rec) { perfMode.win.push(...ft.slice(-12)); if (perfMode.long ? performance.now() - perfMode.wall >= 30000 : W.t - perfMode.lastRec >= 30) { const f = fpsStats(perfMode.win); perfMode.rows.push({ at: perfMode.long ? ((performance.now() - perfMode.start) / 60000).toFixed(1) + "분" : W.t.toFixed(0) + "초", fps: f.fps.toFixed(0), p95: f.p95.toFixed(1), n: W.counts[0] + W.counts[1], sim: simMs.toFixed(1), draw: drawMs.toFixed(1) }); perfMode.win = []; perfMode.lastRec = W.t; perfMode.wall = performance.now(); } }
 }
+// [skill_hud.js] 장수 자동 기술 표시 (2026-12-22): 내 장수의 기술 칩(이름 + 남은 시간), 기술을 쓸 때 장수 머리 위 이름표
+class SkillHud {
+  static NAMES = []; /* 떠 있는 이름표 { S, n, side, t0 } */
+  static reset() { SkillHud.sig = ""; SkillHud.NAMES.length = 0; const el = $("#skBar"), er = $("#skBarR"); if (el) el.innerHTML = ""; if (er) er.innerHTML = ""; }
+  static chips(S) { return S && S.psk ? S.psk.map((A, j) => `<span class="skc" data-j="${j}"><i></i><b>${ExtBattle.clean(A.n)}</b><em></em></span>`).join("") : ""; }
+  static fill(box, S) {
+    if (!box || !S || !S.psk) return; const W0 = W; box.querySelectorAll(".skc").forEach((el, j) => { const A = S.psk[j]; if (!A) return; const left = Math.max(0, A.at - W0.t), sec = left > 0.5 ? String(Math.ceil(left)) : "", on = W0.t < A.at - A.cd + 1.1 && A.at - A.cd > 0;
+      const p = Math.round((1 - Math.min(1, left / A.cd)) * 50) * 2; if (el._p !== p) { el._p = p; el.firstChild.style.transform = `scaleX(${p / 100})`; } if (el._s !== sec) { el._s = sec; el.lastChild.textContent = sec; } if (el._o !== on) { el._o = on; el.classList.toggle("on", on); } }); }
+  static tick() {
+    if (!W || !W.def.ext) return; const H = W.squads[W.heroS], B = W.def.duel ? W.squads.find(S => S.side === 1 && S.boss) : null, sig = (H && H.psk ? H.psk.length : 0) + "/" + (B && B.psk ? B.psk.length : 0) + W.seed;
+    const L = $("#skBar"), R = $("#skBarR"); if (SkillHud.sig !== sig || SkillHud.W !== W) { SkillHud.sig = sig; SkillHud.W = W; SkillHud.NAMES.length = 0; L.style.top = R.style.top = (topH + 34) + "px"; L.innerHTML = SkillHud.chips(H); R.innerHTML = SkillHud.chips(B); }
+    L.style.visibility = W.heroDown ? "hidden" : ""; SkillHud.fill(L, H); SkillHud.fill(R, B);
+  }
+  static cast(f) { const S = W.squads[f.sq]; if (!S) return; const now = performance.now(); if (S.hero) UI.muT = now; SkillHud.NAMES.push({ S, n: f.n, side: f.side, t0: now }); if (SkillHud.NAMES.length > 5) SkillHud.NAMES.shift(); SFX.play(S.hero ? "swing" : "warn", true); }
+  static draw(c, now) {
+    for (let k = SkillHud.NAMES.length - 1; k >= 0; k--) { const N = SkillHud.NAMES[k], p = (now - N.t0) / 1300; if (p >= 1) { SkillHud.NAMES.splice(k, 1); continue; }
+      const m = N.S.members.find(j => W.alive[j]); if (m === undefined) continue; const [x, y0] = w2s(W.x[m], W.y[m]), y = Math.max(topH + 74, y0 - 62 * cam.z - 8 - p * 10), a = p < 0.8 ? 1 : (1 - p) / 0.2;
+      c.save(); c.globalAlpha = a; c.font = "bold 14px 'Gowun Batang', serif"; const w = c.measureText(N.n).width + 20, x1 = Math.max(6, Math.min(SW - w - 6, x - w / 2)); c.fillStyle = N.side ? "#4a1712" : "#f3e6c6"; c.strokeStyle = N.side ? "#d8574a" : "#a3322a"; c.lineWidth = 1.5; c.beginPath(); if (c.roundRect) c.roundRect(x1, y - 13, w, 24, 4); else c.rect(x1, y - 13, w, 24); c.fill(); c.stroke();
+      c.textAlign = "center"; c.noStroke = true; c.fillStyle = N.side ? "#ffd9cc" : "#7a1f16"; c.fillText(N.n, x1 + w / 2, y + 4); c.noStroke = false; c.restore(); }
+  }
+}
+FX_ON.skname = f => SkillHud.cast(f);
+
 // [hud_hints.js] 상단 표시·하단 군단 막대·안내 말풍선·지휘 단추 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function fmtTime(t) { const r = Math.max(0, W.T - t); return `${(r / 60) | 0}:${String(Math.floor(r % 60)).padStart(2, "0")}`; }
 
@@ -3477,7 +3820,7 @@ let cardSig = "";
 const ORDER_NAME = { hold: "대기", move: "이동", attack: "공격", defend: "방어", charge: "돌격", flank: "측면 공격", retreat: "후퇴" };
 function updateUI(force) { if (W && W.heroI !== undefined && W.heroDown && !UI.heroHid) { UI.heroHid = true; /* 2026-12-03: 장수가 쓰러진 뒤엔 장수 조작(이동판·회피·무쌍)을 숨김 — 전엔 눌러도 아무 일 없는 버튼이 남아 있었음 */ for (const id of ["#joyZone", "#musouBtn", "#dodgeBtn", "#cryBtn", "#formBtn"]) $(id).style.display = "none"; }
   if (!W) return;
-  cleanSel();
+  SkillHud.tick(); cleanSel();
   $("#hAlly").textContent = DN(W.counts[0]).toLocaleString(); $("#hEnemy").textContent = DN(W.counts[1]).toLocaleString();
   const left = W.reserve.total - W.reserve.deployed, av = reserveAvailable(W);
   $("#hRes").textContent = `예비 ${left.toLocaleString()} · 손실 ${DN(W.stats.lost[0]).toLocaleString()}`; $("#hTime").textContent = fmtTime(W.t);
@@ -3616,12 +3959,13 @@ $("#strip").addEventListener("click", e => {
 });
 /* 2026-12-06 사장님 "무쌍 옆에 돌격·방어·후퇴·측면": 고른 군단이 있으면 그 군단만, 없으면 전군. 지휘(누른 채 밀기) 대신 */
 const QCMD = { DIR: { charge: "up", defend: "left", retreat: "right" },
-  run(k) { if (!W || W.over) return; const sel = UI.sel.length ? selSquads() : null;
+  FLEET: { charge: "ram", flank: "fire", defend: "guard", retreat: "back" }, FLEET_SAY: { ram: "전선은 돌격하라! 들이받아라", fire: "불화살을 쏘아라!", guard: "배를 멈추고 불을 꺼라", back: "노를 거꾸로 저어라" },
+  run(k) { if (!W || W.over) return; if (W.def.naval) { const o = QCMD.FLEET[k], ids = UI.sel.map(c => W.corps[c]).flatMap(C => C ? C.squads.map(i => W.squads[i].ship.id) : []); enqueue({ k: "fleet", o, ids: [...new Set(ids)] }); showBanner(QCMD.FLEET_SAY[o]); UI.sel = []; updateUI(true); return; } const sel = UI.sel.length ? selSquads() : null;
     if (sel && sel.length) cmdTactic(k, sel, "strip"); else if (QCMD.DIR[k]) cmdPick(QCMD.DIR[k]); else cmdTactic(k, cmdArmy(), "strip");
     updateUI(true); } };
 /* 지휘 단추: 누르면 왼쪽 위로 부채꼴(위 돌격 → 측면 → 방어 → 왼쪽 후퇴), 고르면 닫힘, 바깥 누르면 취소 */
 QCMD.ANG = [90, 120, 150, 180]; QCMD.R = 130;
-QCMD.open = on => { document.body.classList.toggle("qopen", on); UI.qOpen = on; if (!on) return; const r = $("#qBtn").getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+QCMD.open = on => { const fb = document.querySelector('#qcmd [data-q="flank"]'); if (fb) fb.textContent = W && W.def.naval ? "불화살" : "측면"; document.body.classList.toggle("qopen", on); UI.qOpen = on; if (!on) return; const r = $("#qBtn").getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   [...document.querySelectorAll("#qcmd button")].forEach((b, k) => { const a = QCMD.ANG[k] * Math.PI / 180; b.style.left = (cx + Math.cos(a) * QCMD.R - 28) + "px"; b.style.top = (cy - Math.sin(a) * QCMD.R - 28) + "px"; }); };
 $("#qBtn").addEventListener("click", e => { e.stopPropagation(); QCMD.open(!UI.qOpen); });
 $("#qVeil").addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); QCMD.open(false); });
@@ -4521,11 +4865,11 @@ function showMenu() {
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (ExtBattle.on) { $("#menu").style.display = "none"; $("#g2").innerHTML = ""; if (!ExtBattle.lis) { ExtBattle.lis = 1; ExtBattle.listen(); } return; } /* 전략 화면이 띄운 전투 화면: 메뉴 없이 상황을 기다린다 */
   if (!DEV) { /* 삼국지 천하대결 전투 시험판: 첫 화면 = 시험 판 2개 (여정·프롤로그는 개발 메뉴에서만) */
-    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-22 16:19 (한국 시각)</p></div>`;
+    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-22 17:59 (한국 시각)</p></div>`;
     $("#menu").style.display = "block"; $("#panel").style.display = "none"; $("#scnList").innerHTML = "";
     const go = k => { jJump(JST.length - k); jStart(); }; $("#t3Siege").onclick = () => go(2); $("#t3Hill").onclick = () => go(1); return; }
   if (!DEV && !jLoad() && !Save.get("sgtd_m1_pro_seen")) { Save.set("sgtd_m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-22 16:19 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-22 17:59 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });
@@ -4977,9 +5321,9 @@ class DuelSkills {
     return { list: list.slice(0, Math.max(n, DuelSkills.FAMOUS[g.gid] ? 2 : 1)), cdMul: +(1.2 - i / 330).toFixed(3), col: DuelSkills.COL[g.gid] || DuelSkills.KIND_COL[kind] };
   }
   /* 적 기술 표(ESK)에 이 적장 기술을 등록하고 키 목록을 돌려준다 (위력은 무력에 비례) */
-  static register(g) { const P = DuelSkills.pick(g), k = 0.6 + (g.m || 60) / 250;
-    const keys = P.list.map(([n, kind], j) => { const key = `D${j}:${n}`, T = DuelSkills.TPL[kind]; ESK[key] = Object.assign({ n, k: kind, col: P.col }, T, T.dmg ? { dmg: +(T.dmg * k).toFixed(1) } : {}); return key; });
-    return { keys, names: P.list.map(x => x[0]), cdMul: P.cdMul }; }
+  static register(g, tag = "") { const P = DuelSkills.pick(g), k = 0.6 + (g.m || 60) / 250;
+    const keys = P.list.map(([n, kind], j) => { const key = `${tag}D${j}:${n}`, T = DuelSkills.TPL[kind]; ESK[key] = Object.assign({ n, k: kind, col: P.col }, T, T.dmg ? { dmg: +(T.dmg * k).toFixed(1) } : {}); return key; });
+    return { keys, names: P.list.map(x => x[0]), cdMul: P.cdMul, col: P.col }; }
 }
 DuelSkills.BOW = new Set(["gung"]);
 
@@ -5228,7 +5572,7 @@ class ExtBattle {
   static init(W) {
     W.extInit = true; const q = ExtBattle.req; if (!q) return;
     document.body.classList.toggle("siegedef", !!(W.field && W.field.wall && W.field.wall.attSide)); /* 수성 때만 「성문 열고 출격」 단추 */
-    ExtBattle.kind(q).init(W, q);
+    ExtBattle.kind(q).init(W, q); PassiveSkills.setup(W, q); W.musou = 0; /* 무쌍 없음: 모든 장수가 기술을 스스로 쓴다 */
     const h = W.heroI, B = W.squads.find(S => S.side === 1 && S.boss), bm = B && B.members[0]; W.hpStart = [h !== undefined ? W.hp[h] : 1, bm !== undefined ? W.hp[bm] : 1]; /* 결과에 쓸 시작 체력 */
   }
   /* 끝: 결과 화면을 보여 주고, 단추를 누르면 전략 화면으로 결과를 보낸다 */
@@ -5339,7 +5683,7 @@ class FieldKind {
     if (siege) { T.hills.length = 0; CastleKind.apply(T, q, weDefend); } /* 성 종류에 따라 성벽·지형 */
     const terrLines = siege ? [] : TerrainKit.apply(T, q); /* 야전만: 강·숲·평지 */
     { const gx = GearFx.of(q.my.general); T.heroSpd = gx.spd; } /* 내 장수 말 → 이동 (판 데이터로 넘김) */
-    T.objectives = [{ type: "stalemate", sec: 45, after: 60 }]; /* 공통: 45초 동안 아무도 안 쓰러지면 남은 힘으로 판정 */
+    T.objectives = [{ type: "stalemate", sec: 45, after: siege ? 115 : 60 }]; /* 공통: 45초 동안 아무도 안 쓰러지면 남은 힘으로 판정 */
     if (siege && weDefend) T.objectives = [{ type: "survive", sec: 240, why: "성을 지켜 냈다" }, { type: "stalemate", sec: 45, after: 60, edge: 0.5 }]; /* 수성은 절반만 남아도 지킨 것 */
     if (siege && !weDefend) T.objectives.push({ type: "capture", points: [{ x: T.cityWall.gate.x, y: 430, r: 120, name: "관아" }], need: Math.round(T._castle.need * 1.6) /* 2026-12-06: 성문 뚫고 금방 끝나던 것 → 관아를 더 오래 지켜야 함락 */, minRatio: 0.4, clear: true /* 관아 둘레 적을 몰아내야 점령 진행 */, why: "관아를 점령해 성을 함락했다" }); /* 성 안 관아를 10초 지키면 승리 (적 전멸까지 안 가도 됨) */
     const sc = new ScenarioBuilder(q, T).build(), fu = foeUnits - (T._foeCut || 0);
@@ -5388,6 +5732,42 @@ ExtBattle.WARM_BG = ["f_fire1", "f_fire2", "f_fire3", "f_fire4", "f_smoke1", "f_
 ExtBattle.WARM_FX = ["sk_slash", "sk_ring", "sk_thrust", "sk_dust", "sk_circle", "sk_flame"];
 /* 2026-12-07 장수 체형 그림(g*)은 판마다 쓰는 것만 전투 시작 때 싣는다: 다 미리 실으면 그림 묶음(아틀라스)이 폰 한도 8192px에 닿는다 */
 ExtBattle.WARM = ["hero5", "cspear", "cshield", "m_aspear", "m_ashield", "m_aarcher", "m_acav", "m_espear", "m_eshield", "m_earcher", "m_ecav"]; /* 야전·공성·수성 = FieldKind(기본) */
+
+// =====================================================================
+// 수군전 판 (2026-12-22): 강을 낀 성의 야전·강 싸움을 배 싸움으로. 규칙 = sim/fleet.js, 그림 = render/naval_painter.js
+//  - 앞줄 3척 + 뒷줄(기함 가운데). 병력 차이는 배 수(3~7척)로, 통솔·훈련·사기는 야전과 같은 배율로 반영.
+//  - 내 장수는 기함에 타고 왼쪽 끌기로 기함을 몬다. 돌격·불화살·방어·후퇴는 지휘 단추.
+// =====================================================================
+class NavalStage {
+  static ZOOM = 1.78; /* 뱃길 셋이 한 화면에 */
+  static CREW = { spear: 5, archer: 8 }; static FLAG = { spear: 5, archer: 10 };
+  static count(q, mine) { const a = (mine ? q.my : q.foe).troops || 3000, b = (mine ? q.foe : q.my).troops || 3000; return Math.max(3, Math.min(7, Math.round(5 * Math.pow(a / b, 0.4)))); }
+  /* 배 자리: 앞줄 가운데 → 양옆 → 뒷줄(가운데 = 기함) → 뒷줄 양옆 */
+  static place(n, side, FH) { const front = side ? 560 : FH - 560, back = side ? 330 : FH - 330, L = Fleet.LANES, spots = [[1, 0], [0, 0], [2, 0], [0, 1], [2, 1], [1, 2]], out = [{ lane: 1, x: L[1], y: back, flag: true }];
+    for (let k = 0; k < n - 1; k++) { const [ln, row] = spots[k % spots.length]; out.push({ lane: ln, x: L[ln], y: row === 2 ? back + (side ? -190 : 190) : row ? back : front, flag: false }); }
+    return out.map((o, k) => Object.assign(o, { side, key: (side ? "e" : "a") + k })); }
+  static build(q) {
+    const FH = 1560, g = q.my.general || { name: q.my.name, m: 70, l: 70 }, fg = q.foe.general || { name: q.foe.name, m: 60, l: 50 }, na = NavalStage.count(q, true), ne = NavalStage.count(q, false), A = NavalStage.place(na, 0, FH), E = NavalStage.place(ne, 1, FH);
+    const men = na * 13 + 2, dm = Math.max(1, Math.round((q.my.troops || 3000) / men)), fl = StatMap.troop(fg.l || 50) * StatMap.train(q.foe.train);
+    const T = { ch: 4, cap: 334, dm, enemyCap: 450, n3: true, ext: true, naval: true, noComp: true, bio: "field2", FH, camMin: 1.86, name: q.title || "수군전", hills: [], reward: { food: 0, say: "" }, objectives: [{ type: "fleet" }],
+      heroSpd: 1, defOver: { naval: true, fleet: [...A, ...E], ports: ExtBattle.ports(q), forms: [], time: Fleet.SEC + 6, heroDownOk: true, hero: { x: A[0].x, y: A[0].y } } };
+    const crew = (o, k, side) => { const C = o.flag ? NavalStage.FLAG : NavalStage.CREW; return ["archer", "spear"].map(t => ({ id: (side ? "적선" : "우리배") + k + t, type: t, n: C[t], x: o.x, y: o.y, ship: o.key, ai: side ? { start: 0, holdPos: true } : undefined, dmgMul: side ? +fl.toFixed(3) : 1, corps: side ? undefined : NavalStage.NAME(k) })); };
+    const enemy = E.flatMap((o, k) => crew(o, k, 1));
+    if (fg.gid) enemy.push({ id: fg.name, label: fg.name, skin: HeroArt.has(fg.look) ? fg.look : ExtBattle.look(fg, "spear") || "gmuk", bsk: "gmuk", type: "spear", n: 1, x: E[0].x, y: E[0].y, ship: "e0", big: 1, ai: { start: 0, holdPos: true }, boss: { name: fg.name, hp: Math.round((26 + fg.m * 0.5) * GearFx.of(fg).hp), dmg: 1, shock: 10, escape: true } });
+    T.enemy = () => JSON.parse(JSON.stringify(enemy)); T.post = d => { d.ally = A.flatMap((o, k) => crew(o, k, 0)); };
+    T.events = [{ type: "look", when: { t: 0.2 }, x: 375, y: FH / 2, hold: 1300 }, { type: "say", when: { t: 0.5 }, say: "북을 울려라! 전선은 앞으로!" }];
+    T.intro = [`우리 배 ${na}척 대 적선 ${ne}척`, `${g.name} 무력 ${g.m}·통솔 ${g.l}  ·  ${fg.name} 무력 ${fg.m}·통솔 ${fg.l || 50}`, "적 기함을 가라앉히면 승리 · 우리 기함을 지켜라", "왼쪽 끌기 = 기함 몰기 · 지휘 = 돌격(들이받기)·불화살·방어(불 끄기)·후퇴"];
+    return T;
+  }
+  static NAME(k) { return k ? k + "선" : "기함"; }
+  /* 아래 군단 칸 = 배 한 척씩 (기함·1선~4선, 더 있으면 마지막 칸에 함께) */
+  static init(W, q) { FieldKind.init(W, q); W.corps.length = 0;
+    for (const s of W.naval.ships) { if (s.side) continue; let C = W.corps[Math.min(s.id, CFG.maxCorps - 1)]; if (!C) { C = { id: W.corps.length, name: NavalStage.NAME(s.id), type: "archer", squads: [] }; W.corps.push(C); } for (const S of W.squads) if (S.ship === s && !S.hero) { S.corps = C.id; C.squads.push(S.id); } } }
+  static result(W, q) { const r = FieldKind.result(W, q), c = s => W.naval.ships.filter(x => x.side === s); r.myLossR *= 0.8; r.foeLossR *= 0.8; /* 물에 빠진 병사 다섯에 하나는 건져 올린다 */ return Object.assign(r, { ships: [c(0).filter(s => !s.sink).length, c(0).length, c(1).filter(s => !s.sink).length, c(1).length] }); }
+  static title(res) { return res.win ? "승 리" : "패 배"; }
+  static table(W, q, res) { const s = res.ships; return `<tr><td>우리 배</td><td class="n">${s[1]}척 → ${s[0]}척</td></tr><tr><td>적선</td><td class="n">${s[3]}척 → ${s[2]}척</td></tr>` + FieldKind.table(W, q, res); }
+}
+ExtBattle.KINDS.naval = NavalStage;
 
 // 판별 부장 배치 (GPT #통합5 + 베파 검증: 판의 적 종류에 맞춤, 첫 판 0-1과 기습 판은 없음)
 { const PLAN = { "도적 떼": ["독아"], "도적 두목 흑곰": ["독아"], "산적 소굴 소탕": ["독아", "거암"], "마을 방어": ["독아", "거암"],

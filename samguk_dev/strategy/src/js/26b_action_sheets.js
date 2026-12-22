@@ -425,7 +425,7 @@ const cl01 = v => Math.max(0, Math.min(1, v));
 function makeAnim(kind, B, before){
   const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att, fp = foe.gid && person(foe.gid);
   const A = { kind, myName:mine.name, foeName:foe.name, myCol:facColor(mine.fid), foeCol:facColor(foe.fid),
-    myLook: lookOf(me()), foeLook: fp ? lookOf(fp) : DEFAULT_LOOK, myRider: riderOf(me()), foeRider: fp ? riderOf(fp) : null, myAge: ageOf(me()), foeAge: fp ? ageOf(fp) : 35,
+    myLook: lookOf(me()), foeLook: fp ? lookOf(fp) : DEFAULT_LOOK, myBody: RT.body(G.pid) || 'gkang', foeBody: RT.body(foe.gid) || 'gmuk', myRider: riderOf(me()), foeRider: fp ? riderOf(fp) : null, myAge: ageOf(me()), foeAge: fp ? ageOf(fp) : 35,
     myFemale: !!me().female, foeFemale: !!(fp && fp.female), terr: TERRAIN[B.to] || 'plain',
     castle: isSiege(B) ? (B.ps==='def' ? 'L' : 'R') : null, wall: isSiege(B) ? city(B.to).wall : 0,
     view: isSiege(B) ? (B.ps==='def' ? 'wall' : 'assault') : null, plan: B.plan && B.round===2 ? B.plan.k : (B.plan && ['rams','rain','oil','starve'].includes(B.plan.k) ? B.plan.k : ''), ok: B.plan ? B.plan.ok : null, grainLow: isSiege(B) && grainOf(city(B.to)) <= 1, myU: mine.u, foeU: foe.u, seed: (B.round||1) + B.to };
@@ -469,7 +469,7 @@ function cineDuel(pa, pb, win, title){
   const bg = sheet(`<div class="cu-head"><h3>${esc(title || '일기토')}</h3><button class="icon" data-close aria-label="닫기">✕</button></div><div class="stage px"><canvas id="ccv" width="${VW}" height="${VH}" aria-label="일기토 장면"></canvas><div class="pxcap" id="pxCap"></div><div class="pxcut none" id="pxCut"></div><div class="pxbig" id="pxBig"></div></div><p class="small" style="text-align:center;margin:8px 0 0"><b>${esc(pa.n)}</b> (무 ${SV(pa.m)}) 대 <b>${esc(pb.n)}</b> (무 ${SV(pb.m)})</p>`);
   const cv = bg.querySelector('#ccv'), ctx = cv.getContext('2d');
   const rounds = win ? [{ k:'d', mh:92, fh:88 }, { k:'w', mh:86, fh:52 }, { k:'l', mh:64, fh:46 }, { k:'w', mh:60, fh:0 }] : [{ k:'d', mh:90, fh:92 }, { k:'l', mh:55, fh:88 }, { k:'w', mh:50, fh:66 }, { k:'l', mh:0, fh:60 }];
-  const A = { kind:'duel', myName:pa.n, foeName:pb.n, myCol:facColor(pa.fac), foeCol:facColor(pb.fac), myLook:lookOf(pa), foeLook:lookOf(pb), myRider:riderOf(pa), foeRider:riderOf(pb), myAge:ageOf(pa), foeAge:ageOf(pb), myFemale:!!pa.female, foeFemale:!!pb.female, terr:'plain', castle:null, seed:pa.id + pb.id, rounds, hp0:[100, 100], win:!!win, cap:false, draw:false };
+  const A = { kind:'duel', myName:pa.n, foeName:pb.n, myCol:facColor(pa.fac), foeCol:facColor(pb.fac), myLook:lookOf(pa), foeLook:lookOf(pb), myBody: RT.body(pa.id) || 'gkang', foeBody: RT.body(pb.id) || 'gmuk', myRider:riderOf(pa), foeRider:riderOf(pb), myAge:ageOf(pa), foeAge:ageOf(pb), myFemale:!!pa.female, foeFemale:!!pb.female, terr:'plain', castle:null, seed:pa.id + pb.id, rounds, hp0:[100, 100], win:!!win, cap:false, draw:false };
   // 먼저 두 장수의 얼굴을 보여 준 뒤에 싸움이 시작된다
   const st = bg.querySelector('.stage'), vs = document.createElement('div'); vs.className = 'cinevs';
   vs.innerHTML = `<div class="cv-p l">${pp(pa, 104)}<b>${esc(pa.n)}</b><small>무력 ${SV(pa.m)}</small><em>"${esc(pick(['내가 상대해 주마!', '그 목은 내 것이다.', '오래 기다렸다.']))}"</em></div><span class="cv-x">대</span><div class="cv-p r">${pp(pb, 104)}<b>${esc(pb.n)}</b><small>무력 ${SV(pb.m)}</small><em>"${esc(pick(['나와 겨룰 자 없느냐!', '덤벼라, 애송이!', '이 창을 받아 보아라!']))}"</em></div><small class="cv-tap">누르면 시작</small>`;
@@ -484,7 +484,7 @@ function animCues(A){
   if (A.kind==='duel'){
     q.push({ t:.02, k:'drum' });
     const N = (A.rounds||[]).length || 3, slot = (.80 - .17)/N;
-    for (let i = 0; i < N; i++){ const rd = (A.rounds||[])[i] || {}, t = .17 + i*slot + .335*slot; q.push({ t: t - slot*.3, k:'hooves' }, { t, k: rd.sp ? 'special' : rd.k==='d' ? 'clash' : 'slash', v:30 }); if (rd.k && rd.k!=='d') q.push({ t: t + .01, k:'hit' }); }
+    for (let i = 0; i < N; i++){ const rd = (A.rounds||[])[i] || {}, t = .17 + i*slot + .335*slot; q.push({ t, k: rd.sp ? 'special' : rd.k==='d' ? 'clash' : 'slash', v:30 }); if (rd.k && rd.k!=='d') q.push({ t: t + .01, k:'hit' }); }
     if (!A.draw && !A.fled) q.push({ t:.83, k: A.win ? (A.cap ? 'capture' : 'win') : 'lose' });
   } else {
     q.push({ t:.01, k:'horn' });
@@ -505,7 +505,7 @@ function runDuelCv(){
   if (dcv) cancelAnimationFrame(dcv.raf);
   const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
   const foe = ds.foeInfo || (B.ps==='att' ? B.def : B.att), fp = foe.gid && person(foe.gid);
-  const base = { kind:'duel', live:true, myName: me().n, foeName: foe.name, myCol: facColor(me().fac), foeCol: facColor(foe.fid), terr: TERRAIN[B.to] || 'plain', castle:null, seed: (B.round||1) + B.to, myRider: riderOf(me()), foeRider: fp ? riderOf(fp) : null };
+  const base = { kind:'duel', live:true, myName: me().n, foeName: foe.name, myCol: facColor(me().fac), foeCol: facColor(foe.fid), terr: TERRAIN[B.to] || 'plain', castle:null, seed: (B.round||1) + B.to, myBody: RT.body(G.pid) || 'gkang', foeBody: RT.body(foe.gid) || 'gmuk', myRider: riderOf(me()), foeRider: fp ? riderOf(fp) : null };
   const st = dcv = { cv, raf:0, key:null, draw:null, t0: performance.now(), hitAt:0 };
   const frame = now => {
     if (dcv!==st || !document.body.contains(cv)) return;

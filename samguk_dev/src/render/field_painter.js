@@ -44,7 +44,7 @@ class FieldPainter {
     const P = bioPat(c, "t_town"), fade = 60 * z, wallLo = C.wallSide === "lo"; if (P) { P.setTransform(new DOMMatrix([s2, 0, 0, s2, ox, oy])); c.fillStyle = P; c.fillRect(0, a, SW, b - a);
       for (let k = 0; k < 6; k++) { c.globalAlpha = 1 - (k + 1) / 7; const y = wallLo ? b + k * fade / 6 : a - (k + 1) * fade / 6; c.fillRect(0, y, SW, fade / 6); } c.globalAlpha = 1; }
     const R = C.road, [rx] = w2s(R.x, 0), [, r0] = w2s(0, Math.min(R.y0, R.y1)), [, r1] = w2s(0, Math.max(R.y0, R.y1)), rw = R.w * z, Q = bioPat(c, "x_road"); /* 성문→관아 밟혀 다져진 길(가장자리는 흐리게) */
-    if (Q) { Q.setTransform(new DOMMatrix([s2, 0, 0, s2, ox, oy])); c.fillStyle = Q; c.globalAlpha = 0.45; c.fillRect(rx - rw * 0.62, r0, rw * 1.24, r1 - r0); c.globalAlpha = 0.9; c.fillRect(rx - rw * 0.42, r0, rw * 0.84, r1 - r0); c.globalAlpha = 1; }
+    if (Q) { Q.setTransform(new DOMMatrix([s2, 0, 0, s2, ox, oy])); c.fillStyle = Q; for (let k = 0; k < 9; k++) { const hw = rw * (0.95 - k * 0.075); c.globalAlpha = 0.2; c.fillRect(rx - hw, r0, hw * 2, r1 - r0); } c.globalAlpha = 1; /* 2026-12-22 가장자리가 세로 줄로 보이던 것 → 아홉 겹으로 서서히 */ }
     for (const p of C.props) { const im = bioImg(p.k); if (!im) continue; const [sx, sy] = w2s(p.x, p.y), h = p.h * z, w = h * im.width / im.height; if (sy < -10 || sy - h > SH + 10 || sx + w / 2 < -10 || sx - w / 2 > SW + 10) continue;
       c.fillStyle = "rgba(48,36,24,.32)"; c.beginPath(); c.ellipse(sx, sy - h * 0.02, w * 0.6, w * 0.13, 0, 0, 6.283); c.fill(); /* 밑동 둘레 밟힌 흙 */
       c.fillStyle = "rgba(14,12,8,.34)"; c.beginPath(); c.ellipse(sx + w * 0.1, sy - h * 0.06, w * 0.5, w * 0.09, 0, 0, 6.283); c.fill(); /* 왼쪽 위 빛 → 오른쪽 아래 그림자 */

@@ -1,5 +1,6 @@
 // [render_main.js] 한 화면 그리기(render): 땅 위 병사·효과를 WebGL로 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function render(W, alpha) {
+  NavalPainter.alpha = alpha;
   sN = 0; aN = 0; culled = 0; drawnU = 0;
   const z = cam.z, uscale = z * 1.0, now = performance.now(), fdt = Math.min(0.1, (now - (render.lt || now)) / 1000) || 1 / 60; render.lt = now;
   // 기병 대장 = 기병 부대마다 첫 번째 생존 병사 (등 깃발로 부대 식별)
@@ -31,8 +32,8 @@ function render(W, alpha) {
       const spd = Math.hypot(ANIM.vx[i], ANIM.vy[i]);
       if (W.cd[i] > ANIM.pcd[i] + 0.25) { ANIM.hitT[i] = now / 1000; if (name !== "archer" && !dying && FXS.spark.length < 64 && SPR.spark0) FXS.spark.push({ x: wx + W.fx[i] * 11, y: wy + W.fy[i] * 11, t0: now }); } ANIM.pcd[i] = W.cd[i]; // 공격 직후 쿨다운이 다시 차오름 = 타격 순간
       const uk = name === "hero" ? "jin" : name === "cavalry" && ANIM.capt[i] ? "captain" : name, M = ART.meta[uk];
-      let an = "idle", fr = 0; const sinceHit = now / 1000 - ANIM.hitT[i], moving = spd > 6;
-      if (!dying && sinceHit < 0.3) { an = "attack"; fr = 2 + Math.min(2, (sinceHit / 0.1) | 0); }           // 3번째 장 = 타격 → 4·5번째
+      let an = "idle", fr = 0; const sinceHit = now / 1000 - ANIM.hitT[i], moving = !dying && !W.naval && SoldierPose.moving(W, i, wx, wy, CFG.units[name].speed, now);
+      if (!dying && sinceHit < 0.34) { an = "attack"; fr = 2 + Math.min(2, (sinceHit / 0.1) | 0); }           // 3번째 장 = 타격 → 4·5번째
       else if (!dying && W.tgt[i] >= 0 && !moving && W.cd[i] < 0.2) { an = "attack"; fr = W.cd[i] >= 0.1 ? 0 : 1; } // 타격 0.2초 전부터 1·2번째
       else if (moving && !dying) { an = name === "cavalry" ? "run" : "walk"; if (name === "cavalry" && FXS.dust.length < 64 && SPR.dust0 && Math.random() < fdt * 0.8) FXS.dust.push({ x: wx - ANIM.vx[i] / spd * 8, y: wy - ANIM.vy[i] / spd * 8, t0: now }); }
       const TT = S.officer ? S.officer.tint : TT1; // 부장: 색 입히기
@@ -40,7 +41,7 @@ function render(W, alpha) {
       if (!(fxv === fxv) || !(fyv === fyv)) { fxv = 0; fyv = side ? 1 : -1; }
       // ART-2 시험: 0장 마을에서는 새 인물 그림(정지 그림 1장) + 코드 움직임 — 걸음 흔들림·베기 기울임·맞으면 밀림
       const gk = gSkin(S); let skn = gk ? "ch_" + gk : (W.def.journey && (!W.def.ch || S.skin === "wolf" || (S.npc && S.skin && ANM[S.skin] && ANM[S.skin].clips))) /* 2026-12-04: 1장~ 피난민·백성도 자기 그림(삿갓) */ || ((S.hero || S.compRef) && ANM[S.hero ? (HeroArt.mine(W.def) || heroSkin(W.def.rank)).slice(3) : "c" + S.type] && ANM[S.hero ? (HeroArt.mine(W.def) || heroSkin(W.def.rank)).slice(3) : "c" + S.type].clips) ? (S.hero ? (HeroArt.mine(W.def) || heroSkin(W.def.rank)) : S.compRef ? "ch_c" + S.type : S.skin && (name !== "cavalry" || S.skin === "chief" || S.skin === "wolf") ? "ch_" + S.skin : null) : null; let pose = 1; const skn0 = skn; // 십인장부터 갑옷 차림
-      if (gk) { const won = W.result && (W.result.win ? !S.side : S.side), P2 = dying ? "_down" : S.bwT > 0 && GSP[gk] ? GSP[gk] : W.hit[i] > 0.02 || now / 1000 - (ANIM.hurtT ? ANIM.hurtT[i] : -9) < 0.22 ? "_hurt" : an === "attack" && fr >= 2 ? "_atk" : won ? (gk === "gcheol" ? "_taunt" : GSP[gk] ? "_command" : "_cheer") : ""; if (W.hit[i] > 0.02) { if (!ANIM.hurtT) ANIM.hurtT = new Float32Array(MAXI).fill(-9); ANIM.hurtT[i] = now / 1000; } if (P2 && REG[skn + P2]) { pose = CHAF[skn.slice(3) + P2] || 1; skn += P2; } } /* 장수 전용: 필살·맞음·공격·승리 */
+      if (gk) { const won = W.result && (W.result.win ? !S.side : S.side), P2 = dying ? "_down" : S.bwT > 0 && GSP[gk] ? GSP[gk] : S.castT > W.t ? GSP[gk] || "_atk" : W.hit[i] > 0.02 || now / 1000 - (ANIM.hurtT ? ANIM.hurtT[i] : -9) < 0.22 ? "_hurt" : an === "attack" && fr >= 2 ? "_atk" : won ? (gk === "gcheol" ? "_taunt" : GSP[gk] ? "_command" : "_cheer") : ""; if (W.hit[i] > 0.02) { if (!ANIM.hurtT) ANIM.hurtT = new Float32Array(MAXI).fill(-9); ANIM.hurtT[i] = now / 1000; } if (P2 && REG[skn + P2]) { pose = CHAF[skn.slice(3) + P2] || 1; skn += P2; } } /* 장수 전용: 필살·맞음·공격·승리 */
       else if (skn && S.hero) { const dv = W.dodgeV || [1, 0], P2 = HeroArt.pose(skn, dying ? "_down" : W.dodgeT > 0 ? "" /* 회피: 구르기 그림은 안 씀. 1단계 비키기 / 2단계 번개 대시 (아래 DSH) */ : now - (UI.muT || 0) < 450 && REG[skn + HeroArt.pose(skn, "_musou")] ? "_musou" : now - (UI.ctT || 0) < 320 && REG[skn + HeroArt.pose(skn, "_counter")] ? "_counter" : now - (UI.hsT || 0) < (UI.hsP === "_atk3" ? 300 : 230) ? (UI.hsP && REG[skn + HeroArt.pose(skn, UI.hsP)] ? UI.hsP : "_atk") : now - HURT.t < 260 ? "_hurt" : W.result && W.result.win ? "_cheer" : ""); if (P2 && REG[skn + P2]) { pose = CHAF[skn.slice(3) + P2] || 1; skn += P2; } } // 자세 바꾸기 (정지 그림 여러 장)
       else if (skn && skn !== "ch_brute" && skn !== "ch_chief") { const P2 = dying ? "_down" : W.hit[i] > 0.02 || now / 1000 - (ANIM.hurtT ? ANIM.hurtT[i] : -9) < 0.22 ? "_hurt" : an === "attack" && fr >= 2 ? "_atk" : S.compRef && W.result && W.result.win ? "_cheer" : ""; if (W.hit[i] > 0.02) { if (!ANIM.hurtT) ANIM.hurtT = new Float32Array(MAXI).fill(-9); ANIM.hurtT[i] = now / 1000; } if (P2 && REG[skn + P2]) { pose = CHAF[skn.slice(3) + P2] || 1; skn += P2; } } // 동료·적: 칠 때·쓰러질 때
       if (skn === "ch_brute" && dying && REG.ch_brute_down) { skn = "ch_brute_down"; pose = CHAF.brute_down || 1; } else if (skn === "ch_brute" && S.bwT > 0 && REG.ch_brute_atk) { skn = "ch_brute_atk"; pose = CHAF.brute_atk || 1; } else if (skn === "ch_brute" && S.bcd > 3.6 && REG.ch_brute_slam) { skn = "ch_brute_slam"; pose = CHAF.brute_slam || 1; }
@@ -85,16 +86,11 @@ function render(W, alpha) {
         keyA[sN] = sy - 0.5; putS(stage, sN++, sx, sy - 1 * z, w * 0.75, h * 0.16, REG.dot.u0, REG.dot.v0, REG.dot.u1, REG.dot.v1, 0, 0, 0.35 * (dying ? a : 1), 0, 0, 0, 0); // 발밑 그림자
         keyA[sN] = sy; putS(stage, sN++, cx, cy, w, hh, flip ? RG.u1 : RG.u0, RG.v0, flip ? RG.u0 : RG.u1, RG.v1, tilt, fl, dying ? Math.max(a, 0.55) : 1, 0, (dying ? 0.6 : 1) * TT[0], (dying ? 0.6 : 1) * TT[1], (dying ? 0.6 : 1) * TT[2]);
         continue; }
-      { const mk = name === "spear" ? (side ? "m_espear" : "m_aspear") : name === "shield" ? (side ? "m_eshield" : "m_ashield") : name === "archer" ? (side ? "m_earcher" : "m_aarcher") : name === "cavalry" && !ANIM.capt[i] && !S.boss ? (side ? "m_ecav" : "m_acav") : null, MA = mk && ANM[mk] && ANM[mk].clips;
+      { const mk = name === "spear" ? (side ? "m_espear" : "m_aspear") : name === "shield" ? (side ? "m_eshield" : "m_ashield") : name === "archer" ? (side ? "m_earcher" : "m_aarcher") : name === "cavalry" && (W.def.ext || !ANIM.capt[i]) && !S.boss ? (side ? "m_ecav" : "m_acav") : null, MA = mk && ANM[mk] && ANM[mk].clips;
         if (MA) { // 1장 대군: 런팟 연속 동작 (아군 붉은색·적 남색 그림, 옆모습 공격·쓰러짐)
-          const HB = (mk.endsWith("spear") ? 38 : mk.endsWith("cav") ? 48 : 31) /* 2026-12-06 사장님 "병사 더 크게"·상담: 보병 키를 맞추고 약 15% 키움, 기병은 보병의 약 1.5배 */ * (W.def.prologue ? 1.12 : 1) /* 2026-12-05 프롤로그 병사 조금 크게 */ * (S.big ? 1.4 : ANIM.capt[i] ? 1.12 : 1) * (S.officer ? S.officer.scale : 1), ver = Math.abs(fyv) > Math.abs(fxv) * 1.2, d3 = ver ? (fyv < 0 ? "N" : "S") : "E", fl2 = fxv < -0.05 || (Math.abs(fxv) <= 0.05 && ANIM.fl && ANIM.fl[i]);
+          const HB = (mk.endsWith("spear") ? 38 : mk.endsWith("cav") ? 48 : 31) /* 2026-12-06 사장님 "병사 더 크게"·상담: 보병 키를 맞추고 약 15% 키움, 기병은 보병의 약 1.5배 */ * (W.def.prologue ? 1.12 : 1) /* 2026-12-05 프롤로그 병사 조금 크게 */ * (S.big ? 1.4 : ANIM.capt[i] ? 1.12 : 1) * (S.officer ? S.officer.scale : 1), d3 = SoldierPose.face(i, fxv, fyv, now, an === "attack" || dying), fl2 = SoldierPose.fl[i] === 1;
           if (!ANIM.fl) ANIM.fl = new Uint8Array(MAXI); ANIM.fl[i] = fl2 ? 1 : 0;
-          const f = (nm, p) => { const c0 = MA[nm]; return c0 ? { nm, m: c0, k: Math.max(0, Math.min(c0.n - 1, Math.floor(p * c0.n))) } : null; }, wE = mk + "_wE";
-          let F2 = null;
-          if (dying) F2 = f(wE + ">" + mk + "_down", Math.min(1, (1 - a) * 2.2));
-          else if (an === "attack") { if (mk.endsWith("archer")) F2 = sinceHit < 0.3 ? f(mk + "_draw>" + mk + "_loose", sinceHit / 0.15) : f(wE + ">" + mk + "_draw", (0.2 - W.cd[i]) / 0.2);
-            else F2 = sinceHit < 0.1 ? f(wE + ">" + mk + "_atk", 0.5 + sinceHit / 0.2) : sinceHit < 0.3 ? f(wE + ">" + mk + "_atk", 1 - (sinceHit - 0.1) / 0.2) : f(wE + ">" + mk + "_atk", (0.2 - W.cd[i]) / 0.4); }
-          if (!F2) F2 = f("w" + d3, moving ? ((ANIM.dist[i] / (HB * 0.9)) % 1 + 1) % 1 : 0);
+          const F2 = SoldierPose.pick(MA, mk, d3, dying ? { dead: 1 - a } : { atk: an === "attack", since: sinceHit, cd: W.cd[i], moving, phase: ((ANIM.dist[i] / (HB * 0.9)) % 1 + 1) % 1 });
           const AR = F2 && REG["A:" + mk + ":" + F2.nm + ":" + F2.k];
           if (AR) { const kk = HB * z / (F2.m.b || 56), w = AR.w * kk, hh = AR.h * kk, ax = (fl2 ? AR.w - F2.m.ax : F2.m.ax) * kk, hk = !dying && W.hit[i] > 0 ? W.hit[i] / 0.12 : 0, kx = -W.fx[i] * 3 * z * hk, ky = -W.fy[i] * 3 * z * hk;
             const cx = sx - ax + w / 2 + kx + waver * 4 * z, cy = sy - F2.m.ay * kk + hh / 2 + ky, ca = dying ? Math.max(a, 0.55) : 1;
