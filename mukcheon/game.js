@@ -220,8 +220,8 @@ const MOVES = {
   jab:    { breath: true, name: '쇄풍권', pre: [HP.wind, 0.03], pose: HP.jab,   act: [0.04, 0.12], len: 0.22, lunge: 150, range: 128, dmg: 4, kind: 'light', kb: 80, stop: 45, sfx: '퍽', p: 0.3, next: 'cross', arc: 1 },
   cross:  { breath: true, name: '관산권', pre: [HP.wind, 0.05], pose: HP.cross, act: [0.06, 0.15], len: 0.27, lunge: 210, range: 140, dmg: 5, kind: 'light', kb: 100, stop: 55, sfx: '팍', p: 0.4, next: 'kick', arc: 1 },
   kick:   { breath: true, name: '횡월각', pre: [HP.crouch, 0.06], pose: HP.kick, act: [0.07, 0.2], len: 0.36, lunge: 110, range: 158, dmg: 7, kind: 'light', kb: 160, stop: 65, sfx: '퍼억', p: 0.55, multi: true, next: 'palm', arc: 2 },
-  palm:   { breath: true, name: '진악장', pre: [HP.wind, 0.11], pose: HP.palm,  act: [0.12, 0.24], len: 0.46, lunge: 360, range: 150, dmg: 10, kind: 'blast', vx: 1080, vy: 300, stop: 65, sfx: '콰앙', p: 1, multi: true, arc: 3 },
-  charge: { breath: true, name: '파계장', pre: [HP.crouch, 0.2], pose: HP.palm, act: [0.21, 0.34], len: 0.62, lunge: 520, range: 175, dmg: 16, kind: 'blast', vx: 1550, vy: 330, stop: 90, sfx: '파계장', p: 1, multi: true, wave: true, guardBreak: true, arc: 3 },
+  palm:   { breath: true, name: '진악장', pre: [HP.wind, 0.11], pose: HP.palm,  act: [0.12, 0.24], len: 0.46, lunge: 360, range: 150, dmg: 10, kind: 'blast', vx: 700, vy: 280, stop: 65, sfx: '콰앙', p: 1, multi: true, arc: 3 },
+  charge: { breath: true, name: '파계장', pre: [HP.crouch, 0.2], pose: HP.palm, act: [0.21, 0.34], len: 0.62, lunge: 520, range: 175, dmg: 16, kind: 'blast', vx: 1050, vy: 310, stop: 90, sfx: '파계장', p: 1, multi: true, wave: true, guardBreak: true, arc: 3 },
   upper:  { breath: true, name: '승천권', pre: [HP.crouch, 0.08], pose: HP.upper, act: [0.08, 0.2], len: 0.42, lunge: 90, range: 120, dmg: 7, kind: 'launch', vx: 30, vy: 800, stop: 65, sfx: '승천', p: 0.85, multi: true, guardBreak: true, launch: true, arc: 4 },
   airA:   { name: '연운격', pre: [HP.tuck, 0.04], pose: HP.airkick, act: [0.05, 0.15], len: 0.26, lunge: 200, range: 140, dmg: 4, kind: 'juggle', vx: 120, vy: 600, stop: 55, sfx: '팍', p: 0.45, air: true, arc: 2 },
   airB:   { name: '연운격', pre: [HP.tuck, 0.04], pose: HP.kick, rot: -0.35, act: [0.05, 0.16], len: 0.28, lunge: 180, range: 150, dmg: 5, kind: 'juggle', vx: 160, vy: 640, stop: 60, sfx: '퍽', p: 0.5, air: true, arc: 2 },
@@ -490,13 +490,13 @@ class Enemy extends Actor {
       this.spin += rnd(-5, 5); if (this.state === 'fly') this.state = 'air';
       return;
     }
-    if (A.light) { if (this.hp <= 0) { this.launch(dir * 420, 380); return; } this.flinch(dir, atk.kb); return; }
+    if (A.light) { if (this.hp <= 0) { this.launch(dir * 250, 320); return; } this.flinch(dir, atk.kb); return; }
     if (A.blast) { this.setState('fly'); this.vx = dir * atk.vx * heavy; this.vz = atk.vy * heavy * 0.5; this.z = Math.max(this.z, 14); this.spin = dir * rnd(2, 5); this.bounced = false; game.ai.release(this); return; }
     this.launch(dir * (atk.vx || 60) * heavy, (atk.vy || 700) * heavy, rnd(-3, 3));
   }
   flinch(dir, kb) {
-    if (this.hp <= 0) { this.launch(dir * 420, 420); return; }
-    this.setState('hurt'); this.hurtPose = this.hitBehind ? EM.behind : this.K.faceHitOnly || Math.random() < 0.5 ? EP.hitFace : EP.hitGut; this.kbv = dir * kb * 0.62 * (this.K.boss ? 0.4 : 1); game.ai.release(this);
+    if (this.hp <= 0) { this.launch(dir * 250, 340); return; }
+    this.setState('hurt'); this.hurtPose = this.hitBehind ? EM.behind : this.K.faceHitOnly || Math.random() < 0.5 ? EP.hitFace : EP.hitGut; this.kbv = dir * kb * 0.34 * (this.K.boss ? 0.4 : 1); game.ai.release(this);
   }
   breakGuard() { this.guard = 0; this.stagger = this.K.boss ? 2.2 : 1.6; this.setState('stagger'); const h = this.head(); game.fx.text(h[0], h[1] - 30, '파갑', RED, 0.9); game.hitstop(80); sound.hit(1); game.combo.bonus('방어 파괴', 6); }
   update(dt) {
@@ -862,7 +862,7 @@ class Stage {
     const easy = this.chapter === 0 && idx === 0;
     const realBorder = border && (side > 0 ? x === this.panelX(p + 1) : x === this.panelX(p));
     const sealed = realBorder && !border.broken && this.sealed(p);
-    if (realBorder && !border.broken && !sealed && (g.sureBreak || speed > 950 || ((this.remaining(p) <= 2 || easy) && speed > 520) || e.K.boss && e.hp < e.maxhp * 0.3)) {
+    if (realBorder && !border.broken && !sealed && (g.sureBreak || speed > 620 || ((this.remaining(p) <= 2 || easy) && speed > 340) || e.K.boss && e.hp < e.maxhp * 0.3)) {
       if (g.sureBreak) { g.sureBreak = false; g.fx.text(x - side * 40, y - 80, '확정 파계', RED, 1); }
       this.breakBorder(idx, y, true); e.panel = p + side; return;
     }
@@ -1080,7 +1080,7 @@ class Game {
   }
   // 구천묵화: 화면의 모든 적을 한 획에
   finale(h) {
-    this.slow = 0.6; this.flash = 1; this.shake(16); sound.tear(); this.fx.banner('구천묵화', '연환 9식 — 한 획에 모두 벤다'); this.fx.add({ k: 'slash', x: this.cam, y: h.y - 90, life: 0.5 });
+    this.slow = 0.3; this.flash = 1; this.shake(16); sound.tear(); this.fx.banner('구천묵화', '연환 9식 — 한 획에 모두 벤다'); this.fx.add({ k: 'slash', x: this.cam, y: h.y - 90, life: 0.5 });
     for (const e of this.enemies) if (!e.dead && Math.abs(e.x - this.cam - W / 2) < W / 2 + 40) { e.active = true; e.hit(h, { dmg: e.K.boss ? 45 : 30, kind: 'blast', vx: Math.sign(e.x - h.x || 1) * 900, vy: 520, stop: 0, sfx: '묵', p: 1, guardBreak: true }); }
     this.combo.bonus('구천묵화', 20); this.stats.finales = (this.stats.finales || 0) + 1;
   }
@@ -1180,10 +1180,11 @@ class Game {
   }
   key(code) { if (this.mode === 'pick') { const i = { Digit1: 0, Digit2: 1, Digit3: 2 }[code]; if (i !== undefined) this.choose(i); return; } if (this.mode === 'title') { this.newRun(0); return; } if (this.mode === 'shop') { this.mode = 'title'; return; } this.click({ x: W / 2, y: H / 2 }); }
   punchAt(x, y) { if (this.meta.opt.shake) this.punch = { t: performance.now(), x: x - this.cam, y }; }
-  hitstop(ms) { const now = performance.now(); if (ms < 70) { ms *= 0.8; if (now - (this.lastStop || 0) < 230) ms *= 0.5; } this.lastStop = now; this.freeze = Math.max(this.freeze, ms / 1000); }
+  // 화면 전체 멈춤은 큰 순간(파계·파갑·모아치기)에만 0.03초, 그것도 0.5초에 한 번까지. 보통 타격은 멈추지 않는다
+  hitstop(ms) { const now = performance.now(); if (ms < 80 || now - (this.lastStop || 0) < 500) return; this.lastStop = now; this.freeze = 0.03; }
   shake(p) { if (this.meta.opt.shake) this.shk = Math.max(this.shk, p); }
   lose() { this.mode = 'over'; this.endRun(false); }
-  just(e) { this.slow = 0.45; this.fx.text(this.hero.x, this.hero.y - 170, '반류!', RED, 1); this.combo.bonus('저스트 회피', 5); this.hero.addGauge(15); this.hero.inv = 0.6; this.hero.counterReady = true; if (this.has('counter')) e.breakGuard(); sound.gong(); }
+  just(e) { this.slow = 0.2; this.fx.text(this.hero.x, this.hero.y - 170, '반류!', RED, 1); this.combo.bonus('저스트 회피', 5); this.hero.addGauge(15); this.hero.inv = 0.6; this.hero.counterReady = true; if (this.has('counter')) e.breakGuard(); sound.gong(); }
   cutin(img, word) { this.cut = { t: 0, img, word }; sound.tear(); }
   superMove() {
     const h = this.hero; h.spendGauge(); h.attack('upper'); h.atk = Object.assign({}, h.atk, { act: [9, 9] });
@@ -1208,7 +1209,7 @@ class Game {
     const hh = e.head();
     if (e.K.seal) { this.sureBreak = true; this.fx.text(hh[0], hh[1] - 40, '봉인 해제 — 다음 파계 확정', RED, 0.8); }
     if (e.K.catcher) { this.chainPower = true; this.fx.text(hh[0], hh[1] - 40, '연쇄력 상승', RED, 0.8); }
-    if (!this.endless && this.enemies.every(o => o.dead)) { this.slow = 0.5; this.fx.later(0.9, () => this.chapterClear()); }
+    if (!this.endless && this.enemies.every(o => o.dead)) { this.slow = 0.25; this.fx.later(0.9, () => this.chapterClear()); }
   }
   chapterClear() {
     if (this.mode !== 'play') return;
