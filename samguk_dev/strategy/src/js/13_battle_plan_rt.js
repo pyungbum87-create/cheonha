@@ -178,7 +178,7 @@ const DuelAsk = {
 };
 /* ---- 삼국지 천하대결: 결전을 실시간 전투 화면(battle/)에서 치른다. 상황을 보내고 결과(손실 비율·승패)를 받아 그대로 반영 ---- */
 /* 체형 그림: gkang 날렵한 창수 · ghan 수염 난 거구(방패) · gcheol 중갑 거한 · gmuk 키 큰 흑갑 · gwi 도포 검객 · gjin 책사 · gbaek 여장수 · gyun 기마(기병 대장일 때 전투 쪽에서) */
-const BODY = { over: { menghuo:'gcheol', xuchu:'ghan', dianwei:'ghan', zhangfei:'ghan', huangzhong:'ghan', guanyu:'gmuk', lvbu:'gmuk', taishici:'gmuk', zhaoyun:'gkang', machao:'gkang', zhugeliang:'gjin', simayi:'gjin', zhouyu:'gwi', luxun:'gwi' },
+const BODY = { over: { menghuo:'gcheol', xuchu:'ghan', dianwei:'ghan', zhangfei:'ghan', huangzhong:'ghan', guanyu:'gguanyu', lvbu:'gmuk', taishici:'gmuk', zhaoyun:'gkang', machao:'gkang', zhugeliang:'gjin', simayi:'gjin', zhouyu:'gwi', luxun:'gwi' },
   rules: [[p => p.female, 'gbaek'], [p => p.i >= 85 && p.m < 72, 'gjin'], [p => p.m >= 93, 'gcheol'], [p => p.m >= 86 && p.l >= 78, 'gmuk'], [p => p.m >= 80, 'ghan'], [p => p.i >= 78 && p.m < 80, 'gwi']] };
 const RT = {
   open(){
