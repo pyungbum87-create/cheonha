@@ -110,7 +110,7 @@ class Sprites {
   }
 }
 // 웹 주소로 열 때는 판 번호를 붙여, 휴대폰에 남은 옛 파일 대신 새 파일을 받게 한다
-const BUILD = '12.22-라', fresh = src => /github\.io$/.test(location.hostname) ? src + '?v=' + encodeURIComponent(BUILD) : src;
+const BUILD = '12.22-마', fresh = src => /github\.io$/.test(location.hostname) ? src + '?v=' + encodeURIComponent(BUILD) : src;
 const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = fresh(src); });
 
 // ================= 질감 =================
@@ -131,15 +131,31 @@ function tryFullscreen() {
 }
 // ================= 소리 =================
 // 효과음과 배경음악은 모두 코드로 합성한다(파일 없음). 효과음·음악 음량은 설정에서 따로 끈다
+// 곡 길이(초). 파일 앞뒤에 0.4초씩 겹쳐 두어, 그 안쪽을 돌리면 이음매 없이 반복된다
+const SONGS = { inn: 101.05263, battle_a: 102.85716, battle_b: 105.00000, battle_c: 106.66666, boss: 98.82353, title: 91.42856 };
+// 배경음악: 필요한 곡만 받아 두고, 장면이 바뀌면 부드럽게 겹쳐 넘긴다
+class Music {
+  #ac; #out; #bufs = {}; #wait = {}; #now = null; #used = [];
+  constructor(ac, out) { this.#ac = ac; this.#out = out; }
+  #load(n) { return this.#wait[n] = this.#wait[n] || fetch(fresh('audio/' + n + '.mp3')).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => this.#ac.decodeAudioData(b, ok, no))).then(b => { this.#bufs[n] = b; }).catch(() => { setTimeout(() => { delete this.#wait[n]; }, 8000); }); }
+  // 지금 틀 곡과 크기. 곡이 아직 없으면 앞 곡을 두고 받은 뒤 바꾼다. 메모리를 아끼려고 최근 두 곡만 쥐고 있는다
+  play(n, vol) {
+    const t = this.#ac.currentTime, cur = this.#now; if (cur && cur.n === n) { if (cur.vol !== vol) { cur.vol = vol; cur.g.gain.cancelScheduledValues(t); cur.g.gain.setTargetAtTime(vol, t, 0.25); } return; }
+    const buf = this.#bufs[n]; if (!buf) { this.#load(n); return; }
+    const src = this.#ac.createBufferSource(), g = this.#ac.createGain(); src.buffer = buf; src.loop = true; src.loopStart = 0.4; src.loopEnd = Math.min(buf.duration, 0.4 + SONGS[n]); g.gain.setValueAtTime(0.0001, t); g.gain.setTargetAtTime(vol, t, cur ? 0.35 : 0.6); src.connect(g).connect(this.#out); src.start(t, 0.4);
+    if (cur) { cur.g.gain.cancelScheduledValues(t); cur.g.gain.setTargetAtTime(0, t, 0.35); cur.src.stop(t + 2.2); } this.#now = { n, src, g, vol };
+    this.#used = [n, ...this.#used.filter(q => q !== n)]; for (const old of this.#used.splice(2)) { delete this.#bufs[old]; delete this.#wait[old]; }
+  }
+}
 class Sound {
-  #ac = null; #sfx = null; #bgm = null; #noiseBuf = null; #step = 0; #next = 0; #timer = 0; #mel = 0;
+  #ac = null; #sfx = null; #bgm = null; #noiseBuf = null; #timer = 0; #music = null;
   opt = { sfx: true, bgm: true };
   unlock() {
-    if (!this.#ac) { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); this.#ac = ac; this.#sfx = ac.createGain(); this.#bgm = ac.createGain(); this.#sfx.connect(ac.destination); this.#bgm.connect(ac.destination); this.apply(); this.#timer = setInterval(() => this.#tick(), 60); } catch (e) {} }
+    if (!this.#ac) { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); this.#ac = ac; this.#sfx = ac.createGain(); this.#bgm = ac.createGain(); this.#sfx.connect(ac.destination); this.#bgm.connect(ac.destination); this.apply(); this.#music = new Music(ac, this.#bgm); this.#timer = setInterval(() => this.#tick(), 200); } catch (e) {} }
     if (this.#ac && this.#ac.state === 'suspended' && !document.hidden) this.#ac.resume();
   }
   setOpt(o) { this.opt = o; this.apply(); }
-  apply() { if (!this.#ac) return; this.#sfx.gain.value = this.opt.sfx ? 1 : 0; this.#bgm.gain.value = this.opt.bgm ? 0.42 : 0; }
+  apply() { if (!this.#ac) return; this.#sfx.gain.value = this.opt.sfx ? 1 : 0; this.#bgm.gain.value = this.opt.bgm ? 0.6 : 0; }
   suspend() { if (this.#ac && this.#ac.state === 'running') this.#ac.suspend(); }
   resume() { if (this.#ac && this.#ac.state === 'suspended') this.#ac.resume(); }
   #nb() { const ac = this.#ac; if (!this.#noiseBuf) { const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.#noiseBuf = b; } return this.#noiseBuf; }
@@ -157,27 +173,13 @@ class Sound {
   whoosh(p = 0.4) { if (!this.#ac) return; const t = this.#ac.currentTime; this.#nz(0.08 + p * 0.1, 1500 + p * 1600, 0.1 + p * 0.07, 'bandpass', t, this.#sfx, 0.8); }
   // 연환 단계음: 다섯 음 음계를 한 칸씩 올라간다(뜯는 소리 + 북)
   step(n) { if (!this.#ac) return; const t = this.#ac.currentTime, o = this.#sfx, f = [293.7, 349.2, 392, 440, 523.3, 587.3, 698.5, 784, 880][n - 1]; this.#osc(f, f * 0.996, 0.5, 0.2, 'triangle', t, o); this.#osc(f * 2, f * 2, 0.22, 0.07, 'sine', t, o); this.#osc(110 + n * 5, 45, 0.18, 0.22 + n * 0.02, 'sine', t, o); if (n >= 7) this.#osc(f * 1.5, f * 1.5, 0.45, 0.08, 'triangle', t + 0.03, o); }
+  // 9식 마무리: 다섯 음이 물 흐르듯 올라가고 낮은 북이 받친다
+  flourish() { if (!this.#ac) return; const t = this.#ac.currentTime, o = this.#sfx; [293.7, 349.2, 440, 587.3, 698.5, 880].forEach((f, i) => { this.#osc(f, f * 0.997, 0.9 - i * 0.06, 0.11, 'triangle', t + i * 0.055, o); this.#osc(f * 2, f * 2, 0.35, 0.03, 'sine', t + i * 0.055, o); }); this.#osc(92, 38, 0.6, 0.5, 'sine', t, o); this.#nz(0.5, 700, 0.16, 'lowpass', t, o); }
   tear() { this.noise(0.5, 900, 0.6); this.tone(90, 30, 0.6, 0.7); }
   gong() { this.tone(220, 180, 1.2, 0.25); this.tone(330, 300, 0.9, 0.12); }
   warn() { this.tone(610, 860, 0.16, 0.05); }
   bossWarn() { if (!this.#ac) return; const t = this.#ac.currentTime; this.#osc(98, 92, 0.5, 0.22, 'sawtooth', t, this.#sfx, 0.02); this.#osc(147, 140, 0.5, 0.1, 'triangle', t, this.#sfx, 0.02); }
-  // 배경음악: 북(장구)·목탁·5음 음계 뜯는 소리를 박자에 맞춰 미리 예약한다. 보스전은 빠르고 북이 많다
-  #tick() {
-    const ac = this.#ac; if (!ac || ac.state !== 'running' || !game) return;
-    const mood = game.musicMood(); if (!mood) { this.#next = 0; return; }
-    const boss = mood === 'boss', spb = 60 / (boss ? 138 : 92) / 4, o = this.#bgm;
-    if (this.#next < ac.currentTime) this.#next = ac.currentTime + 0.05;
-    const SCALE = [146.8, 174.6, 196, 220, 261.6, 293.7, 349.2, 392];
-    const KICK = boss ? [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0] : [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0];
-    while (this.#next < ac.currentTime + 0.25) {
-      const t = this.#next, s = this.#step % 16, bar = (this.#step >> 4) % 4;
-      if (KICK[s]) this.#osc(boss ? 120 : 100, 42, 0.22, boss ? 0.55 : 0.42, 'sine', t, o);
-      if (s % 4 === 2) this.#nz(0.04, 2200, boss ? 0.16 : 0.1, 'bandpass', t, o, 6);
-      if (boss && s % 2 === 1) this.#nz(0.03, 6000, 0.05, 'highpass', t, o);
-      if (s === 0) this.#osc(73.4 * (bar === 3 ? 0.89 : 1), 73.4 * (bar === 3 ? 0.89 : 1), spb * 16, 0.07, 'triangle', t, o, 0.3);
-      if (s % (boss ? 2 : 4) === 0 && Math.random() < (boss ? 0.7 : 0.55)) { this.#mel = clamp(this.#mel + pick([-2, -1, 1, 1, 2, 0]), 0, SCALE.length - 1); const f = SCALE[this.#mel]; this.#osc(f, f * 0.995, boss ? 0.32 : 0.6, 0.1, 'triangle', t, o); this.#osc(f * 2, f * 2, 0.18, 0.03, 'sine', t, o); }
-      this.#step++; this.#next += spb;
-    }
+  #tick() { const ac = this.#ac; if (!ac || ac.state !== 'running' || !game || !this.opt.bgm) return; const [song, vol] = game.song(); this.#music.play(song, vol);
   }
 }
 const sound = new Sound();
@@ -328,20 +330,23 @@ const FORMS = [
 ];
 // 아홉째 식은 그 연환에서 가장 많이 쓴 갈래를 따라 바뀐다. 네 갈래를 모두 섞으면 사방묵천
 const FINALES = {
-  none: { n: '구천묵화', d: '한 획에 모두 벤다', go: (g, h) => { g.fx.add({ k: 'slash', x: g.cam, y: h.y - 90, life: 0.5 }); g.sweep(h, 30, e => ({ kind: 'blast', vx: Math.sign(e.x - h.x || 1) * 700, vy: 480 })); } },
-  up: { n: '승천묵룡', d: '모두 하늘로 띄워 내리꽂는다', go: (g, h) => {
-    h.attack('upper'); g.sweep(h, 10, () => ({ kind: 'launch', vx: 0, vy: 980 })); for (let i = 0; i < 7; i++) g.fx.later(i * 0.05, () => g.fx.pillar(g.cam + W * (i + 0.5) / 7, h.y + rnd(-40, 40), i % 3 === 1));
-    g.fx.later(0.62, () => { g.shake(14); g.sweep(h, 24, () => ({ kind: 'spike', vx: 0, vy: -1400, sfx: '쾅' })); g.fx.groundWave(h.x, h.y, 320); }); } },
-  down: { n: '지붕천열', d: '땅이 세 번 갈라진다', go: (g, h) => {
-    h.attack('y_down'); [170, 330, 560].forEach((r, i) => g.fx.later(0.08 + i * 0.2, () => { g.shake(9 + i * 3); sound.hit(1); g.fx.groundWave(h.x, h.y, r); for (const sd of [-1, 1]) g.fx.crack(h.x + sd * r * 0.7, h.y + rnd(-20, 20)); g.sweep(h, 12, () => ({ kind: 'launch', vx: 0, vy: 420 + i * 120, sfx: '쿠웅' }), r); })); } },
-  fwd: { n: '관천일섬', d: '화면을 가로질러 세 번 꿰뚫는다', go: (g, h) => {
-    [0, 0.17, 0.34].forEach((t, i) => g.fx.later(t, () => { const from = [h.x, h.y - 80], dir = i % 2 ? -h.homeFace : h.homeFace; h.pierce(dir, g.cam + (dir > 0 ? W - 130 : 130)); g.fx.path(from, [h.x, h.y - 80 + (i - 1) * 26], i === 1); g.sweep(h, 13, () => ({ kind: i < 2 ? 'light' : 'blast', kb: 40, vx: dir * 620, vy: 320, sfx: '파팍' })); })); } },
-  back: { n: '회천묵류', d: '한가운데로 끌어모아 터뜨린다', go: (g, h) => {
-    [0, 0.16, 0.32].forEach((t, i) => g.fx.later(t, () => { h.turn(); h.attack('y_back'); g.fx.swirl(h.x, h.y - 60, 420 - i * 110, i % 2 ? -1 : 1); g.sweep(h, 7, e => ({ kind: 'blast', pull: true, vx: Math.min(620, Math.abs(e.x - h.x) * 2.2), vy: 200, sfx: '휘익' })); }));
-    g.fx.later(0.66, () => { g.shake(14); g.fx.groundWave(h.x, h.y, 260); g.sweep(h, 22, () => ({ kind: 'blast', away: true, vx: 400, vy: 500, sfx: '콰앙' })); }); } },
-  all: { n: '사방묵천', d: '네 갈래가 하나로 이어진다', go: (g, h) => {
-    [['upper', 0], ['y_back', 0.15], ['y_down', 0.3], ['dash', 0.45]].forEach(([mv, t], i) => g.fx.later(t, () => { h.turn(); h.attack(mv); g.fx.swirl(h.x, h.y - 60, 200 + i * 80, i % 2 ? -1 : 1); g.sweep(h, 9, () => ({ kind: 'light', kb: 30, sfx: pick(['퍽', '팍']) }), 360 + i * 80); }));
-    g.fx.later(0.7, () => { g.shake(18); sound.tear(); g.fx.add({ k: 'slash', x: g.cam, y: h.y - 60, life: 0.5 }); g.fx.groundWave(h.x, h.y, 420); g.sweep(h, 30, () => ({ kind: 'blast', away: true, vx: 460, vy: 600, sfx: '묵' })); }); } },
+  none: { n: '구천묵화', d: '한 획에 매화가 핀다', go: (g, h) => { g.fx.paint('plum', W / 2, h.y - 150, 980, 'right'); g.fx.petals(26, ['#a5443a', '#b8645a', '#c08a78']); [0.12, 0.34].forEach((t, i) => g.fx.later(t, () => g.sweep(h, 15, e => ({ kind: i ? 'blast' : 'light', kb: 30, vx: Math.sign(e.x - h.x || 1) * 480, vy: 460 })))); } },
+  up: { n: '승천묵룡', d: '묵룡이 적을 물고 솟는다', go: (g, h) => {
+    h.attack('upper'); g.fx.paint('dragon', clamp(h.x - g.cam + h.homeFace * 190, 170, W - 190), h.y + 26, 226, 'up'); g.fx.petals(16, ['#b08d4a', '#8d8778']); g.fx.later(0.1, () => g.sweep(h, 10, () => ({ kind: 'launch', vx: 0, vy: 980 })));
+    g.fx.later(0.68, () => { g.shake(6); g.sweep(h, 24, () => ({ kind: 'spike', vx: 0, vy: -1400, sfx: '쿵' })); g.fx.groundWave(h.x, h.y, 300); }); } },
+  down: { n: '지붕천열', d: '땅에서 봉우리가 솟는다', go: (g, h) => {
+    h.attack('y_down'); g.fx.paint('peaks', W / 2, h.y + 16, 800, 'grow'); g.fx.petals(12, ['#5a5348', '#8d8778', '#a5443a']); [170, 330, 560].forEach((r, i) => g.fx.later(0.08 + i * 0.2, () => { g.shake(4); sound.hit(0.7); g.fx.groundWave(h.x, h.y, r); g.sweep(h, 12, () => ({ kind: 'launch', vx: 0, vy: 420 + i * 120, sfx: '쿠웅' }), r); })); } },
+  fwd: { n: '관천일섬', d: '학이 화면을 꿰뚫는다', go: (g, h) => {
+    g.fx.paint('crane', W / 2, h.y - 86, 1000, h.homeFace > 0 ? 'right' : 'left', h.homeFace); g.fx.petals(12, ['#8d8778', '#a5443a', '#b08d4a']);
+    [0, 0.17, 0.34].forEach((t, i) => g.fx.later(t, () => { const dir = i % 2 ? -h.homeFace : h.homeFace; h.pierce(dir, g.cam + (dir > 0 ? W - 130 : 130)); g.sweep(h, 13, () => ({ kind: i < 2 ? 'light' : 'blast', kb: 40, vx: dir * 520, vy: 320, sfx: '파팍' })); })); } },
+  back: { n: '회천묵류', d: '물결이 끌어모아 터진다', go: (g, h) => {
+    g.fx.paint('swirl', clamp(h.x - g.cam, 330, W - 330), h.y - 24, 860, 'spread'); g.fx.petals(14, ['#5d7482', '#8d9aa0', '#a5443a']);
+    [0, 0.16, 0.32].forEach(t => g.fx.later(t, () => { h.turn(); h.attack('y_back'); g.sweep(h, 7, e => ({ kind: 'blast', pull: true, vx: Math.min(620, Math.abs(e.x - h.x) * 2.2), vy: 200, sfx: '휘익' })); }));
+    g.fx.later(0.7, () => { g.shake(6); g.fx.groundWave(h.x, h.y, 260); g.sweep(h, 22, () => ({ kind: 'blast', away: true, vx: 400, vy: 500, sfx: '콰앙' })); }); } },
+  all: { n: '사방묵천', d: '네 갈래가 하나의 원이 된다', go: (g, h) => {
+    g.fx.paint('ring', W / 2, h.y - 118, 560, 'circle'); g.fx.petals(34, ['#a5443a', '#b08d4a', '#5d7482', '#8d8778']);
+    [['upper', 0], ['y_back', 0.15], ['y_down', 0.3], ['dash', 0.45]].forEach(([mv, t], i) => g.fx.later(t, () => { h.turn(); h.attack(mv); g.sweep(h, 9, () => ({ kind: 'light', kb: 30, sfx: pick(['퍽', '팍']) }), 360 + i * 80); }));
+    g.fx.later(0.75, () => { g.shake(7); g.fx.groundWave(h.x, h.y, 420); g.sweep(h, 30, () => ({ kind: 'blast', away: true, vx: 440, vy: 600, sfx: '묵' })); }); } },
 };
 const NUM = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 // ================= 공통 인물 =================
@@ -1113,23 +1118,37 @@ class FX {
   constructor() { this.list = []; this.timers = []; }
   add(o) { this.list.push(Object.assign({ t: 0 }, o)); }
   later(s, fn) { this.timers.push({ s, fn }); }
-  spark(x, y, p, col) { const a0 = rnd(-0.7, 0.7); this.add({ k: 'spark', x, y, p, col, life: 0.16 + p * 0.08, rot: a0, streaks: Array.from({ length: 4 + (p * 4 | 0) }, (_, i) => ({ a: a0 + Math.PI + rnd(-0.9, 0.9) + (i % 2 ? Math.PI : 0) * (p > 0.7 ? 1 : 0), d: rnd(18, 34 + p * 40), w: rnd(1.5, 2.5 + p * 2) })) }); if (p >= 0.85) game.punchAt(x, y); }
+  spark(x, y, p, col) { if (this.calm > 0 && Math.random() < 0.8) return; const a0 = rnd(-0.7, 0.7); this.add({ k: 'spark', x, y, p, col, life: 0.16 + p * 0.08, rot: a0, streaks: Array.from({ length: 4 + (p * 4 | 0) }, (_, i) => ({ a: a0 + Math.PI + rnd(-0.9, 0.9) + (i % 2 ? Math.PI : 0) * (p > 0.7 ? 1 : 0), d: rnd(18, 34 + p * 40), w: rnd(1.5, 2.5 + p * 2) })) }); if (p >= 0.85) game.punchAt(x, y); }
   text(x, y, s, col, p = 0.5) { if (this.list.some(f => f.s === s && f.t < 0.1)) return; this.add({ k: 'text', x: x + rnd(-10, 10), y, s, col, p, life: 0.5, rot: rnd(-0.25, 0.25) }); }
   skid(x, y, dir) { for (let i = 0; i < 4; i++) this.add({ k: 'dust', x: x - dir * rnd(0, 16), y: y + rnd(-3, 3), dir: -dir, len: rnd(12, 26), life: rnd(0.22, 0.36), curl: rnd(0.3, 0.8) }); }
   // 의성어는 한 번 휘두를 때 하나만(여러 명이 맞아도 글자가 겹치지 않게)
-  sfx(x, y, s, col, p) { if (this.list.some(f => f.snd && f.t < 0.16)) return; this.add({ k: 'text', snd: true, x, y, s, col, p, life: 0.42, rot: rnd(-0.2, 0.2) }); }
+  sfx(x, y, s, col, p) { if (this.list.some(f => f.snd && f.t < 0.16) || (this.calm > 0 && Math.random() < 0.7)) return; this.add({ k: 'text', snd: true, x, y, s, col, p, life: 0.42, rot: rnd(-0.2, 0.2) }); }
   lines(x, y) { this.add({ k: 'lines', x, y, life: 0.15 }); }
   dust(x, y) { for (let i = 0; i < 6; i++) { const dir = i % 2 ? 1 : -1; this.add({ k: 'dust', x: x + dir * rnd(4, 22), y, dir, len: rnd(14, 30), life: rnd(0.3, 0.45), curl: rnd(0.4, 1) }); } }
   ring(x, y, col) { this.add({ k: 'ring', x, y, col, life: 0.35 }); }
   wave(x, y, dir, ret) { this.add({ k: 'wave', x, y, dir, life: 0.45 }); if (ret) this.later(0.45, () => this.add({ k: 'wave', x: x + dir * 240, y, dir: -dir, life: 0.45 })); }
-  pillar(x, y, red) { this.add({ k: 'pillar', x, y, red, seed: Math.random() * 9, life: 0.45 }); }
-  swirl(x, y, r, dir) { this.add({ k: 'swirl', x, y, r, dir, life: 0.32 }); }
+  // 먹그림: 붓이 지나가듯 way 방향으로 드러났다가 종이에 스며들듯 옅어진다. 인물 뒤에 그려 싸움을 가리지 않는다
+  paint(img, x, y, w, way, dir = 1) { this.under = { img, x, y, w, way, dir, t: 0, life: 1.75 }; }
+  petals(n, cols) { for (let i = 0; i < n; i++) this.add({ k: 'petal', x: rnd(-60, W), y: rnd(-120, H * 0.55), vx: rnd(30, 110), fall: rnd(60, 150), rot: rnd(0, 6), vr: rnd(-3, 3), s: rnd(4, 8), col: pick(cols), sway: rnd(0, 6), life: rnd(1.3, 2.3), screen: true }); }
+  // 큰 기술이 나오는 동안에는 자잘한 불꽃과 의성어를 줄여 눈을 편하게 한다
+  hush(sec) { this.calm = sec; }
+  drawUnder(imgs) {
+    const u = this.under; if (!u) return; const im = imgs['ink_' + u.img], k = u.t / u.life, dim = Math.min(1, u.t * 5) * Math.min(1, (u.life - u.t) * 2); ctx.save(); ctx.fillStyle = `rgba(66,50,34,${0.26 * dim})`; ctx.fillRect(0, 0, W, H);
+    if (im) {
+      const ease = 1 - Math.pow(1 - Math.min(1, u.t / 0.5), 3), a = Math.min(1, (1 - k) / 0.38), h = u.w * im.height / im.width, z = 1 + k * 0.035, feather = 6, foot = u.way === 'up' || u.way === 'grow';
+      ctx.translate(u.x, u.y); ctx.scale(u.dir * z, z); const L = -u.w / 2, T = foot ? -h : -h / 2, part = (sx, sy, sw, sh, al) => { if (al > 0) { ctx.globalAlpha = al * a * 0.94; ctx.drawImage(im, sx * im.width, sy * im.height, sw * im.width, sh * im.height, L + sx * u.w, T + sy * h, sw * u.w, sh * h); } };
+      if (u.way === 'grow') { ctx.scale(1, 0.25 + 0.75 * ease); part(0, 0, 1, 1, ease); } else if (u.way === 'spread') { ctx.scale(0.55 + 0.45 * ease, 0.55 + 0.45 * ease); part(0, 0, 1, 1, ease); }
+      else if (u.way === 'circle') { if (ease < 1) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, u.w, -1.2, -1.2 + 6.29 * ease); ctx.closePath(); ctx.clip(); } part(0, 0, 1, 1, 1); }
+      else { const n = 30, front = ease * (n + feather), full = clamp(Math.floor(front - feather), 0, n), up = u.way === 'up'; if (full) { const q = full / n; if (up) part(0, 1 - q, 1, q, 1); else part(0, 0, q, 1, 1); } for (let i = full; i < n; i++) { const al = clamp((front - i) / feather, 0, 1); if (up) part(0, 1 - (i + 1) / n, 1, 1 / n, al); else part(i / n, 0, 1 / n, 1, al); } }
+    }
+    ctx.restore();
+  }
   groundWave(x, y, r) { this.add({ k: 'gwave', x, y, r, life: 0.5 }); }
   crack(x, y) { this.add({ k: 'crack', x, y, life: 0.7 }); }
   shatter(x, y) { for (let i = 0; i < 26; i++) this.add({ k: 'shard', x: x + rnd(-10, 10), y: rnd(20, H - 20), vx: rnd(-460, 460), vy: rnd(-320, 160), rot: rnd(0, 6), vr: rnd(-12, 12), s: rnd(8, 26), life: 1 }); this.crack(x, y); }
   inkBurst(at, s) { for (let i = 0; i < 9; i++) this.add({ k: 'blot', x: at[0] + rnd(-30, 30), y: at[1] + rnd(-40, 30), vx: rnd(-140, 140), vy: rnd(-260, -60), r: rnd(2, 6) * s / 0.66, life: rnd(0.4, 0.7) }); }
   // 싸움을 가리지 않게 위쪽에 띄우는 큰 이름
-  title(big, small) { this.list = this.list.filter(f => f.k !== 'title'); this.add({ k: 'title', x: 0, big, small, life: 1.5 }); }
+  title(big, small) { this.list = this.list.filter(f => f.k !== 'title' && !f.call); this.add({ k: 'title', x: 0, big, small, life: 1.7 }); }
   banner(big, small) { this.add({ k: 'banner', big, small, life: 1.3 }); }
   // 타격 호: 붓으로 그은 초승달(1 짧은 주먹, 2 발차기, 3 장법, 4 올려치기, 5 내려찍기)
   // 기술 이름은 한 번에 하나만: 새 이름이 뜨면 앞 이름은 지운다
@@ -1137,6 +1156,7 @@ class FX {
   path(a, b, red) { if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 80) return; this.add({ k: 'path', x: 0, a, b, red, life: 0.32 }); }
   arc(a, type, range, red) { const c = a.center(); this.add({ k: 'arc', x: a.x + a.face * 20, y: c[1], face: a.face, type, range, red, life: 0.16 }); }
   update(dt) {
+    this.calm = Math.max(0, (this.calm || 0) - dt); if (this.under && (this.under.t += dt) > this.under.life) this.under = null;
     for (const f of this.list) { f.t += dt; if (f.vx) f.x += f.vx * dt; if (f.vy !== undefined) { f.vy += 900 * dt; f.y += f.vy * dt; } if (f.vr) f.rot += f.vr * dt; }
     this.list = this.list.filter(f => f.t < f.life);
     for (const t of this.timers) { t.s -= dt; if (t.s <= 0) t.fn(); } this.timers = this.timers.filter(t => t.s > 0);
@@ -1164,8 +1184,7 @@ class FX {
         case 'crack': { ctx.translate(x, f.y); ctx.scale(1, 0.34); ctx.strokeStyle = INK; ctx.globalAlpha = 1 - k * 0.8; ctx.lineWidth = 4; for (let i = 0; i < 9; i++) { let a = i / 9 * 6.28, px = 0, py = 0; ctx.beginPath(); ctx.moveTo(0, 0); for (let s = 0; s < 4; s++) { a += Math.sin(i * 7 + s) * 0.5; px += Math.cos(a) * 28; py += Math.sin(a) * 28; ctx.lineTo(px, py); } ctx.stroke(); } break; }
         case 'shard': ctx.translate(x, f.y); ctx.rotate(f.rot); ctx.globalAlpha = 1 - k; ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(-f.s, -f.s * 0.3); ctx.lineTo(f.s, -f.s * 0.6); ctx.lineTo(f.s * 0.4, f.s * 0.5); ctx.closePath(); ctx.fill(); break;
         case 'title': { ctx.globalAlpha = Math.min(1, f.t * 10, (f.life - f.t) * 4); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const z = 1 + Math.max(0, 0.16 - f.t) * 4; ctx.translate(W / 2, 138); ctx.scale(z, z); ctx.font = "58px 'Black Han Sans'"; ctx.lineWidth = 9; ctx.lineJoin = 'round'; ctx.strokeStyle = CREAM; ctx.strokeText(f.big, 0, 0); ctx.fillStyle = RED; ctx.fillText(f.big, 0, 0); ctx.font = "17px 'Noto Serif KR'"; ctx.lineWidth = 5; ctx.strokeText(f.small, 0, 44); ctx.fillStyle = INK; ctx.fillText(f.small, 0, 44); break; }
-        case 'pillar': { const top = f.y * (1 - Math.min(1, k * 4)), w = 26 * (1 - k); ctx.globalAlpha = 0.85 * (1 - k); ctx.fillStyle = f.red ? RED : INK; ctx.beginPath(); ctx.moveTo(x - w, f.y); for (let i = 0; i <= 6; i++) ctx.lineTo(x - w * (0.4 + 0.5 * Math.abs(Math.sin(f.seed + i * 1.7))), lerp(f.y, top, i / 6)); for (let i = 6; i >= 0; i--) ctx.lineTo(x + w * (0.4 + 0.5 * Math.abs(Math.sin(f.seed + 3 + i * 2.1))), lerp(f.y, top, i / 6)); ctx.closePath(); ctx.fill(); break; }
-        case 'swirl': { ctx.translate(x, f.y); ctx.scale(f.dir, 0.42); ctx.globalAlpha = 0.8 * (1 - k); for (let q = 0; q < 3; q++) { ctx.strokeStyle = q === 1 ? RED : INK; ctx.lineWidth = (10 - q * 2) * (1 - k) + 1; ctx.beginPath(); ctx.arc(0, 0, f.r * (1 - k * 0.55) * (1 - q * 0.16), q * 2.1 + k * 5, q * 2.1 + k * 5 + 1.5); ctx.stroke(); } break; }
+        case 'petal': { ctx.translate(f.x + Math.sin(f.t * 2.4 + f.sway) * 14, f.y + f.fall * f.t); ctx.rotate(f.rot); ctx.globalAlpha = Math.min(1, f.t * 4, (1 - k) * 3) * 0.85; ctx.fillStyle = f.col; ctx.beginPath(); ctx.moveTo(0, -f.s); ctx.quadraticCurveTo(f.s * 0.95, -f.s * 0.2, 0, f.s); ctx.quadraticCurveTo(-f.s * 0.95, -f.s * 0.2, 0, -f.s); ctx.fill(); break; }
         case 'path': { ctx.translate(-cam, 0); ctx.globalAlpha = 1 - k; const n = 10; for (let i = 1; i <= n; i++) { const t0 = (i - 1) / n, t1 = i / n, w = Math.sin(t1 * Math.PI) * 7 + 2; brush([lerp(f.a[0], f.b[0], t0), lerp(f.a[1], f.b[1], t0) - Math.sin(t0 * Math.PI) * 30], [lerp(f.a[0], f.b[0], t1), lerp(f.a[1], f.b[1], t1) - Math.sin(t1 * Math.PI) * 30], w * 0.8, w, f.red ? RED : INK); } break; }
         case 'slash': { ctx.translate(cam - f.x, 0); ctx.globalAlpha = k < 0.2 ? 1 : 1 - (k - 0.2) / 0.8; const n = 24; for (let i = 1; i <= n; i++) { const t0 = (i - 1) / n, t1 = i / n, w = Math.sin(t1 * Math.PI) * 26 + 3; brush([t0 * W * Math.min(1, k * 4), f.y + (t0 - 0.5) * 60], [t1 * W * Math.min(1, k * 4), f.y + (t1 - 0.5) * 60], w * 0.8, w, i % 7 === 0 ? RED : INK); } break; }
         case 'arc': {
@@ -1527,7 +1546,7 @@ class Game {
   }
   // 연환 9식 마무리: 쓴 갈래마다 다른 기술(FINALES)
   finale(h, F) {
-    this.slow = 0.3; this.shake(12); sound.tear(); this.fx.title(F.n, F.d); h.guardFor(1.1); F.go(this, h);
+    this.slow = 0.3; this.shake(4); sound.flourish(); this.fx.hush(1.6); this.fx.title(F.n, F.d); h.guardFor(1.1); F.go(this, h);
     this.combo.bonus(F.n, 20); this.stats.finales = (this.stats.finales || 0) + 1; this.cs.finale = F.n;
   }
   // 화면 안(또는 r 안)의 적 모두에게 한 번에 닿는 타격
@@ -1584,7 +1603,12 @@ class Game {
     if (hit.id === 'quit') { this.mode = 'title'; this.newRun(0, true); return; }
     o[hit.id] = !o[hit.id]; sound.setOpt(o); this.saveMeta(); if (hit.id === 'vib' && o.vib) platform.vibrate(30); sound.gong();
   }
-  musicMood() { if (this.mode !== 'play' && this.mode !== 'talk') return null; return this.enemies.some(e => e.K.boss && e.active && !e.dead) ? 'boss' : 'calm'; }
+  // 지금 어울리는 곡과 크기: 이야기를 읽거나 메뉴를 볼 때는 작게
+  song() {
+    const quiet = this.mode === 'play' ? 1 : this.mode === 'talk' ? 0.55 : 0.4; if (this.mode === 'title' || (this.pauseFrom === 'title' && ['pause', 'book'].includes(this.mode)) || (this.mode === 'shop' && !this.inn)) return ['title', 1];
+    if (this.mode === 'loading') return [this.loadingDef.hub ? 'inn' : 'battle_' + (this.loadingDef.endless ? 'b' : 'aaabbbcc'[Math.max(0, CHAPTERS.indexOf(this.loadingDef))]), 0.5]; if (this.inn) return [this.tut ? 'battle_a' : 'inn', quiet];
+    if (this.enemies.some(e => e.K.boss && !e.K.mid && e.active && !e.dead)) return ['boss', quiet]; return ['battle_' + (this.endless ? 'b' : 'aaabbbcc'[this.stage.chapter]), quiet];
+  }
   buzz(ms) { if (this.meta.opt.vib) platform.vibrate(ms); }
   onHeroHit() { this.cs.hits++; this.buzz(35); }
   noteYh(n) { this.cs.yh = Math.max(this.cs.yh, n); }
@@ -1739,6 +1763,7 @@ class Game {
     this.stage.draw(this.cam);
     if (this.mode !== 'title') {
       const actors = [this.hero, ...this.folk, ...(this.inn ? this.inn.folk.filter(f => !this.tut || f.id === 'gangseo') : []), ...(this.quiet ? [] : this.enemies.filter(e => !e.dead || e.fade > 0))].sort((a, b) => a.y - b.y);
+      this.fx.drawUnder(this.imgs);
       for (const a of actors) a.shadow();
       for (const a of actors) a.draw();
       for (const it of this.items) it.draw();
@@ -1761,7 +1786,7 @@ class Game {
   }
   drawHud(h) {
     ctx.fillStyle = INK; ctx.fillRect(22, 24, 250, 18); ctx.fillStyle = RED; ctx.fillRect(25, 27, 244 * h.hp / h.maxhp, 12); ctx.fillStyle = 'rgba(255,220,200,0.5)'; ctx.fillRect(25, 27, 244 * h.hp / h.maxhp, 3);
-    ctx.fillStyle = INK; ctx.fillRect(22, 46, 180, 12); ctx.fillStyle = h.gauge >= 100 ? (((performance.now() / 120) | 0) % 2 ? '#d9b45a' : '#f0d98a') : '#c9a24a'; ctx.fillRect(24, 48, 176 * h.gauge / 100, 8);
+    ctx.fillStyle = INK; ctx.fillRect(22, 46, 180, 12); ctx.fillStyle = h.gauge >= 100 ? `hsl(43,68%,${64 + Math.sin(performance.now() / 420) * 7}%)` : '#c9a24a'; ctx.fillRect(24, 48, 176 * h.gauge / 100, 8);
     ctx.font = "17px 'Noto Serif KR'"; ctx.fillStyle = INK; ctx.fillText('진무혁', 282, 34); ctx.font = "12px 'Noto Serif KR'"; ctx.fillText(h.gauge >= 100 ? '기 가득 — 묵천붕계' : '기', 210, 52);
     this.bigup.forEach((id, i) => drawIcon(BIGUP.findIndex(b => b.id === id), 24 + i * 30, 66, 26));
     const p = this.stage.panelOf(h.x), d = this.stage.def; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(233,223,198,0.72)'; ctx.fillRect(W / 2 - 118, 14, 236, 54); ctx.fillRect(276, 22, 58, 24); ctx.fillStyle = INK; ctx.font = "17px 'Noto Serif KR'"; ctx.textAlign = 'left'; ctx.fillText('진무혁', 282, 34); ctx.textAlign = 'center'; ctx.font = "15px 'Noto Serif KR'"; ctx.fillText(d.name, W / 2, 30);
@@ -1773,7 +1798,7 @@ class Game {
     if (c.n > 1) { ctx.textAlign = 'right'; ctx.font = "52px 'Black Han Sans'"; const gx = W - 36 - ctx.measureText(c.grade).width; ctx.font = "56px 'Black Han Sans'"; ctx.fillStyle = 'rgba(23,23,25,0.15)'; ctx.fillText(c.n, gx + 2, 122); ctx.fillStyle = INK; ctx.fillText(c.n, gx, 120); ctx.font = "15px 'Noto Serif KR'"; ctx.fillText('연격', gx, 152);
       ctx.font = "52px 'Black Han Sans'"; ctx.fillStyle = RED;  ctx.fillText(c.grade, W - 24, 120); if (c.tagT > 0) { ctx.font = "17px 'Noto Serif KR'"; ctx.fillText(c.tag + '!', W - 24, 182); } }
     const st = d.story;
-    if (this.storyT > 0 && st && this.storyT < 4.4) { ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, this.storyT, (4.4 - this.storyT) * 2); ctx.fillStyle = 'rgba(23,23,25,0.82)'; ctx.fillRect(W / 2 - 330, 104, 660, 62); ctx.fillStyle = CREAM; ctx.font = "16px 'Noto Serif KR'"; st.forEach((l, i) => ctx.fillText(l, W / 2, 128 + i * 24)); ctx.globalAlpha = 1; }
+    if (this.fx.under) { /* 큰 기술 이름과 겹치지 않게 안내 글은 쉰다 */ } else if (this.storyT > 0 && st && this.storyT < 4.4) { ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, this.storyT, (4.4 - this.storyT) * 2); ctx.fillStyle = 'rgba(23,23,25,0.82)'; ctx.fillRect(W / 2 - 330, 104, 660, 62); ctx.fillStyle = CREAM; ctx.font = "16px 'Noto Serif KR'"; st.forEach((l, i) => ctx.fillText(l, W / 2, 128 + i * 24)); ctx.globalAlpha = 1; }
     else if (this.hint) { ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, this.hintT); ctx.font = "14px 'Noto Serif KR'"; const hw = ctx.measureText(this.hint.text).width + 28; ctx.fillStyle = 'rgba(23,23,25,0.55)'; ctx.fillRect(W / 2 - hw / 2, 106, hw, 26); ctx.fillStyle = CREAM; ctx.fillText(this.hint.text, W / 2, 120); ctx.globalAlpha = 1; }
   }
   drawPads(h) {
@@ -1884,13 +1909,14 @@ function wrap(text, x, y, maxW, lh) { const words = text.split(' '); let line = 
 // ================= 시작 =================
 let game;
 ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0); ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H); ctx.fillStyle = CREAM; ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.fillText('먹을 가는 중…', W / 2, H / 2);
+const INKS = ['ink_plum', 'ink_dragon', 'ink_peaks', 'ink_crane', 'ink_swirl', 'ink_ring'];
 const names = ['bg1', 'faces', 'cut1', 'cut3', 'cut4', 'title', 'icons'];
 Promise.all([...names.map(n => load('img/' + n + '.webp')), fetch(fresh('img/sprites.json')).then(r => r.json()), document.fonts ? document.fonts.load("40px 'Black Han Sans'").catch(() => 0) : 0, document.fonts ? document.fonts.load("20px 'Noto Serif KR'").catch(() => 0) : 0]).then(async r => {
   const imgs = {}; names.forEach((n, i) => { if (r[i]) imgs[n] = r[i]; });
   SPR = new Sprites(r[names.length]); ICONS = imgs.icons; initTextures();
   const costume = (store.get('meta', {}) || {}).costume || 'hero';
   await SPR.ensure(chapterAssets(CHAPTERS[0], costume).sheets);
-  game = new Game(imgs); window.__game = game;
+  game = new Game(imgs); window.__game = game; for (const n of INKS) game.loadImg(n);
   let last = performance.now();
   const loop = now => { const dt = Math.min(0.05, (now - last) / 1000); if (game.mode === 'play') meter.frame(now - last); last = now; try { game.update(dt); game.draw(); meter.shown(); } catch (e) { console.error(e); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
