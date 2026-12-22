@@ -57,6 +57,6 @@ function animPick(i, ac, suf, moving, dn, dist, HW, now, dyingP) { const A = ANM
   if (act) { const sk = suf.slice(1), dur = ADUR[sk] || 0.3, p = sk === "down" && dyingP !== undefined ? Math.min(1, dyingP * 2.2) : el / dur;
     return (e.prev && fp(e.prev + ">" + act, p)) || fp(bk + ">" + act, p) || fp((sk === "roll3" ? ac + "_roll2" : sk === "roll2" ? ac + "_roll1" : sk === "chop" ? ac + "_wind" : bk) + ">" + act, p); }
   if (e.prev && el < 0.2) { const r = fp(e.prev + ">" + bk, el / 0.2); if (r) return r; }
-  if (moving) { const cyc = HW * (dn === "E" ? 1.3 : dn === "SE" || dn === "NE" ? 1.08 : 0.84); return fp("w" + dn, ((dist / cyc) % 1 + 1) % 1); } /* 옆걸음은 보폭이 길어 한 주기에 더 많이 나아감 (경보처럼 보이던 문제) */
+  if (moving) { const cyc = HW * (HeroArt.has(ac) ? HeroArt.STEP[dn] : dn === "E" ? 1.3 : dn === "SE" || dn === "NE" ? 1.08 : 0.84); return fp("w" + dn, ((dist / cyc) % 1 + 1) % 1); } /* 옆걸음은 보폭이 길어 한 주기에 더 많이 나아감 (경보처럼 보이던 문제) */
   if (dn === "SE" && C.idle) return fp("idle", ((now / 1000 + i * 0.37) % 2) / 2);
   return fp("w" + dn, 0); }

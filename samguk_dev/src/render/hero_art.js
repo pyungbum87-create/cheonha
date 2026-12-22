@@ -3,6 +3,8 @@
  *  새 장수: tools/hero/hero_sheet.py <원본폴더> g<인물id> 하나로 끝 (시트 저장 + 아래 OWN과 전략 화면 BODY.own에 이름 추가) */
 class HeroArt {
   static OWN = new Set("gguanyu gzhaoyun gsunce gyuanshao".split(" "));
+  /** 걷기 한 바퀴에 나아가는 거리(키의 배수). 시트의 보폭을 좁힌 만큼(hero_sheet.py STEP) 짧다 → 발이 미끄러지지 않음 */
+  static STEP = { S: 0.84, SE: 0.92, E: 1.02, NE: 0.92, N: 0.84 };
   /** 내 장수 전용 자세 이름 → 이 그림에 있는 자세 */
   static ALIAS = { _atk2: "_sweep", _atk3: "_atk", _musou: "_sweep", _counter: "_sweep", _cheer: "_command" };
   static has(k) { return HeroArt.OWN.has(k); }

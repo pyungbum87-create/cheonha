@@ -47,11 +47,16 @@ else:
     turn = split(key(rd('turn')), 5); th = np.mean([p.shape[0] for p in turn]); walk = [split(key(rd('w' + d)), 4) for d in DIRS]; sW = [STD / max(P[1].shape[0], P[3].shape[0]) for P in walk]
     mid = [tone(split(key(rd('m' + d)), 4), P) for d, P in zip(DIRS, walk)] if rd('mS') is not None else None; sM = [STD * .99 / med(Q) for Q in mid] if mid else None
     FF, GG, HH = split(key(rd('F')), 4), split(key(rd('G')), 5), split(key(rd('H')), 4); sF, sG, sH = [STD / cfg.get(k, v) for k, v in (('hF', FF[3].shape[0]), ('hG', 358), ('hH', 405))]
+STEP = [1, .82, .76, .82, 1]     # 보폭 줄이기(방향별): 2026-12-22 사장님 "발이 넓게 걷는다" → 허리 아래를 가운데로 모음
+def narrow(f, k):
+    if k >= 1: return f
+    y = np.arange(H, dtype=np.float32); t = np.clip((y - (FY - STD * .50)) / (STD * .38), 0, 1); s = 1 - (1 - k) * t * t * (3 - 2 * t); X, Y = np.meshgrid(np.arange(W, dtype=np.float32), y)
+    return cv2.remap(f, CX + (X - CX) / s[:, None], Y, cv2.INTER_LINEAR)
 stand = {d: place(p, STD / th, head_x(p)) for d, p in zip(DIRS, turn)}
 for n, d in enumerate(DIRS):
     F = [place(p, sW[n], head_x(p)) for p in walk[n]]
     if mid: F = [x for ab in zip(F, [place(q, sM[n], head_x(q)) for q in mid[n]]) for x in ab]
-    C['w' + d] = F
+    C['w' + d] = [narrow(x, cfg.get('step', STEP)[n]) for x in F]
 C['idle'] = [breathe(stand['SE'], k) for k in (0, .005, .010, .013, .010, .005)]
 cx = cfg.get('cx', {})
 f = [place(p, sF, cx.get(f'F{i+1}', feet_x(p) if i < 3 else head_x(p))) for i, p in enumerate(FF)]

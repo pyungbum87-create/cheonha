@@ -64,9 +64,11 @@ const ESK = {
 const ESK_C = { red: [1, 0.2, 0.1], venom: [0.45, 1, 0.3], gold: [1, 0.8, 0.3], dark: [0.6, 0.3, 1] };
 const ESK_TIER = { 1: { slow: 0, shake: 0 }, 2: { slow: 0, shake: 4 }, 3: { slow: 250, shake: 7 }, 4: { slow: 400, shake: 10 }, 5: { slow: 650, shake: 13 } }; /* 5 = 분노 순간 */
 /* 기술 모양 표 (k → 함수). c: 시전 정보 {x,y,tx,ty,ux,uy,m,dmg,Q,more} — Q에 '언제 어디를 칠지'만 넣고 맞히기는 eskTick 아래쪽이 처리 */
-const escCirc = (W, c, t, x, y, r, col, o) => { c.Q.push(Object.assign({ t: W.t + t, a: "circ", x, y, r, dmg: c.dmg, S: c.S }, o)); W.fxq.push({ k: "skring", x, y, r, c: c.col || col || ESK_C.red, dur: t }); }; /* c.col: 장수별 기술 색 */
-const escRing = (W, c, t, x, y, r0, r, col) => { c.Q.push({ t: W.t + t, a: "ring", x, y, r0, r, dmg: c.dmg, S: c.S }); W.fxq.push({ k: "skring", x, y, r, c: c.col || col || ESK_C.red, dur: t }, { k: "skring", x, y, r: r0, c: c.col || col || ESK_C.red, dur: t }); };
-const escLine = (W, c, t, x, y, ux, uy, len, o) => { c.Q.push(Object.assign({ t: W.t + t, a: "line", x, y, ux, uy, len, w: 22, dmg: c.dmg, S: c.S }, o)); W.fxq.push({ k: "skline", x, y, ux, uy, len, c: c.col || (o && o.col) || ESK_C.red }); };
+/** 기술 크기 배율(c.z, 없으면 1): 시전 기준점(c.ox, c.oy)에서 얼마나 멀리·크게 그리고 맞힐지를 한꺼번에 줄인다 */
+const escAt = (c, x, y) => c.z ? [c.ox + (x - c.ox) * c.z, c.oy + (y - c.oy) * c.z] : [x, y];
+const escCirc = (W, c, t, x, y, r, col, o) => { [x, y] = escAt(c, x, y); r *= c.z || 1; c.Q.push(Object.assign({ t: W.t + t, a: "circ", z: c.z, x, y, r, dmg: c.dmg, S: c.S }, o)); W.fxq.push({ k: "skring", x, y, r, c: c.col || col || ESK_C.red, dur: t }); }; /* c.col: 장수별 기술 색 */
+const escRing = (W, c, t, x, y, r0, r, col) => { [x, y] = escAt(c, x, y); r0 *= c.z || 1; r *= c.z || 1; c.Q.push({ t: W.t + t, a: "ring", z: c.z, x, y, r0, r, dmg: c.dmg, S: c.S }); W.fxq.push({ k: "skring", x, y, r, c: c.col || col || ESK_C.red, dur: t }, { k: "skring", x, y, r: r0, c: c.col || col || ESK_C.red, dur: t }); };
+const escLine = (W, c, t, x, y, ux, uy, len, o) => { [x, y] = escAt(c, x, y); len *= c.z || 1; c.Q.push(Object.assign({ t: W.t + t, a: "line", z: c.z, x, y, ux, uy, len, w: 22, dmg: c.dmg, S: c.S }, o)); W.fxq.push({ k: "skline", x, y, ux, uy, len, c: c.col || (o && o.col) || ESK_C.red }); };
 const ESK_PAT = {
   frenzy: (W, S, K, c) => { S.frenzyT = W.t + 5; W.fxq.push({ k: "skring", x: c.x, y: c.y, r: 40, c: ESK_C.red, dur: 5 }); },
   wall: (W, S, K, c) => { S.wallT = W.t + 4; W.fxq.push({ k: "skring", x: c.x, y: c.y, r: 70, c: [0.6, 0.6, 0.7], dur: 5 }); },
@@ -122,7 +124,7 @@ function eskTick(W) {
       if (T.hero) { if (W.dodgeT > 0) { W.fxq.push({ k: "perfect", x: W.x[j], y: W.y[j] }); W.musou = Math.min(100, (W.musou || 0) + 12); continue; } applyDmg(W, j, A.dmg * 2.5 * (W.def.heroTaken || CFG.heroTaken), A.S, "melee"); }
       else applyDmg(W, j, A.dmg * (T.side ? PassiveSkills.hurt(W, A, T) : 0.45), A.S, "melee"); n++; if (n > (T.side ? 14 : 8)) break; } } /* 병사에겐 약하게(최대 9명), 장수에게 위협 */
     const T0 = ESK[eskName(A.S)] || {}; { const tex = ESK_TEX[T0.k] || ESK_HIT_TEX[A.a]; if (tex) W.fxq.push({ k: "skfx", tex, col: A.c || T0.col || ESK_C.red, x: A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, y: A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y, ang: A.ux !== undefined ? Math.atan2(A.uy, A.ux) : 0, size: A.a === "line" ? A.len : (A.r || 40) * 2.2 }); } /* 2026-12-06 기술 효과 그림(색은 장수별) */
-    W.fxq.push({ k: "bslam", x: A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, y: A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y, hit: n > 0, r: A.a === "line" ? 40 : Math.min(A.r, 70), tier: T0.tier || 1 }); }
+    W.fxq.push({ k: "bslam", x: A.a === "line" ? A.x + A.ux * A.len * 0.5 : A.x, y: A.a === "line" ? A.y + A.uy * A.len * 0.5 : A.y, hit: n > 0, r: A.a === "line" ? 40 * (A.z || 1) : Math.min(A.r, 70), z: A.z, tier: T0.tier || 1 }); }
 }
 /* 기술 모양 → 효과 그림 (fx/sk_*.webp, 흰색 그림을 장수 색으로 물들여 더하기 섞기). 모양별이 없으면 판정 모양별 */
 const ESK_TEX = { line: "sk_thrust", dash: "sk_thrust", back: "sk_thrust", hunt: "sk_thrust", venom: "sk_dust", spin: "sk_slash", fan: "sk_slash", swords: "sk_slash", triple: "sk_slash", quake: "sk_ring", roar: "sk_ring", ripple: "sk_circle", volley: "sk_flame", rain: "sk_flame" };

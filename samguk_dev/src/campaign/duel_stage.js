@@ -13,7 +13,7 @@
    - 지략이 높을수록 기술을 더 자주 씀(재사용 대기 × (1.2 − 지력/330)), 활을 쓰는 장수는 연환시를 먼저 */
 class DuelSkills {
   static TPL = { line: { cd: 10, dmg: 12, len: 170, tier: 2 }, quake: { cd: 11, dmg: 11, r: 75, tier: 2, knock: 140 }, spin: { cd: 12, dmg: 9, r: 42, tier: 2 }, back: { cd: 10, dmg: 11, len: 160, tier: 2 },
-    fan: { cd: 11, dmg: 12, len: 200, tier: 3 }, swords: { cd: 13, dmg: 12, r: 42, tier: 4 }, roar: { cd: 13, dmg: 8, r: 100, tier: 2 }, hunt: { cd: 12, dmg: 10, len: 120, tier: 2 }, volley: { cd: 11, dmg: 7, r: 38, tier: 2 },
+    fan: { cd: 11, dmg: 12, len: 160, tier: 3 }, swords: { cd: 13, dmg: 12, r: 42, tier: 4 }, roar: { cd: 13, dmg: 8, r: 100, tier: 2 }, hunt: { cd: 12, dmg: 10, len: 120, tier: 2 }, volley: { cd: 11, dmg: 7, r: 38, tier: 2 },
     venom: { cd: 12, dmg: 9, len: 130, tier: 2 }, ripple: { cd: 13, dmg: 11, r: 55, tier: 3 }, triple: { cd: 10, dmg: 9, r: 30, tier: 2 }, frenzy: { cd: 14, tier: 2 }, wall: { cd: 15, tier: 1 } };
   static FAMOUS = {
     lvbu: [["무쌍난무", "swords"], ["적토 돌파", "back"], ["패왕의 포효", "roar"]], guanyu: [["청룡언월 · 일도양단", "line"], ["오관참장", "fan"], ["관공의 노기", "frenzy"]],

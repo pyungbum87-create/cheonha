@@ -91,6 +91,12 @@
 - 만들기: `python3 tools/hero/hero_sheet.py <원본 폴더> <id>` → 동작 시트(`samguk/battle/anim/<id>`)와 정지 그림(`src/assets/hero_<id>.js`). 배경 지우기·크기·발 위치·밝기 맞춤(`tone`)까지 자동.
 - 장수 추가할 때 고칠 곳: `src/manifest.json`(hero_<id>.js), `src/render/hero_art.js`의 `HeroArt.OWN`, `strategy/src/js/13_battle_plan_rt.js`의 `BODY.over`. 그 뒤 전투·전략 둘 다 빌드.
 
+## 2026-12-22(5): 보폭 · 기술 범위 · 헛발동 (사장님 "발이 넓게 걷는다, 스킬 범위가 너무 넓다, 적 없는데 나간다")
+- 보폭: `hero_sheet.py`의 `STEP`(방향별 0.76~1)로 허리 아래를 가운데로 모음 + `HeroArt.STEP`(한 바퀴 이동 거리)도 같이 줄여 발이 미끄러지지 않게.
+- 기술 크기: `PassiveSkills.SIZE`(일기토·야전·공성 0.55배, 수군 1) → 판정·표시·충격 그림이 함께 작아짐(`escAt`의 c.z). 좁아진 대신 야전 위력 ×1.25(`MUL`).
+- 헛발동: `NEAR`(야전·공성 62, 일기토 110) 안에 싸우는 적이 3명 이상 또는 적장이 있을 때만. 달아나는 적은 세지 않음. 화면 밖 먼 적(170)에 반응하던 것이 원인.
+- **할 일: 장수 그림을 다 넣은 뒤 최적화 한 번**(사장님 요청) — 시트 용량, 전투 시작 시간, 프레임(qa/perf.py), 옛 체형 그림(gkang·ghan 등)과 안 쓰는 CHA 정리.
+
 ## 2026-12-22(4): 유명 장수 전용 전투 그림 (사장님 "왠만한 유명한 장수들은 모두 만들자")
 - 한 명당 그림 3장(A 서기+걷기 / B 사이 걸음 / C 공격·휘두르기·맞음·쓰러짐). 관우 시트로 만든 배치 그림 `tools/hero/ref/{A,B,C}.webp`와 초상화를 붙여 "같은 배치·자세, 인물만 바꿔"라고 요청. 요청 문장과 장수별 차림·진행 상황 = `tools/hero/ASK.md`.
 - 넣기: 받은 3장을 `<폴더>/A.png,B.png,C.png`로 두고 `python3 tools/hero/hero_sheet.py <폴더> g<인물id>` 하나로 끝(시트 저장 + 전투 `HeroArt.OWN` + 전략 `BODY.own` 명단 추가) → 전략·전투 빌드.
