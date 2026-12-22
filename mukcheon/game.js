@@ -308,9 +308,13 @@ class Hero extends Actor {
       case 'idle': case 'walk': case 'air': case 'land': {
         const mv = inp.move;
         if (Math.abs(mv.x) > 0.2) this.face = mv.x > 0 ? 1 : -1;
-        const sp = this.air ? 230 : 270;
+        // 이동: 바로 340으로 걷고, 같은 방향을 0.35초 넘게 누르면 0.3초에 걸쳐 470까지 빨라진다. 출발·정지는 짧게 가감속
+        const dirX = Math.abs(mv.x) > 0.2 ? Math.sign(mv.x) : 0;
+        if (dirX && dirX === this.runDir) this.runT = (this.runT || 0) + dt; else { this.runDir = dirX; this.runT = 0; }
+        const boost = clamp(((this.runT || 0) - 0.35) / 0.3, 0, 1), sp = this.air ? 300 : 340 + boost * 130;
+        this.mvx = (this.mvx || 0) + (mv.x * sp - (this.mvx || 0)) * Math.min(1, dt * (mv.x ? 14 : 18));
         const ox = this.x, oy = this.y;
-        this.x += mv.x * sp * dt; this.y += mv.y * 180 * dt;
+        this.x += this.mvx * dt; this.y += mv.y * 210 * dt;
         if (this.air) this.state = 'air';
         else if (this.state === 'land' && this.t < 0.09) { this.x = ox; this.y = oy; }
         else { const w = Math.hypot(mv.x, mv.y) > 0.2; if (w && this.state !== 'walk') this.walkT = 0; this.state = w ? 'walk' : 'idle'; if (w) this.walkT += Math.hypot(this.x - ox, (this.y - oy) * 1.3); }
@@ -383,7 +387,7 @@ class Hero extends Actor {
   pose() {
     const t = this.t;
     switch (this.state) {
-      case 'walk': return [MP.run[Math.floor(this.walkT / STRIDE) % 8], 0];
+      case 'walk': return [MP.run[Math.floor(this.walkT / (STRIDE * (1 + clamp(Math.abs(this.mvx || 0) - 340, 0, 130) / 340))) % 8], 0];
       case 'air': return [this.t < 0.07 && this.vz > 0 ? MP.take : this.vz > 260 ? MP.rise : this.vz > -260 ? MP.apex : MP.fall, 0];
       case 'land': return [MP.land, 0];
       case 'dodge': return [MP.back, 0];
