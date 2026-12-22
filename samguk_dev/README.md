@@ -91,6 +91,11 @@
 - 만들기: `python3 tools/hero/hero_sheet.py <원본 폴더> <id>` → 동작 시트(`samguk/battle/anim/<id>`)와 정지 그림(`src/assets/hero_<id>.js`). 배경 지우기·크기·발 위치·밝기 맞춤(`tone`)까지 자동.
 - 장수 추가할 때 고칠 곳: `src/manifest.json`(hero_<id>.js), `src/render/hero_art.js`의 `HeroArt.OWN`, `strategy/src/js/13_battle_plan_rt.js`의 `BODY.over`. 그 뒤 전투·전략 둘 다 빌드.
 
+## 2026-12-22(4): 유명 장수 전용 전투 그림 (사장님 "왠만한 유명한 장수들은 모두 만들자")
+- 한 명당 그림 3장(A 서기+걷기 / B 사이 걸음 / C 공격·휘두르기·맞음·쓰러짐). 관우 시트로 만든 배치 그림 `tools/hero/ref/{A,B,C}.webp`와 초상화를 붙여 "같은 배치·자세, 인물만 바꿔"라고 요청. 요청 문장과 장수별 차림·진행 상황 = `tools/hero/ASK.md`.
+- 넣기: 받은 3장을 `<폴더>/A.png,B.png,C.png`로 두고 `python3 tools/hero/hero_sheet.py <폴더> g<인물id>` 하나로 끝(시트 저장 + 전투 `HeroArt.OWN` + 전략 `BODY.own` 명단 추가) → 전략·전투 빌드.
+- 정지 그림은 이제 따로 없음(시트의 `=<자세>` 칸 → `HeroArt.still`). 판에 나오는 장수 시트만 받으므로 장수가 늘어도 첫 로딩·그림판 크기가 커지지 않음.
+
 ## 2026-12-22(3): 전투 동작 전면 손질 — 자동 기술 · 위아래 공격 그림 · 수군전 · 일기토 그림
 - 요청: "일기토 이 그림 어떻게 해결?(막대 인형) · 무쌍 넣지 말고 아군·적군 장수 모두 일정 시간에 기술이 나가게 · UI도 수정 · 지피티와 상의해 수성·평야·수군 전투를 자연스러운 동작으로, 한계는 피해서 · 전체 점검".
 - 상의: ChatGPT 6.3 Astra 「삼국지 전투 개선」(병사 8장·배 3장도 여기서 그림).

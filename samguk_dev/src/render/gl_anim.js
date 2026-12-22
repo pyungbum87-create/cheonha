@@ -33,7 +33,7 @@ const ANIM_WAIT = { p: null };
 function animLoad(list) { const need = [...new Set(list)].filter(c => c && !ANM[c]); if (!need.length) return ANIM_WAIT.p || Promise.resolve(); /* 이미 받는 중이면 그 끝을 기다림 (미리 불러 두기와 겹칠 때) */
   need.forEach(c => ANM[c] = { clips: null });
   return ANIM_WAIT.p = Promise.all(need.map(c => Promise.all([fetch("anim/" + c + ".json").then(r => r.ok ? r.json() : null).catch(() => null), new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = "anim/" + c + ".webp"; })]).then(([m, im]) => {
-    if (!m || !im) return; for (const nm in m) m[nm].f.forEach((r, k) => { SPR["A:" + c + ":" + nm + ":" + k] = new SheetCell(im, r); /* 2026-12-06 끊김: 프레임마다 캔버스를 만들던 것(1,162개) → 시트 칸 정보만 */ }); ANM[c].clips = m; })))
+    if (!m || !im) return; for (const nm in m) m[nm].f.forEach((r, k) => { SPR["A:" + c + ":" + nm + ":" + k] = new SheetCell(im, r); /* 2026-12-06 끊김: 프레임마다 캔버스를 만들던 것(1,162개) → 시트 칸 정보만 */ }); if (HeroArt.has(c)) HeroArt.still(c, m); ANM[c].clips = m; })))
     .then(() => { try { reAtlas(); } catch (e) { console.warn("anim atlas", e); } }); }
 function reAtlas() { if (!gl || !texA) return; buildAtlas(); const mx = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   if (ATL.height > mx) { for (const k in SPR) if (k.startsWith("A:")) delete SPR[k]; for (const c in ANM) ANM[c].clips = null; buildAtlas(); } // 너무 크면 연속 동작 포기(정지 그림으로)

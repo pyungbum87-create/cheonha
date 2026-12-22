@@ -178,7 +178,8 @@ const DuelAsk = {
 };
 /* ---- 삼국지 천하대결: 결전을 실시간 전투 화면(battle/)에서 치른다. 상황을 보내고 결과(손실 비율·승패)를 받아 그대로 반영 ---- */
 /* 체형 그림: gkang 날렵한 창수 · ghan 수염 난 거구(방패) · gcheol 중갑 거한 · gmuk 키 큰 흑갑 · gwi 도포 검객 · gjin 책사 · gbaek 여장수 · gyun 기마(기병 대장일 때 전투 쪽에서) */
-const BODY = { over: { menghuo:'gcheol', xuchu:'ghan', dianwei:'ghan', zhangfei:'ghan', huangzhong:'ghan', guanyu:'gguanyu', lvbu:'gmuk', taishici:'gmuk', zhaoyun:'gkang', machao:'gkang', zhugeliang:'gjin', simayi:'gjin', zhouyu:'gwi', luxun:'gwi' },
+const BODY = { own: new Set('guanyu zhaoyun sunce yuanshao'.split(' ')), /* 전용 전투 그림이 있는 인물 → 'g'+id (battle/anim). tools/hero/hero_sheet.py가 추가함 */
+  over: { menghuo:'gcheol', xuchu:'ghan', dianwei:'ghan', zhangfei:'ghan', huangzhong:'ghan', lvbu:'gmuk', taishici:'gmuk', zhaoyun:'gkang', machao:'gkang', zhugeliang:'gjin', simayi:'gjin', zhouyu:'gwi', luxun:'gwi' },
   rules: [[p => p.female, 'gbaek'], [p => p.i >= 85 && p.m < 72, 'gjin'], [p => p.m >= 93, 'gcheol'], [p => p.m >= 86 && p.l >= 78, 'gmuk'], [p => p.m >= 80, 'ghan'], [p => p.i >= 78 && p.m < 80, 'gwi']] };
 /* 수군전 (2026-12-22): 강을 낀 성의 성 밖 싸움·원군 요격·거병은 배 싸움으로. 공성·수성은 그대로 */
 const NAVY = { on: B => TERRAIN[B.to]==='river' && !(isSiege(B) && city(B.to).wall > 0 && !B.field) };
@@ -204,7 +205,7 @@ const RT = {
   region(cid){ const c = city(cid); if (!c) return 'central'; const { x, y } = c; return y < 45 ? 'north' : x < 60 ? (y > 80 ? 'southwest' : 'west') : y >= 95 ? 'south' : x >= 100 && y >= 70 ? 'east' : 'central'; },
   img(id){ const p = id && G.people[id], L = p && lookOf(p); return L && L.img ? L.img : null; },
   /** 전투 체형 (2026-12-07 사장님 "덩치 큰·수염·키 큰·여성 장수"): 장수마다 그림을 따로 만들 수 없어 8가지 체형 그림을 나눠 쓰고 이름표로 구분한다 */
-  body(id){ const p = id && G.people[id]; if (!p) return null; if (BODY.over[id]) return BODY.over[id]; for (const [ok, k] of BODY.rules) if (ok(p)) return k; return 'gkang'; }, /* 전략 화면 초상화 파일 이름 (portraits/<img>.webp) */
+  body(id){ const p = id && G.people[id]; if (!p) return null; if (BODY.own.has(id)) return 'g' + id; if (BODY.over[id]) return BODY.over[id]; for (const [ok, k] of BODY.rules) if (ok(p)) return k; return 'gkang'; }, /* 전략 화면 초상화 파일 이름 (portraits/<img>.webp) */
   warm(){
     if (SIM || RT.fr) return;
     const fr = document.createElement('iframe'); fr.src = 'battle/?ext=1'; fr.allow = 'autoplay'; fr.tabIndex = -1; fr.setAttribute('aria-hidden', 'true');

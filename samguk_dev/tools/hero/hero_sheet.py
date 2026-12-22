@@ -1,10 +1,12 @@
 """장수 전용 전투 그림 만들기 (2026-12-22, 런팟 없이 지피티 그림 + 코드)
 usage: python3 hero_sheet.py <원본 폴더> <id>
-원본(마젠타 배경, 한 줄에 나란히) = <폴더>/{turn,wS,wSE,wE,wNE,wN,mS,mSE,mE,mNE,mN,F,G,H}.png
+원본(마젠타 배경)은 두 방식 중 하나
+  3장: <폴더>/{A,B,C}.png  A = 5줄(아래·오른아래·오른쪽·오른위·위)×5칸(서기 + 걷기 키포즈 4), B = 5줄×4칸(사이 걸음), C = 4·5·4칸(F / G / H)
+  14장: <폴더>/{turn,wS,wSE,wE,wNE,wN,mS,mSE,mE,mNE,mN,F,G,H}.png (한 줄에 나란히)
   turn 5방향 서기 / w* 걷기 키포즈 4 / m* 그 사이 걸음 4 / F 베기 4 / G 휘두르기 3+호령 2 / H 맞음·비틀·무릎·쓰러짐
-결과: samguk/battle/anim/<id>.webp+json, src/assets/hero_<id>.js(정지 그림)"""
-import cv2, numpy as np, json, sys, os, base64
-from sprite_lib import key, split, tone
+결과: samguk/battle/anim/<id>.webp+json (정지 그림도 "=<자세>" 칸으로 같이 들어감 → 게임의 HeroArt.still이 꺼내 씀)"""
+import cv2, numpy as np, json, sys, os
+from sprite_lib import key, split, grid, tone
 D = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(D, '..', '..', '..')); B = 128           # 선 키(px)
 SRC, ID = sys.argv[1], sys.argv[2]; W, H, CX, FY = 1400, 1000, 700, 900
 def rd(n):
@@ -34,20 +36,30 @@ def clip(frames):
 def breathe(f, k):    # 숨쉬기: 발을 고정하고 위로 k만큼 늘림
     M = np.float32([[1, 0, 0], [0, 1 + k, -k * FY]]); return cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR)
 cfg = json.load(open(os.path.join(SRC, 'cfg.json'))) if os.path.exists(os.path.join(SRC, 'cfg.json')) else {}
-turn = split(key(rd('turn')), 5); th = np.mean([p.shape[0] for p in turn]); stand = dict(zip(['S', 'SE', 'E', 'NE', 'N'], [place(p, STD / th, head_x(p)) for p in turn])); C = {}
-for d in ['S', 'SE', 'E', 'NE', 'N']:
-    P = split(key(rd('w' + d)), 4); s = STD / max(P[1].shape[0], P[3].shape[0]); F = [place(p, s, head_x(p)) for p in P]; m = rd('m' + d)
-    if m is not None:
-        Q = tone(split(key(m), 4), P); s2 = STD * .99 / np.median([q.shape[0] for q in Q]); G = [place(q, s2, head_x(q)) for q in Q]; F = [x for ab in zip(F, G) for x in ab]
+DIRS = ['S', 'SE', 'E', 'NE', 'N']; med = lambda ps: float(np.median([p.shape[0] for p in ps])); C = {}
+if rd('A') is not None:     # 3장 방식: 한 장 안에서는 크기가 같으므로 장마다 배율 하나
+    a = grid(key(rd('A')), [5] * 5); m = grid(key(rd('B')), [4] * 5) if rd('B') is not None else None; ci = rd('C'); FF, GG, HH = grid(key(ci), [4, 5, 4]); want = ci.shape[0] * .218; hC = FF[3].shape[0]; hC = hC if abs(hC / want - 1) < .15 else want
+    ref = [p for r in a for p in r]; hA = med(ref); turn = [r[0] for r in a]; walk = [r[1:] for r in a]; sW = [STD / hA] * 5; th = hA
+    if m: q = iter(tone([p for r in m for p in r], ref)); hB = med([p for r in m for p in r]); mid = [[next(q) for _ in r] for r in m]; sM = [STD / hB] * 5
+    else: mid = None
+    q = iter(tone(FF + GG + HH, ref)); FF, GG, HH = [[next(q) for _ in r] for r in (FF, GG, HH)]; sF = sG = sH = STD / cfg.get('hC', hC)
+else:
+    turn = split(key(rd('turn')), 5); th = np.mean([p.shape[0] for p in turn]); walk = [split(key(rd('w' + d)), 4) for d in DIRS]; sW = [STD / max(P[1].shape[0], P[3].shape[0]) for P in walk]
+    mid = [tone(split(key(rd('m' + d)), 4), P) for d, P in zip(DIRS, walk)] if rd('mS') is not None else None; sM = [STD * .99 / med(Q) for Q in mid] if mid else None
+    FF, GG, HH = split(key(rd('F')), 4), split(key(rd('G')), 5), split(key(rd('H')), 4); sF, sG, sH = [STD / cfg.get(k, v) for k, v in (('hF', FF[3].shape[0]), ('hG', 358), ('hH', 405))]
+stand = {d: place(p, STD / th, head_x(p)) for d, p in zip(DIRS, turn)}
+for n, d in enumerate(DIRS):
+    F = [place(p, sW[n], head_x(p)) for p in walk[n]]
+    if mid: F = [x for ab in zip(F, [place(q, sM[n], head_x(q)) for q in mid[n]]) for x in ab]
     C['w' + d] = F
 C['idle'] = [breathe(stand['SE'], k) for k in (0, .005, .010, .013, .010, .005)]
-FF, GG, HH = split(key(rd('F')), 4), split(key(rd('G')), 5), split(key(rd('H')), 4)
-sF, sG, sH = [STD / cfg.get(k, v) for k, v in (('hF', FF[3].shape[0]), ('hG', 358), ('hH', 405))]; cx = cfg.get('cx', {})
+cx = cfg.get('cx', {})
 f = [place(p, sF, cx.get(f'F{i+1}', feet_x(p) if i < 3 else head_x(p))) for i, p in enumerate(FF)]
 g = [place(p, sG, cx.get(f'G{i+1}', feet_x(p) if i < 3 else head_body(p))) for i, p in enumerate(GG)]; h = [place(p, sH, cx.get(f'H{i+1}', body_x(p) if i < 3 else p.shape[1] * .45)) for i, p in enumerate(HH)]
 A = lambda a, b='': f'{ID}{a}>{ID}{b}'
 C[A('', '_atk')] = [f[0], f[1], f[2], f[2]]; C[A('_atk')] = [f[2], f[3]]; C[A('', '_sweep')] = [g[0], g[1], g[2], g[2]]; C[A('_sweep')] = [g[2], f[3]]
 C[A('', '_command')] = [g[3], g[4]]; C[A('_command')] = [g[3]]; C[A('', '_hurt')] = [h[0]]; C[A('_hurt')] = [h[0], stand['SE']]; C[A('', '_down')] = [h[0], h[1], h[2], h[3], h[3]]
+for k, v in {'': stand['SE'], '_wS': stand['S'], '_wE': stand['E'], '_wNE': stand['NE'], '_wN': stand['N'], '_atk': f[2], '_sweep': g[2], '_command': g[4], '_hurt': h[0], '_down': h[3]}.items(): C['=' + k] = [v]   # 정지 그림
 # 시트: 같은 칸은 한 번만
 AW = 2048; cells = []; meta = {}; x = y = rh = 0; seen = {}
 for nm, fr in C.items():
@@ -65,9 +77,8 @@ for cxx, cy, i in cells: S[cy:cy + i.shape[0], cxx:cxx + i.shape[1]] = i
 an = os.path.join(ROOT, 'samguk', 'battle', 'anim'); cv2.imwrite(os.path.join(an, ID + '.webp'), S, [cv2.IMWRITE_WEBP_QUALITY, 88]); json.dump(meta, open(os.path.join(an, ID + '.json'), 'w'), separators=(',', ':'))
 ix = json.load(open(os.path.join(an, 'index.json')));
 if ID not in ix: ix.append(ID); json.dump(ix, open(os.path.join(an, 'index.json'), 'w'))
-# 정지 그림 (동작 시트를 못 받았을 때 대신 보임)
-st = {'': stand['SE'], '_wS': stand['S'], '_wE': stand['E'], '_wNE': stand['NE'], '_wN': stand['N'], '_atk': f[2], '_sweep': g[2], '_command': g[4], '_hurt': h[0], '_down': h[3]}; js, hf = {}, {}
-for k, v in st.items():
-    i = clip([v])[0][0]; ok, b = cv2.imencode('.webp', i, [cv2.IMWRITE_WEBP_QUALITY, 84]); js[ID + k] = 'data:image/webp;base64,' + base64.b64encode(b).decode(); hf[ID + k] = round(i.shape[0] / B, 3)
-open(os.path.join(ROOT, 'samguk_dev', 'src', 'assets', f'hero_{ID}.js'), 'w').write(f'// {ID} 정지 그림(자동 생성: tools/hero/hero_sheet.py). 손으로 고치지 않는다\nObject.assign(CHA, {json.dumps(js)}); Object.assign(CHAF, {json.dumps(hf)});\n')
+def enlist(path, pre, name):   # 게임의 전용 그림 명단에 이름 추가
+    f = os.path.join(ROOT, 'samguk_dev', path); t = open(f).read(); i = t.index(pre) + len(pre); q = t[i]; j = t.index(q, i + 1); L = t[i + 1:j].split()
+    if name not in L: open(f, 'w').write(t[:i + 1] + ' '.join(L + [name]) + t[j:])
+enlist('src/render/hero_art.js', 'OWN = new Set(', ID); enlist('strategy/src/js/13_battle_plan_rt.js', 'own: new Set(', ID[1:])
 print('sheet', S.shape, os.path.getsize(os.path.join(an, ID + '.webp')) // 1024, 'KB', {k: v['n'] for k, v in meta.items()})
