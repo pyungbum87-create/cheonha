@@ -1,9 +1,0 @@
-{
-  "district": "공덕 뒷골목",
-  "encounters": [
-    {"id": "e1", "z": -14, "kind": "fight", "faction": "eulji", "enemies": 4, "title": "시비 발생 · 을지상회", "text": "을지상회 놈들이 국밥집 앞을 막고 섰다.", "reward": 420},
-    {"id": "e2", "z": -30, "kind": "talk", "title": "국밥집 할머니의 부탁", "text": "\"저놈들이 자릿세를 올려 달래. 우리 골목 좀 지켜 줘.\"", "choice": "맡겠습니다", "reward": 300},
-    {"id": "e3", "z": -47, "kind": "ambush", "faction": "eulji", "enemies": 10, "title": "매복 · 을지상회 행동대", "text": "조직원들과 떨어졌다. 혼자 버텨야 한다!", "reward": 900},
-    {"id": "e4", "z": -61, "kind": "end", "title": "공덕 뒷골목 확보", "text": "골목 상인들이 공덕상회를 인정했다."}
-  ]
-}
