@@ -569,6 +569,7 @@ window.DX = window.DX || {};
     fctx.clearRect(0, 0, w, h);
     if (!G) return;
     fctx.textAlign = 'center'; fctx.textBaseline = 'middle'; fctx.lineJoin = 'round';
+    const bigY = [];   // 큰 글자끼리 겹치면 한 줄씩 아래로
     for (const t of G.ftexts) {
       const p = E.project(t.x, t.y, t.z); if (!p) continue;
       const r = t.t / t.max;
@@ -584,6 +585,10 @@ window.DX = window.DX || {};
       }
       fctx.font = size + "px 'Black Han Sans', 'Noto Sans SC', sans-serif";
       fctx.lineWidth = Math.max(3, size / 5);
+      if (t.big) {   // 큰 글자는 위쪽 체력바·알림 띠에 가리거나 화면 옆으로 잘리지 않게
+        const hw = fctx.measureText(t.txt).width / 2 + 8;
+        p.y = Math.max(p.y, 228); for (const u of bigY) if (Math.abs(u - p.y) < 36) p.y = u + 36; bigY.push(p.y); p.x = hw * 2 >= w ? w / 2 : Math.min(w - hw, Math.max(hw, p.x));
+      }
       fctx.strokeStyle = '#11131a'; fctx.strokeText(t.txt, p.x, p.y);
       fctx.fillStyle = t.col; fctx.fillText(t.txt, p.x, p.y);
     }

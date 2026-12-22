@@ -1,5 +1,7 @@
 // 둠스데이 익스프레스 헤드리스 밸런스 시뮬레이터
 // 사용: node sim.js <gameDir> <stageIdx> <runs> [metaHp metaDmg metaXp metaMag] [policy]
+// policy: avg 조준 안 함 / aim 사람처럼 직접 쏨(AIM=0.6 시간의 60%, 보스 돌진 준비 땐 보스 조준) / lazy 아무것도 안 함
+// 저장 상태는 '앞 장을 모두 깬 사람'으로 맞춤(무기·기능·영웅 열림). FRESH=1 이면 예전처럼 처음 켠 상태. HERO=영웅 레벨
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const dir = process.argv[2], stageIdx = +process.argv[3] || 0, runs = +process.argv[4] || 10;
 const meta = { hp: +process.argv[5] || 0, dmg: +process.argv[6] || 0, xp: +process.argv[7] || 0, magnet: +process.argv[8] || 0 };
@@ -31,6 +33,8 @@ const pref = { mg: 10, drone: 9, tesla: 9, cannon: 8, flame: 7, barrel: 6, power
 const UIo = {
   banner() {}, bossBar() {}, hideLevelUp() {}, result() {}, frame() {},
   onRunStart(g) { G = g; },
+  askPlace(w, others, cb) { cb(Math.floor(Math.random() * (others.length + 1))); },   // 이게 없으면 7판째부터 '칸 배치' 창에서 멈춤
+  rescueSignal(o, cb) { cb(false); },
   bossSupply() { DX.bossSupplyDone(process.env.SUPPLY === '1'); },
   levelUp(cards) {
     let best = cards[0], bs = -1;
@@ -41,30 +45,50 @@ const UIo = {
 DX.UI = new Proxy(UIo, { get: (t, k) => t[k] || (() => {}) });
 load('game.js');
 DX.save.meta = meta; DX.save.mild = false;
+if (!process.env.FRESH) {
+  DX.save.cleared = {}; for (let i = 0; i < stageIdx; i++) DX.save.cleared[DX.CONFIG.stages[i].id] = 3;
+  DX.save.runs = 10 + stageIdx * 7; DX.save.autoSkill = true; DX.save.aimed = true;
+  const H = DX.CONFIG.heroes, hl = process.env.HERO != null ? +process.env.HERO : Math.min(H.max, Math.max(0, stageIdx - 1));
+  DX.save.heroes = {}; for (const h of H.list) if (!h.join || stageIdx >= h.join) DX.save.heroes[h.id] = hl;
+}
+const AIM = +(process.env.AIM || 0.6); let brk = 0, chg = 0;
 
 const out = [];
 for (let r = 0; r < runs; r++) {
   DX.startRun(stageIdx, process.env.SUB != null ? +process.env.SUB : undefined);
-  const g = G; const dt = 1 / 30; let t = 0, minHp = 1, bossT = [], bossStart = -1, wasBoss = false, waveT = [];
+  const g = G; const dt = 1 / 30; let aimT = 0, t = 0, minHp = 1, bossT = [], bossStart = -1, wasBoss = false, waveT = [];
   let lastWave = -1;
   while (t < 900) {
+    if (skill === 'aim') {
+      aimT -= dt;
+      if (aimT <= 0) { aimT = 0.35; const b = g.boss; let tg = null;   // 0.35초마다 손가락 위치를 바꿈 (사람 반응)
+        if (b && !b.dead && b.bst === 'chargeW') tg = b;
+        else if (Math.random() < AIM) { const l = g.zs.filter(z => !z.dead && !z.onTrain && Math.abs(z.x) < 16 && z.z > -24 && z.z < 24); let bs = 0;
+          for (let i = 0; i < 12 && l.length; i++) { const a = l[Math.floor(Math.random() * l.length)]; let k = 0; for (const c of l) if ((a.x - c.x) ** 2 + (a.z - c.z) ** 2 < 9) k++; if (k > bs) { bs = k; tg = a; } } }
+        g.manual = tg ? { on: true, x: tg.x, z: tg.z } : { on: false };
+      }
+    }
+    const pb = g.boss && g.boss.bst;
     if (DX.state === 'play') DX._update(dt);
+    if (g.boss && pb !== 'chargeW' && g.boss.bst === 'chargeW') chg++;
+    if (pb === 'chargeW' && g.boss && g.boss.bst == null && g.boss.stun > 0) brk++;
     t += dt;
     if (g.waveIdx !== lastWave) { waveT.push(Math.round(g.t)); lastWave = g.waveIdx; }
     if (g.boss && !wasBoss) { bossStart = g.t; wasBoss = true; }
     if (!g.boss && wasBoss) { bossT.push(Math.round(g.t - bossStart)); wasBoss = false; }
     if (g.endT >= 0 || g.outcome) break;
     minHp = Math.min(minHp, g.hp / g.hpMax);
-    if (skill === 'avg') {
+    if (skill !== 'lazy') {
       if (g.ult >= 1) DX.useUltimate();
       if (g.hornCd <= 0 && g.zs.filter(z => !z.dead && Math.abs(z.x) < 5 && z.z > -3 && z.z < g.layout.end + 3).length > 12) DX.useHorn();
       for (const k in g.inv) if (g.inv[k].t > 1.5 && Math.random() < 0.02) DX.startFight(+k);
     }
   }
+  if (!g.outcome) console.error('멈춤! state=' + DX.state);
   const o = g.outcome || { win: false, wave: g.waveIdx + 1, timeout: true };
   out.push({ win: o.win, wave: o.wave, t: Math.round(g.t), lv: g.level, gold: Math.round(o.gold || 0), minHp: +minHp.toFixed(2), boss: bossT.join('/'), waves: waveT.join(','), w: Object.entries(g.weapons).map(e => e.join('')).join(' ') });
 }
 const wins = out.filter(o => o.win).length;
 const avg = k => Math.round(out.reduce((a, o) => a + o[k], 0) / out.length);
-console.log(`S${stageIdx + 1} meta=${JSON.stringify(meta)} ${skill}: 클리어 ${wins}/${runs}  평균시간 ${avg('t')}s  평균Lv ${avg('lv')}  평균골드 ${avg('gold')}  평균도달웨이브 ${(out.reduce((a, o) => a + o.wave, 0) / runs).toFixed(1)}`);
+console.log(`S${stageIdx + 1} meta=${JSON.stringify(meta)} ${skill}: 클리어 ${wins}/${runs}  평균시간 ${avg('t')}s  평균Lv ${avg('lv')}  평균골드 ${avg('gold')}  평균도달웨이브 ${(out.reduce((a, o) => a + o.wave, 0) / runs).toFixed(1)}  돌진저지 ${brk}/${chg}`);
 if (process.env.V) for (const o of out) console.log(' ', JSON.stringify(o));

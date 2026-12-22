@@ -58,16 +58,16 @@ for e in extra: K(e)
 js="""
 /* ==========================================================================
    2부 야근편 (9~16장): 1부 그림을 다시 쓰고(왔던 길을 되돌아감) 이야기·보스 이름·난이도만 새로.
-   S2.scale = 8장 대비 좀비 체력 [첫 장 배율, 장마다 추가]. gold = 클리어 골드 [첫 장, 장마다 추가]
+   S2.scale = 8장 대비 좀비 체력 [첫 장 배율, 장마다 추가]. adj = 장별 보정(9~16장). gold = 클리어 골드 [첫 장, 장마다 추가]
    글을 고치면 i18n.js 의 중국어도 같이 (자동 생성: _dev/season2.py)
    ========================================================================== */
 (function (C) {
-  var S2 = { scale: [1.02, 0.07], gold: [650, 50], bossNames: %s, list: %s };
+  var S2 = { scale: [1.5, 0.11], adj: [1.1, 1, 1, 1, 1, 0.85, 1, 1.05], gold: [650, 50], bossNames: %s, list: %s };
   C.season2 = S2;
   var byId = {}; C.stages.forEach(function (s) { byId[s.id] = s; });
   var lab = byId.lab, first = C.stages.length;
   S2.list.forEach(function (d, n) {
-    var b = byId[d.base], id = d.base + '2', k = S2.scale[0] + S2.scale[1] * n, bi = 0;
+    var b = byId[d.base], id = d.base + '2', k = (S2.scale[0] + S2.scale[1] * n) * S2.adj[n], bi = 0;
     // 보스: 그림은 1부 것, 체력·공격은 8장 보스(중간 = 이사님 2차, 마지막 = 사장님) 수준으로 맞춤
     d.boss.forEach(function (key, slot) { var nk = key + (slot ? '_s2f' : '_s2m'), ref = C.bosses[slot ? 'ceo' : 'isa2']; if (!C.bosses[nk]) { C.bosses[nk] = Object.assign({}, C.bosses[key], { name: S2.bossNames[key], hp: ref.hp, dps: ref.dps, xp: ref.xp, gold: ref.gold }); if (key === 'ceo') { C.bosses[nk].quote = '결재 반려다!!'; if (C.bosses[nk].rage) C.bosses[nk].rage = Object.assign({}, C.bosses[nk].rage, { quote: '정년은 없다!!!' }); } } });
     var waves = lab.waves.map(function (w, j) {

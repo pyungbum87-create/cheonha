@@ -1979,11 +1979,11 @@ window.DX = window.DX || {};
       if (got >= need) {
         z.bst = null; z.bk = 0; z.stun = BS.charge.stun; z.chBar = 0; z.skT = rand(BS.every[0], BS.every[1]);
         G.ult = Math.min(1, G.ult + 0.12); G.shake = Math.max(G.shake, 0.8); G.hitstop = 0.08;
-        shockRing(z.x, z.z, 6, '#7dffb0'); FX.text(z.x, 7 * big, z.z, DX.L('저지 성공!!', '成功打断！！'), '#7dffb0', 34, 1.2, true); S.combo && S.combo(); vib(60);
+        shockRing(z.x, z.z, 6, '#7dffb0'); G.ftexts = G.ftexts.filter(t => !t.warn); FX.text(z.x, 7 * big, z.z, DX.L('저지 성공!!', '成功打断！！'), '#7dffb0', 34, 1.2, true); S.combo && S.combo(); vib(60);
         return true;
       }
       if (Math.random() < dt * 14) part({ mesh: 'ico', x: z.x + rand(-2, 2), y: rand(0.5, 4), z: z.z + rand(-2, 2), vy: rand(2, 5), s: 0.5, s1: 0.1, max: 0.4, col: '#ff3030', emi: 2, pass: 2, alpha: 0.8, drift: 0 });
-      if (z.bt <= 0) { z.bst = 'charge'; z.chBar = 0; S.roar(); FX.text(z.x, 7 * big, z.z, DX.L('돌진!!', '冲撞！！'), '#ff4040', 32, 0.8, true); }
+      if (z.bt <= 0) { z.bst = 'charge'; z.chBar = 0; S.roar(); G.ftexts = G.ftexts.filter(t => !t.warn); FX.text(z.x, 7 * big, z.z, DX.L('돌진!!', '冲撞！！'), '#ff4040', 32, 0.8, true); }
       return true;
     }
     if (z.bst === 'charge') {
@@ -2011,7 +2011,7 @@ window.DX = window.DX || {};
       else if (sk === 'charge') {
         z.bst = 'chargeW'; z.bt = BS.charge.wind * (z.raged ? 0.85 : 1); z.chHp = z.hp; z.chBar = 0;
         telegraph(h.hx, h.hz, 4, z.bt + 0.4); telegraph((h.hx + z.x) / 2, (h.hz + z.z) / 2, 2.2, z.bt + 0.2); telegraph(z.x, z.z, 3, z.bt);
-        FX.text(z.x, 7.5 * big, z.z, DX.L('돌진 준비! 쏴서 막아라!', '准备冲撞！开火打断！'), '#ffd23d', 26, 1.5, true); S.alarm && S.alarm();
+        FX.text(z.x, 7.5 * big, z.z, DX.L('돌진 준비! 쏴서 막아라!', '准备冲撞！开火打断！'), '#ffd23d', 26, 1.5, true); G.ftexts[G.ftexts.length - 1].warn = true; S.alarm && S.alarm();
       } else {
         const sm = z.cfg.summon || 'office', zx2 = zoneX();
         for (let i = 0; i < BS.summon.n + (z.raged ? 4 : 0); i++) { let sx = z.x + rand(-6, 6); if (zx2) sx = clamp(sx, zx2[0] + 0.6, zx2[1] - 0.6); spawnZombie(sm, sx, z.z + rand(-6, 6)); }
@@ -2077,9 +2077,10 @@ window.DX = window.DX || {};
   }
   function drawBossFx() {
     if (G.boss && G.boss.chBar != null && G.boss.bst === 'chargeW') {   // 저지 게이지
-      const bz = G.boss, y = 6.2 * (bz.s / 3);
-      T.reset().tr(bz.x, y, bz.z).sc(5, 0.5, 0.2); E.draw('cube', '#200808', 0.2, 0.85, 2);
-      T.reset().tr(bz.x - 2.5 * (1 - bz.chBar), y, bz.z + 0.05).sc(5 * bz.chBar + 0.01, 0.36, 0.22); E.draw('cube', '#7dffb0', 2, 1, 2);
+      const bz = G.boss; let y = 6.2 * (bz.s / 3), gz = bz.z;
+      if (E.project) for (let i = 0; i < 30; i++) { const q = E.project(bz.x, y, gz); if (!q || q.y > 200) break; if (y > 0.8) y -= 0.8; else gz += 0.8; }   // 멀리 있으면 위쪽 체력바에 가려지므로 화면 아래로 내림
+      T.reset().tr(bz.x, y, gz).sc(5, 0.5, 0.2); E.draw('cube', '#200808', 0.2, 0.85, 2);
+      T.reset().tr(bz.x - 2.5 * (1 - bz.chBar), y, gz + 0.05).sc(5 * bz.chBar + 0.01, 0.36, 0.22); E.draw('cube', '#2fe07a', 0.9, 1, 2);
     }
     for (const t of G.tele) {
       const p = t.t / t.dur, pulse = 0.55 + Math.sin(t.t * 22) * 0.25;
