@@ -6,6 +6,7 @@ usage: python3 hero_sheet.py <원본 폴더> <id>
   turn 5방향 서기 / w* 걷기 키포즈 4 / m* 그 사이 걸음 4 / F 베기 4 / G 휘두르기 3+호령 2 / H 맞음·비틀·무릎·쓰러짐
 결과: samguk/battle/anim/<id>.webp+json (정지 그림도 "=<자세>" 칸으로 같이 들어감 → 게임의 HeroArt.still이 꺼내 씀)"""
 import cv2, numpy as np, json, sys, os
+import sprite_lib
 from sprite_lib import key, split, grid, tone
 D = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(D, '..', '..', '..')); B = 128           # 선 키(px)
 SRC, ID = sys.argv[1], sys.argv[2]; W, H, CX, FY = 1400, 1000, 700, 900
@@ -20,7 +21,7 @@ def head_body(p):   # 무기를 세워 든 자세: 무기 자루를 빼고 허�
         if v and st is None: st = x
         elif not v and st is not None: best = max(best, (x - st, (x + st) / 2)); st = None
     return best[1]
-def head_x(p): h = p.shape[0]; xs = np.where((p[:int(h * .15), :, 3] > 60).any(0))[0]; return xs.mean()
+def head_x(p): h = p.shape[0]; a, b = cfg.get('hx', (0, .15)); xs = np.where((p[int(h * a):int(h * b), :, 3] > 60).any(0))[0]; return xs.mean()   # hx: 긴 깃털 때문에 머리 가운데가 밀리면 높이 범위를 얼굴로
 def place(p, s, cx, dy=0):
     q = cv2.resize(prem(p), None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
     c = np.zeros((H, W, 4), np.float32); x = int(round(CX - cx * s)); y = FY - q.shape[0] + dy; c[y:y + q.shape[0], x:x + q.shape[1]] = q; return c
@@ -36,9 +37,11 @@ def clip(frames):
 def breathe(f, k):    # 숨쉬기: 발을 고정하고 위로 k만큼 늘림
     M = np.float32([[1, 0, 0], [0, 1 + k, -k * FY]]); return cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR)
 cfg = json.load(open(os.path.join(SRC, 'cfg.json'))) if os.path.exists(os.path.join(SRC, 'cfg.json')) else {}
+if 'sat' in cfg: sprite_lib.SAT = cfg['sat']     # 갈색 옷이 붉어 보이는 장수는 채도를 덜 올린다
 DIRS = ['S', 'SE', 'E', 'NE', 'N']; med = lambda ps: float(np.median([p.shape[0] for p in ps])); C = {}
 if rd('A') is not None:     # 3장 방식: 한 장 안에서는 크기가 같으므로 장마다 배율 하나
-    a = grid(key(rd('A')), [5] * 5); m = grid(key(rd('B')), [4] * 5) if rd('B') is not None else None; ci = rd('C'); FF, GG, HH = grid(key(ci), [4, 5, 4]); want = ci.shape[0] * .218; hC = FF[3].shape[0]; hC = hC if abs(hC / want - 1) < .15 else want
+    a = grid(key(rd('A')), [5] * 5); m = grid(key(rd('B')), [cfg.get('bn', 4)] * 5) if rd('B') is not None else None; bc = cfg.get('bcols'); m = [[r[i] for i in bc] for r in m] if m and bc else m;   # B를 5칸으로 그려 온 경우 쓸 칸 고르기
+    ci = rd('C'); FF, GG, HH = grid(key(ci), [4, 5, 4]); want = ci.shape[0] * .218; hC = FF[3].shape[0]; hC = hC if abs(hC / want - 1) < .15 else want
     ref = [p for r in a for p in r]; hA = med(ref); turn = [r[0] for r in a]; walk = [r[1:] for r in a]; sW = [STD / hA] * 5; th = hA
     if m: q = iter(tone([p for r in m for p in r], ref)); hB = med([p for r in m for p in r]); mid = [[next(q) for _ in r] for r in m]; sM = [STD / hB] * 5
     else: mid = None

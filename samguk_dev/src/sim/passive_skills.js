@@ -10,7 +10,7 @@ class PassiveSkills {
   static CD = [10, 20, 38];
   static POW = [1, 1.25, 1.7];
   static GAP = 2.5; static SIDE = 1.8; static ANY = 0.8;
-  static SIZE = { duel: 0.55, field: 0.55, naval: 1 }; static NEAR = { duel: 110, field: 62, naval: 170 }; static MUL = { duel: 1, field: 1.25, naval: 1 };
+  static SIZE = { duel: 0.42, field: 0.55, naval: 1 }; static NEAR = { duel: 110, field: 62, naval: 170 }; static MUL = { duel: 1, field: 1.25, naval: 1 };
   static AIMED = new Set(["rain", "volley", "swords"]); /* 적이 있는 자리에 떨어지는 기술 */
   static place(W) { return W.def.duel ? "duel" : W.naval ? "naval" : "field"; }
   static BUFF = new Set(["frenzy", "wall", "cry"]);
