@@ -420,6 +420,17 @@
     "bepa-wok16"
    ],
    "caches": []
+  },
+  "golmokjibun": {
+   "이름": "골목 지분 (서울 골목 상권 느와르, Godot)",
+   "paths": [
+    "golmokjibun/",
+    "golmokjibun_dev/"
+   ],
+   "storage": [
+    "gmjb_"
+   ],
+   "caches": []
   }
  }
 }

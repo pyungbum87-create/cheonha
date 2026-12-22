@@ -1,0 +1,10 @@
+{
+  "crew": [
+    {"id": "dalho", "name": "문달호", "nick": "국밥", "model": 0, "hp": 300, "power": 9.5, "role": "boss"},
+    {"id": "sangyeol", "name": "탁상열", "nick": "망치", "model": 1, "hp": 170, "power": 8.0, "role": "crew"},
+    {"id": "hongyeon", "name": "백홍연", "nick": "사장님", "model": 11, "hp": 150, "power": 7.0, "role": "crew"}
+  ],
+  "factions": {
+    "eulji": {"name": "을지상회", "color": "ff8972", "models": [4, 5, 7, 9, 10, 3, 8, 6], "hp": 78, "power": 5.4}
+  }
+}
