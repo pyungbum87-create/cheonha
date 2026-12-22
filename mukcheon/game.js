@@ -110,7 +110,7 @@ class Sprites {
   }
 }
 // 웹 주소로 열 때는 판 번호를 붙여, 휴대폰에 남은 옛 파일 대신 새 파일을 받게 한다
-const BUILD = '12.22-마', fresh = src => /github\.io$/.test(location.hostname) ? src + '?v=' + encodeURIComponent(BUILD) : src;
+const BUILD = '12.22-바', fresh = src => /github\.io$/.test(location.hostname) ? src + '?v=' + encodeURIComponent(BUILD) : src;
 const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = fresh(src); });
 
 // ================= 질감 =================
@@ -132,7 +132,7 @@ function tryFullscreen() {
 // ================= 소리 =================
 // 효과음과 배경음악은 모두 코드로 합성한다(파일 없음). 효과음·음악 음량은 설정에서 따로 끈다
 // 곡 길이(초). 파일 앞뒤에 0.4초씩 겹쳐 두어, 그 안쪽을 돌리면 이음매 없이 반복된다
-const SONGS = { inn: 101.05263, battle_a: 102.85716, battle_b: 105.00000, battle_c: 106.66666, boss: 98.82353, title: 91.42856 };
+const SONGS = { title: 91.42856, inn: 101.05263, boss: 98.82353 };
 // 배경음악: 필요한 곡만 받아 두고, 장면이 바뀌면 부드럽게 겹쳐 넘긴다
 class Music {
   #ac; #out; #bufs = {}; #wait = {}; #now = null; #used = [];
@@ -147,40 +147,42 @@ class Music {
     this.#used = [n, ...this.#used.filter(q => q !== n)]; for (const old of this.#used.splice(2)) { delete this.#bufs[old]; delete this.#wait[old]; }
   }
 }
+// 효과음: 북·목탁·지터·붓 스치는 소리를 실제 악기로 녹음한 한 파일(sfx.wav)에서 [시작, 길이]만큼 잘라 쓴다
+const SFX = {"light":[[0.0,0.2],[0.21,0.2],[0.42,0.2],[0.63,0.2]],"mid":[[0.84,0.3],[1.15,0.3],[1.46,0.3]],"heavy":[[1.77,0.6],[2.38,0.6]],"guard":[[2.99,0.24],[3.24,0.24]],"swish":[[3.49,0.2],[3.7,0.2],[3.91,0.2]],"swishbig":[[4.12,0.34]],"dodge":[[4.47,0.28]],"jump":[[4.76,0.22]],"step1":[[4.99,0.75]],"step2":[[5.75,0.75]],"step3":[[6.51,0.75]],"step4":[[7.27,0.75]],"step5":[[8.03,0.75]],"step6":[[8.79,0.75]],"step7":[[9.55,0.75]],"step8":[[10.31,0.75]],"step9":[[11.07,0.75]],"flourish":[[11.83,2.0]],"tear":[[13.84,0.75]],"confirm":[[14.6,0.6]],"deny":[[15.21,0.24]],"ready":[[15.46,0.12]],"menace":[[15.59,0.7]],"tick":[[16.3,0.05],[16.36,0.05]],"pickup":[[16.42,0.6]],"cue":[[17.03,0.16]],"bark":[[17.2,0.34]]};
 class Sound {
-  #ac = null; #sfx = null; #bgm = null; #noiseBuf = null; #timer = 0; #music = null;
+  #ac = null; #sfx = null; #bgm = null; #timer = 0; #music = null; #kit = null; #last = {}; #turn = 0;
   opt = { sfx: true, bgm: true };
   unlock() {
-    if (!this.#ac) { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); this.#ac = ac; this.#sfx = ac.createGain(); this.#bgm = ac.createGain(); this.#sfx.connect(ac.destination); this.#bgm.connect(ac.destination); this.apply(); this.#music = new Music(ac, this.#bgm); this.#timer = setInterval(() => this.#tick(), 200); } catch (e) {} }
+    if (!this.#ac) { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); this.#ac = ac; this.#sfx = ac.createGain(); this.#bgm = ac.createGain(); this.#sfx.connect(ac.destination); this.#bgm.connect(ac.destination); this.apply(); this.#music = new Music(ac, this.#bgm); this.#timer = setInterval(() => this.#tick(), 200);
+      fetch(fresh('audio/sfx.wav')).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(b => { this.#kit = b; }).catch(() => {}); } catch (e) {} }
     if (this.#ac && this.#ac.state === 'suspended' && !document.hidden) this.#ac.resume();
   }
   setOpt(o) { this.opt = o; this.apply(); }
-  apply() { if (!this.#ac) return; this.#sfx.gain.value = this.opt.sfx ? 1 : 0; this.#bgm.gain.value = this.opt.bgm ? 0.6 : 0; }
+  apply() { if (!this.#ac) return; this.#sfx.gain.value = this.opt.sfx ? 0.6 : 0; this.#bgm.gain.value = this.opt.bgm ? 1 : 0; }
   suspend() { if (this.#ac && this.#ac.state === 'running') this.#ac.suspend(); }
   resume() { if (this.#ac && this.#ac.state === 'suspended') this.#ac.resume(); }
-  #nb() { const ac = this.#ac; if (!this.#noiseBuf) { const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.#noiseBuf = b; } return this.#noiseBuf; }
-  #nz(len, freq, gain, type, t, out, q = 1) { const ac = this.#ac, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = this.#nb(); f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); n.connect(f).connect(g).connect(out); n.start(t, Math.random() * 0.5); n.stop(t + len + 0.02); }
-  #osc(f0, f1, len, gain, type, t, out, att = 0) { const ac = this.#ac, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len); if (att) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + att); } else g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.02); }
-  noise(len, freq, gain, type = 'lowpass') { if (this.#ac) this.#nz(len, freq, gain, type, this.#ac.currentTime, this.#sfx); }
-  tone(f0, f1, len, gain, type = 'sine') { if (this.#ac) this.#osc(f0, f1, len, gain, type, this.#ac.currentTime, this.#sfx); }
-  // 타격음 3겹: 딱 하는 첫소리 + 몸통 + 낮은 울림(강타는 한 겹 더)
-  hit(p) { if (!this.#ac) return; const t = this.#ac.currentTime, o = this.#sfx;
-    this.#nz(0.03, 3200, 0.22 + p * 0.15, 'highpass', t, o);
-    this.#nz(0.07 + p * 0.12, 1900 - p * 1100, 0.28 + p * 0.3, 'lowpass', t, o);
-    this.#osc(150 - p * 50, 40, 0.14 + p * 0.16, 0.3 + p * 0.35, 'sine', t, o);
-    if (p >= 0.85) { this.#osc(70, 28, 0.42, 0.5, 'sine', t + 0.01, o); this.#nz(0.32, 380, 0.32, 'lowpass', t + 0.01, o); } }
-  block() { if (!this.#ac) return; const t = this.#ac.currentTime, o = this.#sfx; this.#osc(1250, 1180, 0.16, 0.08, 'triangle', t, o); this.#osc(1790, 1700, 0.12, 0.05, 'square', t, o); this.#nz(0.05, 4200, 0.15, 'highpass', t, o); }
-  whoosh(p = 0.4) { if (!this.#ac) return; const t = this.#ac.currentTime; this.#nz(0.08 + p * 0.1, 1500 + p * 1600, 0.1 + p * 0.07, 'bandpass', t, this.#sfx, 0.8); }
-  // 연환 단계음: 다섯 음 음계를 한 칸씩 올라간다(뜯는 소리 + 북)
-  step(n) { if (!this.#ac) return; const t = this.#ac.currentTime, o = this.#sfx, f = [293.7, 349.2, 392, 440, 523.3, 587.3, 698.5, 784, 880][n - 1]; this.#osc(f, f * 0.996, 0.5, 0.2, 'triangle', t, o); this.#osc(f * 2, f * 2, 0.22, 0.07, 'sine', t, o); this.#osc(110 + n * 5, 45, 0.18, 0.22 + n * 0.02, 'sine', t, o); if (n >= 7) this.#osc(f * 1.5, f * 1.5, 0.45, 0.08, 'triangle', t + 0.03, o); }
-  // 9식 마무리: 다섯 음이 물 흐르듯 올라가고 낮은 북이 받친다
-  flourish() { if (!this.#ac) return; const t = this.#ac.currentTime, o = this.#sfx; [293.7, 349.2, 440, 587.3, 698.5, 880].forEach((f, i) => { this.#osc(f, f * 0.997, 0.9 - i * 0.06, 0.11, 'triangle', t + i * 0.055, o); this.#osc(f * 2, f * 2, 0.35, 0.03, 'sine', t + i * 0.055, o); }); this.#osc(92, 38, 0.6, 0.5, 'sine', t, o); this.#nz(0.5, 700, 0.16, 'lowpass', t, o); }
-  tear() { this.noise(0.5, 900, 0.6); this.tone(90, 30, 0.6, 0.7); }
-  gong() { this.tone(220, 180, 1.2, 0.25); this.tone(330, 300, 0.9, 0.12); }
-  warn() { this.tone(610, 860, 0.16, 0.05); }
-  bossWarn() { if (!this.#ac) return; const t = this.#ac.currentTime; this.#osc(98, 92, 0.5, 0.22, 'sawtooth', t, this.#sfx, 0.02); this.#osc(147, 140, 0.5, 0.1, 'triangle', t, this.#sfx, 0.02); }
-  #tick() { const ac = this.#ac; if (!ac || ac.state !== 'running' || !game || !this.opt.bgm) return; const [song, vol] = game.song(); this.#music.play(song, vol);
+  // 같은 소리는 gap 초 안에 겹쳐 내지 않고, 녹음 여러 벌을 돌려 가며 높이를 조금씩 바꿔 기계처럼 들리지 않게 한다
+  #play(id, vol = 1, gap = 0.045, wobble = 0.05) {
+    if (!this.#kit || !this.opt.sfx) return; const t = this.#ac.currentTime; if (t - (this.#last[id] || -1) < gap) return; this.#last[id] = t;
+    const L = SFX[id], [at, len] = L[this.#turn++ % L.length], src = this.#ac.createBufferSource(), g = this.#ac.createGain(); src.buffer = this.#kit; src.playbackRate.value = 1 + rnd(-wobble, wobble); g.gain.value = vol; src.connect(g).connect(this.#sfx); src.start(t, at, len);
   }
+  hit(p) { if (p >= 0.85) this.#play('heavy', 1, 0.09); else if (p >= 0.45) this.#play('mid', 0.75 + p * 0.3); else this.#play('light', 0.8 + p * 0.4); }
+  block() { this.#play('guard'); }
+  whoosh(p = 0.4) { if (p >= 0.8) this.#play('swishbig'); else this.#play('swish', 0.6 + p * 0.5); }
+  dodge() { this.#play('dodge'); }
+  jump() { this.#play('jump'); }
+  step(n) { this.#play('step' + n, 1, 0.03, 0); }
+  flourish() { this.#play('flourish', 1, 0.5, 0); }
+  tear() { this.#play('tear', 1, 0.2); }
+  gong() { this.#play('confirm', 1, 0.1, 0); }
+  deny() { this.#play('deny', 1, 0.15); }
+  warn() { this.#play('ready', 1, 0.25); }
+  bossWarn() { this.#play('menace', 1, 0.6); }
+  tick() { this.#play('tick'); }
+  cue() { this.#play('cue', 1, 0.1, 0); }
+  pickup() { this.#play('pickup', 1, 0.09, 0.02); }
+  bark() { this.#play('bark'); }
+  #tick() { const ac = this.#ac; if (!ac || ac.state !== 'running' || !game || !this.opt.bgm) return; const [song, vol] = game.song(); this.#music.play(song, vol); }
 }
 const sound = new Sound();
 // 플랫폼 차이(진동·순위표 등)는 여기 한 곳에서만 처리한다. 토스·스토어 연동 시 이 객체만 바꾼다
@@ -393,8 +395,8 @@ class Hero extends Actor {
       if (hot || (this.yhStep && performance.now() - this.yhStep < 200)) { this.branch(ev); return; }
       this.buffer = null; if (this.pressed && this.state === 'attack' && this.t < 0.17) this.setState(this.air ? 'air' : 'idle'); }
     this.inputDir = Math.abs(g.input.move.x) > 0.3; if (this.inputDir) this.face = g.input.move.x > 0 ? 1 : -1;
-    if (ev === 'jump') { if (!this.air && this.can()) { this.setState('air'); this.vz = 700; this.z = 1; this.airHits = 0; sound.whoosh(0.2); g.fx.dust(this.x, this.y); } else if (!this.air) this.queue(ev); return; }
-    if (ev === 'back') { if (this.can()) { this.setState('dodge'); this.inv = 0.34; if (this.inputDir) this.face = -this.face; this.vx = -this.face * 600; this.dodgeFrom = [this.x, this.y]; sound.whoosh(0.3); g.ai.onDodge(this); } else this.queue(ev); return; }
+    if (ev === 'jump') { if (!this.air && this.can()) { this.setState('air'); this.vz = 700; this.z = 1; this.airHits = 0; sound.jump(); g.fx.dust(this.x, this.y); } else if (!this.air) this.queue(ev); return; }
+    if (ev === 'back') { if (this.can()) { this.setState('dodge'); this.inv = 0.34; if (this.inputDir) this.face = -this.face; this.vx = -this.face * 600; this.dodgeFrom = [this.x, this.y]; sound.dodge(); g.ai.onDodge(this); } else this.queue(ev); return; }
     if (ev === 'fwd') { if (!this.air && this.can()) { this.attack('dash'); this.state = 'dash'; const sp = g.has('stride') ? 1000 : 720; this.vx = this.face * sp; } else if (!this.air) this.queue(ev); return; }
     if (ev === 'up') { if (!this.air && this.can()) this.attack('upper'); else if (!this.air) this.queue(ev); return; }
     if (ev === 'down') { if (this.air && this.can()) this.attack('spike'); return; }
@@ -413,7 +415,7 @@ class Hero extends Actor {
   update(dt) {
     const g = game, inp = g.input;
     this.t += dt; this.inv = Math.max(0, this.inv - dt); this.grace = Math.max(0, this.grace - dt); this.flash = Math.max(0, this.flash - dt);
-    if (this.breath) { const b = this.breath; b.t += dt; this.nextFoe = g.chainTarget(this); if (!b.cue && b.t >= b.dur - b.win) { b.cue = true; sound.tone(880, 1320, 0.06, 0.06); } if (b.t > b.dur + 0.06) { this.breath = null; if (this.yh || (g.tut && g.tut.teach)) { meter.yeonhwan(false); this.say('늦었다'); } this.breakChain(); } }
+    if (this.breath) { const b = this.breath; b.t += dt; this.nextFoe = g.chainTarget(this); if (!b.cue && b.t >= b.dur - b.win) { b.cue = true; sound.cue(); } if (b.t > b.dur + 0.06) { this.breath = null; if (this.yh || (g.tut && g.tut.teach)) { meter.yeonhwan(false); this.say('늦었다'); } this.breakChain(); } }
     if (this.air) {
       const hang = this.state === 'attack' ? 0.32 : 1; this.vz -= GRAV * hang * dt; this.z += this.vz * dt;
       if (this.z <= 0) { this.z = 0; this.vz = 0; this.airHits = 0; if (this.moveKey === 'spike' && this.state === 'attack') g.spikeLand(this); if (this.state === 'attack' || this.state === 'air') { this.setState('land'); game.fx.dust(this.x, this.y); } }
@@ -461,7 +463,7 @@ class Hero extends Actor {
   // 연환 갈래: 위 = 띄워 쫓기, 아래 = 방어를 깨는 땅울림, 앞 = 한 줄 꿰뚫기, 뒤 = 둘레를 쓸어 밀치기. 같은 연환에서 새 갈래를 쓸수록 기가 더 찬다
   branch(dir) {
     const g = game, art = g.artOf(dir), key = BRANCH[dir][0], name = art ? art.name : BRANCH[dir][1], st = this.form.steps[Math.max(0, this.yh - 1)]; this.yhStep = 0; this.used[dir] = (this.used[dir] || 0) + 1; if (!this.yh) return;
-    this.z = 0; this.vz = 0; this.attack(key); this.atk = Object.assign({}, this.atk, art && art.mod); this.atk.dmg *= st.mul; if (art && art.later) g.fx.later(art.later[0], () => { if (this.state !== 'hurt') art.later[1](g, this); });
+    this.z = 0; this.vz = 0; this.attack(key); this.atk = Object.assign({}, this.atk, art && art.mod); this.artMul = art ? 1 + g.artLv(art.id) * 0.12 : 1; this.atk.dmg *= st.mul * this.artMul; if (art && art.later) g.fx.later(art.later[0], () => { if (this.state !== 'hurt') art.later[1](g, this); });
     const c = this.center(), fresh = !this.kinds.has(dir); this.kinds.add(dir); if (g.cs.kinds) g.cs.kinds.add(dir);
     g.fx.callout(c[0], c[1] - 118, NUM[Math.max(0, this.yh - 1)] + '식 ' + name, RED, 0.8); if (fresh) { this.addGauge(8); g.combo.bonus('변초 ' + this.kinds.size, 5); }
   }
@@ -752,8 +754,8 @@ class Enemy extends Actor {
     }
     if (!this.dead && !this.passive && this.hp > 0 && this.hp < this.maxhp && !this.K.boss) { const h = this.head(), w = 50 * this.s / 0.68; ctx.fillStyle = INK; ctx.fillRect(h[0] - cam - w / 2, h[1] - 18, w, 5); ctx.fillStyle = '#6b8f7a'; ctx.fillRect(h[0] - cam - w / 2, h[1] - 18, w * Math.max(0, this.hp) / this.maxhp, 4); }
     if (this.elite && !this.dead) { const h = this.head(); ctx.save(); ctx.fillStyle = RED; ctx.font = "14px 'Noto Serif KR'"; ctx.textAlign = 'center'; ctx.fillText('정예', h[0] - cam, h[1] - 28); ctx.restore(); }
-    if (this.state === 'windup' || this.state === 'bossWind') { const h = this.head(); ctx.save(); ctx.fillStyle = RED; ctx.font = `${30}px 'Black Han Sans'`; ctx.textAlign = 'center'; ctx.fillText('!', h[0] - cam, h[1] - 26); ctx.restore(); }
-    if (this.ring) { const rx = this.ring.fixed ? this.ring.x : this.x, ry = this.ring.fixed ? this.ring.y : this.y; ctx.save(); ctx.strokeStyle = RED; ctx.globalAlpha = 0.6; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(rx - cam, ry, this.ring.r, this.ring.r * 0.28, 0, 0, 7); ctx.stroke(); ctx.restore(); }
+    if (this.state === 'windup' && !this.K.boss) { const h = this.head(); ctx.save(); ctx.fillStyle = RED; ctx.font = `${30}px 'Black Han Sans'`; ctx.textAlign = 'center'; ctx.fillText('!', h[0] - cam, h[1] - 26); ctx.restore(); }
+    if (this.ring && !this.K.boss) { const rx = this.ring.fixed ? this.ring.x : this.x, ry = this.ring.fixed ? this.ring.y : this.y; ctx.save(); ctx.strokeStyle = RED; ctx.globalAlpha = 0.6; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(rx - cam, ry, this.ring.r, this.ring.r * 0.28, 0, 0, 7); ctx.stroke(); ctx.restore(); }
   }
 }
 
@@ -790,8 +792,8 @@ class GroundWave {
 // ================= 보스 패턴 표 =================
 // 각 패턴: 예고(wind 초, windPose 자세, ring 경고 고리 [시작,끝]) → 실행(actPose, len 초; once 한 번 / tick 매 프레임)
 const noMinions = e => !game.enemies.some(o => o.summoner === e && !o.dead);
-function hitFront(e, range, dmg, power, jumpZ = 999) { const h = game.hero, fx = (h.x - e.x) * e.face; if (Math.abs(h.y - e.y) < 44 && fx > -30 && fx < range && h.z < jumpZ) h.hurt(e, dmg, power); }
-function quakeAt(e, x, y, r, dmg) { const h = game.hero; game.fx.groundWave(x, y, r); game.shake(11); sound.tear(); if (Math.hypot(h.x - x, (h.y - y) * 2) < r && h.z < 40) h.hurt(e, dmg, 1); }
+function hitFront(e, range, dmg, power, jumpZ = 999) { if (e.K.boss && range > 250) game.fx.stamp('crane', e.x + e.face * range * 0.55, e.y - 78, range * 1.35, 'right', e.face); const h = game.hero, fx = (h.x - e.x) * e.face; if (Math.abs(h.y - e.y) < 44 && fx > -30 && fx < range && h.z < jumpZ) h.hurt(e, dmg, power); }
+function quakeAt(e, x, y, r, dmg) { const h = game.hero; game.fx.groundWave(x, y, r); if (e.K.boss) game.fx.stamp('peaks', x, y + 10, r * 1.9, 'grow'); game.shake(6); sound.tear(); if (Math.hypot(h.x - x, (h.y - y) * 2) < r && h.z < 40) h.hurt(e, dmg, 1); }
 function summon(e, n) {
   const g = game, h = g.hero, [x0, x1] = g.stage.bounds(e.panel);
   for (let i = 0; i < n; i++) { const x = i % 2 ? x1 - 60 : x0 + 60, m = g.spawn('thug', x, clamp(h.y + rnd(-50, 50), GT, GB), e.panel, true); m.summoner = e; m.cool = rnd(0.8, 1.6); if (e.K.shadeMinions) m.tint = 'brightness(0.35) contrast(1.3)'; }
@@ -910,14 +912,14 @@ class Director {
   // 호신강기: 보스를 오래 묶어 두면 주변을 튕겨낸다 — 몰아치다 한 번 빠지는 박자가 필요
   burst(e) {
     const g = game, h = g.hero, c = e.center(); e.poise = 0; e.stagger = 0; e.cool = 0.35;
-    g.fx.groundWave(e.x, e.y, 230); g.fx.ring(c[0], c[1], RED); g.shake(10); sound.tear(); g.fx.text(c[0], c[1] - 90, '호신강기', RED, 1);
+    g.fx.groundWave(e.x, e.y, 230); g.fx.stamp('swirl', e.x, e.y - 10, 520, 'spread'); g.shake(6); sound.tear();
     if (Math.hypot(h.x - e.x, (h.y - e.y) * 2) < 230 && h.state !== 'dodge') { h.hurt(e, 9, 1.2); h.knock(Math.sign(h.x - e.x) || 1); }
   }
   // 보스: 패턴 표(BOSSES)를 따라 예고 → 실행 → 빈틈을 반복
   boss(e, dt, dx, ady, d) {
     const g = game, h = g.hero, B = BOSSES[e.K.pats || e.kind], P = e.P;
     if (e.iron && noMinions(e)) e.iron = false;
-    if (!e.phase2 && e.hp < e.maxhp * 0.5) { e.phase2 = true; const hh = e.head(); g.fx.text(hh[0], hh[1] - 70, '광폭 — 2단', RED, 1); g.shake(10); sound.tear(); e.cool = 0; }
+    if (!e.phase2 && e.hp < e.maxhp * 0.5) { e.phase2 = true; const hh = e.head(); g.fx.stamp('ring', e.x, hh[1] + 70, 330, 'circle'); g.shake(6); sound.tear(); e.cool = 0; }
     if (e.burstT > 0) { e.burstT -= dt; if (e.burstT <= 0) this.burst(e); return; }
     if (e.state === 'bossWind') {
       e.windT -= dt; const k = 1 - e.windT / e.windMax;
@@ -938,10 +940,9 @@ class Director {
     if (e.cool > 0 || (d > B.chase + 180 && e.cool > -2)) return;
     const opts = B.pats.filter(p => !p.when || p.when(e)), tot = opts.reduce((t, p) => t + p.w, 0);
     let r = Math.random() * tot, N = opts[0]; for (const p of opts) { r -= p.w; if (r <= 0) { N = p; break; } }
-    e.P = N; e.pat = N.id; const hh = e.head();
-    g.fx.text(hh[0], hh[1] - 50, N.label, N.instant ? INK : RED, 0.85);
+    e.P = N; e.pat = N.id;
     if (N.instant) { N.instant(e, g, h); return; }
-    e.setState('bossWind'); e.windMax = e.windT = (e.hp < e.maxhp * 0.5 && N.windLow) || N.wind; if (N.ring) sound.bossWarn(); else sound.warn();
+    e.setState('bossWind'); e.windMax = e.windT = (e.hp < e.maxhp * 0.5 && N.windLow) || N.wind; e.windMax = e.windT *= 1.12; if (N.ring) sound.bossWarn(); else sound.warn();
     if (N.start) N.start(e, g, h);
     e.ring = N.ring ? { r: N.ring[0], fixed: !!N.fixed, x: N.fixed ? h.x : e.x, y: N.fixed ? h.y : e.y } : null;
   }
@@ -976,7 +977,7 @@ class Weather {
 // pool: 그 장에 나오는 적과 뽑힐 비중 / panels: 칸 수(마지막 칸은 보스) / waves: 칸마다 몰려오는 무리 수 / size: 한 무리 인원
 const INN = { name: '잔월객잔', hub: true, bg: 'inn', gf: 0.66, weather: 'dust', panels: 1, waves: 0, size: [0, 0], elite: 0, pool: {} };
 const CHAPTERS = [
-  { name: '1장 · 잔월객잔', bg: 'bg1', gf: 0.665, scenes: [{ from: 0, bg: 'bg1', weather: 'leaf' }, { from: 2, bg: 'bg1b', weather: 'ember' }, { from: 4, bg: 'bg1c', weather: 'rain' }], folk: [{ id: 'duchi', panel: 2, x: 1180, y: 322, until: 'mid' }], talk: TALKS[0], boss: 'danju', mid: 'm_ugom', openCut: ['cut3', '다시, 붉은 띠'], bossCut: ['cut4', '단주악'], panels: 5, waves: 2, size: [3, 5], elite: 0,
+  { name: '1장 · 잔월객잔', bg: 'bg1', gf: 0.665, scenes: [{ from: 0, bg: 'bg1', weather: 'leaf' }, { from: 2, bg: 'bg1b', weather: 'ember', market: true }, { from: 4, bg: 'bg1c', weather: 'rain' }], folk: [{ id: 'duchi', panel: 2, x: 1180, y: 322, until: 'mid' }], talk: TALKS[0], boss: 'danju', mid: 'm_ugom', openCut: ['cut3', '다시, 붉은 띠'], bossCut: ['cut4', '단주악'], panels: 5, waves: 2, size: [3, 5], elite: 0,
     pool: { thug: 6, spear: 2 }, star: 'yh3',
     story: ['흑천맹을 떠나 숨어 살던 진무혁의 객잔에 징세관 단주악이 들이닥친다.', '찻잔이 깨지던 밤, 그는 다시 붉은 띠를 맨다.'] },
   { name: '2장 · 죽림추혼', weather: 'bamboo', bg: 'bg2', gf: 0.535, scenes: [{ from: 0, bg: 'bg2', weather: 'bamboo' }, { from: 2, bg: 'bg2b', weather: 'bamboo' }, { from: 4, bg: 'bg2c', weather: 'dust' }], folk: [{ id: 'yeonsil', panel: 2, x: 1200, y: 322, until: 'mid' }, { id: 'meokdol', panel: 2, x: 1110, y: 348, until: 'mid' }], talk: TALKS[1], boss: 'cheongsa', mid: 'm_sabi', openCut: ['cut5', '밀서'], bossCut: ['cut6', '청사령'], panels: 5, waves: 3, size: [4, 6], elite: 0.12,
@@ -1042,7 +1043,7 @@ class Stage {
   constructor(ch, imgs, def = CHAPTERS[ch]) { this.chapter = ch; this.def = def; this.n = this.def.panels || 3; this.weather = new Weather();
     // 장면: 칸을 넘으면 장소(배경)·날씨·빛이 바뀐다. 따로 정하지 않은 장은 같은 장소에서 해가 기운다
     const list = def.scenes || (this.n < 4 ? [{ from: 0 }] : [{ from: 0 }, { from: midPanel(def), shade: 'rgba(110,60,30,0.10)' }, { from: this.n - 1, shade: 'rgba(30,24,44,0.20)' }]);
-    this.scenes = list.map((c, i) => ({ img: imgs[c.bg || def.bg], gf: c.gf || GROUND[c.bg] || def.gf || 0.6, weather: c.weather || def.weather, shade: c.shade, from: c.from, to: i + 1 < list.length ? list[i + 1].from : this.n })); this.borders = Array.from({ length: this.n - 1 }, () => ({ broken: false })); this.queue = Array.from({ length: this.n }, () => []); this.ground = this.paintGround();
+    this.scenes = list.map((c, i) => ({ img: imgs[c.bg || def.bg], gf: c.gf || GROUND[c.bg] || def.gf || 0.6, weather: c.weather || def.weather, shade: c.shade, market: c.market, from: c.from, to: i + 1 < list.length ? list[i + 1].from : this.n })); this.borders = Array.from({ length: this.n - 1 }, () => ({ broken: false })); this.queue = Array.from({ length: this.n }, () => []); this.ground = this.paintGround();
     this.fore = Array.from({ length: 30 }, (_, i) => ({ x: i * 200 + rnd(-60, 60), r: rnd(40, 110), bl: Array.from({ length: 7 }, () => rnd(0.5, 0.9)), grass: Math.random() < 0.5 })); }
   panelX(i) { return i * PANEL; }
   sceneOf(p) { return this.scenes.find(c => p >= c.from && p < c.to) || this.scenes[0]; }
@@ -1115,7 +1116,7 @@ class Stage {
 
 // ================= 효과 =================
 class FX {
-  constructor() { this.list = []; this.timers = []; }
+  constructor() { this.stamps = []; this.list = []; this.timers = []; }
   add(o) { this.list.push(Object.assign({ t: 0 }, o)); }
   later(s, fn) { this.timers.push({ s, fn }); }
   spark(x, y, p, col) { if (this.calm > 0 && Math.random() < 0.8) return; const a0 = rnd(-0.7, 0.7); this.add({ k: 'spark', x, y, p, col, life: 0.16 + p * 0.08, rot: a0, streaks: Array.from({ length: 4 + (p * 4 | 0) }, (_, i) => ({ a: a0 + Math.PI + rnd(-0.9, 0.9) + (i % 2 ? Math.PI : 0) * (p > 0.7 ? 1 : 0), d: rnd(18, 34 + p * 40), w: rnd(1.5, 2.5 + p * 2) })) }); if (p >= 0.85) game.punchAt(x, y); }
@@ -1132,11 +1133,16 @@ class FX {
   petals(n, cols) { for (let i = 0; i < n; i++) this.add({ k: 'petal', x: rnd(-60, W), y: rnd(-120, H * 0.55), vx: rnd(30, 110), fall: rnd(60, 150), rot: rnd(0, 6), vr: rnd(-3, 3), s: rnd(4, 8), col: pick(cols), sway: rnd(0, 6), life: rnd(1.3, 2.3), screen: true }); }
   // 큰 기술이 나오는 동안에는 자잘한 불꽃과 의성어를 줄여 눈을 편하게 한다
   hush(sec) { this.calm = sec; }
-  drawUnder(imgs) {
-    const u = this.under; if (!u) return; const im = imgs['ink_' + u.img], k = u.t / u.life, dim = Math.min(1, u.t * 5) * Math.min(1, (u.life - u.t) * 2); ctx.save(); ctx.fillStyle = `rgba(66,50,34,${0.26 * dim})`; ctx.fillRect(0, 0, W, H);
+  stamp(img, x, y, w, way, dir = 1) { this.stamps.push({ img, x, y, w, way, dir, t: 0, life: 0.95 }); }
+  drawUnder(imgs, cam) {
+    const u = this.under; if (u) { const dim = Math.min(1, u.t * 5) * Math.min(1, (u.life - u.t) * 2); ctx.save(); ctx.fillStyle = `rgba(66,50,34,${0.26 * dim})`; ctx.fillRect(0, 0, W, H); ctx.restore(); this.drawInk(u, imgs, u.x, 0.5); }
+    for (const q of this.stamps) this.drawInk(q, imgs, q.x - cam, 0.2);
+  }
+  drawInk(u, imgs, x, quick) {
+    const im = imgs['ink_' + u.img], k = u.t / u.life; ctx.save();
     if (im) {
-      const ease = 1 - Math.pow(1 - Math.min(1, u.t / 0.5), 3), a = Math.min(1, (1 - k) / 0.38), h = u.w * im.height / im.width, z = 1 + k * 0.035, feather = 6, foot = u.way === 'up' || u.way === 'grow';
-      ctx.translate(u.x, u.y); ctx.scale(u.dir * z, z); const L = -u.w / 2, T = foot ? -h : -h / 2, part = (sx, sy, sw, sh, al) => { if (al > 0) { ctx.globalAlpha = al * a * 0.94; ctx.drawImage(im, sx * im.width, sy * im.height, sw * im.width, sh * im.height, L + sx * u.w, T + sy * h, sw * u.w, sh * h); } };
+      const ease = 1 - Math.pow(1 - Math.min(1, u.t / quick), 3), a = Math.min(1, (1 - k) / 0.38), h = u.w * im.height / im.width, z = 1 + k * 0.035, feather = 6, foot = u.way === 'up' || u.way === 'grow';
+      ctx.translate(x, u.y); ctx.scale(u.dir * z, z); const L = -u.w / 2, T = foot ? -h : -h / 2, part = (sx, sy, sw, sh, al) => { if (al > 0) { ctx.globalAlpha = al * a * 0.94; ctx.drawImage(im, sx * im.width, sy * im.height, sw * im.width, sh * im.height, L + sx * u.w, T + sy * h, sw * u.w, sh * h); } };
       if (u.way === 'grow') { ctx.scale(1, 0.25 + 0.75 * ease); part(0, 0, 1, 1, ease); } else if (u.way === 'spread') { ctx.scale(0.55 + 0.45 * ease, 0.55 + 0.45 * ease); part(0, 0, 1, 1, ease); }
       else if (u.way === 'circle') { if (ease < 1) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, u.w, -1.2, -1.2 + 6.29 * ease); ctx.closePath(); ctx.clip(); } part(0, 0, 1, 1, 1); }
       else { const n = 30, front = ease * (n + feather), full = clamp(Math.floor(front - feather), 0, n), up = u.way === 'up'; if (full) { const q = full / n; if (up) part(0, 1 - q, 1, q, 1); else part(0, 0, q, 1, 1); } for (let i = full; i < n; i++) { const al = clamp((front - i) / feather, 0, 1); if (up) part(0, 1 - (i + 1) / n, 1, 1 / n, al); else part(i / n, 0, 1 / n, 1, al); } }
@@ -1156,7 +1162,7 @@ class FX {
   path(a, b, red) { if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 80) return; this.add({ k: 'path', x: 0, a, b, red, life: 0.32 }); }
   arc(a, type, range, red) { const c = a.center(); this.add({ k: 'arc', x: a.x + a.face * 20, y: c[1], face: a.face, type, range, red, life: 0.16 }); }
   update(dt) {
-    this.calm = Math.max(0, (this.calm || 0) - dt); if (this.under && (this.under.t += dt) > this.under.life) this.under = null;
+    this.calm = Math.max(0, (this.calm || 0) - dt); if (this.under && (this.under.t += dt) > this.under.life) this.under = null; if (this.stamps.length) { for (const q of this.stamps) q.t += dt; this.stamps = this.stamps.filter(q => q.t < q.life); }
     for (const f of this.list) { f.t += dt; if (f.vx) f.x += f.vx * dt; if (f.vy !== undefined) { f.vy += 900 * dt; f.y += f.vy * dt; } if (f.vr) f.rot += f.vr * dt; }
     this.list = this.list.filter(f => f.t < f.life);
     for (const t of this.timers) { t.s -= dt; if (t.s <= 0) t.fn(); } this.timers = this.timers.filter(t => t.s > 0);
@@ -1259,7 +1265,7 @@ class Talk {
     if (!this.full) { this.t = 99; return; } if (this.rest < 0.35) return;
     const B = this.buttons(); if (B.length) { const b = p ? B.find(q => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h) : B[0]; if (b) { sound.gong(); this.done(b.act); } return; }
     if (this.last) { this.done(''); return; }
-    this.i++; this.t = 0; this.rest = 0; sound.tone(520, 480, 0.05, 0.04);
+    this.i++; this.t = 0; this.rest = 0; sound.tick();
   }
   draw(faces) {
     const [who, text] = this.line, C = CAST[who], me = who === 'muhyeok', y = H - 176, h = 152, S = 236, fx = me ? 34 : W - 34 - S; ctx.save(); ctx.textBaseline = 'alphabetic';
@@ -1328,7 +1334,7 @@ class Inn {
     this.g = g; this.next = next; this.t = 0; this.level = g.meta.cleared; this.left = false;
     this.folk = Object.keys(FOLK).filter(id => FOLK[id].need <= this.level).map(id => new Folk(id, FOLK[id].x, FOLK[id].y, true));
     const say = (who, text) => g.talk([[who, text]]), m = g.meta;
-    const pay = (who, n, flag, ok) => { if (m[flag]) { say(who, '이미 준비해 뒀어요. 다음 싸움까지 그대로예요.'); return; } if (m.ink < n) { sound.warn(); say(who, `먹이 ${n} 필요해요. 지금은 ${m.ink}뿐이네요.`); return; } g.spend(n, flag); sound.gong(); say(who, ok); };
+    const pay = (who, n, flag, ok) => { if (m[flag]) { say(who, '이미 준비해 뒀어요. 다음 싸움까지 그대로예요.'); return; } if (m.ink < n) { sound.deny(); say(who, `먹이 ${n} 필요해요. 지금은 ${m.ink}뿐이네요.`); return; } g.spend(n, flag); sound.gong(); say(who, ok); };
     this.act = {
       train: () => { g.mode = 'shop'; }, learn: () => { m.drill = (m.drill === undefined ? -1 : m.drill) + 1; g.tut = new Spar(g, m.drill); }, forge: () => { g.mode = 'forge'; },
       endless: () => this.level ? g.startEndless() : say('baekro', '서두르지 말게. 첫 싸움부터 이기고 오게.'),
@@ -1338,7 +1344,7 @@ class Inn {
       swap: () => { const r = g.swapPieces(); say('doyun', r ? `${r[0]} 석 장을 ${r[1]} 한 장으로 옮겨 적었소.` : '같은 조각 석 장이 있어야 하오. 조금 더 모아 오시오.'); },
       gift: () => { if (this.gifted) { say('geosan', '오늘 짐은 다 풀었네. 한바탕 다녀오면 또 주워 두지.'); return; } this.gifted = true; const a = pick(PIECES), b = pick(PIECES); g.gather(a, true); g.gather(b, true); g.saveMeta(); sound.gong(); say('geosan', `${a.n} 조각하고 ${b.n} 조각일세. 가져가게.`); },
       ferry: () => { g.mode = 'title'; g.titleSub = true; },
-      pet: () => { sound.tone(700, 900, 0.08, 0.06); say('meokdol', '멍멍! (배를 보이며 눕는다)'); },
+      pet: () => { sound.bark(); say('meokdol', '멍멍! (배를 보이며 눕는다)'); },
     };
   }
   get near() { if (this.g.tut) return null; const h = this.g.hero, d = f => Math.hypot(f.x - h.x, f.y - h.y); return this.folk.filter(f => f.near()).sort((a, b) => d(a) - d(b))[0]; }
@@ -1371,7 +1377,7 @@ function seal(P, x, y, r) { ctx.save(); ctx.fillStyle = P.c; ctx.fillRect(x - r,
 const ARTS = [
   { id: 'twin', name: '쌍룡추', pair: ['sky', 'sky'], dir: 'up', desc: '솟은 뒤 한 번 더 쳐올린다', later: [0.2, (g, h) => g.area(h, h.x + h.face * 40, h.y, 130, { dmg: 7, kind: 'launch', vx: 20, vy: 760, sfx: '퍽', p: 0.8, guardBreak: true })] },
   { id: 'swallow', name: '비연추', pair: ['sky', 'wind'], dir: 'up', desc: '앞줄의 적까지 함께 띄운다', mod: { range: 250 } },
-  { id: 'cloud', name: '운무추', pair: ['sky', 'water'], dir: 'up', desc: '적을 띄우며 체력을 회복한다', later: [0.12, (g, h) => { h.heal(6); const c = h.center(); g.fx.ring(c[0], c[1], PIECE.water.c); }] },
+  { id: 'cloud', name: '운무추', pair: ['sky', 'water'], dir: 'up', desc: '적을 띄우며 체력을 회복한다', later: [0.12, (g, h) => { h.heal(6 + g.artLv('cloud')); const c = h.center(); g.fx.ring(c[0], c[1], PIECE.water.c); }] },
   { id: 'thunder', name: '낙뢰각', pair: ['sky', 'earth'], dir: 'down', desc: '떠오른 적을 다시 내리꽂는다', later: [0.4, (g, h) => g.area(h, h.x, h.y, 280, { dmg: 8, kind: 'spike', vx: 0, vy: -1250, sfx: '쾅', p: 0.9, air: true })] },
   { id: 'quake', name: '지진각', pair: ['earth', 'earth'], dir: 'down', desc: '땅울림이 훨씬 넓어진다', mod: { around: 300, dmg: 12 } },
   { id: 'mire', name: '침수각', pair: ['earth', 'water'], dir: 'down', desc: '둘레의 적이 한동안 비틀거린다', mod: { kind: 'light', kb: 40 }, later: [0.2, (g, h) => { for (const e of g.enemies) if (!e.dead && !e.airborne && Math.abs(e.x - h.x) < 230 && Math.abs(e.y - h.y) < 90) e.daze(1.8); }] },
@@ -1380,6 +1386,8 @@ const ARTS = [
   { id: 'cyclone', name: '선풍각', pair: ['wind', 'water'], dir: 'back', desc: '두 번 돌며 더 멀리 쓸어 낸다', later: [0.24, (g, h) => { g.fx.arc(h, 2, 170, false); g.area(h, h.x, h.y, 200, { dmg: 8, kind: 'blast', vx: 400, vy: 280, away: true, sfx: '퍼억', p: 0.8 }); }] },
   { id: 'eddy', name: '회류각', pair: ['water', 'water'], dir: 'back', desc: '밀어내는 대신 눈앞으로 끌어모은다', mod: { away: false, pull: true, around: 260, vx: 300, vy: 240 } },
 ];
+const ART_MAX = 5; // 강화 단계 상한. 한 단계마다 위력 +12%
+const growCost = (a, lv) => a.pair[0] === a.pair[1] ? { [a.pair[0]]: 2 * (lv + 2) } : { [a.pair[0]]: lv + 2, [a.pair[1]]: lv + 2 };
 const costOf = a => a.pair[0] === a.pair[1] ? { [a.pair[0]]: 5 } : { [a.pair[0]]: 3, [a.pair[1]]: 3 };
 class Pickup {
   constructor(id, x, y) { this.P = PIECE[id]; this.x = x; this.y = y; this.z = 60; this.vx = rnd(-120, 120); this.vz = rnd(260, 420); this.t = 0; this.life = 1; }
@@ -1454,7 +1462,7 @@ class Game {
     this.imgs = imgs; this.input = new Input(); this.mode = 'title'; this.best = store.get('best', null); this.seenHints = new Set(store.get('hints', []));
     this.meta = Object.assign({ ink: 0, cleared: 0, seen: [], costume: 'hero', owned: ['hero'], hpLv: 0, firstPick: false, grades: {}, stars: {}, endlessBest: 0 }, store.get('meta', {}));
     this.meta.opt = Object.assign({ sfx: true, bgm: true, vib: true, shake: true, pad: true }, this.meta.opt || {}); this.meta.stars = this.meta.stars || {};
-    this.meta.pieces = this.meta.pieces || {}; this.meta.arts = this.meta.arts || []; this.meta.slots = this.meta.slots || {}; this.meta.told = this.meta.told || {}; this.meta.said = this.meta.said || {}; sound.setOpt(this.meta.opt);
+    this.meta.pieces = this.meta.pieces || {}; this.meta.arts = this.meta.arts || []; this.meta.slots = this.meta.slots || {}; this.meta.artLv = this.meta.artLv || {}; this.meta.told = this.meta.told || {}; this.meta.said = this.meta.said || {}; sound.setOpt(this.meta.opt);
     this.cs = { t: 0, hits: 0, yh: 0, breaks: 0 };
     this.newRun(0, true);
   }
@@ -1522,17 +1530,21 @@ class Game {
   swapPieces() { const m = this.meta.pieces, n = P => m[P.id] || 0, L = PIECES.slice().sort((a, b) => n(b) - n(a)), hi = L[0], lo = L[L.length - 1]; if (n(hi) < 3 || hi === lo) return null; m[hi.id] -= 3; m[lo.id] = n(lo) + 1; this.saveMeta(); return [hi.n, lo.n]; }
   // 객잔에서 마신 탕약과 들은 곡은 다음 장 한 번에만 쓰인다
   boons() { const m = this.meta, h = this.hero; if (!m.brew && !m.tune) return; if (m.brew) h.train(h.maxhp + 30); if (m.tune) h.addGauge(100); const t = [m.brew && '탕약 — 체력 +30', m.tune && '가락 — 기 가득'].filter(Boolean).join(' · '); this.fx.later(0.9, () => this.fx.text(h.x + 60, h.y - 170, t, RED, 0.6)); m.brew = m.tune = false; this.saveMeta(); }
-  gather(P, quiet) { const m = this.meta.pieces; m[P.id] = (m[P.id] || 0) + 1; if (quiet) return; this.fx.text(this.hero.x, this.hero.y - 150, `${P.n} 조각`, P.c, 0.25); sound.tone(660, 990, 0.09, 0.07); }
+  gather(P, quiet) { const m = this.meta.pieces; m[P.id] = (m[P.id] || 0) + 1; if (quiet) return; this.fx.text(this.hero.x, this.hero.y - 150, `${P.n} 조각`, P.c, 0.25); sound.pickup(); }
   drop(e) { const n = e.K.mid ? 3 : e.K.boss ? 5 : Math.random() < (e.elite ? 0.8 : 0.4) ? 1 : 0; for (let i = 0; i < n; i++) this.items.push(new Pickup(pick(PIECES).id, e.x, clamp(e.y, GT + 6, GB - 6))); }
   gatherAll() { if (!this.items.length) return; for (const it of this.items) this.gather(it.P, true); this.fx.text(this.hero.x, this.hero.y - 150, `무공서 조각 ${this.items.length}장`, RED, 0.5); this.items = []; }
-  area(h, x, y, r, atk) { for (const e of this.enemies) if (!e.dead && Math.abs(e.x - x) < r && Math.abs(e.y - y) < 80 && (!atk.air || e.airborne)) e.hit(h, Object.assign({ stop: 0 }, atk)); }
-  forgeCards() { const w = Math.min(196, (W - 40) / 5 - 8), x0 = W / 2 - (w * 5 + 32) / 2; return ARTS.map((a, i) => ({ a, x: x0 + (i % 5) * (w + 8), y: 128 + ((i / 5) | 0) * 176, w, h: 168 })); }
+  area(h, x, y, r, atk) { for (const e of this.enemies) if (!e.dead && Math.abs(e.x - x) < r && Math.abs(e.y - y) < 80 && (!atk.air || e.airborne)) e.hit(h, Object.assign({ stop: 0 }, atk, { dmg: atk.dmg * (h.artMul || 1) })); }
+  artLv(id) { return this.meta.artLv[id] || 0; }
+  canPay(cost) { return Object.entries(cost).every(([k, n]) => (this.meta.pieces[k] || 0) >= n); }
+  pay(cost) { for (const [k, n] of Object.entries(cost)) this.meta.pieces[k] -= n; }
+  // 네 줄기: 위·아래·앞·뒤. 줄기마다 하나만 끼운다
+  forgeCards() { const w = Math.min(290, (W - 60) / 4), x0 = W / 2 - (w * 4 + 24) / 2, row = { up: 0, down: 0, fwd: 0, back: 0 }, col = ['up', 'down', 'fwd', 'back']; return ARTS.map(a => ({ a, x: x0 + col.indexOf(a.dir) * (w + 8), y: 158 + row[a.dir]++ * 112, w, h: 106 })); }
   forgeClick(p) {
     const c = this.forgeCards().find(q => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h), m = this.meta; if (!c) { this.leaveMenu(); return; }
-    const { a } = c, cost = Object.entries(costOf(a));
-    if (m.arts.includes(a.id)) { m.slots[a.dir] = m.slots[a.dir] === a.id ? '' : a.id; sound.gong(); }
-    else if (cost.every(([k, n]) => (m.pieces[k] || 0) >= n)) { for (const [k, n] of cost) m.pieces[k] -= n; m.arts.push(a.id); m.slots[a.dir] = a.id; sound.hit(1); sound.step(8); this.made = { id: a.id, t: performance.now() }; }
-    else { sound.warn(); return; }
+    const { a } = c, lv = this.artLv(a.id), flash = () => { sound.hit(0.6); sound.step(Math.min(9, 5 + lv)); this.made = { id: a.id, t: performance.now() }; };
+    if (!m.arts.includes(a.id)) { if (!this.canPay(costOf(a))) { sound.deny(); return; } this.pay(costOf(a)); m.arts.push(a.id); m.slots[a.dir] = a.id; flash(); }
+    else if (p.y > c.y + 72 && p.x > c.x + c.w * 0.5) { const cost = growCost(a, lv); if (lv >= ART_MAX || !this.canPay(cost)) { sound.deny(); return; } this.pay(cost); m.artLv[a.id] = lv + 1; flash(); }
+    else { m.slots[a.dir] = a.id; sound.gong(); }
     this.saveMeta();
   }
   // 번 먹을 그때그때 넣는다(객잔에서 그만둬도 사라지지 않게)
@@ -1591,7 +1603,7 @@ class Game {
   heard(ch) { const T = CHAPTERS[ch].talk; return T ? ['start', 'mid', 'boss', 'clear'].filter(k => T[k] && this.meta.told[ch + k]).flatMap(k => T[k]) : []; }
   bookButtons() { return CHAPTERS.map((d, i) => ({ ch: i, label: d.name, open: this.heard(i).length > 0, x: W / 2 - 310 + (i % 2) * 316, y: 118 + ((i / 2) | 0) * 72, w: 304, h: 58 })); }
   bookClick(p) {
-    const b = this.bookButtons().find(q => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h); if (!b) { this.mode = 'pause'; return; } if (!b.open) { sound.warn(); return; }
+    const b = this.bookButtons().find(q => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h); if (!b) { this.mode = 'pause'; return; } if (!b.open) { sound.deny(); return; }
     this.talk(this.heard(b.ch), () => { this.mode = 'book'; });
   }
   pauseClick(p) {
@@ -1603,11 +1615,10 @@ class Game {
     if (hit.id === 'quit') { this.mode = 'title'; this.newRun(0, true); return; }
     o[hit.id] = !o[hit.id]; sound.setOpt(o); this.saveMeta(); if (hit.id === 'vib' && o.vib) platform.vibrate(30); sound.gong();
   }
-  // 지금 어울리는 곡과 크기: 이야기를 읽거나 메뉴를 볼 때는 작게
+  // 기본은 첫 화면 곡을 작게. 객잔과 저잣거리는 장터 곡, 장의 마지막 보스와 싸울 때만 보스 곡. 읽거나 고를 때는 더 작게
   song() {
-    const quiet = this.mode === 'play' ? 1 : this.mode === 'talk' ? 0.55 : 0.4; if (this.mode === 'title' || (this.pauseFrom === 'title' && ['pause', 'book'].includes(this.mode)) || (this.mode === 'shop' && !this.inn)) return ['title', 1];
-    if (this.mode === 'loading') return [this.loadingDef.hub ? 'inn' : 'battle_' + (this.loadingDef.endless ? 'b' : 'aaabbbcc'[Math.max(0, CHAPTERS.indexOf(this.loadingDef))]), 0.5]; if (this.inn) return [this.tut ? 'battle_a' : 'inn', quiet];
-    if (this.enemies.some(e => e.K.boss && !e.K.mid && e.active && !e.dead)) return ['boss', quiet]; return ['battle_' + (this.endless ? 'b' : 'aaabbbcc'[this.stage.chapter]), quiet];
+    const k = this.mode === 'play' ? 1 : this.mode === 'title' ? 1.35 : 0.65; if (this.mode === 'title' || !this.stage) return ['title', 0.2 * k]; if (this.inn) return ['inn', 0.17 * k];
+    if (this.enemies.some(e => e.K.boss && !e.K.mid && e.active && !e.dead)) return ['boss', 0.2 * k]; return this.stage.sceneOf(this.stage.panelOf(this.hero.x)).market ? ['inn', 0.15 * k] : ['title', 0.16 * k];
   }
   buzz(ms) { if (this.meta.opt.vib) platform.vibrate(ms); }
   onHeroHit() { this.cs.hits++; this.buzz(35); }
@@ -1651,7 +1662,7 @@ class Game {
     for (let i = 0; i < items.length; i++) {
       const x = x0 + i * 280, it = items[i];
       if (p.x > x && p.x < x + 250 && p.y > 150 && p.y < 420) {
-        if (it.done || this.meta.ink < it.cost) { sound.warn(); return; }
+        if (it.done || this.meta.ink < it.cost) { sound.deny(); return; }
         this.meta.ink -= it.cost; if (it.id === 'hp') this.meta.hpLv++; if (it.id === 'pick') this.meta.firstPick = true; if (it.id === 'white') { this.meta.owned.push('heroW'); this.meta.costume = 'heroW'; this.prepare(0); }
         this.saveMeta(); sound.gong(); if (this.inn) { this.heroHp = this.maxhp; this.hero.train(this.maxhp); } else this.newRun(0, true); return;
       }
@@ -1763,7 +1774,7 @@ class Game {
     this.stage.draw(this.cam);
     if (this.mode !== 'title') {
       const actors = [this.hero, ...this.folk, ...(this.inn ? this.inn.folk.filter(f => !this.tut || f.id === 'gangseo') : []), ...(this.quiet ? [] : this.enemies.filter(e => !e.dead || e.fade > 0))].sort((a, b) => a.y - b.y);
-      this.fx.drawUnder(this.imgs);
+      this.fx.drawUnder(this.imgs, this.cam);
       for (const a of actors) a.shadow();
       for (const a of actors) a.draw();
       for (const it of this.items) it.draw();
@@ -1859,17 +1870,19 @@ class Game {
     } else if (this.mode === 'talk') {
       this.dialog.draw(this.imgs);
     } else if (this.mode === 'forge') {
-      const m = this.meta, DIR = { up: '위', down: '아래', fwd: '앞', back: '뒤' }; dim(); ctx.fillStyle = CREAM; ctx.font = "32px 'Noto Serif KR'"; ctx.fillText('무공서 합성', W / 2, 52);
-      ctx.textAlign = 'left'; PIECES.forEach((P, i) => { const x = W / 2 - 200 + i * 108; seal(P, x, 88, 15); ctx.fillStyle = CREAM; ctx.font = "19px 'Noto Serif KR'"; ctx.fillText(m.pieces[P.id] || 0, x + 24, 95); }); ctx.textAlign = 'center';
-      for (const { a, x, y, w, h } of this.forgeCards()) {
-        const own = m.arts.includes(a.id), on = m.slots[a.dir] === a.id, cost = costOf(a), can = Object.entries(cost).every(([k, n]) => (m.pieces[k] || 0) >= n), cx = x + w / 2, fresh = this.made && this.made.id === a.id && performance.now() - this.made.t < 700;
+      const m = this.meta, HEAD = { up: ['위', '띄우기'], down: ['아래', '점프'], fwd: ['앞', '돌진'], back: ['뒤', '회피'] }, need = c => Object.entries(c).map(([k, n]) => `${PIECE[k].n}${n}`).join(' '); dim(); ctx.fillStyle = CREAM; ctx.font = "30px 'Noto Serif KR'"; ctx.fillText('무공서 합성', W / 2, 42);
+      ctx.textAlign = 'left'; PIECES.forEach((P, i) => { const x = W / 2 - 200 + i * 108; seal(P, x, 68, 14); ctx.fillStyle = CREAM; ctx.font = "18px 'Noto Serif KR'"; ctx.fillText(m.pieces[P.id] || 0, x + 23, 74); }); ctx.textAlign = 'center';
+      ctx.fillStyle = '#c9bfa6'; ctx.font = "14px 'Noto Serif KR'"; ctx.fillText('연환 중 「지금!」에 누르는 버튼의 기술을 바꾼다 — 방향마다 하나씩, 네 가지를 함께 쓴다', W / 2, 106);
+      const cards = this.forgeCards(); for (const d of ['up', 'down', 'fwd', 'back']) { const c = cards.find(q => q.a.dir === d); ctx.fillStyle = CREAM; ctx.font = "18px 'Noto Serif KR'"; ctx.fillText(`${HEAD[d][0]} · ${HEAD[d][1]} 버튼`, c.x + c.w / 2, 142); }
+      for (const { a, x, y, w, h } of cards) {
+        const own = m.arts.includes(a.id), on = m.slots[a.dir] === a.id, lv = this.artLv(a.id), cost = own ? growCost(a, lv) : costOf(a), can = this.canPay(cost), fresh = this.made && this.made.id === a.id && performance.now() - this.made.t < 700, ink = own || can ? INK : '#a39c8a';
         btn(x, y, w, h, own ? PAPER : can ? '#d8cba6' : '#4a4740', on || fresh ? RED : INK); if (on) { ctx.strokeStyle = RED; ctx.lineWidth = 5; ctx.strokeRect(x + 3, y + 3, w - 6, h - 6); }
-        a.pair.forEach((k, i) => seal(PIECE[k], cx - 28 + i * 56, y + 30, 15)); ctx.fillStyle = own || can ? INK : '#a39c8a'; ctx.font = "20px 'Noto Serif KR'"; ctx.fillText('+', cx, y + 37);
-        ctx.font = "21px 'Noto Serif KR'"; ctx.fillStyle = own ? RED : can ? INK : '#a39c8a'; ctx.fillText(a.name, cx, y + 76); ctx.font = "13px 'Noto Serif KR'"; ctx.fillStyle = own || can ? '#5a5348' : '#8d8778'; ctx.fillText(`연환 때 ${DIR[a.dir]}로 밀기`, cx, y + 96);
-        ctx.font = "14px 'Noto Serif KR'"; ctx.fillStyle = own || can ? INK : '#a39c8a'; wrap(a.desc, cx, y + 118, w - 24, 18);
-        ctx.font = "14px 'Noto Serif KR'"; ctx.fillStyle = on ? RED : own ? '#4f7a4a' : can ? RED : '#a39c8a'; ctx.fillText(on ? '쓰는 중' : own ? '눌러서 쓰기' : can ? '눌러서 합성' : Object.entries(cost).map(([k, n]) => `${PIECE[k].n} ${m.pieces[k] || 0}/${n}`).join(' · '), cx, y + h - 14);
+        a.pair.forEach((k, i) => seal(PIECE[k], x + 26 + i * 28, y + 25, 12)); ctx.textAlign = 'left'; ctx.font = "20px 'Noto Serif KR'"; ctx.fillStyle = own ? RED : ink; ctx.fillText(a.name + (lv ? ` +${lv}` : ''), x + 74, y + 32);
+        ctx.font = "13px 'Noto Serif KR'"; ctx.fillStyle = ink; ctx.fillText(a.desc, x + 14, y + 60, w - 24);
+        ctx.font = "14px 'Noto Serif KR'"; ctx.fillStyle = on ? RED : own ? '#4f7a4a' : can ? RED : '#a39c8a'; ctx.fillText(on ? '● 쓰는 중' : own ? '눌러서 쓰기' : can ? '눌러서 합성' : '조각 모으는 중', x + 14, y + h - 14); ctx.textAlign = 'center';
+        const bx = x + w * 0.5, bw = w * 0.5 - 10; if (own) { const max = lv >= ART_MAX; ctx.fillStyle = max ? '#b8a77e' : can ? INK : '#a89f8a'; ctx.fillRect(bx, y + 74, bw, 24); ctx.fillStyle = CREAM; ctx.font = "13px 'Noto Serif KR'"; ctx.fillText(max ? '끝까지 강화함' : `강화 ${need(cost)}`, bx + bw / 2, y + 91, bw - 8); } else { ctx.font = "13px 'Noto Serif KR'"; ctx.fillStyle = ink; ctx.fillText(need(cost) + ' 필요', bx + bw / 2, y + 91); }
       }
-      ctx.fillStyle = '#c9bfa6'; ctx.font = "14px 'Noto Serif KR'"; ctx.fillText('바깥을 누르면 돌아간다', W / 2, 512);
+      ctx.fillStyle = '#c9bfa6'; ctx.font = "14px 'Noto Serif KR'"; ctx.fillText('강화 한 번에 위력 +12% · 바깥을 누르면 돌아간다', W / 2, 520);
     } else if (this.mode === 'pick') {
       dim(); const ls = this.lastStars; if (ls && this.pendingStart === null) { ctx.font = "16px 'Noto Serif KR'"; ctx.fillStyle = '#e9c46a'; ctx.fillText(`${CHAPTERS[ls.ch].name.split(' · ')[0]} 별  ` + ls.got.map((v, i) => (v ? '★ ' : '☆ ') + ls.lines[i]).join('   ') + (ls.fresh ? `   (새 별 +${ls.fresh * 30} 먹)` : ''), W / 2, 50); }
       ctx.fillStyle = CREAM; ctx.font = "38px 'Noto Serif KR'"; ctx.fillText('비급을 하나 고르라', W / 2, 100); ctx.font = "15px 'Noto Serif KR'"; ctx.fillText('고른 비급은 이번 판 끝까지 기술의 규칙을 바꾼다', W / 2, 130);
