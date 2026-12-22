@@ -60,7 +60,7 @@
 
   class Game extends BaseGame {
     constructor(opt) {
-      super(opt || {}, RULES.hp); this.power = 0.9 + (this.level - 1) * 0.13;
+      super(opt || {}, RULES.hp); this.power = 0.8 + (this.level - 1) * 0.13;
       this.slots = new Array(RULES.cols * 2).fill(null); this.foes = []; this.boss = null; this.supplyT = 1.2; this.supplyN = 0; this.groupT = 0.4; this.groupN = 0; this.lastCol = -1;
       this.slots[2] = WeaponFactory.create('gun', 1);
     }
