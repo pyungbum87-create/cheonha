@@ -81,7 +81,8 @@
   "deadrush": {
    "이름": "deadrush",
    "paths": [
-    "deadrush/"
+    "deadrush/",
+    "deadrush_dev/"
    ],
    "storage": [
     "bepa_dr_"
