@@ -1,6 +1,6 @@
 // 사람 쪽: 상태 수치, 직장, 가족, 부모님, 개인 빚
-import { clamp } from '../core/core.js?v=11';
-import { CAREER, START, LIVING, EDU_BY_AGE, NAMES, JOBS, PARENTS, PUBLIC_PENSION } from '../data.js?v=11';
+import { clamp } from '../core/core.js?v=12';
+import { CAREER, START, LIVING, EDU_BY_AGE, NAMES, JOBS, PARENTS, PUBLIC_PENSION } from '../data.js?v=12';
 
 export class Stats {
   #v;

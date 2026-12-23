@@ -1,14 +1,15 @@
 // 시작점: 화면 전환·저장·소리·안내만 담당하고, 규칙은 Game, 그리기는 각 Screen이 맡는다
-import { EventBus } from './core/core.js?v=11';
-import { Game } from './model/Game.js?v=11';
-import { WebPlatform } from './platform/WebPlatform.js?v=11';
-import { TossPlatform } from './platform/TossPlatform.js?v=11';
-import { loadManifest, el, img, Toast } from './ui/kit.js?v=11';
-import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=11';
-import { SoundSystem } from './ui/sound.js?v=11';
-import { Tutorial } from './ui/tutorial.js?v=11';
-import { MonthIntro, EventCard, Celebrate, ChapterReview } from './ui/flow.js?v=11';
-import { ENDINGS } from './data.js?v=11';
+import { PlayTimer } from './ui/PlayTimer.js?v=12';
+import { EventBus } from './core/core.js?v=12';
+import { Game } from './model/Game.js?v=12';
+import { WebPlatform } from './platform/WebPlatform.js?v=12';
+import { TossPlatform } from './platform/TossPlatform.js?v=12';
+import { loadManifest, el, img, Toast } from './ui/kit.js?v=12';
+import { TitleScreen, SelectScreen, IntroScreen, HomeScreen, ReportPopup, EndingScreen } from './ui/screens.js?v=12';
+import { SoundSystem } from './ui/sound.js?v=12';
+import { Tutorial } from './ui/tutorial.js?v=12';
+import { MonthIntro, EventCard, Celebrate, ChapterReview } from './ui/flow.js?v=12';
+import { ENDINGS } from './data.js?v=12';
 
 const MOOD = { title: 'title', select: 'title', intro: 'title', home: 'home', ending: 'end' };
 
@@ -54,6 +55,7 @@ class App {
     const rep = this.game.endMonth(); if (!rep) { this.go('ending'); return; }
     this.save(); this.platform.vibrate();
     if (this.game.month % 12 === 0 && this.game.age % 5 === 0) this.platform.track('age/' + this.game.age);
+    if ([6, 12, 36].includes(this.game.month)) this.platform.track('month/' + this.game.month); // 초반 이탈 지점 보기
     this.tutorial?.signal('next'); this.sound.page(); this.refresh();
     new MonthIntro(this, rep).play(() => {
       const report = () => { rep.net >= 0 ? this.sound.coin() : this.sound.bad(); new ReportPopup(this, rep).open(); };
@@ -169,7 +171,7 @@ class App {
 (async () => {
   // 토스 앱 안이면 toss/bridge.js가 window.__AIT를 만들어 둔다. 원스토어는 실행 주소에 ?market=onestore 를 붙여 등록한다
   const platform = window.__AIT ? new TossPlatform(window.__AIT)
-    : new URLSearchParams(location.search).get('market') === 'onestore' ? new (await import('./platform/OneStorePlatform.js?v=11')).OneStorePlatform()
+    : new URLSearchParams(location.search).get('market') === 'onestore' ? new (await import('./platform/OneStorePlatform.js?v=12')).OneStorePlatform()
     : new WebPlatform();
   await Promise.all([loadManifest(), platform.init()]);
   const app = new App(document.getElementById('app'), platform);
@@ -177,6 +179,9 @@ class App {
   platform.bind(app);
   await platform.start();
   platform.track('open');
+  // 같은 기기가 다시 왔는지(개인정보 없이 '왔었음' 표시만 저장) · 화면을 본 시간(1·5·15·30·60분)
+  platform.track(platform.load('visited') ? 'open/again' : 'open/first'); platform.save('visited', 1);
+  new PlayTimer((min) => platform.track('time/' + min + 'm'));
   window.__app = app; // 자동 테스트용
   app.go('title');
 })();
