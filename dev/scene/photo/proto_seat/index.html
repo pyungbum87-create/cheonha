@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>자리 소동 맛보기</title>
-<meta name="claude:search" content="탄탄 동네 소동의 새 놀이를 시험하는 6판짜리 맛보기 게임. 귀여운 동네 친구들을 옆자리나 앞뒤 자리로 밀어 바꾸면 버릇 때문에 소동이 번지고, 모두 웃게 만든 뒤 셔터를 눌러 단체사진을 찍는 자리 배치 퍼즐이다. 한국어와 중국어를 고를 수 있다.">
+<meta name="claude:search" content="탄탄 동네 소동의 새 놀이를 시험하는 맛보기 게임. 귀여운 동네 친구들을 옆자리나 앞뒤 자리로 밀어 바꾸면 버릇 때문에 소동이 번지고, 모두 웃게 만든 뒤 셔터를 눌러 단체사진을 찍는 자리 배치 퍼즐이다. 한국어와 중국어를 고를 수 있다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=ZCOOL+KuaiLe&display=swap">
 <style>
 :root{color-scheme:light;--red:#c9392f;--deep:#8f2019;--paper:#fff6e4;--gold:#f6b62c;--ink:#4d2413;--wood:#a9683a}
@@ -20,24 +20,22 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #top button{background:var(--paper);border-radius:14px;min-width:48px;min-height:48px;padding:0 10px;box-shadow:0 3px 0 #0003}
 #name{flex:1;color:#fff;display:grid;align-content:center;line-height:1.15}
 #name h1{margin:0;font-size:21px;font-weight:400;word-break:keep-all}#name span{font-size:15px;color:#ffe2b0}
-#levels{display:flex;gap:6px;justify-content:center}
-#levels button{flex:1;max-width:56px;height:44px;border-radius:12px;background:#0003;color:#fff}
-#levels button[aria-current=true]{background:var(--gold);color:var(--ink)}#levels button:disabled{opacity:.45;cursor:default}
-#levels small{display:block;font-size:13px;line-height:.9;color:#ffd35c;letter-spacing:-1px}#levels [aria-current=true] small{color:var(--deep)}
+#pickB{flex:1;background:none!important;box-shadow:none!important;padding:0!important;text-align:start;color:#fff;line-height:1.15}#help{font-size:24px}
 </style>
-<header id="top"><div id="name"><h1 id="title"></h1><span id="sub"></span></div><button id="snd" aria-label="소리"></button><button id="lang"></button><button id="albumB"></button></header>
-<nav id="levels"></nav>
+<header id="top"><button id="pickB"><div id="name"><h1 id="title"></h1><span id="sub"></span></div></button><button id="help">?</button><button id="lang"></button><button id="albumB"></button></header>
 <style>
-#stage{position:relative;aspect-ratio:1;width:min(100%,max(280px,calc(100svh - 306px)));margin:auto;border-radius:22px;overflow:hidden;border:5px solid var(--paper);background:#e9b27a center/cover;box-shadow:0 6px 0 #0003;touch-action:none}
+#stage{position:relative;aspect-ratio:1;width:min(100%,max(280px,calc(100svh - 262px)));margin:auto;border-radius:22px;overflow:hidden;border:5px solid var(--paper);background:#e9b27a center/cover;box-shadow:0 6px 0 #0003;touch-action:none}
 #stage.shake{animation:shake .32s}@keyframes shake{25%{transform:translate(-5px,4px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,2px)}}
-.bench{position:absolute;left:4%;right:4%;top:76%;height:9%;border-radius:10px;background:linear-gradient(#c98249,#a4602f 60%,#8a4d23);box-shadow:0 5px 8px #4a1d0755;z-index:9}
+.bench{position:absolute;left:4%;right:4%;top:72%;height:9%;border-radius:10px;background:linear-gradient(#c98249,#a4602f 60%,#8a4d23);box-shadow:0 5px 8px #4a1d0755;z-index:9}
 .c{position:absolute;padding:0;background:none;transform:translate(-50%,0);transition:left .3s cubic-bezier(.4,0,.3,1.25),bottom .3s cubic-bezier(.4,0,.3,1.25);touch-action:none}
 .c img{display:block;width:100%;pointer-events:none;-webkit-user-drag:none;transform-origin:50% 100%;filter:drop-shadow(0 3px 2px #4a1d0744)}
 .c.idle img{animation:breathe 2.6s ease-in-out infinite;animation-delay:var(--d)}@keyframes breathe{50%{transform:scale(1.02,.975)}}
 .c.hop img{animation:hop .36s}@keyframes hop{40%{transform:translateY(-34%) rotate(7deg)}}
 .c.thud img{animation:thud .36s}@keyframes thud{30%{transform:translateY(-12%)}60%{transform:scale(1.18,.78)}}
 .c.joy img{animation:joy .5s infinite alternate ease-out}@keyframes joy{to{transform:translateY(-14%)}}
-.c.drag{transition:none;filter:brightness(1.07)}
+.c.drag{transition:none}.c.drag img{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 4px #ffd35c)}
+.nm{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);background:#4d2413d9;color:#fff;border-radius:9px;padding:1px 8px 0;font-size:clamp(13px,3.5vw,16px);line-height:1.3;white-space:nowrap}.c.back .nm{bottom:calc(100% + 1px)}
+#hand{position:absolute;left:36%;top:80%;width:44px;height:44px;border-radius:50%;background:#fff;border:6px solid var(--gold);z-index:77;pointer-events:none;box-shadow:0 3px 8px #0006;animation:hand 1.5s infinite}@keyframes hand{0%{opacity:0}20%{opacity:1;transform:none}75%{opacity:1;transform:translateY(-105px)}100%{opacity:0;transform:translateY(-105px)}}
 .c.no img{animation:no .3s}@keyframes no{25%{transform:translateX(-6%)}75%{transform:translateX(6%)}}
 .b{position:absolute;transform:translate(-50%,-100%);background:#fff;border-radius:12px;padding:3px 9px 2px;font-size:clamp(13px,3.7vw,16px);line-height:1.2;white-space:nowrap;z-index:60;pointer-events:none;box-shadow:0 2px 0 #4a1d0733}
 .b::after{content:"";position:absolute;left:50%;top:99%;border:6px solid #0000;border-top-color:#fff;transform:translateX(-50%)}
@@ -51,7 +49,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <section id="stage" aria-label="단체사진 무대"></section>
 <style>
 #order{display:flex;gap:10px;align-items:center;background:var(--paper);border-radius:14px;padding:6px 12px;min-height:46px;line-height:1.2}
-#order img{width:36px;height:36px;object-fit:contain;flex:none}#order p{margin:0;flex:1;word-break:keep-all}#order b{font-weight:400;color:var(--red);white-space:nowrap}
+#order img{width:36px;height:36px;object-fit:contain;flex:none}#order p{margin:0;flex:1;word-break:keep-all}#order b{font-weight:400;color:var(--red);white-space:nowrap;text-align:end}#order small{display:block;font-size:13px;color:var(--ink)}
 #tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#tools button{background:var(--paper);border-radius:14px;min-height:46px;box-shadow:0 3px 0 #0003}#tools button:disabled{opacity:.5}
 #shoot{background:var(--gold);border-radius:18px;min-height:62px;font-size:24px;box-shadow:0 5px 0 #b87a0b}#shoot small{display:block;font-size:14px;line-height:1}#shoot.ready{animation:pulse .7s infinite alternate}@keyframes pulse{to{transform:scale(1.03);background:#ffd35c}}
 #tools button:active,#shoot:active{translate:0 3px;box-shadow:none}
@@ -70,8 +68,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .stars{font-size:36px;line-height:1;color:var(--gold)}.stars i{font-style:normal;color:#fff4}
 .row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.row button,.one{background:var(--paper);color:var(--ink);border-radius:14px;min-height:52px;padding:4px 8px}.row .main,.one.main{background:var(--gold)}
 #grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}#grid .photo{padding:6px 6px 5px;margin:0}#grid figcaption{font-size:15px}#grid .none .shot{background:#e8d8c0;display:grid;place-items:center;font-size:40px;color:#b79a78}
-figure{margin:0}#log{white-space:pre-line;background:#0003;border-radius:12px;padding:10px 14px;text-align:start;font-size:15px}
+figure{margin:0}
+.who,.how{list-style:none;margin:0;padding:0;display:grid;gap:8px;text-align:start;word-break:keep-all}.who li{display:flex;gap:12px;align-items:center;background:var(--paper);color:var(--ink);border-radius:14px;padding:8px 12px;line-height:1.3;font-size:16px}.who img{width:62px;height:62px;object-fit:contain;flex:none}.who b{display:block;font-weight:400;font-size:20px;color:var(--red)}
+.how li{background:var(--paper);color:var(--ink);border-radius:16px;padding:10px 14px;display:flex;gap:12px;align-items:center}.how .pic{flex:none;width:130px;display:flex;align-items:end;justify-content:center}.how img{height:58px;width:0;flex:1;object-fit:contain;object-position:50% 100%}#card .how p{color:inherit;line-height:1.3}.ar{width:26px;height:16px;align-self:center;background:var(--red);clip-path:polygon(0 50%,30% 0,30% 32%,70% 32%,70% 0,100% 50%,70% 100%,70% 68%,30% 68%,30% 100%)}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lv button{background:var(--paper);color:var(--ink);border-radius:14px;height:62px;font-size:23px;line-height:1}.lv button[aria-current=true]{background:var(--gold)}.lv small{display:block;font-size:14px;height:15px;color:var(--red)}button:disabled{opacity:.45;cursor:default}#log{white-space:pre-line;background:#0003;border-radius:12px;padding:10px 14px;text-align:start;font-size:15px}
 </style>
 <div id="veil" hidden><div id="card" role="dialog" aria-modal="true"></div></div>
-<script src="rules.js"></script><script src="game.js"></script>
+<script src="rules.js"></script><script src="masks.js"></script><script src="game.js"></script>
 </body></html>
