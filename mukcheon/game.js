@@ -52,6 +52,13 @@ const COLOR_OPS = {
   sepia: v => { const q = 1 - v; return [0.393 + 0.607 * q, 0.769 - 0.769 * q, 0.189 - 0.189 * q, 0.349 - 0.349 * q, 0.686 + 0.314 * q, 0.168 - 0.168 * q, 0.272 - 0.272 * q, 0.534 - 0.534 * q, 0.131 + 0.869 * q, 0]; },
   'hue-rotate': d => { const a = d * Math.PI / 180, c = Math.cos(a), n = Math.sin(a); return [0.213 + c * 0.787 - n * 0.213, 0.715 - c * 0.715 - n * 0.715, 0.072 - c * 0.072 + n * 0.928, 0.213 - c * 0.213 + n * 0.143, 0.715 + c * 0.285 + n * 0.14, 0.072 - c * 0.072 - n * 0.283, 0.213 - c * 0.213 - n * 0.787, 0.715 - c * 0.715 + n * 0.715, 0.072 + c * 0.928 + n * 0.072, 0]; },
 };
+// 휴대폰은 메모리가 모자라거나 다른 앱에 다녀오면 캔버스를 비워 버리기도 한다. 비었는지 작게 줄여 확인한다
+let PROBE = null;
+function alive(c) {
+  if (!(c instanceof HTMLCanvasElement)) return true; if (!c.width) return false;
+  try { PROBE = PROBE || Object.assign(document.createElement('canvas'), { width: 16, height: 4 }); const x = PROBE.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, 16, 4); x.drawImage(c, 0, 0, 16, 4); return x.getImageData(0, 0, 16, 4).data.some((v, k) => k % 4 === 3 && v > 0); } catch (e) { return true; }
+}
+const drop = c => { if (c instanceof HTMLCanvasElement) c.width = c.height = 0; };
 function recolor(img, css) {
   try {
     const t = document.createElement('canvas'); t.width = img.width; t.height = img.height;
@@ -62,10 +69,11 @@ function recolor(img, css) {
       for (const o of ops) { const nr = o[0] * r + o[1] * g + o[2] * b + o[9], ng = o[3] * r + o[4] * g + o[5] * b + o[9], nb = o[6] * r + o[7] * g + o[8] * b + o[9]; r = nr < 0 ? 0 : nr > 255 ? 255 : nr; g = ng < 0 ? 0 : ng > 255 ? 255 : ng; b = nb < 0 ? 0 : nb > 255 ? 255 : nb; }
       d[i] = r; d[i + 1] = g; d[i + 2] = b; }
     x.putImageData(im, 0, 0);
-    const c = document.createElement('canvas'); c.width = t.width; c.height = t.height; c.getContext('2d').drawImage(t, 0, 0); return c;
+    const c = document.createElement('canvas'); c.width = t.width; c.height = t.height; c.getContext('2d').drawImage(t, 0, 0); t.width = t.height = 0; c.addEventListener('contextrestored', () => SPR.revive()); return alive(c) ? c : img;
   } catch (e) { return img; }
 }
 const MUTED = 'saturate(0.72) brightness(0.93)';   // 졸개 색을 가라앉혀 주인공이 먼저 보이게
+const SKIN_MAX = 22;   // 색 다른 판은 이만큼만 만든다(한 장 약 3MB). 넘으면 원래 색으로 나온다
 class Sprites {
   // meta: { 이름: { src, f: [[x,y,w,h,발x,발y,중심x,중심y] x16] } }
   constructor(meta) {
@@ -87,20 +95,31 @@ class Sprites {
   ready(sheet) { return !!(this.meta[sheet] && this.img[sheet]); }
   has(sheet) { return this.ready(sheet); }
   ensure(list) {
-    return Promise.all([...new Set(list)].filter(n => this.src[n]).map(n => this.img[n] ? null : (this.wait[n] = this.wait[n] || load('img/' + this.src[n]).then(im => { this.img[n] = im && this.common(n) ? recolor(im, MUTED) : im; }))));
+    return Promise.all([...new Set(list)].filter(n => this.src[n]).map(n => this.img[n] ? null : (this.wait[n] = this.wait[n] || load('img/' + this.src[n]).then(im => { delete this.wait[n]; if (im) this.img[n] = this.common(n) ? recolor(im, MUTED) : im; }))));
   }
   common(n) { const b = n.replace(/[MA]$/, ''); return Object.values(KINDS).some(K => K.sheet === b && !K.boss); }
   // 같은 그림의 색 다른 판(졸개 변형·정예·중간 보스). 장이 바뀌면 비운다
-  skin(sheet, css) { const k = sheet + '|' + css; if (!this.skins[k] && this.img[sheet]) this.skins[k] = recolor(this.img[sheet], css); return this.skins[k]; }
+  skin(sheet, css) { const k = sheet + '|' + css; if (!this.skins[k] && this.img[sheet] && Object.keys(this.skins).length < SKIN_MAX) { const c = recolor(this.img[sheet], css); if (c !== this.img[sheet]) this.skins[k] = c; } return this.skins[k]; }
   bake(sheet, css) { this.skin(sheet, css); this.skin(sheet + 'M', css); this.skin(sheet + 'A', css); }
-  clearSkins() { this.skins = {}; }
+  clearSkins() { Object.values(this.skins).forEach(drop); this.skins = {}; }
+  // 이번 장에 안 쓰는 그림은 놓아 준다(메모리)
+  keepOnly(list) { const K = new Set(list); for (const n of Object.keys(this.img)) if (!K.has(n) && !n.startsWith('hero')) { drop(this.img[n]); delete this.img[n]; } }
+  // 비어 버린 그림을 찾아 다시 받는다
+  revive() { for (const k of Object.keys(this.skins)) if (!alive(this.skins[k])) delete this.skins[k]; const lost = Object.keys(this.img).filter(n => !alive(this.img[n])); for (const n of lost) delete this.img[n]; return this.ensure(lost); }
+  // 싸우는 중에도 화면에 있는 적의 그림을 1초에 하나씩 살핀다. 하나라도 비었으면 모두 확인해 되살린다
+  watch(actors, dt) {
+    if ((this.eyeT = (this.eyeT || 0) + dt) < 1 || !actors.length) return; this.eyeT = 0; const a = actors[this.eye = ((this.eye || 0) + 1) % actors.length], n = this.res(a.sheet, a.pose())[0], c = (a.tint && this.skins[n + '|' + a.tint]) || this.img[n];
+    if (c && !alive(c)) this.revive();
+  }
+  // 그릴 그림이 없을 때: 3초에 한 번 다시 받는다
+  miss(n) { const t = performance.now(); if (!this.src[n] || t < ((this.missT = this.missT || {})[n] || 0)) return; this.missT[n] = t + 3000; this.ensure([n]); }
   res(sheet, i) {
     if (i >= 200) { const k = i >= 300 ? 'B' : 'A', n = i % 100; if (this.ready(sheet + k)) return [sheet + k, n]; const hero = sheet.startsWith('hero'); return [sheet, (hero ? (k === 'B' ? FALL_B : FALL_A) : FALL_EA)[n]]; }
     if (i >= 100) return this.ready(sheet + 'M') ? [sheet + 'M', i - 100] : [sheet, (sheet.startsWith('hero') ? FALLBACK_M : FALLBACK_EM)[i - 100]]; return [sheet, i]; }
   dims(sheet, i) { [sheet, i] = this.res(sheet, i); const k = this.mul[sheet] || 1, F = this.meta[sheet] || this.meta.thug, m = F[i] || F[0]; return { w: m[2] * k, h: m[3] * k, fx: m[4] * k, fy: m[5] * k, cx: m[6] * k, cy: m[7] * k }; }
   // pivot: 'foot' 발바닥 / 'center' 몸 가운데. native: 그림이 보는 방향(주인공 1, 적 -1)
   draw(sheet, i, x, y, face, s, o = {}) {
-    [sheet, i] = this.res(sheet, i); s *= this.mul[sheet] || 1;
+    [sheet, i] = this.res(sheet, i); if (!this.img[sheet]) { this.miss(sheet); if (o.stand && this.img[o.stand]) { [sheet, i] = this.res(o.stand, i % 100 < 16 ? i % 100 : 0); o = { ...o, skin: undefined }; } } s *= this.mul[sheet] || 1;
     const F = this.meta[sheet], m = F && (F[i] || F[0]), img = (o.skin && this.skin(sheet, o.skin)) || this.img[sheet]; if (!m || !img) return;
     const [sx, sy, sw, sh, fx, fy, cx, cy] = m, flip = face * (o.native || 1) * (mirrored(sheet, i) ? -1 : 1);
     ctx.save(); ctx.globalAlpha = o.alpha === undefined ? 1 : o.alpha; ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); ctx.scale(flip * s * (o.sx || 1), s * (o.sy || 1));
@@ -111,8 +130,10 @@ class Sprites {
   }
 }
 // 웹 주소로 열 때는 판 번호를 붙여, 휴대폰에 남은 옛 파일 대신 새 파일을 받게 한다
-const BUILD = '12.23-가', fresh = src => /github\.io$/.test(location.hostname) ? src + '?v=' + encodeURIComponent(BUILD) : src;
-const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = fresh(src); });
+const BUILD = '12.23-나', fresh = src => /github\.io$/.test(location.hostname) ? src + '?v=' + encodeURIComponent(BUILD) : src;
+// 휴대폰은 통신이 잠깐 끊겨 그림 한 장이 빠질 수 있다. 네 번까지 다시 받고, 15초 동안 답이 없어도 다시 받는다
+const loadOnce = src => new Promise(ok => { const i = new Image(), t = setTimeout(() => { i.onload = i.onerror = null; i.src = ''; ok(null); }, 15000); i.onload = () => { clearTimeout(t); ok(i); }; i.onerror = () => { clearTimeout(t); ok(null); }; i.src = src; });
+const load = async src => { const u = fresh(src); for (let k = 0; k < 4; k++) { const im = await loadOnce(k ? u + (u.includes('?') ? '&' : '?') + 'r=' + k : u); if (im) return im; await new Promise(r => setTimeout(r, [300, 900, 2200, 0][k])); } return null; };
 
 // ================= 질감 =================
 let PAPER_FX = null;
@@ -789,7 +810,7 @@ class Enemy extends Actor {
   }
   draw() {
     const a = this.dead ? Math.max(0, this.fade) : 1; if (a <= 0) return;
-    const cam = game.cam, p = this.pose(), o = { native: -1, alpha: a, skin: this.tint, filter: performance.now() < (this.flashUntil || 0) ? 'brightness(0.72) sepia(0.35) contrast(1.15)' : undefined };
+    const cam = game.cam, p = this.pose(), o = { native: -1, alpha: a, stand: 'thug', skin: this.tint, filter: performance.now() < (this.flashUntil || 0) ? 'brightness(0.72) sepia(0.35) contrast(1.15)' : undefined };
     if (this.state === 'idle') o.sy = 1 + Math.sin(performance.now() / (240 + this.phase * 140) + this.phase * 6) * 0.014;
     if (this.state === 'shield') { const c = this.center(); ctx.save(); ctx.globalAlpha = 0.35 + Math.sin(performance.now() / 90) * 0.1; ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(c[0] - cam, c[1], 90 * this.s, 0, 7); ctx.stroke(); ctx.restore(); }
     if (this.airborne) { o.pivot = 'center'; o.rot = p === EP.knock || p === EM.spin || p === EM.bounce ? clamp(-this.vz / 1600, -0.6, 0.6) * this.face + this.rot * 0.15 : this.rot; const d = SPR.dims(this.sheet, p); SPR.draw(this.sheet, p, this.x - cam, this.y - this.z - (d.fy - d.cy) * this.s, this.face, this.s, o); }
@@ -1129,7 +1150,7 @@ class Stage {
   constructor(ch, imgs, def = CHAPTERS[ch]) { this.chapter = ch; this.def = def; this.n = this.def.panels || 3; this.weather = new Weather();
     // 장면: 칸을 넘으면 장소(배경)·날씨·빛이 바뀐다. 따로 정하지 않은 장은 같은 장소에서 해가 기운다
     const list = def.scenes || (this.n < 4 ? [{ from: 0 }] : [{ from: 0 }, { from: midPanel(def), shade: 'rgba(110,60,30,0.10)' }, { from: this.n - 1, shade: 'rgba(30,24,44,0.20)' }]);
-    this.scenes = list.map((c, i) => ({ img: imgs[c.bg || def.bg], gf: c.gf || GROUND[c.bg] || def.gf || 0.6, weather: c.weather || def.weather, shade: c.shade, market: c.market, from: c.from, to: i + 1 < list.length ? list[i + 1].from : this.n })); this.borders = Array.from({ length: this.n - 1 }, () => ({ broken: false })); this.queue = Array.from({ length: this.n }, () => []); this.ground = this.paintGround();
+    this.scenes = list.map((c, i) => ({ get img() { return imgs[c.bg || def.bg] || imgs.bg1; }, gf: c.gf || GROUND[c.bg] || def.gf || 0.6, weather: c.weather || def.weather, shade: c.shade, market: c.market, from: c.from, to: i + 1 < list.length ? list[i + 1].from : this.n })); this.borders = Array.from({ length: this.n - 1 }, () => ({ broken: false })); this.queue = Array.from({ length: this.n }, () => []); this.ground = this.paintGround();
     this.fore = Array.from({ length: 30 }, (_, i) => ({ x: i * 200 + rnd(-60, 60), r: rnd(40, 110), bl: Array.from({ length: 7 }, () => rnd(0.5, 0.9)), grass: Math.random() < 0.5 })); }
   panelX(i) { return i * PANEL; }
   sceneOf(p) { return this.scenes.find(c => p >= c.from && p < c.to) || this.scenes[0]; }
@@ -1395,20 +1416,23 @@ class Folk extends Actor {
     if ((this.left -= dt) <= 0) { if (this.todo === 'work' && Math.random() < 0.4) this.mutter(pick(this.F.hum)); this.decide(); }
   }
   // 구해 준 사람이 주인공 곁으로 달려온다. 다 왔으면 true
+  // 그림이 아직 없으면 이름과 그림자도 내놓지 않는다(다시 받는 중)
+  get seen() { const n = this.look()[0]; if (SPR.ready(n)) return true; SPR.miss(n); return false; }
+  shadow() { if (this.seen) super.shadow(); }
   come(h, i) { this.called = true; const side = this.x >= h.x ? 1 : -1, gx = h.x + side * (88 + i * 64), gy = clamp(h.y - 8 + i * 22, GT + 6, GB - 6), dx = gx - this.x, dy = gy - this.y, d = Math.hypot(dx, dy); this.moving = d > 8; if (this.moving) { const v = Math.min(d, 6.5); this.x += dx / d * v; this.y += dy / d * v; this.stride += v; if (Math.abs(dx) > 2) this.face = Math.sign(dx); } else this.face = -side; return !this.moving; }
   answer(f) { this.face = f.x > this.x ? 1 : -1; this.begin('chat', 5); game.fx.later(1.7, () => { if (this.todo === 'chat') this.mutter(pick(this.F.hum)); }); }
   near() { const h = game.hero; return !this.gone && Math.abs(h.x - this.x) < 100 && Math.abs(h.y - this.y) < 95; }
   // [시트, 칸]: 걷기는 앞발·모음·뒷발·모음 네 박자
   look() {
     if (this.F.solo) { const q = this.F.row * 4; return [this.F.sheet, q + (this.moving ? Math.floor(this.stride / 24) % 2 : this.speaking || (this.todo === 'chat' && this.bubble) ? (Math.floor(this.ph * 1.8) % 3 ? 2 : 0) : this.todo === 'work' && this.roam && !this.near() ? 3 : 0)]; }
-    const r = this.F.row * 4, life = this.F.life, L = SPR.ready(life);
+    const r = this.F.row * 4, life = this.F.life, L = SPR.ready(life); if (L && !SPR.ready(this.F.sheet)) { SPR.miss(this.F.sheet); return [life, r + (this.moving ? Math.floor(this.stride / 24) % 2 : this.todo === 'work' ? 2 : 1)]; }
     if (this.moving) { const q = Math.floor(this.stride / 24) % 4; return L && q % 2 === 0 ? [life, r + (q ? 1 : 0)] : [this.F.sheet, r]; }
     if (this.speaking || (this.todo === 'chat' && this.bubble)) return [this.F.sheet, r + (Math.floor(this.ph * 1.8) % 3 ? 2 : 0)];
     if (this.todo === 'work' && this.roam && L && !this.near()) return [life, r + 2 + Math.floor(this.ph * (this.F.beat || 1.1)) % 2];
     return [this.F.sheet, r + Math.floor(this.ph * 0.9) % 2];
   }
   draw() { const a = this.gone ? clamp(1.8 - this.gone, 0, 1) : 1; if (a <= 0) return; const [sh, p] = this.look(); SPR.draw(sh, p, this.x - game.cam, this.y, this.face, this.s, { native: -1, alpha: a, sy: 1 + (this.moving ? 0 : Math.sin(this.ph * 2.2) * 0.008) }); }
-  drawBubble() {
+  drawBubble() { if (!this.seen) return;
     if (!this.bubble) return; const b = this.bubble, x = this.x - game.cam, y = this.head()[1] - 58; ctx.font = "15px 'Noto Serif KR'"; const w = ctx.measureText(b.text).width + 22, bx = clamp(x - w / 2, 8, W - w - 8); ctx.globalAlpha = Math.min(1, b.t * 6, (3.4 - b.t) * 3);
     ctx.fillStyle = 'rgba(233,223,198,0.95)'; ctx.fillRect(bx, y - 15, w, 30); ctx.beginPath(); ctx.moveTo(x - 7, y + 14); ctx.lineTo(x + 7, y + 14); ctx.lineTo(x, y + 23); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.strokeRect(bx + 2, y - 13, w - 4, 26); ctx.fillStyle = INK; ctx.fillText(b.text, bx + w / 2, y + 1); ctx.globalAlpha = 1;
   }
@@ -1454,8 +1478,8 @@ class Inn {
     ctx.fillStyle = 'rgba(233,223,198,0.8)'; ctx.fillRect(20, 16, 220, 36); ctx.fillStyle = INK; ctx.font = "18px 'Noto Serif KR'"; ctx.fillText('잔월객잔', 74, 35); ctx.font = "15px 'Noto Serif KR'"; item('silver', 146, 34, 30); ctx.fillText(g.meta.ink, 190, 35);
     ctx.fillStyle = 'rgba(233,223,198,0.8)'; ctx.fillRect(248, 16, 262, 36);
     PIECES.forEach((P, i) => { const x = 270 + i * 62; seal(P, x, 34, 14); ctx.fillStyle = INK; ctx.font = "16px 'Noto Serif KR'"; ctx.fillText(g.meta.pieces[P.id] || 0, x + 26, 35); });
-    if (!g.tut) for (const f of this.folk) { const h = f.head(), on = f === n; if (!on && Math.abs(f.x - g.hero.x) > 210) continue; ctx.font = "14px 'Noto Serif KR'"; const nm = CAST[f.id].name, w = ctx.measureText(nm).width + 16; ctx.fillStyle = on ? RED : 'rgba(23,23,25,0.62)'; ctx.fillRect(h[0] - g.cam - w / 2, h[1] - 36, w, 22); ctx.fillStyle = CREAM; ctx.fillText(nm, h[0] - g.cam, h[1] - 24); }
-    if (!g.tut) for (const f of this.folk) if (g.questOpen(f.id)) { const q = f.head(), y = q[1] - 52 + Math.sin(performance.now() / 300 + f.x) * 3; ctx.fillStyle = '#8a6a1e'; ctx.beginPath(); ctx.arc(q[0] - g.cam, y, 15, 0, 7); ctx.fill(); ctx.strokeStyle = CREAM; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = CREAM; ctx.font = "12px 'Noto Serif KR'"; ctx.fillText('부탁', q[0] - g.cam, y + 1, 24); }
+    if (!g.tut) for (const f of this.folk) { const h = f.head(), on = f === n; if (!f.seen) continue; if (!on && Math.abs(f.x - g.hero.x) > 210) continue; ctx.font = "14px 'Noto Serif KR'"; const nm = CAST[f.id].name, w = ctx.measureText(nm).width + 16; ctx.fillStyle = on ? RED : 'rgba(23,23,25,0.62)'; ctx.fillRect(h[0] - g.cam - w / 2, h[1] - 36, w, 22); ctx.fillStyle = CREAM; ctx.fillText(nm, h[0] - g.cam, h[1] - 24); }
+    if (!g.tut) for (const f of this.folk) if (g.questOpen(f.id) && f.seen) { const q = f.head(), y = q[1] - 52 + Math.sin(performance.now() / 300 + f.x) * 3; ctx.fillStyle = '#8a6a1e'; ctx.beginPath(); ctx.arc(q[0] - g.cam, y, 15, 0, 7); ctx.fill(); ctx.strokeStyle = CREAM; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = CREAM; ctx.font = "12px 'Noto Serif KR'"; ctx.fillText('부탁', q[0] - g.cam, y + 1, 24); }
     if (!g.tut) for (const f of this.folk) if (f !== n && !g.questOpen(f.id)) f.drawBubble();
     const dx = PANEL - 96 - g.cam, q = Math.sin(performance.now() / 260) * 5; if (dx < W + 60) { ctx.fillStyle = RED; ctx.font = "19px 'Noto Serif KR'"; const t = CHAPTERS[this.next].name, w = ctx.measureText(t).width + 40; ctx.fillRect(Math.min(dx, W - w / 2 - 12) - w / 2, 214, w, 34); ctx.fillStyle = CREAM; ctx.fillText(t + ' ▶', Math.min(dx, W - w / 2 - 12), 232); ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(dx + q, 262); ctx.lineTo(dx + 24 + q, 276); ctx.lineTo(dx + q, 290); ctx.fill(); }
     ctx.restore();
@@ -1571,6 +1595,7 @@ class Game {
   perks(name) { return this.meta.perks.filter(p => p === name).length; }
   get maxhp() { return 100 + this.meta.hpLv * 10 + this.perks('hp') * 10; }
   loadImg(n) { return this.imgs[n] ? Promise.resolve() : load('img/' + n + '.webp').then(im => { if (im) this.imgs[n] = im; }); }
+  tidy(def) { const a = chapterAssets(def, this.meta.costume), K = new Set([...a.imgs, ...names, ...INKS]); SPR.keepOnly(a.sheets); for (const n of Object.keys(this.imgs)) if (!K.has(n)) delete this.imgs[n]; SPR.revive(); for (const n of a.imgs) this.loadImg(n); }
   prepare(ch) { return this.prepareDef(CHAPTERS[ch]); }
   prepareDef(d) { const a = chapterAssets(d, this.meta.costume); return Promise.all([SPR.ensure(a.sheets), ...a.imgs.map(n => this.loadImg(n))]); }
   // 장 시작: 그림을 다 받은 뒤 시작하고, 다음 장 그림은 뒤에서 미리 받는다
@@ -1617,7 +1642,7 @@ class Game {
     this.prepareDef(d).then(() => { this.mode = 'play'; this.startChapter(-1, d); });
   }
   startChapter(ch, def = CHAPTERS[ch]) {
-    this.stage = new Stage(ch, this.imgs, def); this.endless = def.endless ? new Endless(this) : null; this.cs = { t: 0, hits: 0, yh: 0, breaks: this.stats.breaks }; this.fx = new FX(); this.ai = new Director(); this.projectiles = []; this.items = []; SPR.clearSkins();
+    this.stage = new Stage(ch, this.imgs, def); this.endless = def.endless ? new Endless(this) : null; this.cs = { t: 0, hits: 0, yh: 0, breaks: this.stats.breaks }; this.fx = new FX(); this.ai = new Director(); this.projectiles = []; this.items = []; SPR.clearSkins(); this.tidy(def);
     const keepG = this.hero && !this.freshRun ? this.hero.gauge : 0; this.freshRun = false; this.hero = new Hero(180, 430, this.heroHp, keepG, this.meta.costume, this.maxhp);
     this.enemies = []; this.cam = 0; this.freeze = 0; this.flash = 0; this.shk = 0; this.cut = null; this.slow = 0; this.time = 0; this.hint = null; this.hintT = 0; this.combo.peak = 0;
     this.level = levelOf(def.lv !== undefined ? def.lv : Math.max(0, ch), this.hard); this.sideOver = false; this.refillT = 0; this.revived = false; if (!def.side) this.side = null;
@@ -1931,7 +1956,7 @@ class Game {
     // 중간 보스 뒤 대화는 남은 적까지 다 쓰러진 뒤에 나온다
     if (this.owed && this.stage.remaining(this.owed.panel) === 0 && (this.owed.t += rdt) > 0.6 && (this.folk.filter((f, i) => !f.come(this.hero, i)).length === 0 || this.owed.t > 5)) { this.owed = null; this.tell('mid', () => this.folk.forEach(f => f.leave())); }
     if (this.side) { this.watchGoal(rdt); if (this.mode !== 'play') return; }
-    for (const e of this.enemies) e.update(dt);
+    for (const e of this.enemies) e.update(dt); SPR.watch(this.enemies.filter(e => !e.dead && Math.abs(e.x - this.hero.x) < W), rdt);
     for (const p of this.projectiles) p.update(dt); this.projectiles = this.projectiles.filter(p => p.life > 0);
     const p = this.stage.panelOf(this.hero.x);
     if (p < this.stage.last && !this.stage.borders[p].broken && this.stage.remaining(p) === 0 && this.hero.x > this.stage.panelX(p + 1) - 60) this.stage.breakBorder(p, 260, false);
@@ -2127,7 +2152,7 @@ Promise.all([...names.map(n => load('img/' + n + '.webp')), fetch(fresh('img/spr
   const loop = now => { const raw = Math.min(0.05, (now - last) / 1000); avg += (raw - avg) * 0.1; const dt = Math.abs(raw - avg) < 0.012 ? raw * 0.25 + avg * 0.75 : raw; if (game.mode === 'play') meter.frame(now - last); last = now; try { game.update(dt); game.draw(); meter.shown(); } catch (e) { console.error(e); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   // 다른 앱으로 넘어가거나 전화가 오면 바로 멈추고 소리를 끈다. 돌아오면 멈춤 화면에서 이어 한다
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { game.pause(); sound.suspend(); } else sound.resume(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { game.pause(); sound.suspend(); } else { sound.resume(); setTimeout(() => SPR.revive(), 200); } });
   addEventListener('pagehide', () => { game.pause(); sound.suspend(); });
 });
 })();
