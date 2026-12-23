@@ -27,7 +27,8 @@ function brush(a, b, w0, w1, col) {   // 끝이 둥근 붓 획
 // ================= 자세 그림 =================
 // 시트 칸 번호(0부터): 주인공 / 적 공통 배치
 const BODY = 0.9, REACH = 0.93;   // 인물 크기와 팔 닿는 거리 비율(맵이 넓어 보이게 10% 축소)
-const STRIDE = 22;   // 달리기 한 칸당 이동 거리(px) — 발이 땅에서 미끄러지지 않게 거리로 넘김
+const RUN = 365, RUN_Y = 215;   // 걷는 빠르기는 하나다. 중간에 빨라지지 않는다
+const STRIDE = 29;   // 달리기 한 칸당 이동 거리(px) — 발이 땅에서 미끄러지지 않게 거리로 넘김
 const HP = { idle: 0, run: [1, 2, 3, 2], wind: 4, jab: 5, cross: 6, kick: 7, crouch: 8, upper: 9, tuck: 10, airkick: 11, hurt: 12, knock: 13, lie: 14, palm: 15 };
 // 이동 시트(heroM): 100 + 칸 번호. 없으면 FALLBACK_M의 기존 자세로 대신함
 const MP = { run: [100, 101, 102, 103, 104, 105, 106, 107], take: 108, rise: 109, apex: 110, fall: 111, land: 112, back: 113, dash: 114, dive: 115 };
@@ -110,7 +111,7 @@ class Sprites {
   }
 }
 // 웹 주소로 열 때는 판 번호를 붙여, 휴대폰에 남은 옛 파일 대신 새 파일을 받게 한다
-const BUILD = '12.22-차', fresh = src => /github\.io$/.test(location.hostname) ? src + '?v=' + encodeURIComponent(BUILD) : src;
+const BUILD = '12.23-가', fresh = src => /github\.io$/.test(location.hostname) ? src + '?v=' + encodeURIComponent(BUILD) : src;
 const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = fresh(src); });
 
 // ================= 질감 =================
@@ -211,6 +212,7 @@ class Meter {
 const meter = new Meter();
 
 // ================= 입력 =================
+const STICK = 52;
 class Input {
   constructor() {
     this.move = { x: 0, y: 0 }; this.events = []; this.holding = false; this.holdT = 0; this.stick = null; this.pad = null; this.keys = {};
@@ -255,7 +257,7 @@ class Input {
     if (this.holding) this.holdT += dt; for (const b of PADS) b.lit = Math.max(0, b.lit - dt);
     let x = 0, y = 0; const k = this.keys;
     if (k.ArrowLeft || k.KeyA) x -= 1; if (k.ArrowRight || k.KeyD) x += 1; if (k.ArrowUp || k.KeyW) y -= 1; if (k.ArrowDown || k.KeyS) y += 1;
-    if (this.stick) { const dx = this.stick.x - this.stick.ox, dy = this.stick.y - this.stick.oy, m = Math.hypot(dx, dy); if (m > 8) { x = dx / Math.max(m, 46); y = dy / Math.max(m, 46); } }
+    if (this.stick) { const dx = this.stick.x - this.stick.ox, dy = this.stick.y - this.stick.oy, m = Math.hypot(dx, dy); if (m > (this.stick.on ? 9 : 14)) { this.stick.on = true; x = dx / m; y = dy / m; if (Math.abs(y) < 0.26) { y = 0; x = Math.sign(x); } if (m > STICK) { this.stick.ox += dx * (1 - STICK / m); this.stick.oy += dy * (1 - STICK / m); } } else this.stick.on = false; }
     const m = Math.hypot(x, y); this.move = m > 1 ? { x: x / m, y: y / m } : { x, y };
   }
   // 누르는 순간 바로 친다(손을 뗄 때까지 기다리지 않음). 이어서 밀면 그 기술로 바뀌고, 0.22초 넘게 누르면 뗄 때 모아치기
@@ -375,8 +377,9 @@ class Actor {
 // ================= 주인공 =================
 const SWIPES = new Set(['up', 'down', 'fwd', 'back']);
 const BRANCH = { up: ['y_up', '승룡추'], down: ['y_down', '진천각'], fwd: ['y_fwd', '관천보'], back: ['y_back', '회선각'] };
+const MOVING = new Set(['idle', 'walk', 'air', 'land']);
 class Hero extends Actor {
-  constructor(x, y, hp = 100, gauge = 0, sheet = 'hero', maxhp = 100) { super(sheet, x, y, 0.66); this.yh = 0; this.breath = null; this.yhBest = 0; this.kinds = new Set(); this.formNo = -1; this.used = {}; this.yhStep = 0; this.maxhp = maxhp; this.hp = Math.min(hp, maxhp); this.gauge = gauge; this.inv = 0; this.airHits = 0; this.chain = null; this.grace = 0; this.buffer = null; this.mv = null; this.walkT = 0; this.stackReady = false; this.counterReady = false; }
+  constructor(x, y, hp = 100, gauge = 0, sheet = 'hero', maxhp = 100) { super(sheet, x, y, 0.66); this.yh = 0; this.breath = null; this.yhBest = 0; this.kinds = new Set(); this.formNo = -1; this.used = {}; this.yhStep = 0; this.maxhp = maxhp; this.hp = Math.min(hp, maxhp); this.gauge = gauge; this.inv = 0; this.airHits = 0; this.chain = null; this.grace = 0; this.buffer = null; this.mv = null; this.walkT = 0; this.mvx = 0; this.mvy = 0; this.stackReady = false; this.counterReady = false; }
   get air() { return this.z > 1 || this.vz > 0; }
   get form() { return FORMS[Math.max(0, this.formNo)]; }
   heal(n) { this.hp = Math.min(this.maxhp, this.hp + n); }
@@ -432,20 +435,17 @@ class Hero extends Actor {
       const hang = this.state === 'attack' ? 0.32 : 1; this.vz -= GRAV * hang * dt; this.z += this.vz * dt;
       if (this.z <= 0) { this.z = 0; this.vz = 0; this.airHits = 0; if (this.moveKey === 'spike' && this.state === 'attack') g.spikeLand(this); if (this.state === 'attack' || this.state === 'air') { this.setState('land'); game.fx.dust(this.x, this.y); } }
     }
+    if (!MOVING.has(this.state)) { this.mvx = 0; this.mvy = 0; }
     switch (this.state) {
       case 'idle': case 'walk': case 'air': case 'land': {
         const mv = inp.move;
         if (Math.abs(mv.x) > 0.2) this.face = mv.x > 0 ? 1 : -1;
-        // 이동: 바로 340으로 걷고, 같은 방향을 0.35초 넘게 누르면 0.3초에 걸쳐 470까지 빨라진다. 출발·정지는 짧게 가감속
-        const dirX = Math.abs(mv.x) > 0.2 ? Math.sign(mv.x) : 0;
-        if (dirX && dirX === this.runDir) this.runT = (this.runT || 0) + dt; else { this.runDir = dirX; this.runT = 0; }
-        const boost = clamp(((this.runT || 0) - 0.35) / 0.3, 0, 1), sp = this.air ? 300 : 340 + boost * 130;
-        this.mvx = (this.mvx || 0) + (mv.x * sp - (this.mvx || 0)) * Math.min(1, dt * (mv.x ? 14 : 18));
-        const ox = this.x, oy = this.y;
-        this.x += this.mvx * dt; this.y += mv.y * 210 * dt;
+        // 출발은 약 0.12초, 정지는 약 0.07초. 멈추는 동안에도 발은 걷는 그림이라 미끄러져 보이지 않는다
+        const go = mv.x || mv.y, k = 1 - Math.exp(-dt * (go ? 20 : 34)), still = this.state === 'land' && this.t < 0.09 && !this.air;
+        this.mvx = still ? 0 : this.mvx + (mv.x * (this.air ? 300 : RUN) - this.mvx) * k; this.mvy = still ? 0 : this.mvy + (mv.y * RUN_Y - this.mvy) * k;
+        this.x += this.mvx * dt; this.y += this.mvy * dt;
         if (this.air) this.state = 'air';
-        else if (this.state === 'land' && this.t < 0.09) { this.x = ox; this.y = oy; }
-        else { const w = Math.hypot(mv.x, mv.y) > 0.2; if (w && this.state !== 'walk') this.walkT = 0; this.state = w ? 'walk' : 'idle'; if (w) this.walkT += Math.hypot(this.x - ox, (this.y - oy) * 1.3); }
+        else if (!still) { const v = Math.hypot(this.mvx, this.mvy * 1.3), w = go || v > 70; if (w && this.state !== 'walk') this.walkT = 0; this.state = w ? 'walk' : 'idle'; if (w) this.walkT += v * dt; else this.mvx = this.mvy = 0; }
         if (this.buffer && this.air) { const b = this.buffer; this.buffer = null; this.handle(b); }
         break;
       }
@@ -530,7 +530,7 @@ class Hero extends Actor {
   pose() {
     const t = this.t;
     switch (this.state) {
-      case 'walk': return [MP.run[Math.floor(this.walkT / (STRIDE * (1 + clamp(Math.abs(this.mvx || 0) - 340, 0, 130) / 340))) % 8], 0];
+      case 'walk': return [MP.run[Math.floor(this.walkT / STRIDE) % 8], 0];
       case 'air': return [this.t < 0.07 && this.vz > 0 ? MP.take : this.vz > 260 ? MP.rise : this.vz > -260 ? MP.apex : MP.fall, 0];
       case 'land': return [MP.land, 0];
       case 'dodge': return [MP.back, 0];
@@ -1939,7 +1939,7 @@ class Game {
     if (!this.midShown && p === midPanel(this.stage.def)) { const mb = this.enemies.find(e => e.K.mid && !e.dead); this.midShown = true; if (mb) { this.fx.banner('중간 보스', mb.K.title); sound.bossWarn(); } }
     if (!this.bossShown && p === this.stage.last) { this.bossShown = true; const bc = this.stage.def.bossCut, b = this.enemies.find(e => e.K === KINDS[this.stage.def.boss]); if (bc && this.imgs[bc[0]]) { this.cutin(bc[0], bc[1]); this.afterCut = () => this.tell('boss'); } else { if (b) this.fx.banner(b.K.title.split(' ').pop(), b.K.title); this.tell('boss'); } }
     const [x0, x1] = this.stage.heroBounds();
-    this.cam += (clamp(this.hero.x - W * 0.42, x0, x1 - W) - this.cam) * Math.min(1, rdt * 6);
+    this.cam += (clamp(this.hero.x - W * 0.42, x0, x1 - W) - this.cam) * (1 - Math.exp(-rdt * 8));
   }
   draw() {
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
@@ -2122,8 +2122,9 @@ Promise.all([...names.map(n => load('img/' + n + '.webp')), fetch(fresh('img/spr
   const costume = (store.get('meta', {}) || {}).costume || 'hero';
   await SPR.ensure(chapterAssets(CHAPTERS[0], costume).sheets);
   game = new Game(imgs); window.__game = game; for (const n of INKS) game.loadImg(n);
-  let last = performance.now();
-  const loop = now => { const dt = Math.min(0.05, (now - last) / 1000); if (game.mode === 'play') meter.frame(now - last); last = now; try { game.update(dt); game.draw(); meter.shown(); } catch (e) { console.error(e); } requestAnimationFrame(loop); };
+  // 휴대폰은 화면 간격이 들쭉날쭉해 걸음이 떨려 보인다. 평균 간격 쪽으로 다듬는다(합계 시간은 같다)
+  let last = performance.now(), avg = 1 / 60;
+  const loop = now => { const raw = Math.min(0.05, (now - last) / 1000); avg += (raw - avg) * 0.1; const dt = Math.abs(raw - avg) < 0.012 ? raw * 0.25 + avg * 0.75 : raw; if (game.mode === 'play') meter.frame(now - last); last = now; try { game.update(dt); game.draw(); meter.shown(); } catch (e) { console.error(e); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   // 다른 앱으로 넘어가거나 전화가 오면 바로 멈추고 소리를 끈다. 돌아오면 멈춤 화면에서 이어 한다
   document.addEventListener('visibilitychange', () => { if (document.hidden) { game.pause(); sound.suspend(); } else sound.resume(); });
