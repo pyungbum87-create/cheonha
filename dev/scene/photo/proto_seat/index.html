@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자리 소동 맛보기</title>
+<meta name="claude:search" content="탄탄 동네 소동의 새 놀이를 시험하는 6판짜리 맛보기 게임. 귀여운 동네 친구들을 옆자리나 앞뒤 자리로 밀어 바꾸면 버릇 때문에 소동이 번지고, 모두 웃게 만든 뒤 셔터를 눌러 단체사진을 찍는 자리 배치 퍼즐이다. 한국어와 중국어를 고를 수 있다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=ZCOOL+KuaiLe&display=swap">
+<style>
+:root{color-scheme:light;--red:#c9392f;--deep:#8f2019;--paper:#fff6e4;--gold:#f6b62c;--ink:#4d2413;--wood:#a9683a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--red)}
+body{margin:0;min-height:100svh;background:radial-gradient(120% 60% at 50% 0,#e35a45,var(--red) 70%);color:var(--ink);font:17px/1.45 Jua,"ZCOOL KuaiLe","Apple SD Gothic Neo","PingFang SC","Malgun Gothic",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+#app{width:min(100%,500px);margin:auto;padding:10px 12px 16px;display:grid;gap:9px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="app">
+<style>
+#top{display:flex;gap:8px;align-items:stretch}
+#top button{background:var(--paper);border-radius:14px;min-width:48px;min-height:48px;padding:0 10px;box-shadow:0 3px 0 #0003}
+#name{flex:1;color:#fff;display:grid;align-content:center;line-height:1.15}
+#name h1{margin:0;font-size:21px;font-weight:400;word-break:keep-all}#name span{font-size:15px;color:#ffe2b0}
+#levels{display:flex;gap:6px;justify-content:center}
+#levels button{flex:1;max-width:56px;height:44px;border-radius:12px;background:#0003;color:#fff}
+#levels button[aria-current=true]{background:var(--gold);color:var(--ink)}#levels button:disabled{opacity:.45;cursor:default}
+#levels small{display:block;font-size:13px;line-height:.9;color:#ffd35c;letter-spacing:-1px}#levels [aria-current=true] small{color:var(--deep)}
+</style>
+<header id="top"><div id="name"><h1 id="title"></h1><span id="sub"></span></div><button id="snd" aria-label="소리"></button><button id="lang"></button><button id="albumB"></button></header>
+<nav id="levels"></nav>
+<style>
+#stage{position:relative;aspect-ratio:1;width:min(100%,max(280px,calc(100svh - 306px)));margin:auto;border-radius:22px;overflow:hidden;border:5px solid var(--paper);background:#e9b27a center/cover;box-shadow:0 6px 0 #0003;touch-action:none}
+#stage.shake{animation:shake .32s}@keyframes shake{25%{transform:translate(-5px,4px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,2px)}}
+.bench{position:absolute;left:4%;right:4%;top:76%;height:9%;border-radius:10px;background:linear-gradient(#c98249,#a4602f 60%,#8a4d23);box-shadow:0 5px 8px #4a1d0755;z-index:9}
+.c{position:absolute;padding:0;background:none;transform:translate(-50%,0);transition:left .3s cubic-bezier(.4,0,.3,1.25),bottom .3s cubic-bezier(.4,0,.3,1.25);touch-action:none}
+.c img{display:block;width:100%;pointer-events:none;-webkit-user-drag:none;transform-origin:50% 100%;filter:drop-shadow(0 3px 2px #4a1d0744)}
+.c.idle img{animation:breathe 2.6s ease-in-out infinite;animation-delay:var(--d)}@keyframes breathe{50%{transform:scale(1.02,.975)}}
+.c.hop img{animation:hop .36s}@keyframes hop{40%{transform:translateY(-34%) rotate(7deg)}}
+.c.thud img{animation:thud .36s}@keyframes thud{30%{transform:translateY(-12%)}60%{transform:scale(1.18,.78)}}
+.c.joy img{animation:joy .5s infinite alternate ease-out}@keyframes joy{to{transform:translateY(-14%)}}
+.c.drag{transition:none;filter:brightness(1.07)}
+.c.no img{animation:no .3s}@keyframes no{25%{transform:translateX(-6%)}75%{transform:translateX(6%)}}
+.b{position:absolute;transform:translate(-50%,-100%);background:#fff;border-radius:12px;padding:3px 9px 2px;font-size:clamp(13px,3.7vw,16px);line-height:1.2;white-space:nowrap;z-index:60;pointer-events:none;box-shadow:0 2px 0 #4a1d0733}
+.b::after{content:"";position:absolute;left:50%;top:99%;border:6px solid #0000;border-top-color:#fff;transform:translateX(-50%)}
+.boom{position:absolute;transform:translate(-50%,-50%);z-index:70;font-size:38px;color:#fff;-webkit-text-stroke:7px var(--red);paint-order:stroke;pointer-events:none;animation:boom .6s forwards}@keyframes boom{0%{transform:translate(-50%,-50%) scale(.3)}30%{transform:translate(-50%,-50%) scale(1.25) rotate(-6deg)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
+.spot{position:absolute;width:24%;height:8%;transform:translate(-50%,50%);border-radius:50%;border:4px dashed #fff;background:#fff5;z-index:8;pointer-events:none}.spot.on{background:var(--gold);border-style:solid}.spot.f{z-index:12}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:90}#flash.go{animation:fl .5s}@keyframes fl{0%{opacity:1}}
+#count{position:absolute;inset:0;z-index:80;display:grid;place-items:center;background:#0000;padding:0;color:#fff}
+#count b{font-size:84px;font-weight:400;-webkit-text-stroke:12px var(--red);paint-order:stroke}#count i{position:absolute;width:44%;aspect-ratio:1;border:7px solid var(--gold);border-radius:50%}#count i+i{border-color:#fff}
+#tip{position:absolute;left:3%;right:3%;top:3%;background:var(--paper);border-radius:14px;padding:8px 10px;z-index:75;display:flex;gap:10px;align-items:center;line-height:1.25;text-align:start;font-size:16px;word-break:keep-all;box-shadow:0 3px 0 #0003}#tip img{width:50px;height:50px;object-fit:contain;flex:none}
+</style>
+<section id="stage" aria-label="단체사진 무대"></section>
+<style>
+#order{display:flex;gap:10px;align-items:center;background:var(--paper);border-radius:14px;padding:6px 12px;min-height:46px;line-height:1.2}
+#order img{width:36px;height:36px;object-fit:contain;flex:none}#order p{margin:0;flex:1;word-break:keep-all}#order b{font-weight:400;color:var(--red);white-space:nowrap}
+#tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#tools button{background:var(--paper);border-radius:14px;min-height:46px;box-shadow:0 3px 0 #0003}#tools button:disabled{opacity:.5}
+#shoot{background:var(--gold);border-radius:18px;min-height:62px;font-size:24px;box-shadow:0 5px 0 #b87a0b}#shoot small{display:block;font-size:14px;line-height:1}#shoot.ready{animation:pulse .7s infinite alternate}@keyframes pulse{to{transform:scale(1.03);background:#ffd35c}}
+#tools button:active,#shoot:active{translate:0 3px;box-shadow:none}
+</style>
+<div id="order"></div>
+<div id="tools"><button id="undo"></button><button id="hint"></button><button id="again"></button></div>
+<button id="shoot"></button>
+</main>
+<style>
+#veil{position:fixed;inset:0;background:#3b0d08d9;z-index:100;overflow:auto;display:grid;place-items:center;padding:16px}
+#card{width:min(100%,400px);display:grid;gap:12px;text-align:center;color:#fff}#card h2{margin:0;font-size:28px;font-weight:400;line-height:1.15}#card p{margin:0;color:#ffe2b0}
+.photo{background:#fffdf6;color:var(--ink);padding:10px 10px 8px;border-radius:4px;box-shadow:0 10px 24px #0006;text-align:center}
+#card>.photo{transform:rotate(-2deg);animation:drop .35s}@keyframes drop{0%{transform:translateY(-40px) rotate(6deg);opacity:0}}
+.photo .shot{position:relative;aspect-ratio:1;overflow:hidden;background:center/cover}.photo .shot .bench{box-shadow:none}.photo .shot .c{transition:none;cursor:default}
+.photo figcaption{padding-top:7px;font-size:20px;line-height:1.2}
+.stars{font-size:36px;line-height:1;color:var(--gold)}.stars i{font-style:normal;color:#fff4}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.row button,.one{background:var(--paper);color:var(--ink);border-radius:14px;min-height:52px;padding:4px 8px}.row .main,.one.main{background:var(--gold)}
+#grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}#grid .photo{padding:6px 6px 5px;margin:0}#grid figcaption{font-size:15px}#grid .none .shot{background:#e8d8c0;display:grid;place-items:center;font-size:40px;color:#b79a78}
+figure{margin:0}#log{white-space:pre-line;background:#0003;border-radius:12px;padding:10px 14px;text-align:start;font-size:15px}
+</style>
+<div id="veil" hidden><div id="card" role="dialog" aria-modal="true"></div></div>
+<script src="rules.js"></script><script src="game.js"></script>
+</body></html>
