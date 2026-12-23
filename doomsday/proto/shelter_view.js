@@ -4,7 +4,7 @@
   const { RULES, colX } = DXS, { W, SKIN } = KIT, COL = id => RULES.guns[id].color, N = RULES.cols;
   class ShelterView {
     constructor(s) {
-      this.s = s; this.id = 'shelter'; this.title = '쉘터: 끌어서 막기'; this.Game = DXS.Game; this.drag = null; this.other = ['열차 시험판도 해 보기', 'train.html'];
+      this.s = s; this.id = 'shelter'; this.title = '쉘터: 끌어서 막기'; this.Game = DXS.Game; this.drag = null;
       this.how = ['앞줄에 놓은 무기만 쏴요. 끌어서 옮기세요', '같은 무기끼리 겹치면 합체!', '합치면 세지만 지키는 줄이 비어요'];
       this.why = { boss: '부장님이 쉘터에 들어왔어요', office: '빈 줄로 좀비가 들어왔어요', box: '택배 좀비를 못 막았어요', riot: '방패 좀비를 못 막았어요. 센 무기가 필요해요' };
       this.on = {

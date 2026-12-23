@@ -30,6 +30,11 @@
     cannon(c, s) { c.beginPath(); c.arc(0, 0, s * 0.4, 0, 7); c.fill(); },
     flame(c, s) { c.beginPath(); c.moveTo(0, -s * 0.48); c.lineTo(s * 0.44, s * 0.36); c.lineTo(-s * 0.44, s * 0.36); c.closePath(); c.fill(); },
   };
+  const HUE = { r: '#ff5a4a', b: '#4f9dff', y: '#ffd23d', g: '#5fd06a', p: '#b57bff' };
+  const MARK = {                                   // 색마다 무늬도 다르게 → 색을 구분 못 해도 알아봄
+    r(c, s) { c.arc(0, 0, s * 0.8, 0, 7); }, b(c, s) { c.rect(-s * 0.72, -s * 0.72, s * 1.44, s * 1.44); }, y(c, s) { c.moveTo(0, -s); c.lineTo(s, s * 0.8); c.lineTo(-s, s * 0.8); c.closePath(); },
+    g(c, s) { c.moveTo(0, -s * 1.1); c.lineTo(s * 0.95, 0); c.lineTo(0, s * 1.1); c.lineTo(-s * 0.95, 0); c.closePath(); }, p(c, s) { c.rect(-s, -s * 0.32, s * 2, s * 0.64); c.rect(-s * 0.32, -s, s * 0.64, s * 2); },
+  };
   const SKIN = { office: '#8fd15a', box: '#4fb7a8', riot: '#5b78d6' };
   class Stage {
     constructor(canvas) { this.cv = canvas; this.c = canvas.getContext('2d'); this.snd = new Sound(); this.parts = []; this.texts = []; this.beams = []; this.shake = 0; this.stop = 0; this.red = 0; this.H = 700; this.resize(); addEventListener('resize', () => this.resize()); }
@@ -70,6 +75,12 @@
       c.fillStyle = '#14161f'; c.beginPath(); c.arc(x - r * 0.35, y - r * 0.05, r * 0.16, 0, 7); c.arc(x + r * 0.35, y - r * 0.05, r * 0.16, 0, 7); c.fill(); c.fillRect(x - r * 0.35, y + r * 0.35, r * 0.7, r * 0.16);
       if (z.life < 1 && z.maxHp > 20) { c.fillStyle = '#14161f'; c.fillRect(x - r, y - r - 8, r * 2, 5); c.fillStyle = '#ff5a4a'; c.fillRect(x - r, y - r - 8, r * 2 * z.life, 5); }
     }
+    mark(id, x, y, s, col) { const c = this.c; c.save(); c.translate(x, y); c.fillStyle = col || 'rgba(20,22,31,.85)'; c.beginPath(); MARK[id](c, s); c.fill(); c.restore(); }
+    /* 색깔 좀비: 이마에 무늬 */
+    face(id, x, y, r, t, o) {
+      const c = this.c; o = o || {}; if (o.hop !== false) y -= Math.abs(Math.sin(t * 5 + x)) * 3; c.fillStyle = o.flash ? '#fff' : HUE[id]; c.strokeStyle = '#14161f'; c.lineWidth = o.hard ? 5 : 2.5; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+      this.mark(id, x, y - r * 0.42, r * 0.27); c.fillStyle = '#14161f'; c.beginPath(); c.arc(x - r * 0.38, y + r * 0.14, r * 0.15, 0, 7); c.arc(x + r * 0.38, y + r * 0.14, r * 0.15, 0, 7); c.fill(); c.fillRect(x - r * 0.32, y + r * 0.46, r * 0.64, r * 0.15);
+    }
     boss(b, x, y, t, angry) {
       const c = this.c, s = b.size * 0.5, wob = Math.sin(t * 5) * 3; c.lineWidth = 4; c.strokeStyle = '#14161f'; c.fillStyle = b.flash > 0 ? '#fff' : angry ? '#e0483c' : '#9a5bd0';
       c.beginPath(); c.roundRect(x - s, y - s * 0.85 + wob, s * 2, s * 1.7, 24); c.fill(); c.stroke();
@@ -104,5 +115,5 @@
       s.fx(dt); this.v.draw(this.g, dt, this.state);
     }
   }
-  window.KIT = { Stage, Runner, Store, W, SKIN };
+  window.KIT = { Stage, Runner, Store, W, SKIN, HUE };
 })();
