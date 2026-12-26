@@ -69,7 +69,7 @@ function startMonth(first){
   if (G.dead){ G.phase = 'succession'; return; }
   const forced = EVENTS.some(e => e.forced && !(G.done[e.id] && !e.rep) && roleOk(e) && e.forced());
   if (!first && (forced || (Math.random() < .3 && mi()-G.lastEvent >= 2))){ if (pickEvent()){ G.lastEvent = mi(); return; } }
-  G.phase = 'act'; if (G.pfac) dataClean();
+  G.phase = 'act'; dataClean();
   if (G.role==='officer' && !G.dirOfferAt && lordOf()){ G.dirOffer = dirOffers(); G.dirOfferAt = mi(); G.dirSeen = 0; }
   queueCouncil();
 }
