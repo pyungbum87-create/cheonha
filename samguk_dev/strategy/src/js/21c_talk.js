@@ -232,6 +232,7 @@ function councilRuler(){
 }
 // 상소 처리
 const CN = {
+  tribeRule: (k, how) => TribeCity.rule(k, how), emp: (k, a) => Emperor.choose(k, a), annal: (id, yes) => Annals.adopt(id, yes),
   relMed(a, b){ if (!spend(200)) return '금이 모자라 중재하지 못했다.'; nrelAdd(a, b, 40); G.npair[rkey(a, b)] = 'calm'; for (const x of [a, b]) person(x).loy = clamp(person(x).loy + 2); return JF(`${person(a).n}과(와) ${person(b).n}이(가) 마지못해 손을 맞잡았다.`); },
   relSide(w, l){ person(w).loy = clamp(person(w).loy + 8); person(l).loy = clamp(person(l).loy - 12); nrelAdd(w, l, -10); return `${person(w).n}의 손을 들어 주었다. ${person(l).n}의 얼굴이 굳었다.`; },
   relSep(id, o){ const p = person(id), cs = citiesOf(G.pfac).filter(c => c.id!==p.city && c.id!==person(o).city); for (const F of frontsOf(G.pfac)){ const S = frState(F.id); S.gens = S.gens.filter(g => g!==id); for (const r in S.r||{}) if (S.r[r]===id) S.r[r] = null; }

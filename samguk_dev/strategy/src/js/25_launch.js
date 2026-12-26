@@ -65,7 +65,8 @@ function adGold(){ // 그때 처지에 맞는 군자금: 군주는 한 달 수�
   let g = G.role==='ruler' ? Math.max(300, (G.lastIncome||300)*1.2) : G.role==='officer' ? 250 + G.rank*120 : 250;
   return Math.round(g * dif().adMul / 50) * 50;
 }
-function adDay(){ const d = new Date().toISOString().slice(0,10); if (!META.ad || META.ad.d!==d) META.ad = { d, n:0 }; return META.ad; }
+/* 하루의 경계는 그 기기의 자정 00:00 (2026-12-26: 전에는 세계표준시라 한국에서 아침 9시에 바뀌었음) */
+function adDay(){ const t = new Date(), d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; if (!META.ad || META.ad.d!==d) META.ad = { d, n:0 }; return META.ad; }
 const adLeft = () => Math.max(0, adCapNow() - adDay().n);
 /* 상황 광고: 후원(금)과 따로 센다. 위급할 때 원군, 행동력이 바닥났을 때, 싸움에 졌을 때 */
 const AD_CAPS = { aid:6, ap:6, rally:6 };
@@ -109,7 +110,7 @@ function adOfferClaim(){
 }
 function adAsk(){
   const o = adOffer(), L = adLeft();
-  const bg = sheet(`<h3>군자금이 모자랄 때</h3><p class="small muted">광고를 보면 후원자가 금을 보낸다. 횟수는 날마다 다시 찬다.</p>
+  const bg = sheet(`<h3>군자금이 모자랄 때</h3><p class="small muted">광고를 보면 후원자가 금을 보낸다. 횟수는 날마다 밤 12시(00:00)에 다시 찬다.</p>
     <button class="mad" id="aqGold" ${L > 0 ? '' : 'disabled'}><span class="mg">금</span><span class="grow"><b>군자금 +${fmt(adGold())}</b><small>광고 보기 · 오늘 ${L}/${adCapNow()}</small></span><span class="mplay">▶</span></button>
     ${o ? `<button class="mad" id="aqOffer"><span class="mg">${o.k==='ap' ? '행' : '병'}</span><span class="grow"><b>${o.t}</b><small>${o.s} · 광고 보기 · 오늘 ${adLeftS(o.k)}회</small></span><span class="mplay">▶</span></button>` : ''}
     <p class="tiny muted">위급할 때(성이 적거나 금이 바닥날 때)는 원군 요청, 행동력이 다 떨어지면 밤샘 일, 싸움에 지면 패잔병 수습 광고가 따로 열린다.</p>

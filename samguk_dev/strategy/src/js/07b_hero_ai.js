@@ -73,7 +73,7 @@ class LateCheck {
   /** 0~1.5: 최고 난이도에서 그대 땅이 넓을수록 커진다 */
   static pressure(){
     const late = dif().late || 0; if (!late || !G.pfac || G.role!=='ruler') return 0;
-    return late*clamp((citiesOf(G.pfac).length/CITY_RAW.length - .15)/.35, 0, 1.5);
+    return late*clamp((TribeCity.held(G.pfac)/CITY_RAW.length - .15)/.35, 0, 1.5);
   }
   static touches(fid){ return !!G.pfac && citiesOf(fid).some(c => c.adj.some(a => city(a).owner===G.pfac)); }
   /** AI 성 병력 회복 배율 (그대와 맞닿은 세력만) */

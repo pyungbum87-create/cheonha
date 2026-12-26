@@ -54,7 +54,7 @@ function drawOverlay(W) {
     for (let k = OFX.length - 1; k >= 0; k--) { const F = OFX[k], p = (now - F.t0) / F.dur; if (p >= 1) { OFX.splice(k, 1); continue; } const [fx, fy] = w2s(F.x, F.y); fxDraw(c, F.k, fx, fy, (F.w0 + (F.w1 - F.w0) * p) * cam.z, F.rot, 1 - p * p); }
     for (let k = DNUM.length - 1; k >= 0; k--) { const D = DNUM[k], p = (now - D.t0) / 650; if (p >= 1) { DNUM.splice(k, 1); continue; } if (!D.v) continue; const [nx, ny] = w2s(D.x, D.y); const sz = (D.big ? 20 : 15) * (p < 0.15 ? 1 + (0.15 - p) * 4 : 1);
       c.font = `bold ${sz | 0}px sans-serif`; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = `rgba(0,0,0,${1 - p})`; c.fillStyle = D.big ? `rgba(255,190,70,${1 - p})` : `rgba(255,255,255,${1 - p})`; const yy = ny - p * 26; c.fillText(D.v, nx + D.dx, yy); }
-    const hi = W.heroI, U = CFG.units.hero, hp = W.alive[hi] ? Math.max(0, W.hp[hi] / U.hp) : 0;
+    const hi = W.heroI, U = CFG.units.hero, hp = W.alive[hi] ? Math.min(1, Math.max(0, W.hp[hi] / (W.hpStart && W.def.ext ? Math.max(U.hp, W.hpStart[0] || 0) : U.hp))) : 0;
     { const y = topH + 4, rr = (x, yy, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, yy, w, h, r) : c.rect(x, yy, w, h); }; /* 2026-12-04 A안: 유리판 위 장수 체력 */
       rr(10, y, 186, 24, 12); c.fillStyle = "rgba(20,23,28,.8)"; c.fill(); c.strokeStyle = "rgba(255,255,255,.14)"; c.lineWidth = 1; c.stroke();
       c.font = "bold 12px sans-serif"; c.textAlign = "left"; c.fillStyle = "#f4f1ea"; c.fillText("나", 20, y + 16.5);

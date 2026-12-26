@@ -20,7 +20,7 @@ function monthStep(ff){
           if (c.troops < cap) c.troops += Math.round(g.l*1.2);
           if (c.dev<10 && Math.random() < ((g.g||g.i)-30)/1800*(hasT(g,'chise')?1.4:1)){ c.dev++; news(`${c.n} 태수 ${g.n}의 다스림으로 개발도가 ${c.dev}(으)로 올랐다.`, false, true); }
         } else if (c.gov && c.gov!==G.pid && (!g || !active(g) || g.fac!==f.id || g.city!==c.id)) c.gov = null;
-      } else if (c.troops < cap) c.troops = Math.min(cap, c.troops + Math.round(c.dev*30*dif().grow*HeroAI.grow(f)*LateCheck.grow(f)*HistoryDirector.grow(f)));
+      } else if (c.troops < cap) c.troops = Math.min(cap, c.troops + Math.round(c.dev*30*dif().grow*HeroAI.grow(f)*LateCheck.grow(f)*HistoryDirector.grow(f)*Emperor.grow(f)));
     }
     if (f.id===pr) continue;
     aiRally(f);
@@ -95,7 +95,7 @@ function monthStep(ff){
     }
   }
   for (const f of Object.values(G.facs)) for (const k of Object.keys(f.ally)){ f.ally[k]--; if (f.ally[k]<=0) delete f.ally[k]; }
-  if (!ff && G.pfac && G.role==='ruler' && citiesOf(G.pfac).length>=Math.round(CITY_RAW.length*(.4 - dif().ai*.1)) && !(G.coalition > mi())){
+  if (!ff && G.pfac && G.role==='ruler' && TribeCity.held(G.pfac)>=Math.round(CITY_RAW.length*(.4 - dif().ai*.1)) && !(G.coalition > mi())){
     const rest = aliveFacs().filter(f => f.id!==G.pfac && citiesOf(f.id).length);
     if (rest.length>=2){ for (const a of rest) for (const b of rest) if (a!==b){ a.ally[b.id] = 24; } G.coalition = mi()+30;
       news(`그대의 세력이 커지자 ${rest.map(f=>facName(f.id)).join(', ')}이(가) 손을 잡고 연합을 맺었다!`, true, true); }
@@ -227,7 +227,7 @@ function tryExile(of, lost, ff){
   const hh = HistoryDirector.host(of, lost);
   if (hh){ F.guest = { host:hh[0], city:hh[1], until:201*12 + 10 }; r.fac = of; for (const p of npcs()) if (p.fac===of && !p.army) p.city = hh[1];
     if (!ff) news(`${J(r.n,'이')} ${J(lost.n,'을')} 잃고 ${facName(hh[0])}에게 몸을 의탁했다. 다시 일어설 때를 기다린다.`, true, false); return true; }
-  for (let d = 0; d < 3 && !dest; d++){ const nq = []; for (const id of q) for (const a of city(id).adj){ if (seen.has(a)) continue; seen.add(a); const c = city(a); if (!c.owner && !G.armies.some(x => x.to===a && x.state==='siege')){ dest = c; break; } nq.push(a); } q = nq; }
+  for (let d = 0; d < 3 && !dest; d++){ const nq = []; for (const id of q) for (const a of city(id).adj){ if (seen.has(a)) continue; seen.add(a); const c = city(a); if (!c.owner && !c.tribe && !G.armies.some(x => x.to===a && x.state==='siege')){ dest = c; break; } nq.push(a); } q = nq; }
   if (!dest){
     // 빈 땅이 없으면 다른 세력에 몸을 의탁해 때를 기다린다 (최대 4년)
     if (heroFac(of) < .5 || (F.guest && !HistoryDirector.keep(of))) return false;
@@ -248,7 +248,7 @@ function tryExile(of, lost, ff){
 function guestStep(f, ff){
   if (Math.random() > .05) return;
   const seen = new Set([f.guest.city]); let q = [f.guest.city], dest = null;
-  for (let d = 0; d < 4 && !dest; d++){ const nq = []; for (const id of q) for (const a of city(id).adj){ if (seen.has(a)) continue; seen.add(a); const c = city(a); if (!c.owner || c.owner!==G.pfac && c.troops < 2500 && c.owner!==f.guest.host && !allied(f.id, c.owner)){ dest = c; break; } nq.push(a); } q = nq; }
+  for (let d = 0; d < 4 && !dest; d++){ const nq = []; for (const id of q) for (const a of city(id).adj){ if (seen.has(a)) continue; seen.add(a); const c = city(a); if (!c.owner && !c.tribe || c.owner && c.owner!==G.pfac && c.troops < 2500 && c.owner!==f.guest.host && !allied(f.id, c.owner)){ dest = c; break; } nq.push(a); } q = nq; }
   if (!dest) return;
   const r = person(f.ruler); delete f.guest;
   transferCity(dest, f.id, 4000 + dest.dev*500, true); dest.morale = 85;
@@ -372,12 +372,12 @@ function aiWar(f, ff){
     if (!srcs.length) continue;
     const avail = srcs.reduce((a,s)=>a+spare(s, f.id), 0);
     const def = t.troops * (1 + t.wall/400) * 1.1 * (t.owner ? lastStand(t.owner) : 1) + (t.owner ? t.adj.map(city).filter(x => x.owner===t.owner).reduce((a,x)=>a+x.troops*.25, 0)*B.s : 0);
-    const big = !ff && G.pfac && citiesOf(G.pfac).length>=Math.round(CITY_RAW.length*.35);
+    const big = !ff && G.pfac && TribeCity.held(G.pfac)>=Math.round(CITY_RAW.length*.35);
     const ai = dif().ai, mine = totalTroops(f.id), theirs = t.owner ? totalTroops(t.owner) : 0;
     const weak = t.owner ? clamp(mine/Math.max(1, theirs) - 1, 0, 1.5) : .5;   // 약한 세력일수록
     const cut = t.adj.filter(a => city(a).owner===t.owner).length <= 1 ? 1 : 0; // 고립된 성일수록 (원군이 못 온다)
     const val = 1 + B.s*((t.dev-5)/20 + (t.owner && citiesOf(t.owner).length===1 ? .2 : 0));
-    const score = avail/def * val * (t.owner ? 1 : 1.4) * (!ff && t.owner===G.pfac ? (big ? 1.3 : smallP() ? .55*(mi() - (G.flags.rStart ?? -99) < 12 ? .5 : 1) : .9) : 1) * LateCheck.vsPlayer(t) * HistoryDirector.pull(f.id, t) * (1 + ai*(.25*weak + .25*cut)) * rnd(1 - .15*(1-ai*.6), 1 + .15*(1-ai*.6));
+    const score = avail/def * val * (t.owner ? 1 : t.tribe ? .7 : 1.4) * (!ff && t.owner===G.pfac ? (big ? 1.3 : smallP() ? .55*(mi() - (G.flags.rStart ?? -99) < 12 ? .5 : 1) : .9) : 1) * LateCheck.vsPlayer(t) * HistoryDirector.pull(f.id, t) * (1 + ai*(.25*weak + .25*cut)) * rnd(1 - .15*(1-ai*.6), 1 + .15*(1-ai*.6));
     if (score > AI_THRESH*dif().thr*(1 + B.s*.08) && (!best || score > best.score)) best = { t, srcs, score };
   }
   if (!best) return;

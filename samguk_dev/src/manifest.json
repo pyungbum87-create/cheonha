@@ -17,6 +17,7 @@
  "sim/named_skills.js",
  "sim/crowd_calm.js",
  "sim/passive_skills.js",
+ "sim/schemes.js",
  "sim/officers.js",
  "sim/battlefield.js",
  "sim/fleet.js",

@@ -35,31 +35,58 @@ const CORPS = {
 };
 for (const k in CORPS) CORPS[k].k = k;
 const TI = { plain:0, mountain:1, river:2 };
-/* 2026-12-09 부족마다 본채(성채)가 있다: 수비 병력(tr)과 주인(own: 없음 = 독립 · 세력 id = 그 세력에 흡수됨) */
-const tribeCap = id => TRIBES[id].str*200;
-function tribeSt(id){ G.tribes = G.tribes || {}; if (!G.tribes[id]){ const r = G.pfac && fac(G.pfac) ? fac(G.pfac).ruler : null; G.tribes[id] = { rel: (TRIBES[id].friend[r] || 0), vas:0 }; } const S = G.tribes[id]; if (S.tr==null){ S.tr = tribeCap(id); S.own = null; } return S; }
-const tribeOwn = id => { const o = tribeSt(id).own; return o && fac(o) && fac(o).alive ? o : null; };
+/* 2026-12-26 부족의 본거지는 지도 위의 진짜 성이다(사장님 "부족도 일반 성처럼"): 출진·공성·계략·태수·내정·대형 사업이 모두 다른 성과 같다.
+   주인이 없으면 독립한 부족. 천하통일은 원래의 47성만 센다(부족 성은 덤). [성 id, 이름, x, y, 개발도, 지형, 닿은 성] */
+const TRIBE_CITY = { wuhuan:['t_wuhuan','유성',149,12,3,'plain',['yp','bp']], xiongnu:['t_xiongnu','미직',71,34,2,'plain',['jny','sd']], qiang:['t_qiang','황중',12,52,3,'plain',['ww','ts','ad']],
+  nanman:['t_nanman','운남',17,143,3,'mountain',['jg','jzh']], shanyue:['t_shanyue','임력',127,99,2,'mountain',['kj','yz']], wuling:['t_wuling','오계',61,109,2,'mountain',['wl','ll','jz']] };
+for (const T of Object.values(TRIBE_CITY)) TERRAIN[T[0]] = T[5];
+class TribeCity {
+  static of(id){ return city(TRIBE_CITY[id][0]); }
+  static cap(id){ return TRIBES[id].str*200; }
+  /** 새 판·옛 저장에 부족 성이 없으면 만든다. 옛 저장의 본채 병력·주인을 이어받는다 */
+  static ensure(){
+    for (const [k, [id, n, x, y, dev, , adj]] of Object.entries(TRIBE_CITY)){ if (G.cities[id]) continue;
+      const S = (G.tribes||{})[k], own = S && S.own && G.facs[S.own] && G.facs[S.own].alive ? S.own : null;
+      const c = G.cities[id] = { id, n, tribe:k, x, y, dev, adj:[...adj], owner:own, troops: S && S.tr ? S.tr : TribeCity.cap(k), gov:null, wall:0, pool:dev*400, morale:100 };
+      c.wall = maxWall(c); for (const a of adj) if (!G.cities[a].adj.includes(id)) G.cities[a].adj.push(id); }
+  }
+  /** 천하통일·점유율에 세는 성 (부족 성 제외) */
+  static held(f){ return citiesOf(f).filter(c => !c.tribe).length; }
+  /** 독립한 부족을 이끌고 성을 지키는 이름난 우두머리 (그 성에 재야로 있을 때) */
+  static chief(c){ if (!c.tribe || c.owner) return null; const L = Object.keys(TRIBES[c.tribe].friend).filter(g => TRIBES[c.tribe].friend[g] >= 90).map(person).filter(p => active(p) && p.fac==='free' && !p.army && p.id!==G.pid); return L[0] || null; }
+  /** 성 주인이 바뀐 뒤: 힘으로 빼앗은 부족 성은 한 해 동안 술렁인다. 군주라면 다스릴 방법을 고른다 */
+  static taken(c, of, nf, peace){
+    const T = TRIBES[c.tribe], S = tribeSt(c.tribe); S.vas = 0;
+    if (!nf) return;
+    if (!peace) c.unrest = mi() + 12; else delete c.unrest;
+    if (nf!==G.pfac){ if (G.pfac && visible(c.id)) news(`${facName(nf)}이(가) ${T.n}의 땅 ${J(c.n,'을')} 차지했다. ${CORPS[T.corps].n}을(를) 쓸 수 있다.`, true, false); return; }
+    S.rel = Math.max(S.rel, peace ? 70 : 10); if (G.role!=='ruler' || peace) return;
+    talkQ({ title:`${T.n} 평정`, bg:'bg_camp', lines:[[null, `${T.n}의 본거지 ${c.n}에 우리 깃발이 올랐다. 대인이 칼을 바치고 처분을 기다린다.`]], choices:[
+      { t:'직접 다스린다', sub:'일반 성처럼 태수·내정 가능 · 한 해 동안 세금 절반, 민란 위험', cn:'tribeRule', arg:c.tribe, arg2:'own' },
+      { t:'대인을 다시 세우고 조공을 받는다', sub:'성은 돌려줌 · 5년 동안 달마다 금 60 · 약탈 없음 · 병종 사용', cn:'tribeRule', arg:c.tribe, arg2:'vas' } ] });
+  }
+  static rule(k, how){
+    const c = TribeCity.of(k), T = TRIBES[k], S = tribeSt(k); if (c.owner!==G.pfac || how!=='vas') return `${J(c.n,'을')} 직접 다스리기로 했다.`;
+    const back = citiesOf(G.pfac).filter(x => x.id!==c.id).sort((a, b) => dist(a.id, c.id) - dist(b.id, c.id))[0]; if (!back) return `돌아갈 성이 없어 ${J(c.n,'을')} 직접 다스리기로 했다.`;
+    const n = Math.round(c.troops*.6); for (const p of peopleIn(c.id, G.pfac)) p.city = back.id; if (G.city===c.id && !G.inArmy){ G.city = back.id; me().city = back.id; }
+    back.troops += n; transferCity(c, null, Math.max(3000, c.troops - n), true); S.vas = 60; S.rel = Math.max(S.rel, 60); delete c.unrest;
+    return `${T.n}의 대인이 엎드려 절했다. 5년 동안 조공을 바치기로 했다.`; }
+  /** 부족 성의 한 달: 독립한 본거지는 병력·성벽이 천천히 돌아오고, 억지로 빼앗은 성은 수비가 얇으면 일어난다 */
+  static month(){
+    for (const k of Object.keys(TRIBE_CITY)){ const c = TribeCity.of(k); if (!c) continue;
+      if (!c.owner){ if (!besieged(c.id)){ c.troops = Math.max(c.troops, Math.min(TribeCity.cap(k), Math.round(c.troops + TribeCity.cap(k)*.02))); c.wall = Math.min(maxWall(c), c.wall + 3); c.morale = Math.min(100, (c.morale??100) + 5); } continue; }
+      if (!(c.unrest >= mi())){ delete c.unrest; continue; }
+      if (c.troops < 3500 && !peopleIn(c.id, c.owner).length && !besieged(c.id) && Math.random() < .12){ const f = c.owner; transferCity(c, null, 6000, true); if (f===G.pfac) tribeSt(k).rel = -20;
+        news(`${TRIBES[k].n}이(가) 들고일어나 ${J(c.n,'을')} 되찾았다. 수비가 얇은 틈을 노린 것이다.`, f===G.pfac, f===G.pfac); } }
+  }
+}
+function tribeSt(id){ G.tribes = G.tribes || {}; if (!G.tribes[id]){ const r = G.pfac && fac(G.pfac) ? fac(G.pfac).ruler : null; G.tribes[id] = { rel: (TRIBES[id].friend[r] || 0), vas:0 }; } const S = G.tribes[id]; return S; }
+const tribeOwn = id => { const c = TribeCity.of(id), o = c && c.owner; return o && fac(o) && fac(o).alive ? o : null; };
 const tribeAlly = id => { const T = tribeSt(id); return T.rel >= 60 || T.vas > 0 || tribeOwn(id)===G.pfac; };
 function tribeFriendOf(fid, tid){ if (fid===G.pfac) return tribeAlly(tid); const o = tribeOwn(tid); if (o) return o===fid; const f = fac(fid); return !!(f && (TRIBES[tid].friend[f.ruler]||0) >= 50); }
-/* 2026-12-14 지도 위 본채 자리: 부족 땅(성들) 가운데에서 지도 바깥쪽(변방)으로 조금 밀어낸 곳 */
-function tribeSpot(id){ const H = TRIBES[id].home.map(city).filter(Boolean); if (!H.length) return null;
-  let x = H.reduce((a, c) => a + c.x, 0)/H.length, y = H.reduce((a, c) => a + c.y, 0)/H.length; const dx = x - MAP_W/2, dy = y - MAP_H/2, d = Math.hypot(dx, dy) || 1;
-  x += dx/d*11; y += dy/d*11; return { x: clamp(x, 8, MAP_W - 8), y: clamp(y, 10, MAP_H - 6) }; }
-/* 지도에 그릴 본채 표시(누르면 부족·속국 창) */
-function tribeMapSvg(){ let o = '';
-  for (const [id, T] of Object.entries(TRIBES)){ const P = tribeSpot(id); if (!P) continue; const S = tribeSt(id), ow = tribeOwn(id), col = ow ? facColor(ow) : "#7a5a3a", w = 14, lw = T.n.length*3.4 + 8;
-    o += `<g class="citybtn" data-tribe="${id}" role="button" tabindex="0" aria-label="${T.n} 본채">` + icoS(P.x, P.y, `<rect x="${f1(P.x-7)}" y="${f1(P.y-9)}" width="14" height="14" fill="transparent"/>
-      <image href="art/ui/map_camp.webp" xlink:href="art/ui/map_camp.webp" x="${f1(P.x-w/2)}" y="${f1(P.y-w*.82)}" width="${w}" height="${f1(w*.82)}"/>
-      <rect x="${f1(P.x-lw/2)}" y="${f1(P.y+.6)}" width="${f1(lw)}" height="4.6" rx="2.3" fill="${col}" opacity=".95"/>
-      <text x="${f1(P.x)}" y="${f1(P.y+4)}" text-anchor="middle" font-size="3" font-weight="800" fill="#fff" font-family="Pretendard, sans-serif">${T.n}${ow===G.pfac ? ' ★' : ''}</text>`) + '</g>'; }
-  return o; }
-/* 부족 본채와 닿은 성(그 부족 땅이거나 그 옆) */
-const tribeTouch = (id, fid) => citiesOf(fid).filter(c => TRIBES[id].home.includes(c.id) || c.adj.some(a => TRIBES[id].home.includes(a)));
-/* 흡수: 부족이 그 세력의 깃발 아래로 들어간다. 본채 병력 절반이 가장 가까운 성으로 합류 */
-function tribeJoin(id, fid, why){ const S = tribeSt(id), T = TRIBES[id], c = tribeTouch(id, fid).sort((a, b) => b.troops - a.troops)[0]; S.own = fid; S.vas = 0;
-  if (c){ const n = Math.round(S.tr*.5); c.troops += n; S.tr -= n; }
-  if (fid===G.pfac){ S.rel = Math.max(S.rel, 70); news(`${T.n}이(가) 우리 깃발 아래 들어왔다${c ? ` · ${c.n}에 병사 합류` : ''}. ${why}`, true, true); }
-  else if (G.pfac && (tribeTouch(id, G.pfac).length || visible(T.home[0]))) news(`${T.n}이(가) ${facName(fid)}에게 흡수되었다. ${facName(fid)}이(가) ${CORPS[T.corps].n}을(를) 쓸 수 있다.`, true, false); }
+/* 귀부: 부족이 스스로 그 세력의 깃발 아래로 들어간다 → 성을 통째로 넘긴다 */
+function tribeJoin(id, fid, why){ const T = TRIBES[id], c = TribeCity.of(id); transferCity(c, fid, c.troops, true, true);
+  if (fid===G.pfac) news(`${T.n}이(가) 우리 깃발 아래 들어왔다. ${J(c.n,'을')} 얻었다. ${why}`, true, true); }
 function corpsAvail(fid){
   const f = fac(fid); if (!f) return [];
   const L = Object.keys(CORPS).filter(k => { const c = CORPS[k]; if (c.any) return false; const byR = (c.rulers||[]).includes(f.ruler), byG = (c.gens||[]).some(g => { const p = G.people[g]; return p && p.alive!==false && p.fac===fid; }), byT = c.tribe ? tribeFriendOf(fid, c.tribe) : false;
@@ -72,7 +99,7 @@ Object.assign(TRIBES.wuhuan, { gl:'오' }); TRIBES.xiongnu.gl = '흉'; TRIBES.qi
 const CORPS_V = { zhishu:'heavy', hubao:'cav', baima:'cav', xiliang:'cav', wuhuan:'cav', qiang:'cav', xiongnu:'cav', feixiong:'cav', xiang:'eleph', qingzhou:'heavy', baier:'heavy', daji:'heavy', xianzhen:'heavy', tengjia:'heavy', huangjin:'heavy', xiandeng:'ranged', jiefan:'ranged', shanyue:'ranged', wuling:'ranged', wudang:'ranged' };
 // 어느 싸움에서든 그 세력의 정예 병종이 나온다: 전선에 둔 병종이 먼저, 없으면 그 땅에 가장 맞는 병종
 function battleCorps(B, fid){
-  if (!fid || !fac(fid)) return null; const L = corpsAvail(fid); if (!L.length) return null; const ti = TI[TERRAIN[B.to] || 'plain'] || 0;
+  { const c = city(B.to); if (!fid && c && c.tribe && !c.owner) return TRIBES[c.tribe].corps; } if (!fid || !fac(fid)) return null; const L = corpsAvail(fid); if (!L.length) return null; const ti = TI[TERRAIN[B.to] || 'plain'] || 0;
   if (fid===G.pfac){ const F = frontsOf(G.pfac).find(f => f.my.includes(B.to) || f.foe.includes(B.to)), k = F && frState(F.id).corps; if (k && L.includes(k)) return k; }
   return L.slice().sort((a, b) => CORPS[b].p[ti] - CORPS[a].p[ti])[0];
 }
@@ -84,14 +111,15 @@ const corpsHold = (c, terr, oppI) => !c ? 1 : c.fire && oppI >= 85 ? 1.2 : terr=
 const corpsPush = (c, terr, oppI) => !c ? 1 : c.fire && oppI >= 85 ? .9 : c.p[TI[terr]];
 // 부족의 한 달: 약탈·원군·관계 변화
 function tribeStep(ff){
+  TribeCity.month();
   if (ff || SIM) return;
   for (const [id, T] of Object.entries(TRIBES)){
-    const S0 = tribeSt(id); S0.tr = Math.min(tribeCap(id), Math.round(S0.tr + tribeCap(id)*.02)); /* 본채 병력은 천천히 다시 모인다 */
-    if (S0.own && (!tribeOwn(id) || !tribeTouch(id, S0.own).length)){ const was = S0.own; S0.own = null; if (was===G.pfac) news(`${T.n}과(와) 닿은 땅을 잃자 ${T.n}이(가) 다시 독립했다.`, true, true); }
-    if (tribeOwn(id)===G.pfac){ if (Math.random() < .25){ const near = tribeTouch(id, G.pfac)[0], n = Math.round(rnd(600, 1200)); if (near && S0.tr > n){ S0.tr -= n; near.troops += n; news(`우리 부족 ${T.n}이(가) 병사 ${fmt(n)}을 ${near.n}에 보냈다.`, false, true); } } continue; }
-    /* 다른 세력이 부족을 흡수: 부족 땅과 닿고 병력이 본채의 3배 넘는 세력, 달마다 조금씩 */
-    if (!S0.own && S0.vas <= 0){ const fs = aliveFacs().filter(f => f.id!==G.pfac && tribeTouch(id, f.id).length && totalTroops(f.id) > S0.tr*3);
-      for (const f of fs) if (Math.random() < .006 + ((T.friend[f.ruler]||0) > 0 ? .01 : 0)){ tribeJoin(id, f.id, ''); break; } }
+    const S0 = tribeSt(id), C0 = TribeCity.of(id);
+    if (tribeOwn(id)===G.pfac) continue;
+    /* 다른 세력에 스스로 귀부: 부족 성과 닿고 병력이 본거지의 3배 넘는 세력, 달마다 조금씩 */
+    if (!C0.owner && S0.vas <= 0 && !besieged(C0.id)){ const fs = aliveFacs().filter(f => f.id!==G.pfac && C0.adj.some(a => city(a).owner===f.id) && totalTroops(f.id) > C0.troops*3);
+      for (const f of fs) if (Math.random() < .004 + ((T.friend[f.ruler]||0) > 0 ? .012 : 0)){ tribeJoin(id, f.id, ''); break; } }
+    if (S0.vas > 0 && G.role==='ruler') G.gold += 60;
     const homes = T.home.map(city), mine = homes.filter(c => c.owner===G.pfac);
     if (G.pfac && (G.role==='ruler' || G.role==='officer')){
       const S = tribeSt(id); if (S.vas > 0) S.vas--; if (S.rel > 0 && S.vas<=0 && Math.random() < .5) S.rel--; if (S.rel < 0 && Math.random() < .3) S.rel++;
@@ -106,12 +134,12 @@ function tribeStep(ff){
     if (others.length && Math.random() < .06){ const c = pick(others); c.troops = Math.round(c.troops*.92); if (visible(c.id)) news(`${T.n}이(가) ${facName(c.owner)}의 ${c.n}을(를) 약탈했다.`, false, false); }
   }
 }
-const tribeNear = id => { const T = TRIBES[id]; return G.pfac && citiesOf(G.pfac).some(c => T.home.includes(c.id) || c.adj.some(a => T.home.includes(a))); };
+const tribeNear = id => !!G.pfac && TribeCity.of(id).adj.some(a => city(a).owner===G.pfac);
 /* 귀부 권유: 관계 70 이상 + 금 600 → 대인이 받아들이면 흡수 */
-function tribeAbsorb(id){ const T = TRIBES[id], S = tribeSt(id), R = me(); if (tribeOwn(id)===G.pfac) return; if (S.rel < 70) return toast('관계가 70은 되어야 귀부를 권할 수 있다.', [], true); if (!spend(600)) return toast('금 600과 행동력이 필요하다.', [], true);
-    if (Math.random() < clamp(.3 + (S.rel - 70)/60 + R.c/400 - (tribeOwn(id) ? .25 : 0), .1, .85)){ Snd.sfx('gong'); talkQ({ title:`${T.n}의 귀부`, bg:'bg_camp', lines:[[null, `${T.n}의 대인이 부족 장로들과 사흘을 의논한 끝에 말했다. "그대의 백성이 되겠소."`]] }); tribeJoin(id, G.pfac, '귀부를 받아들였다.'); return toast(`${T.n}을(를) 흡수했다.`, [['흡수', true]]); }
+function tribeAbsorb(id){ const T = TRIBES[id], S = tribeSt(id), R = me(); if (tribeOwn(id)) return; if (S.rel < 70) return toast('관계가 70은 되어야 귀부를 권할 수 있다.', [], true); if (!spend(600)) return toast('금 600과 행동력이 필요하다.', [], true);
+    if (Math.random() < clamp(.3 + (S.rel - 70)/60 + R.c/400, .1, .85)){ Snd.sfx('gong'); talkQ({ title:`${T.n}의 귀부`, bg:'bg_camp', lines:[[null, `${T.n}의 대인이 부족 장로들과 사흘을 의논한 끝에 말했다. "그대의 백성이 되겠소."`]] }); tribeJoin(id, G.pfac, '귀부를 받아들였다.'); return toast(`${T.n}을(를) 흡수했다.`, [['흡수', true]]); }
     S.rel -= 10; Snd.sfx('bad'); return toast(`${T.n}의 장로들이 반대했다. "우리는 우리 땅의 주인이오."`, [['관계 -10', false]], true); }
-const TRIBE_EXTRA = { absorb: tribeAbsorb };
+const TRIBE_EXTRA = { absorb: tribeAbsorb, subdue: id => { const c = TribeCity.of(id); G.sel = c.id; G.panel = true; toast(`${c.n}의 「출진」을 눌러 다른 성처럼 친다.`); } };
 function tribeAct(id, k){
   if (G.role!=='ruler') return toast('부족과의 교섭은 군주의 일이다.', [], true);
   const T = TRIBES[id], S = tribeSt(id), R = me();
@@ -119,14 +147,6 @@ function tribeAct(id, k){
   if (TRIBE_EXTRA[k]) return TRIBE_EXTRA[k](id);
   if (k==='gift'){ if (!spend(200)) return toast('금 200과 행동력이 필요하다.', [], true); const v = Math.round(rnd(10, 16) + R.c/12); S.rel = clamp(S.rel + v, -100, 100); Snd.sfx('coin'); return toast(`${T.n}의 대인에게 비단과 소금을 보냈다.`, [[`관계 +${v}`, true]]); }
   if (k==='pact'){ if (S.rel < 40) return toast('관계가 40은 되어야 맹약을 맺을 수 있다.', [], true); if (!spend(400)) return toast('금 400과 행동력이 필요하다.', [], true); S.rel = 80; Snd.sfx('gong'); talkQ({ title:`${T.n}과의 맹약`, bg:'bg_camp', lines:[[null, `${T.n}의 대인이 흰 말을 잡아 그 피로 맹세했다. "그대의 적이 곧 우리의 적이다."`]] }); return toast(`${T.n}과 맹약을 맺었다. ${CORPS[T.corps].n}${T.corps2 ? '·' + CORPS[T.corps2].n : ''}을(를) 전선에 둘 수 있다.`, [['맹약', true]]); }
-  if (k==='subdue'){ const base = citiesOf(G.pfac).filter(c => T.home.includes(c.id) || c.adj.some(a => T.home.includes(a))).sort((a, b) => b.troops - a.troops)[0]; if (!base || base.troops < 5000) return toast('부족의 땅 가까운 성에 병력 5천은 있어야 한다.', [], true); if (!spend(0)) return toast('이번 달 행동력이 없다.', [], true);
-    const g = bestGen(base.id, G.pfac) || R, ch = clamp(.5 + ((g.m + g.l)/2 - T.str)/40 + (base.troops - S.tr*.6)/40000, .1, .9);
-    if (Math.random() < ch){ base.troops = Math.round(base.troops*.92); S.tr = Math.round(S.tr*.5); Snd.sfx('win');
-      /* 2026-12-09 본채를 깨뜨린 뒤 대인이 스스로 정한다: 따르면 우리 부족(흡수), 아니면 무릎만 꿇고 세 해 복속 */
-      const follow = Math.random() < clamp(.3 + R.c/300 + S.rel/200 + (tribeOwn(id) ? .1 : 0), .15, .85);
-      if (follow){ talkQ({ title:`${T.n} 토벌`, bg:'bg_field', lines:[[g.id===G.pid ? 'me' : g.id, `${T.n}의 본채를 깨뜨렸습니다.`], [null, `${T.n}의 대인이 칼을 바치며 말했다. "이제부터 그대의 깃발을 따르겠소."`]] }); tribeJoin(id, G.pfac, '대인이 스스로 따르기로 했다.'); return toast(`${T.n}이(가) 우리를 따르기로 했다.`, [['흡수', true]]); }
-      S.own = null; S.vas = 36; S.rel = Math.max(S.rel, 20); talkQ({ title:`${T.n} 토벌`, bg:'bg_field', lines:[[g.id===G.pid ? 'me' : g.id, `${T.n}의 본채를 깨뜨렸습니다. 대인이 무릎은 꿇었으나 깃발 아래 들기는 거부했습니다.`]] }); return toast(`${T.n}을(를) 복속시켰다. 세 해 동안 약탈이 없고 병종을 쓸 수 있다.`, [['복속 36개월', true]]); }
-    base.troops = Math.round(base.troops*.82); S.rel = clamp(S.rel - 30, -100, 100); Snd.sfx('lose'); return toast(`${g.n}의 토벌군이 ${T.n}의 유인에 걸려 크게 졌다.`, [['병력 -18%', false], ['관계 -30', false]], true); }
   if (k==='incite'){ if (S.rel < 20) return toast('관계가 20은 되어야 부탁할 수 있다.', [], true); const tg = T.home.map(city).concat(T.home.flatMap(h => city(h).adj).map(city)).filter(c => c.owner && c.owner!==G.pfac && hostile(G.pfac, c.owner)); if (!tg.length) return toast('부족이 칠 만한 적이 가까이에 없다.', [], true); if (!spend(300)) return toast('금 300과 행동력이 필요하다.', [], true);
     const ef = tg[0].owner; for (const c of tg.filter(c => c.owner===ef).slice(0, 3)) c.troops = Math.round(c.troops*.88); for (const F of frontsOf(G.pfac)) if (F.ef===ef){ const So = frState(F.id); So.p = clamp(So.p + 8, -100, 100); } S.rel -= 5; Snd.sfx('hooves');
     return toast(`${T.n}이(가) ${facName(ef)}의 뒤를 휩쓸었다.`, [['적 병력 -12%', true], [`${facName(ef)} 전선 +8`, true]]); }
@@ -134,9 +154,9 @@ function tribeAct(id, k){
 function openTribes(){
   const rows = Object.entries(TRIBES).map(([id, T]) => { const S = tribeSt(id), near = tribeNear(id), ow = tribeOwn(id), st = ow===G.pfac ? ['우리 부족','gold'] : ow ? [facName(ow) + ' 소속','down'] : S.vas > 0 ? ['복속 ' + S.vas + '개월','up'] : S.rel >= 60 ? ['맹약','gold'] : S.rel >= 20 ? ['우호','up'] : S.rel <= -30 ? ['적대','down'] : ['중립',''];
     const ruler = G.role==='ruler', b = (k, t, sub, dis) => `<button data-ta="${id}:${k}" ${dis || !ruler || !near ? 'disabled' : ''}><b>${t}</b><small>${sub}</small></button>`;
-    return `<div class="trb ${near ? '' : 'far'}"><div class="trart" style="background-image:url(art/tr_${id}.webp)"></div><div class="row" style="gap:10px;align-items:center"><img class="cimg" src="art/u_${T.corps}.webp" alt="" loading="lazy"><div class="grow"><b>${T.n}</b> <span class="chip ${st[1]}">${st[0]}</span><small class="d">${T.d} · 땅: ${T.home.map(h => city(h).n).join('·')}</small><small class="d">🏯 ${T.n} 본채 · 병력 ${fmt(S.tr)}${ow ? ` · ${esc(facName(ow))}의 깃발` : ' · 독립'}</small></div><b class="pv">${S.rel}</b></div>
+    return `<div class="trb ${near ? '' : 'far'}"><div class="trart" style="background-image:url(art/tr_${id}.webp)"></div><div class="row" style="gap:10px;align-items:center"><img class="cimg" src="art/u_${T.corps}.webp" alt="" loading="lazy"><div class="grow"><b>${T.n}</b> <span class="chip ${st[1]}">${st[0]}</span><small class="d">${T.d} · 땅: ${T.home.map(h => city(h).n).join('·')}</small><small class="d">🏯 본거지 ${TribeCity.of(id).n} · 병력 ${fmt(TribeCity.of(id).troops)}${ow ? ` · ${esc(facName(ow))}의 성` : ' · 독립'}</small></div><b class="pv">${S.rel}</b></div>
       <div class="tiny">병종: <b>${CORPS[T.corps].n}</b>${T.corps2 ? ` · <b>${CORPS[T.corps2].n}</b>` : ''} — ${tribeAlly(id) ? '지금 쓸 수 있다' : '맹약(관계 60)이나 복속하면 쓸 수 있다'}</div>
-      ${ow===G.pfac ? '<p class="tiny" style="margin:0">우리 깃발 아래 있다. 약탈이 없고, 가끔 병사를 보내며, 병종을 늘 쓸 수 있다.</p>' : near ? `<div class="thbtns q4">${b('gift','선물','금 200 · 관계 +')}${b('pact','맹약','금 400 · 관계 40 이상', S.rel < 40 || S.rel >= 60)}${b('absorb','귀부 권유','금 600 · 관계 70 이상 · 흡수', S.rel < 70)}${b('subdue','토벌', ow ? '본채를 빼앗는다 · 대인이 따를지 정함' : '병력 5천 · 대인이 따를지 정함')}${b('incite','적을 치게 한다','금 300 · 관계 20 이상', S.rel < 20 || !!ow)}</div>` : '<p class="tiny muted" style="margin:0">우리 땅과 닿아 있지 않다.</p>'}</div>`; }).join('');
+      ${ow===G.pfac ? '<p class="tiny" style="margin:0">우리 성이다. 지도에서 눌러 태수·내정·징병을 다른 성처럼 할 수 있고, 병종을 늘 쓸 수 있다.</p>' : near ? `<div class="thbtns q4">${b('gift','선물','금 200 · 관계 +')}${b('pact','맹약','금 400 · 관계 40 이상', S.rel < 40 || S.rel >= 60)}${b('absorb','귀부 권유','금 600 · 관계 70 이상 · 성을 얻는다', S.rel < 70 || !!ow)}${b('subdue','토벌', '지도에서 출진 · 이기면 성을 얻는다', !!ow && allied(G.pfac, ow))}${b('incite','적을 치게 한다','금 300 · 관계 20 이상', S.rel < 20 || !!ow)}</div>` : '<p class="tiny muted" style="margin:0">우리 땅과 닿아 있지 않다.</p>'}</div>`; }).join('');
   const vs_ = Object.keys(G.vassals||{}).filter(f => fac(f) && fac(f).alive).map(f => { const V = G.vassals[f]; return `<div class="trb"><div class="row" style="gap:10px;align-items:center"><span class="mg" style="--c:${facColor(f)}">속</span><div class="grow"><b>${esc(facName(f))}</b> <span class="chip gold">속국 ${V.m}개월</span><small class="d">성 ${citiesOf(f).length} · 달마다 조공 금 ${citiesOf(f).length*35} · 지금까지 ${fmt(V.sum||0)}. 우리 병력이 그들의 1.3배 아래로 떨어지면 등을 돌린다.</small></div></div><div class="thbtns q4"><button data-va="${f}" ${V.m < 12 ? 'disabled' : ''}><b>병합 권고</b><small>${V.m < 12 ? '한 해 뒤부터' : '싸움 없이 땅을 얻는다'}</small></button></div></div>`; }).join('');
   /* 2026-12-09 전선이 없어도(모두 동맹) 이웃 세력에게 복속을 요구할 수 있게 — 전선 화면에만 있던 버튼을 여기에도 */
   const nbF = G.role==='ruler' && G.pfac ? [...new Set(citiesOf(G.pfac).flatMap(c => c.adj.map(a => city(a).owner)))].filter(f => f && f!==G.pfac && fac(f) && fac(f).alive && !(G.vassals||{})[f]) : [];

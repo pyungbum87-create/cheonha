@@ -71,7 +71,7 @@ function newRegressor(o){
 function histOwnAt(y){ const ys = SCEN_YEARS.filter(v => v<=y); const pick1 = ys.length ? Math.max(...ys) : SCEN_YEARS[0]; const own = {}; for (const [f, cs] of Object.entries(SCEN[pick1].own)) cs.forEach(c => own[c] = f); return own; }
 function histMatch(){
   const a = histOwnAt(G.year), nx = SCEN_YEARS.filter(v => v>G.year), b = nx.length ? histOwnAt(Math.min(...nx)) : a;
-  let n = 0; const cs = allCities(); for (const c of cs){ const o = c.owner || null; if (o===(a[c.id]||null) || o===(b[c.id]||null)) n++; }
+  let n = 0; const cs = allCities().filter(c => !c.tribe); for (const c of cs){ const o = c.owner || null; if (o===(a[c.id]||null) || o===(b[c.id]||null)) n++; }
   return Math.round(n / cs.length * 100);
 }
 function regYear(){
@@ -113,6 +113,7 @@ function histTick(){
     const [id, y, m, n, at, t, who] = e;
     if (y*12+m !== now || G.histDone[id]) continue;
     G.histDone[id] = 1;
+    if (HIST_IF[id] && !HIST_IF[id]()) continue; /* 천자가 있는 곳이 역사와 다르면 그 일은 없다 */
     const ps = who.map(person).filter(Boolean), cs = (e[8]||[]).map(person).filter(Boolean);
     if ((!ps.length && !cs.length) || ps.some(p => !p.alive) || cs.some(p => !p.alive) || match < 45){ if (G.reg && match>=25) news(`원작에서는 이 무렵 「${n}」이 있었다. 이번 천하에서는 그 일이 일어나지 않았다.`, false, true); continue; }
     news(`「${n}」 ${t.split('. ')[0]}.`, true, false);
@@ -192,7 +193,7 @@ function eraShift190(){
     const sr = SEALS[surnameOf(r.n)]; if (sr) G.facs[f].seal = sr;
   }
   for (const c of allCities()){
-    if (hjKeep.includes(c.id) || pfCities.includes(c.id)) continue;
+    if (c.tribe || hjKeep.includes(c.id) || pfCities.includes(c.id)) continue;
     const o = ownerOf[c.id] && G.facs[ownerOf[c.id]].alive ? ownerOf[c.id] : null;
     c.owner = o; c.gov = null; c.morale = 100;
     c.troops = o ? c.dev*1500 + 1500 : c.dev*300 + 700;

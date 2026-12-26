@@ -96,4 +96,10 @@ const a = s.indexOf('/*@@DATA_START@@*/'), b = s.indexOf('/*@@DATA_END@@*/');
 if (a < 0 || b < 0) { console.log('DATA 표시를 찾지 못함'); process.exit(1); }
 s = s.slice(0, a) + block.trimEnd() + s.slice(b + '/*@@DATA_END@@*/'.length);
 fs.writeFileSync(srcF, s);
+// 짧은 열전(data/bios.txt) → js/01b_bios.js. 앞의 *는 연의 속 인물
+const bios = {};
+for (const ln of fs.readFileSync(path.join(root, 'data', 'bios.txt'), 'utf8').split('\n')) { const t = ln.trim(); if (!t || t[0] === '#') continue; const i = t.indexOf('|'); bios[t.slice(0, i)] = t.slice(i + 1); }
+for (const p of people) if (!bios[p.id]) { console.log('열전 없음: ' + p.id); process.exit(1); }
+fs.writeFileSync(path.join(root, 'src', 'js', '01b_bios.js'), '/* 자동 생성: tools/gen_data.js ← data/bios.txt. 직접 고치지 말 것 */\nconst BIOS = ' + JSON.stringify(bios) + ', BIO_EST = new Set(' + JSON.stringify(people.filter(p => p.yearsEstimated).map(p => p.id)) + ');\n' +
+  `const bioHtml = id => { const t = BIOS[id]; if (!t) return ''; const nv = t[0]==='*', r = PEOPLE_DEF.find(x => x[0]===id); return '<div class="bio"><b>열전</b> &nbsp;<span class="tiny muted">' + (r && !BIO_EST.has(id) ? r[2] + '~' + r[3] + '년' : '') + (nv ? ' · 연의 속 인물' : '') + '</span><p class="small">' + esc(nv ? t.slice(1) : t) + '</p></div>'; };\n`);
 console.log(`넣음: 인물 ${rows.length}명, 시나리오 ${Object.keys(scen.scenarios).join('/')}, 세력 ${scen.factions.length}`);

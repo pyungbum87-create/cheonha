@@ -28,7 +28,7 @@ function upkeepParts(){
 const UP_LB = [['troops','병사 군량'],['salary','장수 녹봉(계급)'],['office','관직 녹봉'],['corps','정예 병종'],['works','시설 유지'],['merc','객군'],['leak','국고 넘침(부패)']];
 const hasW = (c, k) => !!(c && c.bld && c.bld[k]);
 const worksUp = fid => citiesOf(fid).reduce((a, c) => a + Object.keys(c.bld||{}).reduce((b, k) => b + (WORKS[k] ? WORKS[k].up : 0), 0), 0);
-const taxW = c => hasW(c, 'si') ? 1.25 : 1;
+const taxW = c => (hasW(c, 'si') ? 1.25 : 1)*(c.unrest >= mi() ? .5 : 1)*Emperor.tax(c);
 function workWhyNot(c, k){ const W = WORKS[k]; if (!W) return '없는 사업';
   if (hasW(c, k)) return '완공됨'; if (c.work) return `${WORKS[c.work.k].n} 공사 중`;
   if (W.need && W.need(c)) return W.need(c);
@@ -70,6 +70,7 @@ function initWorld(sc){
   CITY_RAW.forEach(([id,n,x,y,dev,adj]) => { const o = ownerOf[id] || null;
     G.cities[id] = { id, n, x, y, dev, adj:[...adj], owner:o, troops: o ? dev*1500 + 1500 : dev*300 + 700, gov:null, wall:0, pool:dev*400, morale:100 }; });
   allCities().forEach(c => { c.wall = maxWall(c); c.adj.forEach(a => { if (!G.cities[a].adj.includes(c.id)) G.cities[a].adj.push(c.id); }); });
+  TribeCity.ensure();
   FAC_RAW.forEach(([id,seal,color]) => G.facs[id] = { id, seal, color, ruler:S.rulers[id]||null, alive:!!S.rulers[id], gold:600, ally:{} });
   for (const r of PEOPLE_DEF){
     const [id,n,b,d,m,i,l,c,tr,,ap0] = r;
@@ -90,7 +91,7 @@ function initWorld(sc){
 }
 function activate(ff){
   for (const p of Object.values(G.people)){
-    if (p.active || !p.alive || G.year < p.ap) continue;
+    if (p.active || p.court || !p.alive || G.year < p.ap) continue;
     p.active = true;
     const par = PARENT[p.id] && person(PARENT[p.id]);
     if (par && active(par) && par.fac!=='free' && G.facs[par.fac] && G.facs[par.fac].alive){ p.fac = par.fac; p.city = par.army ? (capitalOf(par.fac) || p.city) : par.city; }

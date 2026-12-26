@@ -61,7 +61,7 @@ function castleIcon(c, sel, adjMe, isMe, hidden){
   if (sel) o += `<rect x="${f1(x-s-2.2)}" y="${f1(y-s*1.6-1.6)}" width="${f1(2*s+4.4)}" height="${f1(s*2.5+3)}" rx="1.4" fill="none" stroke="${INK}" stroke-width=".55"/>`;
   else if (false && adjMe) o += `<rect x="${f1(x-s-1.6)}" y="${f1(y-s*1.6-1.1)}" width="${f1(2*s+3.2)}" height="${f1(s*2.5+2)}" rx="1.2" fill="none" stroke="${INK}" stroke-opacity=".45" stroke-width=".3" stroke-dasharray=".8 .6"/>`;
   if (isMe) o += `<ellipse cx="${x}" cy="${f1(y+s*.75)}" rx="${f1(s+2)}" ry="1.3" fill="#a8822a" opacity=".55"/>`;
-  const kind = !c.owner ? 'map_village' : capitalOf(c.owner)===c.id ? 'map_capital' : TERRAIN[c.id]==='pass' ? 'map_pass' : TERRAIN[c.id]==='river' && c.dev < 7 ? 'map_port' : c.dev >= 6 ? 'map_city' : 'map_town', iw = s*2.9;
+  const kind = !c.owner && c.tribe ? 'map_camp' : !c.owner ? 'map_village' : capitalOf(c.owner)===c.id ? 'map_capital' : TERRAIN[c.id]==='pass' ? 'map_pass' : TERRAIN[c.id]==='river' && c.dev < 7 ? 'map_port' : c.dev >= 6 ? 'map_city' : 'map_town', iw = s*2.9;
   if (c.owner) o += `<ellipse cx="${x}" cy="${f1(y+s*.62)}" rx="${f1(s*1.35)}" ry="${f1(s*.42)}" fill="${roof}" opacity=".55"/>`;
   o += `<image href="art/ui/${kind}.webp" xlink:href="art/ui/${kind}.webp" x="${f1(x-iw/2)}" y="${f1(y-s*1.55)}" width="${f1(iw)}" height="${f1(iw*.82)}" preserveAspectRatio="xMidYMax meet"/>`;
   if (c.owner){ const fy = y-s*.65-4.6; o += `<line x1="${f1(x+s)}" y1="${f1(y-s*.65)}" x2="${f1(x+s)}" y2="${f1(fy)}" stroke="${INK}" stroke-width=".28"/><rect x="${f1(x+s)}" y="${f1(fy)}" width="3.3" height="3.3" rx=".35" fill="${roof}" stroke="${INK}" stroke-width=".18"/><text x="${f1(x+s+1.65)}" y="${f1(fy+2.5)}" text-anchor="middle" font-size="2.45" font-weight="800" fill="#fff" font-family="Gowun Batang, serif">${facFlag(c.owner)}</text>`; }
@@ -69,7 +69,7 @@ function castleIcon(c, sel, adjMe, isMe, hidden){
   if (isMe) o += `<circle cx="${f1(x-s-1)}" cy="${f1(y-s*.9)}" r=".9" fill="#a8822a" stroke="${INK}" stroke-width=".2"/>`;
   const nw = c.n.length*3.1 + 2, ny = y-s*1.65-1.1;
   if (c.owner) o += `<rect x="${f1(x-nw/2)}" y="${f1(ny-3)}" width="${f1(nw)}" height="3.9" rx="1" fill="${roof}" stroke="${isMe?'#a8822a':INK}" stroke-width="${isMe?.5:.2}"/><text class="cname on" x="${x}" y="${f1(ny)}" text-anchor="middle">${c.n}</text>`;
-  else o += `<text class="cname" x="${x}" y="${f1(ny)}" text-anchor="middle"${isMe?' style="fill:#b3352a"':''}>${c.n}</text>`;
+  else o += `<text class="cname" x="${x}" y="${f1(ny)}" text-anchor="middle"${isMe?' style="fill:#b3352a"':''}>${c.tribe ? TRIBES[c.tribe].n + ' ' : ''}${c.n}</text>`;
   o += `<text class="ctp" x="${x}" y="${f1(y+s*.65+2.6)}" text-anchor="middle">${hidden ? '?' : (c.troops/1000).toFixed(1)+'k'}</text>`;
   if (besieged(c.id)) o += `<image class="mkb" href="art/ui/mk_battle.webp" x="${f1(x-s*1.1)}" y="${f1(y-s*2.9)}" width="${f1(s*2.2)}" height="${f1(s*2.2)}"/>`;
   return o;
@@ -172,7 +172,7 @@ function mapSvg(){
     if (G.ambush[c.id] >= mi()) mk += `<text x="${f1(c.x-s-1.8)}" y="${f1(c.y-s*1.1)}" font-size="2.6" fill="#3d7a52">▲</text>`;
     if (mk) o += icoS(c.x, c.y, mk);
   }
-  o += tribeMapSvg(); // 이민족 본채
+  o += Emperor.mapSvg();
   for (const a of G.armies) if (armyVisible(a)) o += armyMark(a);
   const m = mePos(), lab = m.army ? '원정 중' : '내 위치';
   o += `<g pointer-events="none">` + icoS(m.x, m.y, `<circle class="meping" cx="${f1(m.x)}" cy="${f1(m.y)}" r="6.4" fill="none" stroke="#b3352a" stroke-width=".8"/>
@@ -198,8 +198,8 @@ function viewMap(){
     const m = G.mission, pr = missionProg();
     const prog = m.t==='capture'||m.t==='defend' ? (pr?'완료':'') : `${fmt(Math.max(0,pr))}/${fmt(m.goal)}`;
     notes.push(`<button class="note" data-sheet="dirs"><span class="lbl">주공의 명 · ${m.months}개월</span><span class="grow"><b>${esc(missionText(m))}</b> <span class="small muted">${prog}</span></span></button>`);
-  } else if (G.role==='ruler' && G.phase==='act' && !G.inArmy && !G.jail && !cmdOn()){ const h = city(G.city); notes.push(`<div class="hud"><button class="hud-my" data-mycity="1"><span class="mydot">◉</span><b>${h.n}</b><small>행동 ${G.ap}</small><span class="mygo">다스리기</span></button><span class="hud-u">통일 <b>${citiesOf(G.pfac).length}</b>/${UNIFY_N}</span>${frontsOf(G.pfac).length ? `<button class="frsum" id="frList">${frSummary()}</button>` : ''}</div>`); G._hud = 1; }
-  else if (G.role==='ruler'){ notes.push(`<div class="note"><span class="lbl">천하통일</span><span class="grow"><b>${citiesOf(G.pfac).length} / ${UNIFY_N}성</b> <span class="small muted">${frontsOf(G.pfac).length ? '' : '성을 눌러 출진·계략'}</span></span>${frontsOf(G.pfac).length ? `<button class="frsum" id="frList">${frSummary()}</button>` : ''}</div>`); }
+  } else if (G.role==='ruler' && G.phase==='act' && !G.inArmy && !G.jail && !cmdOn()){ const h = city(G.city); notes.push(`<div class="hud"><button class="hud-my" data-mycity="1"><span class="mydot">◉</span><b>${h.n}</b><small>행동 ${G.ap}</small><span class="mygo">다스리기</span></button><span class="hud-u">통일 <b>${TribeCity.held(G.pfac)}</b>/${UNIFY_N}</span>${frontsOf(G.pfac).length ? `<button class="frsum" id="frList">${frSummary()}</button>` : ''}</div>`); G._hud = 1; }
+  else if (G.role==='ruler'){ notes.push(`<div class="note"><span class="lbl">천하통일</span><span class="grow"><b>${TribeCity.held(G.pfac)} / ${UNIFY_N}성</b> <span class="small muted">${frontsOf(G.pfac).length ? '' : '성을 눌러 출진·계략'}</span></span>${frontsOf(G.pfac).length ? `<button class="frsum" id="frList">${frSummary()}</button>` : ''}</div>`); }
   else if (G.role==='ronin') notes.push(`<div class="note"><span class="lbl">재야</span><span class="grow"><b>주군을 찾거나 스스로 일어서라</b></span></div>`);
   const legend = aliveFacs().filter(f => citiesOf(f.id).length).sort((a,b)=>citiesOf(b.id).length-citiesOf(a.id).length)
     .map(f => `<button class="chip fchip ${G.hiFac===f.id ? 'on' : ''}" data-facinfo="${f.id}" style="background:${f.color}26;color:${mix(f.color,'#000000',.25)}"><i style="background:${f.color}">${esc(facFlag(f.id))}</i>${esc(facName(f.id))} ${citiesOf(f.id).length}</button>`).join('');
@@ -259,6 +259,7 @@ function viewPanel(){
   const vis = visible(cid);
   const gens = vis ? peopleIn(cid).filter(p => p.fac===c.owner || p.fac==='free') : [];
   const ap = G.ap>0, b = [];
+  if (c.tribe && !c.owner && G.role==='ruler') b.push(actBtn('부족 교섭', '선물·맹약·귀부', 'data-tribe="1"', true));
   const ambushBtn = () => actBtn('매복','2개월 방어',`data-act="trap" data-arg="${cid}"`,ap && !(G.ambush[cid] >= mi()));
   if (enemy && G.role==='ruler'){ const o = c.adj.some(a => city(a).owner===G.pfac); if (o) b.push(actBtn('출진',`${c.adj.filter(a=>city(a).owner===G.pfac).length}곳에서 · 합동 가능`,`data-sheet="war" data-arg="${cid}"`,ap,'war')); }
   if (enemy && G.role==='officer' && adj && city(G.city).owner===G.pfac){ const pass = G.campaign && G.campaign.target===cid && G.campaign.until>=mi(); b.push(actBtn('출진', pass ? '지원군 허가됨' : `병력 ${fmt(G.troops)}`,`data-sheet="campaign" data-arg="${cid}"`,ap,'war')); }
@@ -315,10 +316,11 @@ function viewPanel(){
     <div class="grab"><i></i></div>
     <div class="scene">${cityScene(c, !vis)}</div>
     <div class="row between"><div class="row"><span class="seal" style="width:30px;height:30px;font-size:18px;background:${facColor(c.owner)}">${facSeal(c.owner)}</span>
-      <div><h3 style="font-size:21px">${c.n}</h3><div class="small muted">${esc(facName(c.owner))}${c.owner && allied(G.pfac,c.owner)?' · 동맹':''}${here?' · 지금 있는 곳':''}</div></div></div>
+      <div><h3 style="font-size:21px">${c.n}</h3><div class="small muted">${c.tribe ? `<b>${TRIBES[c.tribe].n}의 본거지</b> · ` : ''}${c.tribe && !c.owner ? '독립' : esc(facName(c.owner))}${c.owner && allied(G.pfac,c.owner)?' · 동맹':''}${here?' · 지금 있는 곳':''}</div></div></div>
       <button class="icon" id="closePanel" aria-label="닫기">✕</button></div>
     <div class="kv"><div><span>병력</span><b>${vis ? fmt(c.troops) : '?'}</b></div><div><span>성벽</span><b>${vis ? c.wall : '?'}</b></div><div><span>개발</span><b>${c.dev}${G.role==='ruler' && c.owner===G.pfac ? `<small class="taxs">세금 월 ${fmt(cityTaxNow(c))}</small>` : ''}</b></div><div><span>지형</span><b>${ter[0]}</b></div></div>
     <div class="small muted">${ter[1]} · 병종 기${UTERR[TERRAIN[cid]].cav}·창${UTERR[TERRAIN[cid]].spear}·궁${UTERR[TERRAIN[cid]].bow}·수${UTERR[TERRAIN[cid]].navy}</div>
+    ${Emperor.cityLine(c)}${c.unrest >= mi() ? `<div class="small" style="color:var(--red)">빼앗긴 부족이 술렁인다 · ${c.unrest - mi()}개월 동안 세금 절반. 장수를 두거나 병력 3,500 이상이면 일어나지 못한다.</div>` : ''}
     ${sieges.length ? `<div class="small" style="color:var(--red)">⚔ ${sieges.map(a => `${esc(armyName(a))} ${fmt(a.troops)} · ${a.siege}개월째`).join(', ')}</div>` : ''}
     ${incoming.length ? `<div class="small" style="color:var(--red)">▸ 진군 중: ${incoming.map(a => `${esc(facName(a.fac))} ${fmt(a.troops)} (${a.eta}개월)`).join(', ')}</div>` : ''}
     ${gens.length ? `<div class="row wrap" style="gap:6px">${gens.map(p => `<button class="ghost row" style="gap:5px;padding:3px 9px 3px 3px" data-person="${p.id}">${pp(p,24)}${esc(p.n)}${p.fac==='free'?' (재야)':''}${c.gov===p.id?' · 태수':''}</button>`).join('')}</div>` : (!vis ? '<div class="small muted">정찰하거나 우리 땅을 이 성 옆까지 넓히면 병력과 장수가 보인다.</div>' : '')}

@@ -49,7 +49,7 @@ function heroStep(W, i, S, U, dt) {
   bossTick(W, dt); cryTick(W, dt); formTick(W, dt); W.dodgeCd = Math.max(0, (W.dodgeCd || 0) - dt); W.perfCd = Math.max(0, (W.perfCd || 0) - dt); if (W.counterT > 0) { W.counterT -= dt; if (W.counterT <= 0) W.counterT = 0; }
   if (W.dodgeT > 0) { const e0 = 0.33 - W.dodgeT, E = e => { const q = Math.min(1, Math.max(0, e / 0.25)); return 1 - (1 - q) * (1 - q); }, dd = (E(e0 + dt) - E(e0)) * 0.33; W.dodgeT -= dt; { const nx = W.x[i] + W.dodgeV[0] * dd, ny = W.y[i] + W.dodgeV[1] * dd; if (ny > 20 && ny < W.FH - 20 && !wallAt(W, i, nx, ny)) { W.x[i] = nx; W.y[i] = ny; } } /* 2026-12-06: 회피로 성벽·성문 속에 박히던 것 → 벽 앞에서 멈춤 */ W.kx[i] = W.ky[i] = 0; S.cx = W.x[i]; S.cy = W.y[i]; return; } // 구르는 동안 공격·이동 입력 없음
   const [mx, my] = W.hin, m = Math.hypot(mx, my); let vx = 0, vy = 0;
-  if (m > 0.05) { const k = (W.def.heroSpd || 1) * (W.field && W.field.zones ? W.field.zones.speed(W.x[i], W.y[i], "hero") : 1); vx = mx * U.speed * k; vy = my * U.speed * k; } /* 2026-12-06 말(장비) 속도·여울목 */
+  if (m > 0.05) { const HS = W.squads[W.heroS], k = (HS && HS.slowT > W.t ? Math.max(0.5, HS.slowK) : 1) * (W.def.heroSpd || 1) * (W.field && W.field.zones ? W.field.zones.speed(W.x[i], W.y[i], "hero") : 1); vx = mx * U.speed * k; vy = my * U.speed * k; } /* 2026-12-06 말(장비) 속도·여울목 */
   W.hcd -= dt; W.comboW -= dt; if (W.comboW <= 0) W.comboI = 0;
   const t = nearestEnemy(W, i, 26);
   if (t >= 0) { const dx = W.x[t] - W.x[i], dy = W.y[t] - W.y[i], d = Math.hypot(dx, dy) || 1; W.fx[i] = dx / d; W.fy[i] = dy / d;
@@ -151,6 +151,7 @@ function hitUnit(W, i, t, S, mul) {
   if (W.g2gen) dmg *= g2HitMul(W, S, T);
   if (W.jinUntil > W.t || W.hanZone) dmg *= nskDmgMul(W, S, t); // 고유 기술 (sim/named_skills.js)
   if (S.frenzyT > W.t || T.wallT > W.t) dmg *= eskDmgMul(W, S, T); // 적 부장 기술
+  if (S.dazeT > W.t || S.mazeT > W.t || T.smokeT > W.t) dmg *= Schemes.mul(W, S, T); // 책사의 계책
   if (S.boss) dmg *= S.boss.dmg || 3;
   if (T.onWall) dmg *= 0.8; /* 성벽 위 수비군: 사다리로 올라온 적과 싸울 때 유리 */
   dmg *= S.dmgMul || 1; if (S.compRef) dmg *= 1.5 * (1 + 0.1 * (Math.min(S.compRef.lv || 1, 10) - 1)); // 장수: 공격 1.5배

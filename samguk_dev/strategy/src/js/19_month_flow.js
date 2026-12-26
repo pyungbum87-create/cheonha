@@ -64,12 +64,12 @@ function openPolicy(){
 /* ---------------- 한 달의 흐름 ---------------- */
 function startMonth(first){
   G.ap = apMax(); G.toast = null;
-  histTick(); histTerr(); histYearEnd();
+  Emperor.month(); Annals.month(); histTick(); histTerr(); histYearEnd();
   if (G.over) return endGame();
   if (G.dead){ G.phase = 'succession'; return; }
   const forced = EVENTS.some(e => e.forced && !(G.done[e.id] && !e.rep) && roleOk(e) && e.forced());
   if (!first && (forced || (Math.random() < .3 && mi()-G.lastEvent >= 2))){ if (pickEvent()){ G.lastEvent = mi(); return; } }
-  G.phase = 'act';
+  G.phase = 'act'; if (G.pfac) dataClean();
   if (G.role==='officer' && !G.dirOfferAt && lordOf()){ G.dirOffer = dirOffers(); G.dirOfferAt = mi(); G.dirSeen = 0; }
   queueCouncil();
 }
@@ -113,7 +113,7 @@ function endMonth(){
   if (G.role==='officer' && G.mission) evalMission();
   dirMonth(); sqCheck(true); relMonth(); xpMonth(); hpMonth();
   calendar(false);
-  if (G.pfac && citiesOf(G.pfac).length>=UNIFY_N && !(G.scen===184 && !G.flags.era190)) G.over = { kind:'unify' };
+  if (G.pfac && TribeCity.held(G.pfac)>=UNIFY_N && !(G.scen===184 && !G.flags.era190)) G.over = { kind:'unify' };
   else if (G.year>=280){ G.over = { kind:'era' }; news('280년, 삼국의 시대가 저물었다.', true, true); }
   if (G.hp<=0 && !G.dead) G.dead = ageOf(me())>=58 ? '노환' : '병사';
   nextQueue();

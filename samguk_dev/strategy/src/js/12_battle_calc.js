@@ -154,7 +154,7 @@ function buildSiege(tid, fid, list, interactive){
   const t = city(tid);
   const att = mkArmySide(list, fid);
   const pDef = t.owner===G.pfac && G.city===tid && !G.inArmy && G.role!=='ronin' && !!G.pfac;
-  const dg = pDef ? G.pid : (bestGen(tid, t.owner)||{}).id || null;
+  const dg = pDef ? G.pid : (bestGen(tid, t.owner) || TribeCity.chief(t) || {}).id || null;
   const dTroops = t.troops + (pDef && G.role!=='ruler' ? G.troops : 0);
   const def = mkSide(dg, dTroops, pDef ? G.train : 55, t.owner, pDef);
   def.morale = t.morale ?? 100;
@@ -250,7 +250,7 @@ function dataClean(){
     const d = citiesOf(G.pfac).sort((x, y) => travel(G.city, x.id) - travel(G.city, y.id))[0]; if (d){ G.city = d.id; me().city = d.id; } }
   if (G.campaign && (city(G.campaign.target).owner===G.pfac || allied(G.pfac, city(G.campaign.target).owner))) G.campaign = null;
 }
-function transferCity(t, nf, troops, ff){
+function transferCity(t, nf, troops, ff, peace){
   const of = t.owner;
   HistoryDirector.touch(t, of, nf);
   // 잃은 성에 있던 우리 장수는 전선 자리에서 내려온다(물러난 뒤 그대로 선봉으로 남지 않게)
@@ -273,6 +273,8 @@ function transferCity(t, nf, troops, ff){
     if (dest){ G.city = dest.id; me().city = dest.id; if (!ff) news(`그대는 ${dest.n}(으)로 물러났다.`, true, true); }
   }
   if (!saved && of && G.facs[of] && G.facs[of].alive && citiesOf(of).length===0 && !armiesOf(of).some(a => a.state!=='return')) destroyFaction(of, ff);
+  if (t.tribe) TribeCity.taken(t, of, nf, peace);
+  Emperor.moved(t, of, nf, ff);
   dataClean();
 }
 function destroyFaction(f, ff){

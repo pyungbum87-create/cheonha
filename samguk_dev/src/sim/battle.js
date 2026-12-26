@@ -206,7 +206,7 @@ function step(W) {
   // 플레이어 명령은 틱 경계에서만 적용 (같은 시드 + 같은 틱 명령 = 같은 결과)
   if (W.replay) { while (W.replayIdx < W.replay.length && W.replay[W.replayIdx].tick <= W.tick) applyCmd(W, W.replay[W.replayIdx++]); }
   else if (W.cmdQ.length) { for (const c of W.cmdQ) { c.tick = W.tick; W.cmdLog.push(c); applyCmd(W, c); } W.cmdQ.length = 0; }
-  g2SpdTick(W); if (W.def.prologue) proStep(W); if (W.def.journey) jStep(W); runStageEvents(W); if (W.def.journey) { if (W.def.ext) PassiveSkills.tick(W); namedSkillsTick(W); eskTick(W); } else runCompanionSkills(W); officerTick(W); // 판 중간 사건 · 장수 스킬 자동 발동
+  g2SpdTick(W); if (W.def.prologue) proStep(W); if (W.def.journey) jStep(W); runStageEvents(W); if (W.def.journey) { if (W.def.ext) { PassiveSkills.tick(W); Schemes.tick(W); } namedSkillsTick(W); eskTick(W); } else runCompanionSkills(W); officerTick(W); // 판 중간 사건 · 장수 스킬 자동 발동
   for (const S of W.squads) if (S.alive && S.flankUntil > W.t) S.morale = Math.max(0, S.morale - (CFG.orders.flankedDrain || 4) * W.dt); // G2: 포위당하면 사기 지속 하락
   for (const S of W.squads) if (S.boss && S.alive) S.morale = 100; // 적장은 도망치지 않음
   if (W.field) W.field.tick(W);
@@ -293,7 +293,7 @@ function step(W) {
       }
     }
     let t = W.tgt[i]; if (t >= 0 && (!W.alive[t] || W.die[t] > 0)) { t = -1; W.tgt[i] = -1; }
-    let vx = 0, vy = 0, sp2 = ((S.grpCap && (ORD.RUSH.has(S.order.kind))) ? Math.min(U.speed, S.grpCap) : U.speed) * (S.spdMul || 1) * (S.fSpd || 1) * (S.order.kind === "charge" ? CFG.orders.chargeSpeed : 1) * (S.morale < CFG.morale.waver ? 0.8 : 1);
+    let vx = 0, vy = 0, sp2 = ((S.grpCap && (ORD.RUSH.has(S.order.kind))) ? Math.min(U.speed, S.grpCap) : U.speed) * (S.spdMul || 1) * (S.slowT > W.t ? S.slowK : 1) * (S.fSpd || 1) * (S.order.kind === "charge" ? CFG.orders.chargeSpeed : 1) * (S.morale < CFG.morale.waver ? 0.8 : 1);
     if (t >= 0 && !noAttack) {
       const dx = W.x[t] - W.x[i], dy = W.y[t] - W.y[i], d = Math.hypot(dx, dy) || 1;
       // 근접 사거리는 몸이 닿은 뒤부터 잰다 (몸 반지름 합 + 무기 길이)

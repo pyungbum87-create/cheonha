@@ -17,7 +17,7 @@ class PassiveSkills {
   static CRY = { key: "cry", n: "함성", k: "cry", cd: 25, pow: 1 };
   /** 이 부대(장수 한 명)에게 기술을 붙인다. g = 전략 화면이 보낸 장수, k = 차례(처음 쓰는 때를 어긋나게) */
   static equip(W, S, g, k) {
-    if (!S || !g || S.psk) return; const sk = DuelSkills.register(Object.assign({ m: 60 }, g), "P" + S.id + ":"), P = PassiveSkills;
+    if (!S || !g || S.psk || Schemes.equip(W, S, g, k)) return; const sk = DuelSkills.register(Object.assign({ m: 60 }, g), "P" + S.id + ":"), P = PassiveSkills;
     S.psk = sk.keys.map((key, j) => ({ key, n: sk.names[j], k: ESK[key].k, cd: +(P.CD[Math.min(j, 2)] * sk.cdMul).toFixed(1), pow: P.POW[Math.min(j, 2)], at: 3.5 + k * 1.3 + j * 6 }));
     S.pskCol = sk.col; S.pskGap = 0; if (S.hero && !W.def.duel) S.psk.push(Object.assign({ at: 9 }, P.CRY));
   }
@@ -44,6 +44,7 @@ class PassiveSkills {
     }
   }
   static cast(W, S, A, m) {
+    if (A.sch) return Schemes.cast(W, S, A, m); /* 책사의 계책 (schemes.js) */
     const x = W.x[m], y = W.y[m], K = ESK[A.key], P = PassiveSkills, at = P.place(W), z = P.SIZE[at], reach = Math.min(P.NEAR[at], K && !P.BUFF.has(K.k) && !P.AIMED.has(K.k) ? ESK_REACH[K.k](K) * z : 170), near = P.aim(W, S, x, y, reach);
     if (near === undefined) return false; if (!W.def.duel && !W.squads[W.sq[near]].boss && !W.squads[W.sq[near]].hero && P.crowd(W, S, x, y, reach + 15) < 3) return false;
     const dx = W.x[near] - x, dy = W.y[near] - y, d = Math.hypot(dx, dy) || 1, big = !PassiveSkills.BUFF.has(A.k);
