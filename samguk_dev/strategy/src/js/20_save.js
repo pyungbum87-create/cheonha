@@ -134,9 +134,9 @@ const EVENTS = [
   { id:'bigfeast', s:'연', t:'대연회', r:'r', x:()=>'장수들의 공을 치하할 때가 되었다.', c:()=>[
     { t:'성대하게 연다', ok:{ gold:-200, loyAll:8, bondAll:4, msg:'장수들이 잔을 들어 그대의 만수무강을 빌었다.' } },
     { t:'검소하게 넘어간다', ok:{ tr:4, msg:'백성들은 그대의 검소함을 칭송했다.' } }] },
-  { id:'emperor', s:'제', t:'칭제', r:'r', once:true, cond:()=>TribeCity.held(G.pfac)>=Math.round(CITY_RAW.length*.4) && !Emperor.mine() && !G.flags.throne, x:()=>'천하의 절반이 그대의 손에 있다. 신하들이 황제의 자리에 오르라 청한다.', c:()=>[
-    { t:'황제를 칭한다', ok:{ mer:80, loyAll:5, tr:-5, msg:'새 왕조가 열렸다.' } },
-    { t:'아직 이르다', ok:{ tr:5, msg:'그대의 겸손함이 천하에 알려졌다.' } }] },
+  { id:'emperor', s:'제', t:'칭제', r:'r', cond:()=>TribeCity.held(G.pfac)>=Math.round(CITY_RAW.length*.4) && !Emperor.mine() && !G.flags.throne && (G.flags.thAsk||0) <= mi(), x:()=>'천하의 절반이 그대의 손에 있다. 신하들이 황제의 자리에 오르라 청한다.', c:()=>[
+    { t:'황제를 칭한다', ok:{ mer:80, loyAll:5, tr:-5, throne:1, msg:'새 왕조가 열렸다.' } },
+    { t:'아직 이르다', ok:{ tr:5, throne:0, msg:'그대의 겸손함이 천하에 알려졌다.' } }] },
   { id:'rwork', s:'도', t:'떠도는 나날', r:'n', x:()=>'봇짐 하나 메고 떠도는 신세다.', c:()=>[
     { t:'품을 팔아 노자를 번다', ok:{ gold:150, msg:'손에 굳은살이 박였다.' } },
     { t:'협객들과 어울린다', ok:{ m:1, tp:400, msg:'협객 몇이 그대를 따르기로 했다.' } },
@@ -294,6 +294,7 @@ function applyEff(e){
         if (G.inArmy){ const a = armyById(G.inArmy); if (a){ a.gens = a.gens.filter(g => g!==G.pid); a.player = false; } G.inArmy = null; me().army = null; }
         const dest = city(G.city).adj.map(city).find(c => c.owner!==old); if (dest){ G.city = dest.id; me().city = dest.id; } chips.push(['재야',false]); news(`${J(me().n,'이')} ${facName(old)}을(를) 떠났다.`, true, false); break; }
       case 'indep': ACT.independence(true); G.toast = null; chips.push(['독립',true]); break;
+      case 'throne': if (v){ Dynasty.found(); chips.push(['황제 즉위', true]); } else G.flags.thAsk = mi() + 12; break;
       case 'die': G.dead = v; break;
       case 'guandu': { const foe = G.pfac==='wei' ? 'yuan' : 'wei'; const c = citiesOf(foe).sort((a,b)=>b.troops-a.troops)[0]; if (c){ c.troops = Math.round(c.troops*.55); extra = ` ${c.n}의 적 병력이 크게 줄었다.`; } for (const a of armiesOf(foe)) a.food = Math.max(0, a.food-3); break; }
       case 'chibi': { citiesOf('wei').forEach(c => { if (RIVER_CITIES.includes(c.id) || c.adj.some(a => RIVER_CITIES.includes(a))) c.troops = Math.round(c.troops*.5); });

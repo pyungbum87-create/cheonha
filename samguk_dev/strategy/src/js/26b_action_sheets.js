@@ -146,7 +146,7 @@ function openGiftTo(gid){
     bg.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { bg.remove(); doAct('gift', gid, b.dataset.to); });
 }
 /** 아래쪽 시트(행동 창) 종류 → 여는 함수 (2026-12-07 정리: openSheet 안의 if 갈래 → 표) */
-const SHEET_FN = { emperor: () => Emperor.open(), forge: openForge,
+const SHEET_FN = { emperor: () => Emperor.open(), palace: () => Dynasty.open(), forge: openForge,
   facinfo: arg => openFacInfo(arg),
   dirs: arg => openDirs(),
   policy: arg => openPolicy(),

@@ -41,7 +41,7 @@ function viewTalk(){
   const wipe = T.wiped ? '' : '<div class="tk-wipe"></div>'; T.wiped = 1;
   return `<div class="talk ${last && T.choices ? 'has-ch' : ''}" id="talk"><div class="tk-blur" style="${bg}"></div>${wipe}<div class="tk-band" style="${bg}"><span class="tk-title">${esc(T.title||'')}</span>${T.choices?'':`<button class="tk-skip" id="tkSkip">넘기기 ▸▸</button>`}</div>
     <div class="tk-stage">${pt(sl.l,'l')}${pt(sl.r,'r')}</div>
-    <div class="tk-box ${who?side:'nar'}" id="tkBox">${who?`<span class="tk-name">${esc(who.n)}</span>`:''}<p class="tk-text">${esc(L[1])}</p>${last && T.choices ? '' : '<span class="tk-more">▼</span>'}</div>${ch}
+    <div class="tk-box ${who?side:'nar'}" id="tkBox">${who?`<span class="tk-name">${esc(who.n)}</span>`:''}<p class="tk-text">${esc(Dynasty.say(L[0], L[1]))}</p>${last && T.choices ? '' : '<span class="tk-more">▼</span>'}</div>${ch}
     ${G.talks.length>1 ? `<p class="tk-q">이어서 ${G.talks.length-1}개</p>` : ''}</div>`;
 }
 function bindTalk(){
@@ -88,7 +88,7 @@ function battleIntro(B){
   const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att;
   const mp = mine.isPlayer ? me() : mine.gid && person(mine.gid), fp = foe.gid && person(foe.gid);
   const lines = [[null, `${city(B.to).n}. ${foe.name}의 군세 ${fmt(foe.troops)}이(가) 진을 쳤다.`]];
-  if (fp) lines.push([fp.id, lnP(B.ps==='att' ? 'def' : 'cry', fp)]);
+  if (fp) lines.push([fp.id, Dynasty.foeLine() || lnP(B.ps==='att' ? 'def' : 'cry', fp)]);
   if (mp) lines.push([mp.id===G.pid ? 'me' : mp.id, lnP(B.ps==='att' ? 'cry' : 'def', mp)]);
   talkQ({ title: B.relief ? `${city(B.to).n} 원군 요격` : B.field ? `${city(B.to).n} 성 밖 싸움` : isSiege(B) ? `${city(B.to).n} ${B.ps==='att' ? '공성전' : '수성전'}` : `${city(B.to).n} 전투`, bg:battleBg(B), lines });
 }

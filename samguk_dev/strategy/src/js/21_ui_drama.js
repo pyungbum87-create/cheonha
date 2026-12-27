@@ -18,20 +18,28 @@ function bar(label, val, max, color, txt){
 }
 const chipsHtml = ch => `<div class="chips">${ch.map(([t,up],i)=>`<span class="chip ${up?'up':'down'}" style="animation-delay:${i*50}ms">${esc(t)}</span>`).join('')}</div>`;
 const pp = (p, size, cls) => ptHTML(lookOf(p), ageOf(p), !!p.female, facColor(p.fac in G.facs ? p.fac : null), size, cls);
-const kp = (k, size) => ptHTML(k.look || kidLook(k), G.year-k.born, k.sex==='여', facColor(G.pfac), size);
+const kp = (k, size) => ptHTML(KidFace.of(k) || k.look || kidLook(k), G.year-k.born, k.sex==='여', facColor(G.pfac), size);
 function actBtn(label, sub, attrs, enabled, cls=''){ return `<button class="act ${cls}" ${attrs} ${enabled?'':'disabled'}>${label}${sub?`<small>${esc(sub)}</small>`:''}</button>`; }
-const roleText = () => G.role==='ruler' ? '군주' : G.role==='officer' ? `${RANKS[G.rank]}${G.path?' · '+pathTitle():''}${G.gov?' · '+city(G.gov).n+' 태수':''}` : '재야';
+const roleText = () => G.role==='ruler' ? (Dynasty.on() ? '황제' : '군주') : G.role==='officer' ? `${RANKS[G.rank]}${G.path?' · '+pathTitle():''}${G.gov?' · '+city(G.gov).n+' 태수':''}` : '재야';
 
-// 다시 그려도 스크롤과 열린 패널이 그대로 있게 한다 (누를 때마다 맨 위로 튀지 않게)
-const KEEP_SEL = ['.page', '.view', '.cpanel', '.modal', '.tk-ch', '.cpick', '.picks'];
-let keepKey = null;
+/* 다시 그려도 스크롤·펼친 칸이 그대로 있게 한다 (누를 때마다 맨 위로 튀지 않게).
+   2026-12-27: 달이 바뀌거나 고른 성이 바뀌어도 같은 화면이면 자리를 지킨다. 화면마다 열쇠를 따로 두고, 가로로 미는 줄도 기억한다. */
+const KEEP_SEL = { '.page':'v', '.view':'v', '.mapview.th':'v', '.pane':'v', '.cpanel':'s', '.modal':'p', '.tk-ch':'t', '.cpick':'p', '.picks':'v' };
+let keepKey = {};
+function keepKeys(){
+  if (!G){ const k = 'title:' + titleTab; return { v:k, s:k, p:k, t:k }; }
+  const T = G.talks && G.talks[0];
+  return { v:(G.view||'') + ':' + (G.view==='people' ? peopleTab : '') + ':' + (G.role||'') + ':' + (G.mapMode||'front'), s:'' + G.sel, p:G.phase, t:T ? T.title + T.i : '' };
+}
+const detKey = d => { const s = d.querySelector('summary'); return s ? s.textContent.replace(/[\d,.%+-]/g, '').trim().slice(0, 14) : ''; };
 function keepScroll(fn){
-  const key = !G ? 'title:' + (typeof titleTab!=='undefined' ? titleTab : '') : G.phase + ':' + (G.view||'') + ':' + (G.sel||'');
-  const same = key===keepKey, saved = KEEP_SEL.map(q => { const e = $app.querySelector(q); return e ? e.scrollTop : null; });
-  fn();
-  keepKey = key;
-  if (!same) return;
-  KEEP_SEL.forEach((q, i) => { const e = $app.querySelector(q); if (e && saved[i]!=null){ e.scrollTop = saved[i]; if (q==='.cpanel' || q==='.modal') e.style.animation = 'none'; } });
+  const old = keepKey, at = Object.keys(KEEP_SEL).map(q => { const e = $app.querySelector(q); return e ? [e.scrollTop, e.scrollLeft] : null; });
+  const side = [...$app.querySelectorAll('.page *, .view *, .cpanel *')].filter(e => e.scrollLeft > 0 && e.id!=='mapScroll' && e.className && typeof e.className==='string').map(e => [e.className, e.scrollLeft]);
+  const det = new Map([...$app.querySelectorAll('details')].map(d => [detKey(d), d.open]));
+  fn(); keepKey = keepKeys(); 
+  if (keepKey.v===old.v) $app.querySelectorAll('details').forEach(d => { const k = detKey(d); if (det.has(k)) d.open = det.get(k); });
+  Object.entries(KEEP_SEL).forEach(([q, k], i) => { const e = $app.querySelector(q); if (!e || !at[i] || keepKey[k]!==old[k]) return; e.scrollTop = at[i][0]; e.scrollLeft = at[i][1]; if (q==='.cpanel' || q==='.modal') e.style.animation = 'none'; });
+  if (keepKey.v===old.v) for (const [c, x] of side){ const e = [...$app.getElementsByClassName(c.split(' ')[0])].find(z => z.className===c && !z.scrollLeft && z.scrollWidth > z.clientWidth); if (e) e.scrollLeft = x; }
 }
 function render(){ if (SIM) return; Safe.render(() => keepScroll(render0)); } /* 그리기 오류로 멈추지 않게 (27_safety.js) */
 function render0(){
@@ -41,7 +49,7 @@ function render0(){
   if (G.phase==='over') return renderOver();
   if (G.phase==='succession') return renderSuccession();
   const main = G.view==='army' ? viewArmy() : G.view==='people' ? viewPeople() : G.view==='family' ? viewFamily() : viewMap();
-  $app.innerHTML = viewTop() + `<main class="view ${G.view==='map'?'map':''}" id="view">${main}</main>` + viewCmd() + viewNav() + (G.view==='map' && G.panel && G.phase==='act' ? viewPanel() : '') + viewModal() + viewTalk();
+  $app.innerHTML = Dynasty.fix(viewTop() + `<main class="view ${G.view==='map'?'map':''}" id="view">${main}</main>` + viewCmd() + viewNav() + (G.view==='map' && G.panel && G.phase==='act' ? viewPanel() : '') + viewModal()) + viewTalk();
   { const t = $app.querySelector('.top'); if (t) document.documentElement.style.setProperty('--hudh', t.offsetHeight + 'px'); } /* 시트·성 창이 맨 위 상태창(능력치·훈련·공적)을 가리지 않게 */
   bind(); bindTalk(); FirstSteps.paint();
   if (G.view==='map') setupMap();

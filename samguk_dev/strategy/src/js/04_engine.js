@@ -11,7 +11,7 @@ const fac = id => G.facs[id];
 const allCities = () => Object.values(G.cities);
 const citiesOf = f => allCities().filter(c => c.owner===f);
 const aliveFacs = () => Object.values(G.facs).filter(f => f.alive);
-const facName = f => { if (!f) return '무주지'; const F = G.facs[f]; if (!F) return '재야'; const r = F.ruler && person(F.ruler); return r ? `${r.n}군` : '옛 세력'; };
+const facName = f => { if (!f) return '무주지'; const F = G.facs[f]; if (!F) return '재야'; const dn = Dynasty.named(f); if (dn) return dn; const r = F.ruler && person(F.ruler); return r ? `${r.n}군` : '옛 세력'; };
 const facColor = f => f && G.facs[f] ? G.facs[f].color : '#8f8574';
 const facSeal = f => f && G.facs[f] ? G.facs[f].seal : '야';
 /* 2026-12-14 세력 색: 서로 확실히 갈리는 14색(위 파랑·촉 초록·오 빨강 + 금·주황·청록·자홍·연두·보라·하늘·갈색·분홍·남색·올리브) */
@@ -46,7 +46,7 @@ const peopleIn = (cid, f) => npcs().filter(p => p.city===cid && !p.army && (f===
 const bestGen = (cid, f) => peopleIn(cid, f).sort((a,b) => (b.m+b.l)-(a.m+a.l))[0];
 const bond = id => G.bond[id] ?? 0;
 const addBond = (id, v) => { G.bond[id] = clamp(bond(id)+v, -100, 100); };
-const apMax = () => G.role==='ruler' ? 6 : 4;
+const apMax = () => G.role==='ruler' ? 6 + Dynasty.ap() : 4;
 const troopCap = () => G.role==='ronin' ? 5000 : 2500 + G.rank*2000 + (G.role==='officer' && G.path==='mu' ? pathLv()*1000 : 0);
 const isSworn = id => G.sworn.includes(id);
 const lordName = () => G.pfac && fac(G.pfac) && person(fac(G.pfac).ruler) ? person(fac(G.pfac).ruler).n : '';

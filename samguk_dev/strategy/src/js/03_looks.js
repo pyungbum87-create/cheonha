@@ -3,6 +3,7 @@
    ===================================================================== */
 const DEFAULT_LOOK = { skin:'b', hat:'helmet', hc:'#6a6a6a', beard:'stub', bc:'', eye:'round', extra:'' };
 function lookOf(p){
+  if (p.fam && !(p.look && p.look.img)) return KidFace.look(p) || p.look;
   if (p.look) return p.look;
   if (PORTRAITS.includes(p.id)) return { img:p.id, skin:'a', hat:'none', hc:'', beard:'none', bc:'', eye:'calm', extra:'' };
   // 그림 초상화가 없는 장수는 수묵 얼굴 16장 가운데 하나를 쓴다 (만화풍 얼굴이 섞이지 않게)
@@ -30,6 +31,19 @@ function kidLook(k){
   const P = lookOf(me()), r = seeded(hashStr(k.id + k.n));
   return { skin: P.skin==='c' ? 'b' : (r()<.7 ? P.skin : 'abde'[Math.floor(r()*4)]), hat: r()<.55 ? (P.hat==='crown' ? 'cap' : P.hat) : (r()<.5 ? 'helmet' : 'cap'), hc: r()<.6 ? P.hc : '#666666',
     beard: ['none','stub','mustache','goatee','full'][Math.floor(r()*5)], bc:'', eye: r()<.6 ? (P.eye==='closed' ? 'sharp' : P.eye) : ['sharp','calm','round'][Math.floor(r()*3)], extra:'' };
+}
+/* 자식 초상 (2026-12-27): 아이 얼굴 kid01~12, 어른 얼굴 ya01~12 (1~7 아들, 8~12 딸, 같은 번호 = 같은 사람).
+   그림 파일이 있으면 쓰고, 어른 그림이 없으면 기존 얼굴 16장, 아이 그림이 없으면 붓 그림을 쓴다. 형제끼리 겹치지 않게 나눈다 */
+class KidFace {
+  static BOYS = [1,2,3,4,5,6,7]; static GIRLS = [8,9,10,11,12];
+  static no(k, girl){
+    if (k.fc) return k.fc; const L = girl ? KidFace.GIRLS : KidFace.BOYS, used = new Set(typeof G!=='undefined' && G ? [...(G.kids||[]), ...Object.values(G.people).filter(p => p.fam)].map(x => x!==k && x.fc) : []), free = L.filter(n => !used.has(n)), from = free.length ? free : L;
+    return k.fc = from[hashStr((k.id||'') + (k.n||''))%from.length];
+  }
+  static img(n, girl, age){ const z = String(n).padStart(2, '0'), a = age < 15 ? ['kid' + z] : ['ya' + z, 'face' + String(girl ? 13 + n%4 : 1 + (n*5)%12).padStart(2, '0')]; return a.find(x => PORTRAITS.includes(x)) || null; }
+  static mk(img){ return img ? { img, skin:'a', hat:'none', hc:'', beard:'none', bc:'', eye:'calm', extra:'' } : null; }
+  static look(p){ const k = !p.fc && typeof G!=='undefined' && G && (G.kids||[]).find(x => x.pid===p.id); if (k) p.fc = KidFace.no(k, k.sex==='여'); return KidFace.mk(KidFace.img(KidFace.no(p, !!p.female), !!p.female, ageOf(p))); }
+  static of(k){ const g = k.sex==='여'; return KidFace.mk(KidFace.img(KidFace.no(k, g), g, G.year - k.born)); }
 }
 /* 아내 초상: 그림 초상(여성 얼굴 4종) 중 다른 아내와 겹치지 않게. 예전 붓 그림 얼굴도 여기서 바꾼다 */
 function spLook(sp){

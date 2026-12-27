@@ -121,11 +121,11 @@ const toLord = t => String(t).replace(/그대/g, '주공').replace(/자네/g, '�
 function socEnemy(){ if (!G.pfac) return null; const nb = [...new Set(citiesOf(G.pfac).flatMap(c => c.adj).map(city).filter(c => c.owner && hostile(G.pfac, c.owner)).map(c => c.owner))]; return nb.sort((a,b) => totalTroops(b)-totalTroops(a))[0] || null; }
 function socFree(p){ return npcs().filter(q => q.fac==='free' && active(q) && !q.army && dist(q.city, p.city) < 40).sort((a,b) => (b.m+b.i+b.l)-(a.m+a.i+a.l))[0] || null; }
 function socialTalk(p, mode, ok){
-  const tier = socTier(p), extra = mode==='gift' ? [] : tier==='sworn' ? SOC_SWORN.concat(SOC_CLOSE) : tier==='close' ? SOC_CLOSE : [];
+  const tier = socTier(p), extra = mode==='gift' ? [] : tier==='sworn' ? (Dynasty.on() ? SOC_CLOSE : SOC_SWORN.concat(SOC_CLOSE)) : tier==='close' ? SOC_CLOSE : [];
   const all = (SOC_TOPICS[mode] || SOC_TOPICS.talk).concat(extra, extra.length ? extra : []), seen = p.tk || [];
   let pool = all.filter(t => (!t.ok || t.ok(p)) && !seen.includes(t.id)); if (!pool.length) pool = all.filter(t => !t.ok || t.ok(p));
   const T = pick(pool); p.tk = [T.id, ...seen].slice(0, Math.min(3, all.length - 1));
-  const sub = G.role==='ruler' && p.fac===G.pfac && tier!=='sworn';
+  const sub = G.role==='ruler' && p.fac===G.pfac && (tier!=='sworn' || Dynasty.on());
   const lines = [[p.id, sub ? socHiSub(p) : pick(SOC_HI[tier])(p)], ['me', T.me(p)], [p.id, sub ? (SOC_SUB[T.id] ? SOC_SUB[T.id](p) : toLord(T.him(p))) : T.him(p)]];
   const opts = T.r.slice().sort(() => Math.random() - .5);
   talkQ({ title: ({ drink:'술자리', talk:'담론', spar:'무예 겨루기', gift:'선물' })[mode] + ' · ' + p.n, bg: mode==='drink' ? 'bg_tavern' : mode==='gift' ? 'bg_market' : mode==='spar' ? campBg() : 'bg_house',
@@ -270,12 +270,15 @@ const CN = {
     const v0 = lk >= 2 ? ri(4, 6) : lk === 1 ? ri(2, 3) : lk < 0 ? -2 : 1, v = v0 < 0 && (isSworn(pid) || bond(pid) >= 80) ? 0 : v0;
     addBond(pid, v); if (G.role==='ruler' && p.fac===G.pfac && v > 0) p.loy = clamp(p.loy + Math.ceil(v/2));
     const T = (SOC_TOPICS[mode] || []).concat(SOC_SWORN, SOC_CLOSE).find(t => t.id===tid); let extra = '';
-    const tier = socTier(p), subR = G.role==='ruler' && p.fac===G.pfac && tier!=='sworn', E2 = subR ? (SOC_END_SUB[ps] || SOC_END_SUB.uiri) : SOC_END2[tier];
+    const tier = socTier(p), subR = G.role==='ruler' && p.fac===G.pfac && (tier!=='sworn' || Dynasty.on()), E2 = subR ? (SOC_END_SUB[ps] || SOC_END_SUB.uiri) : SOC_END2[tier];
     if (T && T.tip==='scout' && v > 0){ const q = socFree(p); if (q){ G.scout[q.city] = Math.max(G.scout[q.city]||0, mi() + 3); extra = ` ${q.n}이(가) ${city(q.city).n}에 있다는 것을 알았다.`; } }
-    talkQ({ title: ({ drink:'술자리', talk:'담론', spar:'무예 겨루기', gift:'선물' })[mode] + ' · ' + p.n, bg: mode==='drink' ? 'bg_tavern' : mode==='spar' ? campBg() : 'bg_house', lines:[[pid, (() => { const k2 = lk >= 2 ? 'g' : lk < 0 ? 'b' : 'n', L = pick(E2 ? E2[k2] : E[k2]), t2 = typeof L === 'function' ? L(p) : L; return G.role==='ruler' && p.fac===G.pfac && tier!=='sworn' ? toLord(t2) : t2; })()]] });
+    talkQ({ title: ({ drink:'술자리', talk:'담론', spar:'무예 겨루기', gift:'선물' })[mode] + ' · ' + p.n, bg: mode==='drink' ? 'bg_tavern' : mode==='spar' ? campBg() : 'bg_house', lines:[[pid, (() => { const k2 = lk >= 2 ? 'g' : lk < 0 ? 'b' : 'n', L = pick(E2 ? E2[k2] : E[k2]), t2 = typeof L === 'function' ? L(p) : L; return subR ? toLord(t2) : t2; })()]] });
     toast(`${p.n}: ${lk >= 2 ? '마음이 통했다' : lk < 0 ? '말이 엇갈렸다' : '고개를 끄덕였다'}.${extra}`, [[`인연 ${v >= 0 ? '+' : ''}${v}`, v > 0]], v < 0);
     return null;
   },
+  reign(k, a){ return Dynasty.choose(k, a); },
+  hunt(id, by){ return TalentHunt.take(id, by); },
+  huntNo(id){ return TalentHunt.pass(id); },
   relief(cid){ const c = city(cid); G.gold -= 150; c.morale = Math.min(100, (c.morale??100) + 20); c.pool = (c.pool||0) + c.dev*80; me().c = clamp(me().c + 1); return `${c.n}의 백성이 주공의 은혜에 감읍했다. 민심이 오르고 장정이 모여든다. (인망 +1)`; },
   ignoreFamine(cid){ const c = city(cid); c.morale = Math.max(30, (c.morale??100) - 15); const n = Math.round(c.troops*.04); c.troops -= n; return `${c.n}의 민심이 흉흉하다. 굶주린 병사 ${fmt(n)}이 달아났다.`; },
   bandits(cid, gid){ const c = city(cid), g = person(gid), ok = Math.random() < clamp(.55 + ((g ? g.m+g.l : 100) - 120)/200, .3, .95), loss = Math.round(c.troops*(ok ? .03 : .08)); c.troops -= loss;

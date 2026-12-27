@@ -53,10 +53,11 @@ function openPolicy(){
       <div class="row"><button class="${pol.on?'btn':'btn2'} grow" data-pol="on:1">위임 (자동)</button><button class="${pol.on?'btn2':'btn'} grow" data-pol="on:0">직접 한다</button></div>
       ${pol.on ? `<div class="tacs">${Object.keys(POL).map(k => `<button class="tac ${pol.focus===k?'on':''}" data-pol="focus:${k}"><b>${POL[k][0]}</b><small>${POL[k][1]}</small></button>`).join('')}</div>
       ${ruler ? `<p class="small" style="margin:10px 0 4px"><b>전쟁 자금</b> · 이만큼의 금은 남겨 둔다</p><div class="row wrap">${[0,300,600,1000,2000].map(v => `<button class="${pol.reserve===v?'btn':'btn2'}" style="flex:1;min-width:58px" data-pol="res:${v}">${v}</button>`).join('')}</div>` : ''}` : ''}
+      ${ruler ? `<p class="small" style="margin:10px 0 4px"><b>인재 수색</b> · 쉬는 장수들이 스스로 인재를 찾아오고, 등용할지만 묻는다</p><div class="row"><button class="${pol.hunt!==false?'btn':'btn2'} grow" data-pol="hunt:1">켬</button><button class="${pol.hunt!==false?'btn2':'btn'} grow" data-pol="hunt:0">끔</button></div>` : ''}
       <div class="card" style="margin-top:10px"><div class="tiny muted">지난 처리</div><div class="small">${G.autoRep ? esc(G.autoRep.date + ' ' + G.autoRep.msg) + (G.autoRep.spent ? ` (금 -${fmt(G.autoRep.spent)})` : '') : '아직 처리한 내역이 없다.'}</div></div>
       <button class="btn2" data-close>닫기</button>`;
     box.querySelectorAll('[data-close]').forEach(x => x.onclick = () => bg.remove());
-    box.querySelectorAll('[data-pol]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.pol.split(':'); const p = polOf(); if (k==='on') p.on = v==='1'; else if (k==='focus') p.focus = v; else if (k==='res') p.reserve = +v; save(); render(); paint(); });
+    box.querySelectorAll('[data-pol]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.pol.split(':'); const p = polOf(); ({ hunt(){ p.hunt = v==='1'; }, on(){ p.on = v==='1'; }, focus(){ p.focus = v; }, res(){ p.reserve = +v; } })[k](); save(); render(); paint(); });
   };
   paint();
 }
@@ -64,14 +65,14 @@ function openPolicy(){
 /* ---------------- 한 달의 흐름 ---------------- */
 function startMonth(first){
   G.ap = apMax(); G.toast = null;
-  Emperor.month(); Annals.month(); histTick(); histTerr(); histYearEnd();
+  Emperor.month(); Dynasty.month(); Annals.month(); histTick(); histTerr(); histYearEnd();
   if (G.over) return endGame();
   if (G.dead){ G.phase = 'succession'; return; }
   const forced = EVENTS.some(e => e.forced && !(G.done[e.id] && !e.rep) && roleOk(e) && e.forced());
   if (!first && (forced || (Math.random() < .3 && mi()-G.lastEvent >= 2))){ if (pickEvent()){ G.lastEvent = mi(); return; } }
   G.phase = 'act'; dataClean();
   if (G.role==='officer' && !G.dirOfferAt && lordOf()){ G.dirOffer = dirOffers(); G.dirOfferAt = mi(); G.dirSeen = 0; }
-  queueCouncil();
+  queueCouncil(); TalentHunt.month();
 }
 /* 세금: 개발이 높을수록 장사·인구가 함께 늘어 한 단계 올릴 때 더 많이 오른다 (1→12+1.6, 10→280) */
 const cityTax = d => d*12 + d*d*1.6;
@@ -356,7 +357,7 @@ function endGame(){
     if (G.wins>=15) give('warlord'); if (G.duels>=5) give('duelist'); if (G.flags.swornNew) give('sworn'); if (G.gen>=3) give('dynasty');
     if (G.maxAge>=70) give('long'); if (G.flags.purged) give('purged'); if (Object.keys(META.played).length>=3) give('three'); if (total>=3000) give('score');
     if ((G.flags.sieges||0)>=10) give('siege'); if (G.flags.joint) give('joint');
-    if (G.flags.abdicated) give('abdi'); if (G.flags.emperor || G.done.emperor) give('emp'); if (G.gen>=5) give('five'); if ((G.creeds||[]).length>=3) give('creed');
+    if (G.flags.abdicated) give('abdi'); if (G.flags.emperor || G.flags.throne) give('emp'); if (G.gen>=5) give('five'); if ((G.creeds||[]).length>=3) give('creed');
     if (spList().length>=3 || G.flags.sp3) give('harem'); if (G.kids.filter(k=>k.pid).length>=2 || G.flags.kidGen) give('clan'); if (unify && (G.diff==='hard'||G.diff==='nanse')) give('hardU'); if (G.plotWins>=10) give('plot'); if (total>=6000) give('score2');
     const st = unify ? 3 : (G.flags.king || G.flags.grand) ? 2 : (G.gen>=2 || total>=800) ? 1 : 0, st0 = starsOf(G.firstPid); let jadeGot = got.length*5;
     if (st > st0){ META.stars = META.stars || {}; META.stars[G.firstPid] = st; for (let i=st0;i<st;i++) jadeGot += STAR_J[i]; }

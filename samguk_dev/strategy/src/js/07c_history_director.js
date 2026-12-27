@@ -86,11 +86,11 @@ class HistoryDirector {
       if (S.guest && G.year < 214){
         S.guest.until = Math.max(S.guest.until, G.year < 201 ? 201*12 + 10 : mi() + 12);
         S.guest.at = S.guest.at ?? mi();
-        if (mi() - S.guest.at >= 18 && mi() >= 201*12 + 10) HistoryDirector.lend(S, ff);
+        if (mi() - S.guest.at >= 12 && mi() >= 201*12 + 10) HistoryDirector.lend(S, ff);
       }
       return;
     }
-    if (HistoryDirector.pRuled(lb.fac) || mi() < 194*12 + 12 || G.year >= 223) return;
+    if (st.did.lbEnd || st.did.lbBorn || HistoryDirector.pRuled(lb.fac) || mi() < 194*12 + 12 || G.year >= 223) return;
     // 194년 말: 도겸이 서주를 넘긴다
     const tq = G.facs.tq, xp = city('xp');
     if (!st.did.lbBorn && tq && tq.alive && !HistoryDirector.pRuled('tq') && xp.owner==='tq'){
@@ -122,7 +122,7 @@ class HistoryDirector {
     const xn = city('xn'), ok = c => c && (c.owner===h || !c.owner) && !G.armies.some(a => a.to===c.id && a.state!=='return') && !HistoryDirector.touched(c.id);
     const c = ok(xn) ? xn : citiesOf(h).filter(x => x.id!==capitalOf(h) && ok(x)).sort((a, b) => a.dev - b.dev)[0];
     if (!c) return;
-    transferCity(c, 'shu', Math.max(4000, c.troops*.5), true); c.morale = 85;
+    transferCity(c, 'shu', Math.max(8000, c.troops*.5), true); c.morale = 85; S.rise = mi(); S.ally[h] = Math.max(S.ally[h]||0, 48); H.ally.shu = Math.max(H.ally.shu||0, 48);
     for (const p of npcs()) if (p.fac==='shu' && !p.army) p.city = c.id;
     if (!ff) news(`${facName(h)}이(가) 의탁해 온 유비에게 ${J(c.n,'을')} 내주었다. 유비가 다시 일어섰다.`, true, false);
   }

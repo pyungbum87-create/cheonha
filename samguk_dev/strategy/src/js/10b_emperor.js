@@ -12,7 +12,8 @@ class Emperor {
   static mine(){ return !!G.pfac && Emperor.holder()===G.pfac; }
   static ruling(){ return Emperor.mine() && G.role==='ruler'; }
   /** 도성 세금: 궁궐 등급마다 +10%. 끼고 호령하면 공물이 더 모인다 */
-  static tax(c){ return Emperor.on() && c.id===G.emp.at ? 1 + G.emp.lv*.1 + (G.emp.how==='hyup' ? .1 : 0) : 1; }
+  static tax(c){ return Dynasty.tax(c)*Emperor.taxOwn(c); }
+  static taxOwn(c){ return Emperor.on() && c.id===G.emp.at ? 1 + G.emp.lv*.1 + (G.emp.how==='hyup' ? .1 : 0) : 1; }
   /** 천자를 받드는 다른 세력은 명분이 있어 병사가 조금 더 모인다 */
   static grow(f){ return Emperor.on() && f.id!==G.pfac && Emperor.holder()===f.id ? 1.1 : 1; }
   /** 190년(헌제 즉위 뒤)~220년(선양) 사이의 판이면 천자 자리를 만든다. 옛 저장에서 부하로 있던 헌제도 여기서 황제로 옮긴다 */
@@ -28,6 +29,7 @@ class Emperor {
   }
   /** 천자를 처음 얻은 달: 어떻게 모실지 정한다 */
   static ask(){
+    if (Dynasty.on()){ G.emp.end = 'me'; G.renBonus = (G.renBonus||0) + 80; news(`헌제 유협이 ${facName(G.pfac)}에 항복했다. 황제는 그를 산양공으로 봉했다. (명망 +80)`, true, true); return; }   /* 이미 황제면 옹립하지 않는다 */
     const c = city(G.emp.at);
     talkQ({ title:'천자를 맞이하다', bg:'bg_palace', lines:[[null, `${c.n}에 천자의 수레가 머물러 있다. 열두 줄 면류관 아래 지친 얼굴이 그대를 본다.`], ['xiandi', '짐이 의지할 곳은 이제 그대뿐이오. 한실을 어찌할 생각이오?']], choices:[
       { t:EMP_HOW.bong[0], sub:'민심 +10 · 장수 충성 +5 · 조서 여덟 달에 한 번', cn:'emp', arg:'how', arg2:'bong' },
@@ -94,10 +96,11 @@ class Emperor {
     for (const p of npcs()) if (p.fac===G.pfac) p.loy = clamp((p.loy??70) + (hasT(p, 'chungjeol') ? -10 : 6));
     const L = aliveFacs().filter(f => f.id!==G.pfac && citiesOf(f.id).length && hostile(G.pfac, f.id)); for (const a of L) for (const b of L) if (a!==b) a.ally[b.id] = 18;
     talkQ({ title:'선양', bg:'bg_palace', lines:[[null, '높은 단 위에서 천자가 옥새를 두 손으로 내밀었다.'], ['xiandi', '한의 운수가 다하였소. 백성을 부탁하오.'], ['me', '그대를 산양공으로 모시고, 한의 종묘를 끊지 않겠소.'], [null, L.length > 1 ? '새 나라가 열렸다. 그러나 천하의 제후들이 역적을 치겠다며 손을 잡았다.' : '새 나라가 열렸다.']] });
-    news(`${me().n}이(가) 천자의 자리를 물려받아 새 나라를 열었다.`, true, true); }
+    news(`${me().n}이(가) 천자의 자리를 물려받아 새 나라를 열었다.`, true, true); Dynasty.found(G.emp.at, G.emp.lv); }
   /* ---- 화면 ---- */
-  static mapSvg(){ if (!Emperor.on()) return ''; const c = city(G.emp.at), y = c.y + 8.2; return `<g class="citybtn" data-sheet="emperor" role="button" tabindex="0" aria-label="천자가 있는 도성">${icoS(c.x, c.y, `<rect x="${f1(c.x-5)}" y="${f1(y-2.4)}" width="10" height="4.2" rx="2.1" fill="#c9a227" stroke="#6b4a12" stroke-width=".3"/><text x="${f1(c.x)}" y="${f1(y+.8)}" text-anchor="middle" font-size="2.9" font-weight="800" fill="#3a2606" font-family="Pretendard, sans-serif">천자</text>`)}</g>`; }
-  static cityLine(c){ return Emperor.on() && c.id===G.emp.at ? `<button class="empline" data-sheet="emperor">${pp(Emperor.p(), 40)}<span class="grow"><b>도성 · 천자가 머무는 성</b><small>${EMP_LV[G.emp.lv][0]} · ${Emperor.ruling() ? (G.emp.how ? EMP_HOW[G.emp.how][0] : '아직 모실 방법을 정하지 않았다') : '세금 +' + Math.round((Emperor.tax(c) - 1)*100) + '%'}</small></span><span>▸</span></button>` : ''; }
+  static mapSvg(){ if (!Emperor.on()) return Dynasty.mapSvg(); const c = city(G.emp.at), y = c.y + 8.2; return `<g class="citybtn" data-sheet="emperor" role="button" tabindex="0" aria-label="천자가 있는 도성">${icoS(c.x, c.y, `<rect x="${f1(c.x-5)}" y="${f1(y-2.4)}" width="10" height="4.2" rx="2.1" fill="#c9a227" stroke="#6b4a12" stroke-width=".3"/><text x="${f1(c.x)}" y="${f1(y+.8)}" text-anchor="middle" font-size="2.9" font-weight="800" fill="#3a2606" font-family="Pretendard, sans-serif">천자</text>`)}</g>` + Dynasty.mapSvg(); }
+  static cityLine(c){ return Dynasty.cityLine(c) + Emperor.cityLineOwn(c); }
+  static cityLineOwn(c){ return Emperor.on() && c.id===G.emp.at ? `<button class="empline" data-sheet="emperor">${pp(Emperor.p(), 40)}<span class="grow"><b>도성 · 천자가 머무는 성</b><small>${EMP_LV[G.emp.lv][0]} · ${Emperor.ruling() ? (G.emp.how ? EMP_HOW[G.emp.how][0] : '아직 모실 방법을 정하지 않았다') : '세금 +' + Math.round((Emperor.tax(c) - 1)*100) + '%'}</small></span><span>▸</span></button>` : ''; }
   static open(){
     if (!Emperor.on()) return toast('지금 천하에는 받들 천자가 없다.', [], true);
     const E = G.emp, c = city(E.at), h = Emperor.holder(), rul = Emperor.ruling(), wait = Math.max(0, E.dec - mi()), nx = EMP_LV[E.lv + 1];

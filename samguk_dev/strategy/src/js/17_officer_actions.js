@@ -204,7 +204,7 @@ const EV_BG = { frbreak:'bg_field_dusk', frduel:'bg_field_dawn', histfate:'bg_sh
 function evBg(id){ const k = EV_BG[id]; if (!k) return ''; if (k==='camp') return campBg(); if (k==='field') return fieldBg(); return k; }
 /* ---------------- 행동 ---------------- */
 function spend(gold){ if (G.ap<=0) return false; if (gold && G.gold<gold) return false; G.ap--; if (gold) G.gold -= gold; return true; }
-function toast(msg, chips=[], bad=false){ msg = JF(msg); G.toast = { msg, chips, bad, t:Date.now() }; }
+function toast(msg, chips=[], bad=false){ msg = Dynasty.fix(JF(msg)); G.toast = { msg, chips, bad, t:Date.now() }; }
 /* 2026-12-06 대장간 일반 장비 (사장님 "장비를 얻어서 더 강해지게"): [이름, 칸, 능력(×5), 금]. 이름난 보물(GEAR)보다 약하고 금으로 만든다 */
 const GEAR_FORGE = { f_blade1:["단련한 환도","weapon",{mu:1},280], f_blade2:["명장의 대도","weapon",{mu:2},900], f_horse1:["튼튼한 군마","horse",{yong:1},280], f_horse2:["서량 준마","horse",{yong:2},900], f_book1:["병법 필사본","book",{ji:1},240], f_book2:["태공병법 주해","book",{ji:1,yong:1},800],
   /* 2026-12-07 비싼 명품 (사장님 "무기도 좀 비싼 가격으로 몇 개 더"): 이름난 보물과 겨루거나 넘는다 */

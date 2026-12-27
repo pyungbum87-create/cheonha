@@ -60,7 +60,7 @@ const armyVisible = a => a.fac===G.pfac || (G.pfac && (city(a.to).owner===G.pfac
 const plotUsed = () => ((G.flags||{}).plotM)===mi();
 function plotMark(){ (G.flags || (G.flags = {})).plotM = mi(); }
 const plotRange = cid => { const c = city(cid); if (!c.owner || c.owner===G.pfac || allied(G.pfac, c.owner)) return false; return G.role==='ruler' ? c.adj.some(a => city(a).owner===G.pfac) : city(G.city).adj.includes(cid) || G.armies.some(a => a.player && a.to===cid); };
-function news(t, major, mine){ t = JF(t); G.mnews.push({ t, mine:!!mine }); if (major) { G.chron.push({ y:G.year, m:G.month, t }); if (G.chron.length > 500) G.chron.splice(0, 150); } }
+function news(t, major, mine){ t = Dynasty.fix(JF(t)); G.mnews.push({ t, mine:!!mine }); if (major) { G.chron.push({ y:G.year, m:G.month, t }); if (G.chron.length > 500) G.chron.splice(0, 150); } }
 
 /* 2026-12-07 이름 뒤 괄호(동명이인 구분용 '한복(낙양 태수)')는 화면에 안 보이게: 등용해도 '(어디 태수)'가 남던 문제 */
 const baseName = n => String(n).replace(/\s*\([^)]*\)\s*$/, '');

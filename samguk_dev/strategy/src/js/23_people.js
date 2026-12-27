@@ -130,6 +130,7 @@ function viewArmy(){
     if (G.campaign && G.campaign.until>=mi() && !G.campaign.used) head += `<div class="card"><b>${city(G.campaign.target).n} 공략 허가</b><span class="small">지원군 ${fmt(G.campaign.support)} · 부장 ${G.campaign.deps}명 · 군량 무상 · ${G.campaign.until-mi()}개월 안에 출진</span>
       <button class="btn fac" data-sheet="campaign" data-arg="${G.campaign.target}" ${G.inArmy?'disabled':''}>출진 계획 세우기</button></div>`;
   }
+  head += Dynasty.line();
   if (G.role==='ruler' && !G.sq) sqCheck(true);
   if (G.role==='ruler') head += sqCard() + warRoom();
   if (G.role==='ruler') head += `<details class="card"><summary><b>작전 세우는 법</b></summary><span class="small muted">지도에서 적 성을 눌러 <b>출진</b>을 고르면, 인접한 여러 성에서 장수와 병력을 골라 한꺼번에 보낼 수 있다(합동 공격). 군단은 다음 달 도착해 달마다 공성한다.</span></details>`;
@@ -177,7 +178,7 @@ function sortWire(root){
 }
 function prowHtml(p){
   const bd = bond(p.id), col = bd>=60 ? 'var(--good)' : bd<0 ? 'var(--red)' : 'var(--gold)';
-  const badges = [isSworn(p.id)?'<span class="badge">의형제</span>':'', aliveFacs().some(f=>f.ruler===p.id)?'<span class="badge" style="background:var(--ink)">군주</span>':'', p.fam?'<span class="badge" style="background:var(--good)">가족</span>':'', p.army?'<span class="badge" style="background:var(--red)">원정</span>':''].join(' ');
+  const badges = [isSworn(p.id)?'<span class="badge">의형제</span>':'', aliveFacs().some(f=>f.ruler===p.id)?`<span class="badge" style="background:var(--ink)">${Dynasty.on() && p.id===G.pid ? '황제' : '군주'}</span>`:'', p.fam?'<span class="badge" style="background:var(--good)">가족</span>':'', p.army?'<span class="badge" style="background:var(--red)">원정</span>':''].join(' ');
   const loy = G.role==='ruler' && p.fac===G.pfac ? Math.round(p.loy) : null;
   return `<button class="rcard" data-person="${p.id}" ${srowAttrs(p)}>${pp(p,52)}<span class="rc-main">
       <span class="rc-top"><b class="rc-nm">${esc(p.n)}</b>${badges}${p.fac===G.pfac && G.pfac && p.id!==G.pid ? `<span class="badge rk">${officeOf(p.id) ? esc(officeOf(p.id)) : NRANKS[rkOf(p)]}</span>` : ''}<span class="rc-sub">${p.army ? '원정 중' : esc(city(p.city).n)}${city(p.city).gov===p.id && !p.army?' · 태수':''} · ${ageOf(p)}세</span></span>

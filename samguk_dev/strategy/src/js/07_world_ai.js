@@ -221,37 +221,60 @@ function aiRally(f){
 }
 // 재기: 영웅 군주가 마지막 성을 잃으면 가까운 빈 땅으로 물러나 다시 일어선다 (두 번까지)
 function tryExile(of, lost, ff){
-  const F = fac(of); if (!F || !F.alive || ((F.exiles||0) >= 2 && !HistoryDirector.keep(of)) || heroFac(of) < .5 || of===G.pfac) return false;
+  const F = fac(of); if (!F || !F.alive || heroFac(of) < .5 || of===G.pfac) return false;
+  if ((F.exiles||0) >= Exile.limit(of, lost)) return Exile.end(F, lost, ff);
   const r = person(F.ruler); if (!r || !r.alive) return false;
   const seen = new Set([lost.id]); let q = [lost.id], dest = null;
   const hh = HistoryDirector.host(of, lost);
-  if (hh){ F.guest = { host:hh[0], city:hh[1], until:201*12 + 10 }; r.fac = of; for (const p of npcs()) if (p.fac===of && !p.army) p.city = hh[1];
+  if (hh){ F.exiles = (F.exiles||0) + 1; F.guest = { host:hh[0], city:hh[1], until:201*12 + 10 }; r.fac = of; for (const p of npcs()) if (p.fac===of && !p.army) p.city = hh[1];
     if (!ff) news(`${J(r.n,'이')} ${J(lost.n,'을')} 잃고 ${facName(hh[0])}에게 몸을 의탁했다. 다시 일어설 때를 기다린다.`, true, false); return true; }
   for (let d = 0; d < 3 && !dest; d++){ const nq = []; for (const id of q) for (const a of city(id).adj){ if (seen.has(a)) continue; seen.add(a); const c = city(a); if (!c.owner && !c.tribe && !G.armies.some(x => x.to===a && x.state==='siege')){ dest = c; break; } nq.push(a); } q = nq; }
   if (!dest){
     // 빈 땅이 없으면 다른 세력에 몸을 의탁해 때를 기다린다 (최대 4년)
-    if (heroFac(of) < .5 || (F.guest && !HistoryDirector.keep(of))) return false;
-    const host = aliveFacs().filter(h => h.id!==of && h.id!==lost.owner && citiesOf(h.id).length).map(h => [h, citiesOf(h.id).sort((a,b) => dist(a.id, lost.id)-dist(b.id, lost.id))[0]]).sort((a,b) => dist(a[1].id, lost.id)-dist(b[1].id, lost.id))[0];
+    if (F.guest && !HistoryDirector.keep(of)) return false;
+    const host = aliveFacs().filter(h => h.id!==of && h.id!==lost.owner && citiesOf(h.id).length).map(h => [h, citiesOf(h.id).sort((a,b) => dist(a.id, lost.id)-dist(b.id, lost.id))[0]]).sort((a,b) => (of==='shu' ? (a[0].id==='wei') - (b[0].id==='wei') : 0) || dist(a[1].id, lost.id)-dist(b[1].id, lost.id))[0];   /* 유비는 되도록 조조에게 가지 않는다 */
     if (!host) return false;
+    F.exiles = (F.exiles||0) + 1;
     F.guest = { host:host[0].id, city:host[1].id, until:Math.max(mi()+48, HistoryDirector.keep(of) && G.year < 201 ? 201*12 + 10 : 0) }; r.fac = of;
     for (const p of npcs()) if (p.fac===of && !p.army) p.city = host[1].id;
     if (!ff) news(`${J(r.n,'이')} ${J(lost.n,'을')} 잃고 ${facName(host[0].id)}의 ${host[1].n}에 몸을 의탁했다. 다시 일어설 때를 기다린다.`, true, false);
     return true;
   }
   F.exiles = (F.exiles||0) + 1;
-  dest.owner = of; dest.troops = 3000 + dest.dev*400; dest.morale = 80; dest.gov = null;
+  F.rise = mi(); dest.owner = of; dest.troops = 6000 + dest.dev*500; dest.morale = 80; dest.gov = null;
   r.fac = of; for (const p of npcs()) if (p.fac===of){ if (!p.army) p.city = dest.id; }
   if (!ff) news(`${facName(of)}의 ${r.n}이(가) ${J(lost.n,'을')} 잃었으나 무리를 이끌고 ${dest.n}(으)로 물러나 다시 일어섰다.`, true, false);
   return true;
 }
 
+/* 2026-12-27 떠돌이 세력의 흐름 (사장님 "유비·관우·장비가 계속 의탁한다 하고 성을 왔다 갔다 한다")
+   - 성을 잃고 물러나거나 의탁하는 것은 모두 합쳐 정해진 횟수(보통 2번, 사실 모드 유비 3번, 그대가 마지막 성을 빼앗으면 그중 1번)까지만.
+   - 의탁한 세력은 한자리에 머문다: 처음 2년은 움직이지 않고, 사실 모드의 유비는 역사의 때(201년 신야 · 208년 적벽 · 입촉)를 기다린다.
+   - 다시 일어선 뒤 2년은 다른 AI 세력이 덜 노린다(F.rise). 횟수를 다 쓰면 무리가 흩어져 재야가 되고, 다시 세력을 세우지 않는다(F.wEnd). */
+class Exile {
+  static limit(fid, lost){ return lost && lost.owner && lost.owner===G.pfac ? 1 : HistoryDirector.keep(fid) ? 3 : 2; }
+  static end(F, lost, ff){
+    const r = person(F.ruler), n = r && r.alive ? r.n : null; F.wEnd = mi(); delete F.guest; if (F.id==='shu') HistoryDirector.st().did.lbEnd = 1;
+    if (n && !ff) news(F.id==='shu' && r.id==='liubei' ? '유비가 마지막 땅을 잃었다. 유비·관우·장비는 깃발을 내리고 재야로 숨어들었다.' : `${J(n,'이')} 마지막 땅을 잃고 깃발을 내렸다. 무리는 흩어져 재야로 숨어들었다.`, true, false);
+    return false;
+  }
+  /** 다시 일어선 지 2년이 안 된 세력은 AI가 덜 노린다 */
+  static shield(t){ const F = t.owner && t.owner!==G.pfac && G.facs[t.owner]; return F && F.rise!=null && mi() - F.rise < 24 ? .35 : 1; }
+  /** 몸을 맡긴 곳이 사라지면 주인을 따라 옮기고(소식 없이), 주인 세력이 망하면 무리가 흩어진다 */
+  static hold(f, ff){
+    const g = f.guest; g.at = g.at ?? mi(); if (city(g.city) && city(g.city).owner===g.host) return true;
+    const to = G.facs[g.host] && G.facs[g.host].alive ? capitalOf(g.host) : null;
+    if (to){ g.city = to; for (const p of npcs()) if (p.fac===f.id && !p.army) p.city = to; return true; }
+    Exile.end(f, null, ff); destroyFaction(f.id, true); return false;
+  }
+}
 function guestStep(f, ff){
-  if (Math.random() > .05) return;
+  if (!Exile.hold(f, ff) || mi() - f.guest.at < 24 || HistoryDirector.keep(f.id) || Math.random() > .08) return;
   const seen = new Set([f.guest.city]); let q = [f.guest.city], dest = null;
   for (let d = 0; d < 4 && !dest; d++){ const nq = []; for (const id of q) for (const a of city(id).adj){ if (seen.has(a)) continue; seen.add(a); const c = city(a); if (!c.owner && !c.tribe || c.owner && c.owner!==G.pfac && c.troops < 2500 && c.owner!==f.guest.host && !allied(f.id, c.owner)){ dest = c; break; } nq.push(a); } q = nq; }
   if (!dest) return;
   const r = person(f.ruler); delete f.guest;
-  transferCity(dest, f.id, 4000 + dest.dev*500, true); dest.morale = 85;
+  f.rise = mi(); transferCity(dest, f.id, 7000 + dest.dev*500, true); dest.morale = 85;
   for (const p of npcs()) if (p.fac===f.id && !p.army) p.city = dest.id;
   if (!ff) news(`의탁해 있던 ${J(r.n,'이')} 무리를 모아 ${J(dest.n,'을')} 차지하고 다시 일어섰다!`, true, false);
 }
@@ -377,7 +400,7 @@ function aiWar(f, ff){
     const weak = t.owner ? clamp(mine/Math.max(1, theirs) - 1, 0, 1.5) : .5;   // 약한 세력일수록
     const cut = t.adj.filter(a => city(a).owner===t.owner).length <= 1 ? 1 : 0; // 고립된 성일수록 (원군이 못 온다)
     const val = 1 + B.s*((t.dev-5)/20 + (t.owner && citiesOf(t.owner).length===1 ? .2 : 0));
-    const score = avail/def * val * (t.owner ? 1 : t.tribe ? .7 : 1.4) * (!ff && t.owner===G.pfac ? (big ? 1.3 : smallP() ? .55*(mi() - (G.flags.rStart ?? -99) < 12 ? .5 : 1) : .9) : 1) * LateCheck.vsPlayer(t) * HistoryDirector.pull(f.id, t) * (1 + ai*(.25*weak + .25*cut)) * rnd(1 - .15*(1-ai*.6), 1 + .15*(1-ai*.6));
+    const score = avail/def * val * (t.owner ? 1 : t.tribe ? .7 : 1.4) * (!ff && t.owner===G.pfac ? (big ? 1.3 : smallP() ? .55*(mi() - (G.flags.rStart ?? -99) < 12 ? .5 : 1) : .9) : 1) * LateCheck.vsPlayer(t) * Exile.shield(t) * HistoryDirector.pull(f.id, t) * (1 + ai*(.25*weak + .25*cut)) * rnd(1 - .15*(1-ai*.6), 1 + .15*(1-ai*.6));
     if (score > AI_THRESH*dif().thr*(1 + B.s*.08) && (!best || score > best.score)) best = { t, srcs, score };
   }
   if (!best) return;

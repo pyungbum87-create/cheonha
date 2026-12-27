@@ -154,11 +154,17 @@ function openFacInfo(fid){
   bg.querySelectorAll('[data-person]').forEach(b => b.onclick = () => { bg.remove(); openSheet('person', b.dataset.person); });
   bg.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { bg.remove(); doAct(b.dataset.act, b.dataset.arg); });
 }
+/* 같은 창을 다시 여는 것(누른 뒤 새로 그리기)이면 보던 자리와 펼친 칸을 그대로 둔다 */
+const SheetKeep = { last:null,
+  key:el => { const h = el.querySelector('h2,h3'); return h ? h.textContent.replace(/[\d,.%+-]/g, '').trim() : ''; },
+  note(bg){ const el = bg.querySelector('.sheet'); if (el) SheetKeep.last = { k:SheetKeep.key(el), y:el.scrollTop, t:Date.now(), d:new Map([...el.querySelectorAll('details')].map(d => [detKey(d), d.open])) }; },
+  back(bg){ const L = SheetKeep.last, el = bg.querySelector('.sheet'); if (!L || !L.k || !el || Date.now() - L.t > 500 || SheetKeep.key(el)!==L.k) return; el.querySelectorAll('details').forEach(d => { if (L.d.has(detKey(d))) d.open = L.d.get(detKey(d)); }); el.style.animation = 'none'; el.scrollTop = L.y; } };
 function sheet(html){
   const bg = document.createElement('div'); bg.className = 'sheet-bg';
-  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${Dynasty.fix(html)}</div>`;
+  { const rm = bg.remove.bind(bg); bg.remove = () => { if (bg.isConnected) SheetKeep.note(bg); rm(); }; }
   bg.onclick = e => { if (e.target===bg) bg.remove(); };
-  document.body.appendChild(bg);
+  document.body.appendChild(bg); SheetKeep.back(bg);
   bg.querySelectorAll('[data-close]').forEach(x => x.onclick = () => bg.remove());
   return bg;
 }
