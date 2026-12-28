@@ -97,7 +97,7 @@
   /* 게임 한 판 돌리기: View 는 { id, title, how, Game, make(stage), rules } */
   class Runner {
     constructor(view, stage) { this.v = view; this.s = stage; this.level = 1; this.state = 'ready'; this.acc = 0; this.last = 0; this.endT = 0; this.seen = 0; const loop = n => { this.frame(n); requestAnimationFrame(loop); }; this.reset(); this.show(`${view.title}`, view.how, '시작'); requestAnimationFrame(loop); document.addEventListener('visibilitychange', () => { this.last = 0; }); }
-    reset() { this.g = new this.v.Game({ level: this.level }); this.s.clearFx(); this.v.reset(this.g); }
+    reset() { this.g = new this.v.Game({ level: this.level, height: this.s.H }); this.s.clearFx(); this.v.reset(this.g); }
     show(t, lines, btn, second) {
       const o = document.getElementById('ov'); o.innerHTML = ''; const add = (tag, cls, txt) => { const e = document.createElement(tag); e.className = cls; e.textContent = txt; o.appendChild(e); return e; };
       add('h1', '', t); for (const l of lines) add('p', '', l); add('button', 'go', btn).onclick = () => this.play(); if (second) add('a', 'alt', second[0]).href = second[1]; add('a', 'alt', '← 다른 시험판 고르기').href = './'; o.hidden = false;
