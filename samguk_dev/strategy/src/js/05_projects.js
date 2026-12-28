@@ -64,6 +64,21 @@ function news(t, major, mine){ t = Dynasty.fix(JF(t)); G.mnews.push({ t, mine:!!
 
 /* 2026-12-07 이름 뒤 괄호(동명이인 구분용 '한복(낙양 태수)')는 화면에 안 보이게: 등용해도 '(어디 태수)'가 남던 문제 */
 const baseName = n => String(n).replace(/\s*\([^)]*\)\s*$/, '');
+/* 인물 만들기. fill(): 예전 저장에 없는 인물(2026-12-28 후기 장수·황건 160명)을 이어하기 때 채워 넣는다.
+   이미 어른인 사람은 재야로 들어오고, 아직 어린 사람은 나이가 차면 나온다 */
+class PeopleFill {
+  static make(r, f, cityId, y){
+    const [id,n,b,d,m,i,l,c,tr,,ap0] = r, sc = y;
+    return { id, n: baseName(n), fac:f, city:cityId, b, d, m, i, l, c, g:JEONG[id]||Math.round((i+c)/2), tr, tr2:TRAITS2[id]||[], female:FEMALE.includes(id), wtype:WPN[id]||'geom', gear:[], ap: ap0 || b+16, alive: d >= sc, active:false, loy:ri(60,85), army:null };
+  }
+  static fill(){
+    let n = 0; if (!G || !G.people) return;
+    for (const r of PEOPLE_DEF){ if (G.people[r[0]] || r[3] <= G.year) continue;
+      const e = careerAt(r[0], G.year), F = G.facs[e[1]], c = city(e[2]); if (!c) continue;
+      G.people[r[0]] = PeopleFill.make(r, G.mode!=='virtual' && F && F.alive && e[1]!==G.pfac ? e[1] : 'free', e[2], G.year); if (G.bond) G.bond[r[0]] = 0; n++; }
+    if (n) activate(true);
+  }
+}
 function initWorld(sc){
   const S = SCEN[sc], ownerOf = {};
   for (const [f, cs] of Object.entries(S.own)) for (const c of cs) ownerOf[c] = f;
@@ -73,10 +88,9 @@ function initWorld(sc){
   TribeCity.ensure();
   FAC_RAW.forEach(([id,seal,color]) => G.facs[id] = { id, seal, color, ruler:S.rulers[id]||null, alive:!!S.rulers[id], gold:600, ally:{} });
   for (const r of PEOPLE_DEF){
-    const [id,n,b,d,m,i,l,c,tr,,ap0] = r;
-    const e = careerAt(id, sc); let f = e[1];
+    const e = careerAt(r[0], sc); let f = e[1];
     if (f!=='free' && !S.rulers[f]) f = 'free';
-    G.people[id] = { id, n: baseName(n), fac:f, city:e[2], b, d, m, i, l, c, g:JEONG[id]||Math.round((i+c)/2), tr, tr2:TRAITS2[id]||[], female:FEMALE.includes(id), wtype:WPN[id]||'geom', gear:[], ap: ap0 || b+16, alive: d >= sc, active:false, loy:ri(60,85), army:null };
+    G.people[r[0]] = PeopleFill.make(r, f, e[2], sc);
   }
   const SK = { mu:'m', ji:'i', yong:'l', in:'c', jeong:'g' };
   for (const [pid, eq] of Object.entries(EQUIP0)){ const p = G.people[pid]; if (!p) continue;

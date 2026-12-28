@@ -1,0 +1,162 @@
+# 2026-12-28 추가 인물 (정사 삼국지·후한서에 이름이 나오는 사람만). tools/gen_data.js 가 people.json 뒤에 붙인다.
+# id;이름;출생;사망;연도추정(e);무용 용병 지략 정무 인망(1~20);성격;특성(.구분);무기;성별;무리;경력(연도 세력 성|…);열전
+bocai;파재;150;184;e;12 12 7 4 9;yongjang;yongmaeng;do;m;황건적;184 hj xc;영천 황건의 우두머리. 주준을 깨뜨리고 황보숭을 장사에 가두었으나, 풀숲에 진을 쳤다가 불에 타 무너졌다.
+pengtuo;팽탈;150;184;e;11 9 5 3 7;yongjang;yongmaeng;do;m;황건적;184 hj rn;여남 황건의 우두머리. 서화에서 황보숭과 주준에게 패했다.
+boji;복기;150;184;e;11 9 6 4 7;yongjang;;do;m;황건적;184 hj pu;동군 황건의 우두머리. 창정에서 황보숭에게 져 사로잡혔고 칠천 명이 목이 베였다.
+zhangmancheng;장만성;145;184;e;13 12 8 4 11;yasim;yongmaeng;do;m;황건적;184 hj wn;스스로 신상사라 부르며 남양에서 수만 명을 일으켜 태수 저공을 죽이고 완성 아래에 백 일 넘게 머물렀다.
+mayuanyi;마원의;145;185;e;8 10 12 9 12;gyohwal;gangye;geom;m;황건적;184 hj ye;장각의 큰 제자. 형주·양주의 신도 수만을 모아 낙양과 안팎에서 호응하려 했으나 밀고로 잡혀 수레에 찢겼다.
+zhangniujue;장우각;150;185;e;14 12 6 4 11;yongjang;yongmaeng;pyeon;m;흑산적;184 hj np;박릉에서 일어나 장연과 힘을 합쳤다. 영도를 치다 화살에 맞아 죽으며 무리를 장연에게 맡겼다.
+yudigen;우저근;155;205;e;13 10 5 3 7;yongjang;;do;m;흑산적;184 hj sd|190 free sd|200 free sd;흑산 무리의 우두머리 가운데 하나. 수염이 많아 붙은 이름이다. 원소에게 토벌당했다.
+sunqing_hs;손경;158;215;e;11 10 6 4 7;yongjang;;do;m;흑산적;184 hj sd|190 free sd|200 free ye|207 wei ye;흑산의 소두목으로 장연을 따라 산골짜기를 누비다 함께 조조에게 항복했다.
+wangdang;왕당;158;215;e;12 10 5 4 7;yongjang;;mo;m;흑산적;184 hj sd|190 free sd|200 free ye|207 wei ye;장연과 함께 흑산의 무리를 이끈 소두목. 장연을 따라 움직였다.
+guotai;곽태;150;190;e;12 11 7 5 10;yasim;;do;m;백파;184 hj sd|188 free sd;하서 백파곡에서 황건의 남은 무리를 일으켜 태원과 하동을 휩쓸었다. 무리가 십만을 넘었다.
+lile;이락;155;197;e;12 9 4 2 4;yasim;yongmaeng;do;m;백파;184 hj sd|190 free hn|196 free hn;백파의 장수. 장안을 빠져나온 천자를 지키다가 하동에 남아 병으로 죽었다.
+hucai;호재;155;197;e;12 9 4 2 4;yongjang;;do;m;백파;184 hj sd|190 free hn|196 free hn;백파의 장수. 천자의 귀환을 도왔고 뒤에 원한을 산 집안의 손에 죽었다.
+zhangrao;장요;155;196;e;12 11 5 3 9;yongjang;;do;m;황건적;184 hj bh|190 free bh|196 free bh;청주 황건 이십만을 이끌고 북해의 공융을 깨뜨렸다.
+xuhe;서화;160;207;e;12 9 5 3 7;yongjang;;do;m;황건적;184 hj bh|190 free bh|200 free bh;제남 황건의 우두머리. 여러 고을의 관리를 죽였으나 하후연과 장패에게 토벌되었다.
+simaju;사마구;160;207;e;11 9 5 3 6;yongjang;;do;m;황건적;184 hj py|190 free bh|200 free bh;제남·낙안 황건의 우두머리로 서화와 함께 움직이다 토벌되었다.
+caoxiu;조휴;174;228;e;14 15 12 11 13;yongjang;gima;mo;m;조조;190 wei cl|196 wei xc|200 wei xc|207 wei xc|219 wei ca|228 wei sc;조조가 "우리 집 천리마"라 부른 조카. 양주를 맡아 오를 막았으나 석정에서 주방의 거짓 항복에 속아 크게 졌다.
+caozhang;조창;189;223;-;18 15 7 6 11;yongjang;ilgi.gima;gung;m;조조;207 wei ye|219 wei ca;수염이 누런 조조의 아들. 맨손으로 맹수를 때려잡았고 오환을 쳐서 북방을 안정시켰다.
+caozhi;조식;192;232;-;5 6 14 10 13;onhwa;;geom;m;조조;207 wei ye|219 wei ye|228 wei cl;조조의 아들이자 당대 제일의 시인. 형 조비와 후계를 다투다 밀려 여러 봉지를 떠돌았다.
+caoshuang;조상;205;249;e;6 7 5 7 6;yasim;yamang;geom;m;조진;228 wei ly;조진의 아들. 어린 황제를 맡아 권세를 휘둘렀으나 고평릉에 나간 사이 사마의에게 모든 것을 잃었다.
+caoxi;조희;207;249;e;8 9 10 9 9;sinjung;;geom;m;조진;228 wei ly;조상의 아우. 형의 사치와 방자함을 눈물로 말렸으나 듣지 않았고 함께 죽었다.
+heyan;하안;195;249;e;2 4 13 11 8;yasim;;geom;m;조조;219 wei ye|228 wei ly;하진의 손자로 조조의 집에서 자랐다. 노장의 학문을 이끈 미남이었으나 조상과 함께 처형되었다.
+huanfan;환범;185;249;e;4 8 15 12 8;sinjung;ganpa;geom;m;위;219 wei ye|228 wei ly;꾀주머니라 불린 대사농. 고평릉의 날 조상에게 천자를 모시고 허창으로 가자 했으나 듣지 않았다.
+xiahoushang;하후상;185;225;e;12 15 13 11 12;sinjung;gongsung;mo;m;하후;207 wei xc|219 wei wn;조비와 벗한 장수. 상용을 되찾고 남쪽 싸움을 맡아 형주를 다스렸다.
+xiahoumao;하후무;190;240;e;4 5 5 7 5;yasim;;geom;m;하후;219 wei xc|228 wei ca;하후돈의 아들. 장안을 지켰으나 싸움을 몰랐고, 위연이 그를 얕보아 자오곡의 계책을 냈다.
+xiahouba;하후패;190;259;e;15 14 11 9 11;uiri;gima;mo;m;하후;219 wei xc|228 wei ts;하후연의 아들. 아버지의 원수를 갚으려 촉을 노렸으나, 사마씨에게 쫓겨 오히려 촉으로 넘어갔다.
+xiahouxuan;하후현;209;254;-;5 8 13 13 14;uiri;dukmang;geom;m;하후;228 wei ly;해와 달이 품에 든 듯하다던 명사. 사마사를 없애려는 일에 얽혀 낯빛 하나 바꾸지 않고 죽었다.
+wangji;왕기;190;261;-;9 16 16 14 13;sinjung;gongsung.ganpa;geom;m;위;219 free bh|228 wei bh;청주의 가난한 집에서 자라 이름난 장수가 되었다. 관구검과 제갈탄의 난을 꿰뚫어 보고 진압을 이끌었다.
+zhugedan;제갈탄;195;258;e;10 14 12 12 13;uiri;susung;geom;m;위;219 wei ye|228 wei ly;제갈량의 집안 사람. 수춘에서 사마소에 맞서 일어났고, 그를 따르던 수백 명은 끝내 항복하지 않고 죽었다.
+guanqiujian;관구검;200;255;e;12 15 14 13 12;uiri;gongsung;mo;m;위;228 wei ly;고구려의 환도성을 무너뜨린 장수. 사마사의 전횡에 맞서 수춘에서 군사를 일으켰다가 패해 죽었다.
+wenqin;문흠;205;258;e;16 13 6 4 6;yongjang;yongmaeng;mo;m;위;228 wei qi;용맹하고 거칠어 자주 벌을 받았다. 관구검과 함께 일어났다가 오로 달아났고 제갈탄의 손에 죽었다.
+wenyang;문앙;238;291;-;18 14 8 5 9;yongjang;ilgi.gima;mo;m;위;254 wei sc;열여덟에 홀로 사마사의 대군 속을 드나들어 천하를 놀라게 했다. 문흠의 아들이다.
+chentai;진태;200;260;e;10 16 15 14 14;sinjung;susung.ganpa;geom;m;위;219 wei ye|228 wei ly;진군의 아들. 옹주를 맡아 강유를 적도에서 물리쳤고, 황제 조모가 죽자 통곡하다 피를 토하고 죽었다.
+wangchang;왕창;190;259;e;9 14 14 15 13;sinjung;chise;geom;m;위;219 wei ye|228 wei cl;태원의 명문. 연주를 다스려 묵은 땅을 일구었고 형주에서 오를 눌렀다.
+wangling;왕릉;172;251;-;10 13 12 14 12;yasim;yamang;geom;m;위;190 free sd|207 wei ly|219 wei ly|228 wei rn;왕윤의 조카. 여러 주를 잘 다스렸으나 여든에 사마의를 몰아내려다 들켜 스스로 목숨을 끊었다.
+zhangji_yz;장기(옹주자사);165;223;e;5 12 16 17 15;sinjung;chise;geom;m;조조;190 free ca|196 free ca|200 wei ca|207 wei ca|219 wei ca;가난한 집에서 나와 옹주와 양주를 다스렸다. 마등을 설득해 내보내고 강족을 어루만졌다.
+duji;두기;163;224;e;5 9 14 18 15;onhwa;chise;geom;m;조조;190 free ca|200 wei hn|207 wei hn|219 wei hn;하동 태수로 열여섯 해, 그 다스림이 천하 으뜸이었다. 배를 시험하다 강에 빠져 죽었다.
+jiakui;가규;174;228;-;8 14 14 17 14;uiri;chise.chungjeol;geom;m;조조;190 free sd|200 free sd|207 wei hn|219 wei ye|228 wei rn;예주를 다스려 백성이 사당을 세웠다. 사이가 나빴던 조휴가 석정에서 무너지자 달려가 구했다.
+suze;소칙;165;223;e;9 14 13 14 13;uiri;chungjeol;geom;m;조조;190 free ca|207 wei ts|219 wei ww;금성 태수로 강족의 난을 눌러 하서를 안정시켰다. 황제 앞에서도 바른말을 굽히지 않았다.
+liangxi;양습;165;230;e;8 12 13 17 13;sinjung;chise;geom;m;조조;200 wei xc|207 wei jny|219 wei jny|228 wei jny;병주를 스무 해 넘게 다스려 흉노까지 고개 숙이게 했다. 벼슬이 높아도 집은 가난했다.
+wenhui;온회;178;223;e;4 11 14 14 13;sinjung;ganpa;geom;m;조조;196 free jny|207 wei xc|219 wei sc;양주 자사로 합비에 머물며, 진짜 위험은 형주의 관우라고 먼저 내다보았다.
+jiangji;장제(태위);188;249;-;4 11 17 13 11;sinjung;ganpa.gangye;geom;m;조조;207 wei sc|219 wei ye|228 wei ly;주유의 포위를 거짓 원군 소문으로 풀게 한 꾀. 관우의 뒤를 손권에게 치게 하자고 했다.
+liufang;유방(중서감);175;250;e;2 5 15 13 7;gyohwal;gangye;geom;m;위;200 free ji|207 wei ye|219 wei ye|228 wei ly;손자와 함께 조서와 기밀을 맡았다. 글솜씨로 오와 촉을 이간했고 조예의 뒷일을 좌우했다.
+sunzi;손자(중서령);175;251;e;2 6 15 13 7;gyohwal;gangye;geom;m;위;200 free sd|207 wei ye|219 wei ye|228 wei ly;유방과 짝을 이룬 황제의 비서. 제갈량을 급히 치지 말고 지키라고 권했다.
+gaorou;고유;174;263;-;5 8 12 17 14;uiri;chise;geom;m;조조;196 yuan ye|200 yuan ye|207 wei ye|219 wei ye|228 wei ly;고간의 집안 아우. 스물세 해 동안 정위를 지내며 억울한 사람이 없게 했다.
+xinxianying;신헌영;191;269;-;1 2 17 12 13;sinjung;ganpa;geom;f;위;219 wei ye|228 wei ly;신비의 딸. 조비가 태자가 되어 기뻐했다는 말에 위의 앞날을 걱정했고, 종회의 반역을 미리 내다보았다.
+guonvwang;곽여왕;184;235;-;1 2 14 9 8;gyohwal;gangye;geom;f;위;219 wei ye|228 wei ly;조비의 황후. 조비가 태자가 되는 데 꾀를 보탰다고 한다. 검소했고 친척의 월권을 막았다.
+zhongyu;종육;200;263;e;4 7 14 13 10;sinjung;;geom;m;위;219 wei ye|228 wei ly;종요의 맏아들. 아우 종회를 홀로 큰일에 쓰지 말라고 사마소에게 몰래 일렀다.
+wangsu;왕숙;195;256;-;1 3 13 14 11;onhwa;;geom;m;위;219 wei ye|228 wei ly;왕랑의 아들로 경전을 두루 풀이한 큰 학자. 딸은 사마소에게 시집가 사마염을 낳았다.
+xunyi;순의;205;274;e;2 5 13 14 9;sinjung;chise;geom;m;위;228 wei ly;순욱의 아들. 예법을 정리했고 진의 세상까지 높은 벼슬을 살았다.
+simafu;사마부;180;272;-;5 11 14 16 15;uiri;chungjeol;geom;m;사마;219 wei ye|228 wei ly;사마의의 아우. 끝까지 스스로를 위의 신하라 했고 황제 조모의 주검을 안고 통곡했다.
+simawang;사마망;205;271;-;8 14 13 11 11;sinjung;susung;geom;m;사마;228 wei ly;사마부의 아들. 옹주·양주를 여덟 해 맡아 강유를 굳게 막았다.
+huzun;호준;190;256;e;12 13 9 9 9;yongjang;;mo;m;위;219 wei xn|228 wei wn;사마의를 따라 공손연을 쳤고 동흥과 수춘의 싸움에 나섰다.
+hulie;호열;220;270;e;12 13 9 8 9;yongjang;;mo;m;위;240 wei ly;종회를 따라 촉에 들어갔다가 갇히자, 헛소문을 흘려 병사들이 종회를 죽이게 했다.
+sunli;손례;185;250;e;14 13 12 14 13;uiri;chungjeol;do;m;위;207 wei ye|219 wei ye|228 wei ly;황제 앞의 호랑이에게 칼을 빼 든 사람. 양주에서 전종의 대군을 맞아 종일 싸웠다.
+niujin;우금(후장군);180;238;e;16 13 6 6 10;yongjang;yongmaeng;do;m;조인;207 wei xy|219 wei xn|228 wei wn;강릉에서 삼백으로 주유의 선봉 수천에게 돌격했다가 포위되었고, 조인이 뛰어들어 구해 냈다.
+dailing;대릉;190;240;e;12 12 7 6 8;yongjang;;mo;m;위;219 wei ca|228 wei ca;사마의를 따라 촉을 막았다. 노성에서 위연·오반과 부딪쳤다.
+feiyao;비요;190;240;e;12 12 8 6 8;yongjang;susung;mo;m;위;219 wei ca|228 wei ca;조진 아래에서 진창을 돕고 상규를 지켰으나 제갈량에게 졌다.
+qinlang;진랑;198;245;e;9 10 8 7 9;onhwa;;geom;m;위;219 wei ye|228 wei ly;조조가 의붓아들로 길렀다. 보병과 기병 이만을 이끌고 오장원의 사마의를 도왔다.
+qianzhao;견초;170;231;e;13 15 13 14 14;uiri;gima.chise;mo;m;유주;190 free np|196 yuan ye|200 yuan ye|207 wei ye|219 wei ji|228 wei jny;젊어서 유비와 목숨을 함께하기로 한 벗. 북방에서 오환과 선비를 다스려 전예와 나란히 이름났다.
+yanrou;염유;175;235;e;11 13 11 11 15;onhwa;gima;gung;m;유주;193 free ji|200 wei ji|207 wei ji|219 wei ji|228 wei ji;어려서 오환과 선비 땅에서 자라 그들의 믿음을 얻었다. 유우의 원수를 갚으려 군사를 모았다.
+zhaoyan;조엄;171;245;-;5 13 15 15 13;sinjung;ganpa;geom;m;조조;196 free xc|200 wei xc|207 wei xc|219 wei wn|228 wei ly;사이가 나쁜 장수들을 화해시켰고, 번성에서는 관우를 뒤쫓지 말라고 했다.
+peiqian;배잠;180;244;e;5 10 14 16 13;sinjung;chise;geom;m;조조;200 free xy|207 free chs|219 wei jny|228 wei ly;유표를 떠나 숨어 살다 조조를 섬겼다. 대군을 다스려 오환의 우두머리들을 순하게 했다.
+weiji;위기;155;229;e;2 5 13 16 11;sinjung;chise;geom;m;조조;190 free hn|200 wei ca|207 wei xc|219 wei ye|228 wei ly;소금을 나라가 팔아 관중으로 돌아오는 백성에게 소를 주자고 했다. 글씨로도 이름났다.
+luyu_wei;노육;183;257;-;2 5 13 16 14;uiri;chise;geom;m;위;200 free ji|207 wei ye|219 wei ye|228 wei ly;노식의 아들. 이름보다 행실을 보고 사람을 뽑아야 한다고 했다.
+fujia;부하;209;255;-;3 9 16 12 9;sinjung;ganpa;geom;m;위;228 wei ly;하안과 등양의 끝을 미리 보고 사귀지 않았다. 사마사에게 직접 회남으로 가라고 권했다.
+yangfu;양부;172;240;e;9 13 14 15 14;uiri;chungjeol;geom;m;조조;190 free ts|207 md ts|219 wei ww|228 wei ly;마초에게 주군을 잃자 일곱 아우를 바쳐 싸워 원수를 갚았다. 조예의 사치를 거듭 말렸다.
+wangyi_f;왕이;180;230;e;10 9 13 8 11;uiri;chungjeol;gung;f;위;207 free ts|219 wei ts|228 wei ts;조앙의 아내. 기성이 포위되자 손수 활을 들고 싸웠고, 마초를 속여 끝내 몰아냈다.
+dengzhong;등충;228;264;e;14 13 9 6 8;yongjang;yongmaeng;mo;m;등애;246 wei ts;등애의 아들. 면죽에서 한 번 졌다가 아버지의 호통에 되돌아가 제갈첨을 무찔렀다.
+yanghu;양호;221;278;-;8 17 16 17 19;onhwa;dukmang.chise;geom;m;위;240 wei ly;양양에서 덕으로 다스려 오나라 사람도 그를 양공이라 불렀다. 적장 육항과 술과 약을 주고받았다.
+duyu;두예;222;285;-;2 17 18 16 12;sinjung;gongsung.ganpa;geom;m;위;240 wei ly;두기의 손자. 말도 탈 줄 몰랐으나 대나무를 쪼개듯 오를 무너뜨렸다.
+weiguan;위관;220;291;-;3 9 16 14 9;gyohwal;ganpa;geom;m;위;238 wei ly;위기의 아들. 촉에서 종회와 등애가 다투는 틈을 다스려 난을 끝냈다.
+wangjun_jin;왕준;206;286;-;9 16 13 14 12;yasim;sujeon;do;m;위;228 free hn;큰 배를 지어 익주에서 강을 따라 내려가 쇠사슬을 녹이고 건업에 가장 먼저 들어갔다.
+shibao;석포;200;273;e;9 14 13 13 10;gyohwal;;do;m;위;219 free ye|228 wei ly;쇠를 팔던 사람이 장수가 되었다. 수춘에서 오의 원군을 깨뜨렸다.
+zhangte;장특;210;270;e;8 13 13 8 10;gyohwal;susung.gangye;mo;m;위;228 wei sc;합비신성을 삼천으로 지켰다. 거짓 항복으로 시간을 벌어 성벽을 다시 쌓고 제갈각을 물리쳤다.
+zhoutai_wei;주태(신성태수);205;261;e;9 13 12 11 10;yongjang;;geom;m;위;228 wei wn;사마의가 서른여섯 날 만에 태수로 올린 사람. 맹달을 칠 때 길잡이를 했다.
+wangjing;왕경;210;260;e;5 7 9 13 13;uiri;chungjeol;geom;m;위;228 wei ly;도수에서 강유에게 크게 졌다. 황제 조모를 배신하지 않아 어머니와 함께 웃으며 죽었다.
+liufu;유복;160;208;e;5 12 15 18 17;onhwa;chise.susung;geom;m;조조;190 free sc|196 free sc|200 wei sc;텅 빈 합비에 홀로 말을 타고 들어가 성을 쌓고 학교와 둑을 세웠다. 그 성이 손권을 거듭 막았다.
+shentan;신탐;170;240;e;8 10 9 9 8;gyohwal;;do;m;상용;200 free sy|207 zl sy|219 shu sy|228 wei wn;상용의 호족. 유비에게 항복했다가 관우가 죽자 위로 돌아섰다.
+shenyi_sy;신의;175;235;e;9 10 9 7 6;gyohwal;gangye;do;m;상용;200 free sy|207 zl sy|219 shu sy|228 wei sy;신탐의 아우. 유봉을 배신해 상용을 위에 넘겼고 맹달의 반역도 알렸다.
+liufeng;유봉;191;220;e;16 13 6 6 8;yongjang;yongmaeng;mo;m;유비;207 shu xn|219 shu sy;유비의 양아들. 상용에서 관우를 돕지 않았고, 맹달과 다투다 성을 잃어 죽음을 받았다.
+chendao;진도;170;230;e;15 15 9 9 13;uiri;chungjeol;mo;m;유비;196 shu xb|200 shu rn|207 shu xn|219 shu cd|228 shu ya;예주 시절부터 유비를 따른 장수. 조운에 버금가는 충성과 용맹으로 이름났고 정예 백이병을 이끌었다.
+chenzhen;진진;175;235;e;3 5 12 13 13;onhwa;;geom;m;유비;196 shu xb|200 shu rn|207 shu xn|219 shu cd|228 shu cd;손권이 황제가 되자 사신으로 가 천하를 나누는 맹세를 맺었다.
+dengzhi;등지;178;251;-;8 13 15 13 15;uiri;chungjeol;geom;m;촉;207 free cd|219 shu cd|228 shu hz;끓는 솥 앞에서도 물러서지 않고 손권과 다시 손을 잡게 했다. 한 번도 재산을 불리지 않았다.
+yangyi_shu;양의;190;235;e;3 11 15 16 5;yasim;yamang.chise;geom;m;촉;207 free xy|219 shu cd|228 shu hz;군량과 대오를 맡아 막힘이 없었다. 위연과 물불처럼 다투었고 뒷자리에 불만을 품다 쫓겨나 죽었다.
+xiangchong;상총;190;240;e;9 13 11 11 14;sinjung;susung;mo;m;촉;207 free xy|219 shu cd|228 shu cd;이릉의 패배에서도 그의 진영만은 온전했다. 출사표에 이름이 오른 금군의 장수다.
+xianglang;상랑;167;247;e;2 6 13 14 14;onhwa;;geom;m;촉;200 lb jl|207 lb jl|219 shu jz|228 shu hz;마속의 도망을 알고도 말하지 않아 물러났다. 여든이 넘도록 손수 책을 고쳤다.
+guoyouzhi;곽유지;190;235;e;1 3 12 13 12;onhwa;;geom;m;촉;219 shu cd|228 shu cd;출사표에서 어질고 믿음직한 시중으로 꼽힌 사람. 온화하고 남을 잘 따랐다.
+donghe;동화;160;221;e;4 7 12 17 16;onhwa;chise;geom;m;익주;190 lz jz|196 lz cd|200 lz cd|207 lz jg|219 shu cd;익주의 사치를 몸소 검소함으로 바로잡았다. 제갈량이 거듭 그의 바른말을 그리워했다.
+dongyun;동윤;197;246;e;3 6 14 17 15;uiri;chise.chungjeol;geom;m;촉;219 shu cd|228 shu cd;동화의 아들. 그가 살아 있는 동안 환관 황호는 감히 나쁜 짓을 하지 못했다.
+wuban;오반;180;240;e;13 13 8 7 13;yongjang;;mo;m;촉;207 lz cd|219 shu cd|228 shu hz;오의의 집안 아우. 호방하기로 이름났고 노성에서 사마의의 군사를 깨뜨렸다.
+gaoxiang;고상;185;240;e;12 12 8 6 9;yongjang;;mo;m;촉;219 shu hz|228 shu hz;가정의 싸움에서 열류성에 주둔했다. 뒤에 위연·오반과 함께 사마의를 물리쳤다.
+mazhong_shu;마충(안남장군);190;249;e;11 14 12 14 17;onhwa;chise.dukmang;mo;m;촉;219 shu cd|228 shu jg;남쪽을 오래 다스려 이민족이 두려워하면서도 사랑했다. 죽자 모두 통곡하고 사당을 세웠다.
+zhangni;장억;195;254;e;15 15 13 12 16;uiri;yongmaeng.dukmang;mo;m;촉;219 shu zt|228 shu cd;월수를 열다섯 해 다스려 떠날 때 백성이 수레를 붙들고 울었다. 병든 몸으로 북벌에 나가 싸우다 죽었다.
+lihui;이회;175;231;e;8 14 15 13 13;gyohwal;gangye;geom;m;촉;200 free jg|207 lz jg|219 shu jg|228 shu jg;마초를 말로 설득해 데려왔고, 남중의 난에서 거짓말로 포위를 풀고 큰 공을 세웠다.
+lvkai_shu;여개;185;225;e;5 11 12 13 14;uiri;chungjeol.susung;geom;m;촉;219 shu jg;영창의 관리. 길이 끊긴 채 옹개의 편지를 꾸짖어 물리치고 여러 해 땅을 지켰다.
+yongkai;옹개;175;225;e;9 10 9 7 10;yasim;yamang;do;m;남중;207 free jg|219 free jg;익주군의 호족. 유비가 죽자 태수를 잡아 오에 보내고 남중을 들고일어나게 했다.
+gaoding;고정;180;225;e;12 10 5 4 9;yongjang;;do;m;남중;207 free jg|219 free jg;월수 이족의 왕. 옹개와 함께 일어났다가 제갈량에게 목이 베였다.
+huojun;곽준;178;217;e;11 15 12 10 14;uiri;susung.chungjeol;mo;m;유비;207 lb jl|212 shu zt;가맹성을 수백 명으로 한 해 가까이 지키고 만여 군사를 거꾸로 깨뜨렸다.
+huoyi;곽익;205;271;e;11 14 11 12 14;uiri;chungjeol;mo;m;촉;219 shu cd|228 shu cd;곽준의 아들. 남중을 지키다 유선이 항복했다는 확실한 소식을 듣고서야 창을 내렸다.
+huanghao;황호;210;264;e;1 1 9 3 1;gyohwal;gangye.yamang;geom;m;촉;228 shu cd;유선의 총애를 받은 환관. 무당의 말을 믿고 위가 온다는 강유의 글을 덮었다.
+liuchen;유심;235;263;e;9 9 9 9 15;uiri;chungjeol;geom;m;촉;251 shu cd;유선의 아들. 항복을 말리다 듣지 않자 할아버지 유비의 사당에서 울고 목숨을 끊었다.
+zhugezhan;제갈첨;227;263;-;8 10 12 12 14;uiri;chungjeol;geom;m;촉;243 shu cd;제갈량의 아들. 면죽에서 등애의 항복 권유를 물리치고 아들과 함께 싸우다 죽었다.
+zhugejun;제갈균;185;235;e;3 5 11 12 11;onhwa;;geom;m;촉;207 free xy|219 shu cd|228 shu cd;제갈량의 아우. 융중에서 함께 밭을 갈다 촉에서 장수교위에 올랐다.
+zhaotong;조통;200;250;e;11 11 8 8 11;uiri;;mo;m;촉;219 shu cd|228 shu cd;조운의 맏아들. 아버지의 작위를 이어 금군을 감독했다.
+zhaoguang;조광;205;263;e;13 12 8 7 11;uiri;chungjeol;mo;m;촉;228 shu hz;조운의 둘째 아들. 강유를 따라 답중에 나가 싸움터에서 죽었다.
+huji_shu;호제;195;256;e;8 12 11 13 12;sinjung;;geom;m;촉;219 shu cd|228 shu hz;제갈량이 바른말을 하는 벗으로 꼽은 사람. 단곡에서 약속한 날에 오지 못해 강유가 졌다.
+yanyu_shu;염우;205;263;e;8 11 9 10 6;gyohwal;;do;m;촉;228 shu cd;황호와 가까워 강유를 대신할 장수로 거론되었다. 남쪽에서는 공이 있었다.
+zongyu;종예;190;264;e;6 11 12 12 13;uiri;;geom;m;촉;219 shu jz|228 shu hz;영안의 군사를 늘린 까닭을 손권이 묻자 솔직하게 답해 등지 다음가는 사랑을 받았다.
+luoxian;나헌;218;270;-;9 15 12 11 14;uiri;susung.chungjeol;mo;m;촉;234 shu cd;나라가 망한 뒤에도 영안을 지켜 육항의 대군을 여섯 달이나 막았다.
+qiaozhou;초주;199;270;-;1 2 14 13 10;onhwa;;geom;m;촉;228 shu cd;촉의 큰 학자이자 진수의 스승. 북벌을 말리는 글을 썼고 유선에게 항복을 권했다.
+qinmi;진밀;160;226;e;1 2 15 12 12;uiri;;geom;m;익주;196 free zt|207 free zt|219 shu cd;오의 사신 장온이 하늘에 머리가 있느냐 묻자 막힘없이 받아쳤다.
+xujing;허정;150;222;e;1 2 11 12 14;onhwa;dukmang;geom;m;익주;190 free kj|196 sx jzh|200 lz cd|207 lz cd|219 shu cd;사람을 평하던 명사. 난을 피해 교주까지 갔다가 익주로 들어왔다.
+liuba;유파;186;222;e;1 4 15 17 9;sinjung;chise;geom;m;촉;207 free ll|219 shu cd;유비를 피해 다니다 끝내 섬겼다. 백전을 만들어 몇 달 만에 텅 빈 창고를 채웠다.
+fuxi;풍습;180;222;e;11 11 5 5 8;yongjang;;mo;m;촉;219 shu jz;이릉에서 전군을 이끈 대독. 적을 얕보다 불길 속에서 죽었다.
+zhangnan_shu;장남;180;222;e;12 11 6 5 8;yongjang;;mo;m;촉;219 shu ya;이릉의 선봉. 이도에서 손환을 에워쌌으나 육손의 반격에 죽었다.
+furong;부융;180;222;e;13 11 7 6 12;uiri;chungjeol;mo;m;촉;219 shu ya;이릉에서 뒤를 막으며 "한나라 장수에게 어찌 항복이 있겠느냐" 외치고 죽었다.
+fuqian;부첨;220;263;e;14 13 8 7 12;uiri;chungjeol;mo;m;촉;236 shu hz;부융의 아들. 양안관에서 동료가 문을 열어 주자 홀로 싸우다 죽었다.
+shamoke;사마가;175;222;e;15 11 4 3 10;yongjang;yongmaeng;gung;m;오계만;207 free wl|219 shu wl;무릉 오계의 왕. 유비를 도와 이릉에 나갔다가 전사했다.
+luji;육적;187;219;-;1 4 13 12 14;uiri;;geom;m;손권;200 wu wx|207 wu wx|219 wu gy;여섯 살 때 어머니에게 드리려 귤을 품은 이야기로 이름났다. 천문과 셈에 밝았다.
+bushi;보즐;177;247;e;8 15 14 15 15;sinjung;chise;mo;m;손권;200 wu wx|207 wu wx|219 wu gy|228 wu jx;오이를 심어 먹고살던 피란민이 교주를 평정하고 승상에 올랐다. 서릉을 스무 해 지켰다.
+zhugeke;제갈각;203;253;-;7 12 16 11 8;yasim;ganpa.yamang;geom;m;손권;219 wu jx|228 wu jy;제갈근의 아들로 재치가 번뜩였다. 동흥에서 크게 이겼으나 이듬해 합비에서 지고 연회에서 살해되었다.
+quancong;전종;198;249;e;11 14 13 12 14;sinjung;sujeon;mo;m;손권;219 wu kj|228 wu kj;흉년에 쌀 수천 섬을 굶는 사람에게 나눠 주었다. 손권의 사위로 석정에서 공을 세웠다.
+lvdai;여대;161;256;-;11 15 13 15 14;uiri;chise.jangsu;mo;m;손권;200 wu wx|207 wu wx|219 wu chs|228 wu jzh;교주를 평정하고 아흔여섯까지 살았다. 여든에도 몸소 군무를 보았다.
+heqi;하제;172;227;e;14 15 11 8 11;yongjang;yongmaeng.sujeon;geuk;m;손권;196 wu kj|200 wu kj|207 wu kj|219 wu yz;산월을 스무 해 넘게 토벌했다. 배와 갑옷을 화려하게 꾸며 멀리서 보면 산 같았다.
+songqian;송겸;165;222;e;13 11 5 4 8;yongjang;;geuk;m;손권;196 wu wx|200 wu wx|207 wu jy|219 wu jy;손책 때부터의 장수로 합비에서 진무가 죽고 군사가 달아날 때 함께 있었다.
+panjun;반준;175;239;e;6 14 14 16 14;uiri;chise.ganpa;geom;m;손권;200 lb jl|207 lb jl|219 shu jl|228 wu wl;유비의 형주를 맡아보다 오를 섬겼다. 오만으로 무릉만을 평정했고 간신 여일을 죽이려 했다.
+yanjun;엄준;168;245;e;1 3 11 13 14;onhwa;;geom;m;손권;200 wu jy|207 wu jy|219 wu jy|228 wu jy;노숙의 뒤를 이으라는 명을 서생이라 군사를 모른다며 사양했다.
+xuezong;설종;180;243;e;2 6 13 14 11;sinjung;;geom;m;손권;200 sx jzh|207 sx jzh|219 wu jzh|228 wu jzh;교주의 사정을 꿰뚫었다. 촉의 사신을 한자 풀이로 놀려 말문을 막았다.
+hucong;호종;183;243;-;4 10 14 13 10;sinjung;ganpa;geom;m;손권;200 wu kj|207 wu kj|219 wu jy|228 wu jy;손권과 함께 글을 배웠다. 나라의 격문은 거의 그의 손에서 나왔다.
+shiyi_wu;시의;165;245;e;2 6 13 14 14;uiri;chungjeol;geom;m;손권;196 free kj|200 wu jy|207 wu jy|219 wu jy|228 wu jy;여몽의 형주 계책에 힘을 실었다. 여든하나에 죽을 때까지 집에 남는 재산이 없었다.
+zhangcheng;장승;178;244;-;7 12 13 13 14;uiri;;geom;m;손권;207 wu cs|219 wu cs|228 wu jx;장소의 맏아들. 사람을 알아보는 눈이 있어 제갈각이 집안을 망칠 것을 내다보았다.
+gutan;고담;205;246;e;1 4 13 15 10;uiri;chise;geom;m;손권;228 wu jy;고옹의 손자. 장부를 손가락만 꼽아 보고 틀린 곳을 짚었다. 태자를 지키려다 교주로 쫓겨났다.
+sunhuan;손환;197;222;e;13 14 10 7 13;yongjang;yongmaeng;mo;m;손권;219 wu jy;스물다섯에 이도에서 유비의 대군을 버텨 냈다. 손권이 집안의 안회라 불렀다.
+sunshao_wu;손소;188;241;-;13 15 11 10 14;yongjang;susung;mo;m;손권;207 wu jy|219 wu jy|228 wu jy;열일곱에 군사를 수습해 손권의 야간 시험을 물리쳤다. 수십 년 강북의 경계를 맡았다.
+sunjiao;손교;180;219;e;11 14 11 10 14;yongjang;;mo;m;손권;207 wu wx|219 wu jx;손정의 아들. 감녕과 다투다 손권의 꾸짖음에 뉘우쳤고 형주를 빼앗을 때 여몽을 도왔다.
+sunyu_wu;손유;177;215;-;10 14 12 11 15;onhwa;dukmang;mo;m;손권;200 wu wx|207 wu wx;손정의 아들로 만여 군사가 마음으로 따랐다. 군중에서도 책 읽는 소리가 끊이지 않았다.
+sunyi;손익;184;204;-;14 11 5 5 8;yongjang;yongmaeng;mo;m;손권;200 wu wx;손책을 닮아 사납고 날랬다. 단양 태수로 있다가 스물하나에 곁에 두었던 사람에게 살해되었다.
+xushi;서씨;186;240;e;3 5 14 9 12;uiri;chungjeol.gangye;geom;f;손권;200 wu wx|207 wu wx|219 wu wx|228 wu wx;손익의 아내. 원수에게 시집가겠다고 속여 남편의 장수들과 함께 그 목을 베었다.
+sundeng;손등;209;241;-;5 8 12 15 18;onhwa;dukmang.chise;geom;m;손권;228 wu jy;손권의 태자. 백성의 밭을 밟지 않으려 길을 돌아갔다. 서른셋에 죽어 오의 다툼이 시작되었다.
+sunhe_wu;손화;224;253;-;4 6 11 11 12;onhwa;;geom;m;손권;240 wu jy;손등의 뒤를 이은 태자. 아우 손패와의 다툼 끝에 폐위되었고 손호의 아버지다.
+sunjun;손준;219;256;-;12 9 9 5 3;yasim;yamang;geom;m;손권;236 wu jy;연회에서 제갈각을 죽이고 권세를 잡았다. 교만하고 잔혹해 원망을 샀다.
+sunchen;손침;231;258;-;10 7 6 4 2;yasim;yamang;geom;m;손권;247 wu jy;손준의 사촌 아우. 황제 손량을 내쫓았으나 새 황제 손휴에게 목이 베였다.
+sunluban;손노반;210;258;e;1 2 12 5 3;gyohwal;gangye.yamang;geom;f;손권;228 wu jy;손권의 맏딸 전공주. 전종에게 시집갔고, 헐뜯는 말로 태자와 여러 신하를 무너뜨렸다.
+bulianshi;보연사;190;238;e;1 2 9 9 15;onhwa;dukmang;geom;f;손권;207 wu jy|219 wu jy|228 wu jy;손권이 가장 아낀 부인. 시샘하지 않고 다른 사람을 자주 추천해 오래 사랑받았다.
+liuzan;유찬;183;255;-;15 13 7 5 11;yongjang;yongmaeng;mo;m;손권;207 wu kj|219 wu kj|228 wu jy;젊어서 황건의 오환을 베고 다리를 다쳤다. 싸우기 전 머리를 풀고 하늘을 향해 노래했다.
+lvju;여거;205;256;e;13 13 10 9 11;yongjang;;mo;m;손권;228 wu wx;여범의 아들. 태풍에 궁문이 잠기자 물에 뛰어들어 살폈다. 손침을 몰아내려다 스스로 목숨을 끊었다.
+zhuyi_wu;주이;205;257;e;13 13 11 7 9;yongjang;;mo;m;손권;228 wu lu;주환의 아들. 제갈탄을 구하러 갔다가 군량을 잃고 손침에게 죽임을 당했다.
+zhoufang;주방;185;240;e;5 12 17 13 13;gyohwal;gangye;geom;m;손권;219 wu yz|228 wu yz;거짓 항복 편지 일곱 통에 머리카락까지 잘라 조휴를 석정으로 끌어들였다.
+zhonglimu;종리목;195;257;e;9 14 12 11 17;onhwa;dukmang;mo;m;손권;219 wu kj|228 wu nh;자기 논의 벼를 남이 제 것이라 하자 그냥 주었다. 이만으로 반란한 다섯 골짜기를 평정했다.
+lukang;육항;226;274;-;10 18 17 14 16;sinjung;susung.ganpa;geom;m;손권;242 wu jl;육손의 아들. 서릉에서 안팎의 적을 함께 막아 냈다. 그가 죽자 오를 지킬 사람이 없었다.
+lukai;육개;198;269;-;6 13 13 15 15;uiri;chise.chungjeol;geom;m;손권;219 wu kj|228 wu kj;육손의 집안 조카. 폭군 손호에게 스무 가지 잘못을 적어 올려도 손호가 손대지 못했다.
+wucan;오찬;185;245;e;4 9 13 14 14;uiri;;geom;m;손권;207 wu wx|219 wu wx|228 wu kj;동구에서 배가 뒤집혀 물에 빠진 병사들을 목숨 걸고 건져 올렸다.
+luotong;낙통;193;228;-;8 12 13 14 16;uiri;chise;geom;m;손권;219 wu wx|228 wu jx;스물에 고을을 다스렸고, 백성의 짐을 덜어 달라는 글을 거듭 올렸다.
+zhuzhi;주치;156;224;-;9 13 10 14 15;uiri;chise;geom;m;손견;190 wu chs|196 wu wx|200 wu wx|207 wu wx|219 wu wx;손견 때부터 섬겨 손책에게 강동을 얻으라 권했다. 오군 태수로 서른한 해를 지냈다.
+mazhong_wu;마충(반장의 사마);185;225;e;12 10 6 4 6;yongjang;;do;m;손권;207 wu jy|219 wu jx;반장의 부하. 장향에서 관우와 관평을 사로잡았다.
+liuji_wu;유기(유요의 아들);185;233;-;4 7 11 13 15;uiri;dukmang;geom;m;손권;207 wu wx|219 wu jy|228 wu jy;유요의 맏아들. 술에 취한 손권이 우번을 베려 하자 껴안고 말려 살렸다.
+weizhao;위소;204;273;-;1 2 13 12 12;uiri;;geom;m;손권;228 wu jy;오나라의 역사를 쓴 학자. 손호의 아버지를 황제로 적지 않으려다 옥에서 죽었다.
+gongsungong;공손공;180;238;e;4 7 8 10 9;sinjung;;geom;m;공손도;207 gsd yp|219 gsd yp|228 gsd yp;공손강의 아우. 형의 뒤를 이었으나 병약해 조카 공손연에게 자리를 빼앗겼다.
+beiyan;비연;195;238;e;11 11 6 6 8;yongjang;;mo;m;공손도;219 gsd yp|228 gsd yp;공손연의 장군. 요수에서 스무 리 참호를 파고 사마의를 막으려 했다.
+yangzuo;양조;195;238;e;10 11 6 6 8;yongjang;;mo;m;공손도;219 gsd yp|228 gsd yp;공손연의 장군. 비연과 함께 요수를 지키다 양평이 포위되자 항복했다.

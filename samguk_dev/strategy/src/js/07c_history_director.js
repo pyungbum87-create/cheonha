@@ -41,6 +41,7 @@ class HistoryDirector {
   }
   /** 핵심 인물은 때가 되기 전까지 다른 AI 세력이 데려가지 못한다 */
   static reserved(p, fid){
+    if (YellowTurban.refuses(p, fid)) return true;
     const r = HistoryDirector.on() && HD_RESERVE[p.id]; if (!r || fid===r[0] || HistoryDirector.pRuled(fid)) return false;
     const lb = person('liubei'); return !!(lb && lb.alive && mi() <= r[3]*12 + r[4]);
   }

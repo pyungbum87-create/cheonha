@@ -5,6 +5,12 @@ const root = path.join(__dirname, '..');
 const rd = f => JSON.parse(fs.readFileSync(path.join(root, 'data', f), 'utf8'));
 const people = rd('people.json'), scen = rd('scenarios.json'), legacy = rd('careers_legacy.json');
 const errs = [];
+// 추가 인물(data/people_extra.txt): 한 줄에 능력·경력·열전이 모두 있다
+const EXTRA = fs.readFileSync(path.join(root, 'data', 'people_extra.txt'), 'utf8').split('\n').filter(l => l.trim() && l[0] !== '#').map(l => l.trim().split(';'));
+{ const S = rd('stats.json'), TR = new Set(S.traits.map(t => t.key)), PR = new Set(S.personalities.map(t => t.key)), WT = new Set(S.weaponTypes.map(t => t.key)), seen = new Set(people.map(p => p.id));
+  for (const r of EXTRA) { const [id, name, b, d, est, st, pers, tr, wt, sex, group] = r, v = (st || '').split(' ').map(Number), T = tr ? tr.split('.') : [];
+    if (r.length !== 13 || seen.has(id) || v.length !== 5 || v.some(x => !(x >= 1 && x <= 20)) || !PR.has(pers) || !WT.has(wt) || T.some(t => !TR.has(t)) || !(+d > +b)) { errs.push('추가 인물 형식: ' + id); continue; }
+    seen.add(id); people.push({ id, name, born:+b, died:+d, yearsEstimated: est === 'e', stats:{ mu:v[0], yong:v[1], ji:v[2], jeong:v[3], in:v[4] }, personality:pers, traits:T, weaponType:wt, equip:{ weapon:null, horse:null, book:null }, sex, group }); } }
 const talks = Object.fromEntries(Object.entries(rd('talks.json')).filter(([k]) => !k.startsWith('_')));
 
 // 경력: 기존 경력 + careers.txt (@는 기존 경력 앞에 붙이기)
@@ -17,6 +23,7 @@ for (const line of fs.readFileSync(path.join(root, 'data', 'careers.txt'), 'utf8
 const facIds = new Set([...scen.factions.map(f => f[0]), 'free', 'local']);
 const cityIds = new Set(rd('map_cities.json').map(c => c.id));
 
+for (const r of EXTRA) careers[r[0]] = r[11];
 // 새 특성 → 기존 엔진의 특성 하나 (새 특성 체계가 엔진에 들어가기 전까지)
 const TMAP = { ilgi: '맹장', yongmaeng: '맹장', gangye: '지장', ganpa: '지장', hwagye: '지장', dukmang: '인덕', chise: '인덕', chungjeol: '충의', gima: '기병', jangsu: '장수', susung: '강철' };
 function oldTrait(p) {
@@ -99,6 +106,7 @@ fs.writeFileSync(srcF, s);
 // 짧은 열전(data/bios.txt) → js/01b_bios.js. 앞의 *는 연의 속 인물
 const bios = {};
 for (const ln of fs.readFileSync(path.join(root, 'data', 'bios.txt'), 'utf8').split('\n')) { const t = ln.trim(); if (!t || t[0] === '#') continue; const i = t.indexOf('|'); bios[t.slice(0, i)] = t.slice(i + 1); }
+for (const r of EXTRA) bios[r[0]] = r[12];
 for (const p of people) if (!bios[p.id]) { console.log('열전 없음: ' + p.id); process.exit(1); }
 fs.writeFileSync(path.join(root, 'src', 'js', '01b_bios.js'), '/* 자동 생성: tools/gen_data.js ← data/bios.txt. 직접 고치지 말 것 */\nconst BIOS = ' + JSON.stringify(bios) + ', BIO_EST = new Set(' + JSON.stringify(people.filter(p => p.yearsEstimated).map(p => p.id)) + ');\n' +
   `const bioHtml = id => { const t = BIOS[id]; if (!t) return ''; const nv = t[0]==='*', r = PEOPLE_DEF.find(x => x[0]===id); return '<div class="bio"><b>열전</b> &nbsp;<span class="tiny muted">' + (r && !BIO_EST.has(id) ? r[2] + '~' + r[3] + '년' : '') + (nv ? ' · 연의 속 인물' : '') + '</span><p class="small">' + esc(nv ? t.slice(1) : t) + '</p></div>'; };\n`);

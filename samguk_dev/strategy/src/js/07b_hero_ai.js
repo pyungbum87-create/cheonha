@@ -54,7 +54,7 @@ class HeroAI {
   /* ③ 그 세력 성에 있는 재야 인재 */
   static recruit(f, k, ff){
     const cs = new Set(citiesOf(f.id).map(c => c.id));
-    for (const p of npcs()){ if (p.fac!=='free' || p.army || !cs.has(p.city) || (G.retinue && G.retinue.includes(p.id)) || Math.random() > .04*k) continue;
+    for (const p of npcs()){ if (p.fac!=='free' || p.army || !cs.has(p.city) || (G.retinue && G.retinue.includes(p.id)) || Math.random() > .04*k || YellowTurban.refuses(p, f.id)) continue;
       p.fac = f.id; if (!ff && notable(p)) news(`${J(p.n,'이')} ${facName(f.id)}의 부름에 응했다.`, false, false); }
   }
   /* ④ 그대가 더 강해지면 그대의 다른 이웃과 손을 잡는다 (넉 달에 한 번) */

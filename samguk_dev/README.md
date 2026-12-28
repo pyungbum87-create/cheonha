@@ -91,6 +91,12 @@
 - 만들기: `python3 tools/hero/hero_sheet.py <원본 폴더> <id>` → 동작 시트(`samguk/battle/anim/<id>`)와 정지 그림(`src/assets/hero_<id>.js`). 배경 지우기·크기·발 위치·밝기 맞춤(`tone`)까지 자동.
 - 장수 추가할 때 고칠 곳: `src/manifest.json`(hero_<id>.js), `src/render/hero_art.js`의 `HeroArt.OWN`, `strategy/src/js/13_battle_plan_rt.js`의 `BODY.over`. 그 뒤 전투·전략 둘 다 빌드.
 
+## 2026-12-28: 황건적의 난 판도 · 후기 장수 160명
+- **184년 판도** `data/scenarios.json`: 황건 5성 → 18성(청·유·서·기·형·양·연·예), 조정 24성, 무위·건녕·강주·교지·남해는 빈 성(그해 양주·파군·교지의 반란).
+- **황건의 흐름** `06_newgame_calendar.js` `YellowTurban`(옛 `histYearEnd` 대신): 사실 모드는 장각 8월·장량 10월·장보 11월에 죽고 연말에 본대가 무너지되 잔당(장연)이 7~8성으로 남아 188~190년까지 버틴다. 가상 모드는 정해진 멸망 없음. 그대가 황건을 이끌면 역사가 끼어들지 않는다. 황건 AI에는 황건 사람만 모인다. 190년 전환 때 군웅의 성은 비켜 준다.
+- **인물 추가** `data/people_extra.txt`(160명, 한 줄에 능력·경력·열전, 정사·후한서에 이름이 나오는 사람만) → `tools/gen_data.js`. 228년 시작 장수: 위 27→77, 촉 16→38, 오 16→42. 예전 저장은 이어할 때 `PeopleFill.fill()`이 채운다(내 세력 사람은 재야로 들어와 수색·등용으로 얻는다).
+- 새 인물 얼굴은 아직 공용 수묵 얼굴 16장. 사장님이 원하면 중요한 사람부터 그림을 그린다.
+
 ## 2026-12-27: 인재 수색 · 누르면 위로 튀던 것 · 황제 · 자식 얼굴 · 유비 유랑
 - **인재 수색** `strategy/src/js/19b_talent_hunt.js`: 군주일 때 쉬는 장수가 달마다 우리 성·이웃 성의 재야 인물을 찾아오고 등용할지만 묻는다(행동력·금 없음, 거절하면 24개월 안 권함 `G.huntNo`). 끄기는 내정 방침 창.
 - **누르면 맨 위로 튀던 것**: 전선 화면(`.mapview.th`)이 기억 대상에 없어서 무엇을 눌러도 0으로 갔다. `21_ui_drama.js` `keepScroll`을 화면별 열쇠(`keepKeys`)로 바꾸고 가로줄·펼친 칸(details)도 기억. 같은 창을 다시 여는 경우는 `26_backup_actions.js` `SheetKeep`.

@@ -144,13 +144,28 @@ function histFlow(id, at){
   for (const p of peopleIn(at, lose)) if (p.id!==G.pid && p.id!==fac(lose).ruler){ if (Math.random()<.4) killNpc(p, '전사'); else p.fac = 'free'; }
   transferCity(c, win, c.dev*900 + 2000, true);
 }
-function histYearEnd(){
-  // 184년 말: 장각이 죽었으면 황건적은 흩어진다
-  if (G.scen===184 && G.year===184 && G.month===12 && G.facs.hj && G.facs.hj.alive && G.pfac!=='hj'){
-    const zj = person('zhangjiao'); if (zj && zj.alive) return;
-    for (const c of citiesOf('hj')) transferCity(c, 'han', c.dev*900 + 2000, true);
-    for (const p of npcs().filter(p => p.fac==='hj')) p.fac = 'free';
-    news('장각을 잃은 황건적은 흩어졌다. 잔당이 산과 들로 숨어들었다.', true, false);
+/* 황건의 흐름 (2026-12-28 사장님 "황건적이 시작하자마자 전멸한다, 성이 훨씬 많아야 한다")
+   - 시작할 때 여덟 주의 성 18곳을 쥔다(data/scenarios.json).
+   - 사실 모드: 장각은 8월에 병으로, 장량은 10월, 장보는 11월에 죽는다(정사의 달). 그 뒤 본대는 무너지지만
+     흑산(장연)·청주·여남·서주의 잔당은 성을 쥐고 버틴다. 정사에서도 190년대까지 남아 있었다.
+   - 가상 모드: 정해진 멸망이 없다. 어느 쪽이든 그대가 황건을 이끌면 역사는 끼어들지 않는다.
+   - 황건 AI에는 황건 사람만 모인다(유비·관우·조운 같은 이가 들어가 두목이 되던 것을 막음) */
+class YellowTurban {
+  static OWN = new Set(PEOPLE_DEF.filter(r => careerAt(r[0], 184)[1]==='hj').map(r => r[0]));
+  static REMAIN = ['bh', 'py', 'sd', 'np', 'rn', 'wn', 'xp', 'sc'];
+  static FATE = [['zhangjiao', 8, '장각이 병으로 죽었다. 황건의 무리가 하늘을 보며 통곡했다.'], ['zhangliang_hj', 10, '광종의 밤, 황보숭이 새벽에 들이쳐 장량을 베었다.'], ['zhangbao_hj', 11, '하곡양에서 장보가 무너졌다. 십만의 주검으로 경관을 쌓았다.']];
+  static refuses(p, fid){ return fid==='hj' && fid!==G.pfac && !YellowTurban.OWN.has(p.id); }
+  static month(){
+    const F = G.facs.hj, now = mi(); if (G.scen!==184 || !F || !F.alive || G.pfac==='hj' || G.mode==='virtual' || G.year > 185 || G.flags.hjFall) return;
+    for (const [id, m, t] of YellowTurban.FATE){ const p = person(id); if (p && p.alive && p.fac==='hj' && p.id!==G.pid && p.id!==G.protect && now >= 184*12 + m){ news(t, true, false); killNpc(p, '병사'); } }
+    if (now >= 184*12 + 12 && F.alive){ G.flags.hjFall = 1; YellowTurban.collapse(); }
+  }
+  static collapse(){
+    const all = citiesOf('hj'); let keep = all.filter(c => YellowTurban.REMAIN.includes(c.id)); if (!keep.length) keep = all.slice(0, 1); if (!keep.length) return;
+    const home = keep[0].id, lost = all.filter(c => !keep.includes(c));
+    for (const c of lost){ for (const p of npcs()) if (p.city===c.id && p.fac==='hj' && !p.army) p.city = home; transferCity(c, 'han', c.dev*900 + 2000, true); }
+    for (const c of keep) c.troops = Math.max(c.troops, c.dev*1300 + 2500);
+    if (lost.length) news('장각 형제를 잃은 황건의 본대가 무너졌다. 그러나 흑산과 청주, 여남의 잔당은 성을 쥐고 버틴다.', true, false);
   }
 }
 
@@ -181,7 +196,9 @@ function eraShift190(){
   G.flags.era190 = 1;
   const S = SCEN[190], ownerOf = {};
   for (const [f, cs] of Object.entries(S.own)) for (const c of cs) ownerOf[c] = f;
-  const hjKeep = G.facs.hj && G.facs.hj.alive ? citiesOf('hj').map(c => c.id) : [];
+  /* 황건이 남아 있어도 군웅이 일어날 성은 비켜 준다 (그대가 황건을 이끌 때는 그대로 둔다) */
+  const hjKeep = G.facs.hj && G.facs.hj.alive ? citiesOf('hj').map(c => c.id).filter(id => G.pfac==='hj' || !ownerOf[id]) : [];
+  if (!hjKeep.length && G.facs.hj && G.facs.hj.alive && G.pfac!=='hj') destroyFaction('hj', true);
   G.armies = G.armies.filter(a => a.fac==='hj');
   for (const p of Object.values(G.people)) if (p.army && !G.armies.some(a => a.id===p.army)) p.army = null;
   const meP = me(), playerRuled = Object.entries(S.rulers).find(([f, r]) => r===G.pid);
@@ -206,7 +223,9 @@ function eraShift190(){
     p.fac = G.facs[e[1]] && G.facs[e[1]].alive ? e[1] : 'free'; p.city = e[2];
     if (p.fac!=='free' && city(p.city).owner!==p.fac){ const c = capitalOf(p.fac); if (c) p.city = c; }
   }
-  for (const [f, rid] of Object.entries(S.rulers)){ const r = person(rid); if (r && r.alive && rid!==G.pid){ r.fac = f; if (city(r.city).owner!==f) r.city = S.own[f][0]; city(r.city).troops += 3000; } }
+  /* 제 성이 모두 남의 손에 있는 군웅은 가까운 빈 성에서 일어난다 */
+  for (const f of Object.keys(S.rulers)) if (G.facs[f].alive && !citiesOf(f).length){ const h = S.own[f][0], c = allCities().filter(x => !x.owner && !x.tribe).sort((a, b) => dist(a.id, h) - dist(b.id, h))[0]; if (c){ c.owner = f; c.troops = c.dev*1500 + 1500; } }
+  for (const [f, rid] of Object.entries(S.rulers)){ const r = person(rid); if (r && r.alive && rid!==G.pid){ r.fac = f; if (city(r.city).owner!==f) r.city = capitalOf(f) || S.own[f][0]; city(r.city).troops += 3000; } }
   G.inArmy = null; G.campaign = null; G.gov = null;
   if (playerRuled){
     const [f] = playerRuled; G.facs[f].ruler = G.pid; G.facs[f].alive = true; meP.fac = f; G.pfac = f; G.role = 'ruler';

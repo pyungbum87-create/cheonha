@@ -339,7 +339,7 @@ function succeedFaction(fid){
   if (!h){
     const c = npcs().filter(p => p.fac===fid);
     if (G.pid && G.pfac===fid && G.role==='officer') c.push(me());
-    c.sort((a,b) => (b.m+b.i+b.l+b.c)-(a.m+a.i+a.l+a.c));
+    c.sort((a,b) => YellowTurban.refuses(a, fid) - YellowTurban.refuses(b, fid) || (b.m+b.i+b.l+b.c)-(a.m+a.i+a.l+a.c));
     h = c[0] ? c[0].id : null;
   }
   if (!h){ F.alive = false; for (const a of armiesOf(fid)) disband(a, null); for (const c of citiesOf(fid)) c.owner = null; for (const p of npcs()) if (p.fac===fid) p.fac = 'free';

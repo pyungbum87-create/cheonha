@@ -65,7 +65,7 @@ function openPolicy(){
 /* ---------------- 한 달의 흐름 ---------------- */
 function startMonth(first){
   G.ap = apMax(); G.toast = null;
-  Emperor.month(); Dynasty.month(); Annals.month(); histTick(); histTerr(); histYearEnd();
+  Emperor.month(); Dynasty.month(); Annals.month(); histTick(); histTerr(); YellowTurban.month();
   if (G.over) return endGame();
   if (G.dead){ G.phase = 'succession'; return; }
   const forced = EVENTS.some(e => e.forced && !(G.done[e.id] && !e.rep) && roleOk(e) && e.forced());
