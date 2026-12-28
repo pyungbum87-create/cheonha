@@ -1,7 +1,8 @@
 // [gl_anim.js] WebGL 준비와 병사 동작(애니메이션) 시트 불러오기·고르기 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function initGL() {
-  gl = glC.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true }); if (!gl) return false;
-  ext = gl.getExtension("ANGLE_instanced_arrays"); if (!ext) return false;
+  const opt = { alpha: true, antialias: false, premultipliedAlpha: true }; gl = glC.getContext("webgl2", opt); AtlasFit.exact = !!gl; /* 2026-12-28 최적화: WebGL2면 그림 묶음 높이를 2배씩이 아니라 쓴 만큼만 잡는다 */
+  if (gl) ext = { vertexAttribDivisorANGLE: (a, d) => gl.vertexAttribDivisor(a, d), drawArraysInstancedANGLE: (m, f, c, n) => gl.drawArraysInstanced(m, f, c, n) };
+  else { gl = glC.getContext("webgl", opt); if (!gl) return false; ext = gl.getExtension("ANGLE_instanced_arrays"); if (!ext) return false; }
   const vs = `attribute vec2 aQ; attribute vec4 i0; attribute vec4 i1; attribute vec4 i2; attribute vec4 i3; uniform vec2 uRes;
   varying vec2 vUv; varying vec4 vC; varying float vF; varying float vM;
   void main(){ vM=i2.w; vec2 l=(aQ-0.5)*i0.zw; float c=cos(i2.x), s=sin(i2.x); l=vec2(l.x*c-l.y*s, l.x*s+l.y*c); vec2 p=i0.xy+l;

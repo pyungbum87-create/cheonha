@@ -42,8 +42,16 @@ function loadEnv() { const L = [], im = (src, set) => L.push(new Promise(ok => {
 function canvasOf2(i) { const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; c.getContext("2d").drawImage(i, 0, 0); return c; }
 const FXS = { spark: [], dust: [] }; // 타격 불꽃·흙먼지 (동시 64개 상한)
 function loadArt() { return Promise.all(["col", "mask"].map(k => new Promise(ok => { const im = new Image(); im.onload = () => { ARTI[k] = im; ok(); }; im.onerror = () => ok(); im.src = ART[k]; }))).then(() => { ARTI.ok = !!(ARTI.col && ARTI.mask); }); }
+/** 2026-12-28 최적화: 이번 판에 안 나오는 옛 이야기 인물·예전 주인공 그림은 묶음(그래픽 메모리)에 넣지 않는다 */
+class AtlasFit {
+  static exact = false; static #def = null;
+  static OLD = /^ch_(gkang|ghan|gbaek|gyun|gjin|gcheol|gmuk|gwi)(_|$)/;
+  /** 판이 바뀔 때 부른다. 빠져 있던 그림이 새로 필요하면 true */
+  static plan(def) { this.#def = JSON.stringify(def || {}); this.mine = HeroArt.has(def && def.heroLook); return Object.keys(SPR).some(k => (k.startsWith("ch_hero") || this.OLD.test(k)) && this.need(k) && !REG[k]); }
+  static need(k) { if (this.#def === null) return true; const m = this.OLD.exec(k); let ok = true; if (m) ok = this.#def.includes(m[1]) || (typeof JP !== "undefined" && !!JP && !!JP.comp && JP.comp.some(c => (c.look || GSK[c.name]) === m[1])); else if (this.mine && k.startsWith("ch_hero")) ok = false; if (!ok) delete REG[k]; return ok; }
+}
 function buildAtlas() { const AW = ARTI.ok ? ART.W : 512; let AH = ARTI.ok ? ART.H : 512;
-  { let x = 4, y = ARTI.ok ? (ART.used || 560) + 8 : 4, rh = 0; for (const c of SPRS()) { if (x + c.width > AW - 4) { x = 4; y += rh + 8; rh = 0; } x += c.width + 8; rh = Math.max(rh, c.height); } while (y + rh + 4 > AH) AH *= 2; } // 그림이 늘면 아틀라스 높이를 2배로
+  { let x = 4, y = ARTI.ok ? (ART.used || 560) + 8 : 4, rh = 0; for (const c of SPRS()) { if (x + c.width > AW - 4) { x = 4; y += rh + 8; rh = 0; } x += c.width + 8; rh = Math.max(rh, c.height); } if (AtlasFit.exact) AH = Math.max(AH, Math.ceil((y + rh + 4) / 64) * 64); else while (y + rh + 4 > AH) AH *= 2; } // 그림이 늘면 아틀라스 높이를 2배로
   ATL = document.createElement("canvas"); ATL.width = AW; ATL.height = AH; const g = ATL.getContext("2d");
   MSK = document.createElement("canvas"); MSK.width = AW; MSK.height = AH; const mg = MSK.getContext("2d"); mg.fillStyle = "#000"; mg.fillRect(0, 0, AW, AH);
   let x = 4, y = 4, rh = 0;
@@ -54,7 +62,7 @@ function buildAtlas() { const AW = ARTI.ok ? ART.W : 512; let AH = ARTI.ok ? ART
 class SheetCell { #im; #r; constructor(im, r) { this.#im = im; this.#r = r; } get width() { return this.#r[2]; } get height() { return this.#r[3]; } drawTo(g, x, y) { const r = this.#r; g.drawImage(this.#im, r[0], r[1], r[2], r[3], x, y, r[2], r[3]); } }
 /** GPU에 올린 아틀라스의 2D 원본 캔버스를 비운다(크기 정보만 남김). 다시 만들 때는 buildAtlas가 새로 그림 */
 function freeAtlasCanvas() { if (!ATL || !ATL.getContext) return; const o = { width: ATL.width, height: ATL.height, aw: ATL.aw, ah: ATL.ah, used: ATL.used }; ATL.width = ATL.height = 0; if (MSK) MSK.width = MSK.height = 0; ATL = o; MSK = null; }
-function SPRE() { return Object.entries(SPR).sort((a, b) => b[1].height - a[1].height); } /* 2026-12-04: 키 큰 그림부터 줄 세워 담기 → 아틀라스 빈칸 줄임(병사 그림을 크게 다시 뽑으며) */
+function SPRE() { return Object.entries(SPR).filter(e => AtlasFit.need(e[0])).sort((a, b) => b[1].height - a[1].height); } /* 2026-12-04: 키 큰 그림부터 줄 세워 담기 → 아틀라스 빈칸 줄임(병사 그림을 크게 다시 뽑으며) */
 function SPRS() { return SPRE().map(e => e[1]); }
 const TCOL = [[1.0, 0.24, 0.18], [0.30, 0.36, 0.72]]; // 진영 색: 아군 붉은색(관군) · 적 남색(반란군) — 11/30 GPT 상의 확정
 // WebGL 묶음 그리기

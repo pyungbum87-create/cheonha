@@ -2371,8 +2371,16 @@ function loadEnv() { const L = [], im = (src, set) => L.push(new Promise(ok => {
 function canvasOf2(i) { const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; c.getContext("2d").drawImage(i, 0, 0); return c; }
 const FXS = { spark: [], dust: [] }; // 타격 불꽃·흙먼지 (동시 64개 상한)
 function loadArt() { return Promise.all(["col", "mask"].map(k => new Promise(ok => { const im = new Image(); im.onload = () => { ARTI[k] = im; ok(); }; im.onerror = () => ok(); im.src = ART[k]; }))).then(() => { ARTI.ok = !!(ARTI.col && ARTI.mask); }); }
+/** 2026-12-28 최적화: 이번 판에 안 나오는 옛 이야기 인물·예전 주인공 그림은 묶음(그래픽 메모리)에 넣지 않는다 */
+class AtlasFit {
+  static exact = false; static #def = null;
+  static OLD = /^ch_(gkang|ghan|gbaek|gyun|gjin|gcheol|gmuk|gwi)(_|$)/;
+  /** 판이 바뀔 때 부른다. 빠져 있던 그림이 새로 필요하면 true */
+  static plan(def) { this.#def = JSON.stringify(def || {}); this.mine = HeroArt.has(def && def.heroLook); return Object.keys(SPR).some(k => (k.startsWith("ch_hero") || this.OLD.test(k)) && this.need(k) && !REG[k]); }
+  static need(k) { if (this.#def === null) return true; const m = this.OLD.exec(k); let ok = true; if (m) ok = this.#def.includes(m[1]) || (typeof JP !== "undefined" && !!JP && !!JP.comp && JP.comp.some(c => (c.look || GSK[c.name]) === m[1])); else if (this.mine && k.startsWith("ch_hero")) ok = false; if (!ok) delete REG[k]; return ok; }
+}
 function buildAtlas() { const AW = ARTI.ok ? ART.W : 512; let AH = ARTI.ok ? ART.H : 512;
-  { let x = 4, y = ARTI.ok ? (ART.used || 560) + 8 : 4, rh = 0; for (const c of SPRS()) { if (x + c.width > AW - 4) { x = 4; y += rh + 8; rh = 0; } x += c.width + 8; rh = Math.max(rh, c.height); } while (y + rh + 4 > AH) AH *= 2; } // 그림이 늘면 아틀라스 높이를 2배로
+  { let x = 4, y = ARTI.ok ? (ART.used || 560) + 8 : 4, rh = 0; for (const c of SPRS()) { if (x + c.width > AW - 4) { x = 4; y += rh + 8; rh = 0; } x += c.width + 8; rh = Math.max(rh, c.height); } if (AtlasFit.exact) AH = Math.max(AH, Math.ceil((y + rh + 4) / 64) * 64); else while (y + rh + 4 > AH) AH *= 2; } // 그림이 늘면 아틀라스 높이를 2배로
   ATL = document.createElement("canvas"); ATL.width = AW; ATL.height = AH; const g = ATL.getContext("2d");
   MSK = document.createElement("canvas"); MSK.width = AW; MSK.height = AH; const mg = MSK.getContext("2d"); mg.fillStyle = "#000"; mg.fillRect(0, 0, AW, AH);
   let x = 4, y = 4, rh = 0;
@@ -2383,7 +2391,7 @@ function buildAtlas() { const AW = ARTI.ok ? ART.W : 512; let AH = ARTI.ok ? ART
 class SheetCell { #im; #r; constructor(im, r) { this.#im = im; this.#r = r; } get width() { return this.#r[2]; } get height() { return this.#r[3]; } drawTo(g, x, y) { const r = this.#r; g.drawImage(this.#im, r[0], r[1], r[2], r[3], x, y, r[2], r[3]); } }
 /** GPU에 올린 아틀라스의 2D 원본 캔버스를 비운다(크기 정보만 남김). 다시 만들 때는 buildAtlas가 새로 그림 */
 function freeAtlasCanvas() { if (!ATL || !ATL.getContext) return; const o = { width: ATL.width, height: ATL.height, aw: ATL.aw, ah: ATL.ah, used: ATL.used }; ATL.width = ATL.height = 0; if (MSK) MSK.width = MSK.height = 0; ATL = o; MSK = null; }
-function SPRE() { return Object.entries(SPR).sort((a, b) => b[1].height - a[1].height); } /* 2026-12-04: 키 큰 그림부터 줄 세워 담기 → 아틀라스 빈칸 줄임(병사 그림을 크게 다시 뽑으며) */
+function SPRE() { return Object.entries(SPR).filter(e => AtlasFit.need(e[0])).sort((a, b) => b[1].height - a[1].height); } /* 2026-12-04: 키 큰 그림부터 줄 세워 담기 → 아틀라스 빈칸 줄임(병사 그림을 크게 다시 뽑으며) */
 function SPRS() { return SPRE().map(e => e[1]); }
 const TCOL = [[1.0, 0.24, 0.18], [0.30, 0.36, 0.72]]; // 진영 색: 아군 붉은색(관군) · 적 남색(반란군) — 11/30 GPT 상의 확정
 // WebGL 묶음 그리기
@@ -2392,8 +2400,9 @@ const FL = 16, MAXI = 30000, stage = new Float32Array(MAXI * FL), keyA = new Flo
 let sN = 0, aN = 0;
 // [gl_anim.js] WebGL 준비와 병사 동작(애니메이션) 시트 불러오기·고르기 (2026-12-07 정리: 큰 파일에서 나눔 · 순서는 manifest.json)
 function initGL() {
-  gl = glC.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true }); if (!gl) return false;
-  ext = gl.getExtension("ANGLE_instanced_arrays"); if (!ext) return false;
+  const opt = { alpha: true, antialias: false, premultipliedAlpha: true }; gl = glC.getContext("webgl2", opt); AtlasFit.exact = !!gl; /* 2026-12-28 최적화: WebGL2면 그림 묶음 높이를 2배씩이 아니라 쓴 만큼만 잡는다 */
+  if (gl) ext = { vertexAttribDivisorANGLE: (a, d) => gl.vertexAttribDivisor(a, d), drawArraysInstancedANGLE: (m, f, c, n) => gl.drawArraysInstanced(m, f, c, n) };
+  else { gl = glC.getContext("webgl", opt); if (!gl) return false; ext = gl.getExtension("ANGLE_instanced_arrays"); if (!ext) return false; }
   const vs = `attribute vec2 aQ; attribute vec4 i0; attribute vec4 i1; attribute vec4 i2; attribute vec4 i3; uniform vec2 uRes;
   varying vec2 vUv; varying vec4 vC; varying float vF; varying float vM;
   void main(){ vM=i2.w; vec2 l=(aQ-0.5)*i0.zw; float c=cos(i2.x), s=sin(i2.x); l=vec2(l.x*c-l.y*s, l.x*s+l.y*c); vec2 p=i0.xy+l;
@@ -2456,7 +2465,7 @@ function animPick(i, ac, suf, moving, dn, dist, HW, now, dyingP) { const A = ANM
 /** 전용 그림 장수. 적장·도우미는 물론 내가 조작하는 장수(W.def.heroLook)도 같은 그림을 쓴다.
  *  새 장수: tools/hero/hero_sheet.py <원본폴더> g<인물id> 하나로 끝 (시트 저장 + 아래 OWN과 전략 화면 BODY.own에 이름 추가) */
 class HeroArt {
-  static OWN = new Set("gguanyu gzhaoyun gsunce gyuanshao gzhangfei glvbu gliubei gcao gmachao ghuangzhong gzhugeliang gsunquan gzhouyu gsimayi gxiahoudun gzhangliao gxuchu gdianwei gganning gtaishici gdongzhuo gjiangwei gweiyan gluxun glumeng gsunfuren gzhanghe".split(" "));
+  static OWN = new Set("gguanyu gzhaoyun gsunce gyuanshao gzhangfei glvbu gliubei gcao gmachao ghuangzhong gzhugeliang gsunquan gzhouyu gsimayi gxiahoudun gzhangliao gxuchu gdianwei gganning gtaishici gdongzhuo gjiangwei gweiyan gluxun glumeng gsunfuren gzhanghe gxuhuang gxiahouyuan gcaoren".split(" "));
   /** 걷기 한 바퀴에 나아가는 거리(키의 배수). 시트의 보폭을 좁힌 만큼(hero_sheet.py STEP) 짧다 → 발이 미끄러지지 않음 */
   static STEP = { S: 0.84, SE: 0.92, E: 1.02, NE: 0.92, N: 0.84 };
   /** 내 장수 전용 자세 이름 → 이 그림에 있는 자세 */
@@ -3728,7 +3737,7 @@ function drawRadial(c) {
 // =====================================================================
 let W = null, running = false, paused = false, acc = 0, lastT = 0, curId = null, adPre = false, perfMode = null;
 const ft = []; let simMs = 0, drawMs = 0;
-function startBattle(id, opts = {}) { UI.spk = null; document.body.classList.toggle("duel", !!(opts.def && opts.def.duel)); document.body.classList.toggle("naval", !!(opts.def && opts.def.naval)); /* 일기토: 군대 지휘 화면 숨김 */ autoQ.next = 5; autoQ.down = 0; if (quality === "auto") { const learned = +(Save.get("sgtd_cg_qlv") || 2); const want = Math.max(1.25, Math.min(2, learned || 2)); if (qLevel !== want) { qLevel = want; resize(); } } /* 2026-12-07 끊김: 이 폰에서 지난번에 낮춘 화질로 바로 시작(판마다 2배로 시작했다가 낮추며 멈칫하던 것) */ pxPreload(); loadHold = performance.now() + 2500; try { const d0 = opts.def || {}; animLoad([HeroArt.has(d0.heroLook) ? d0.heroLook : heroSkin(d0.rank).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => c.look || GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))).then(() => { loadHold = 0; }, () => { loadHold = 0; }); } catch (e) { loadHold = 0; } /* 2026-12-05 끊김: 그림을 다 불러 아틀라스에 넣을 때까지(최대 2.5초) 전투 시간을 멈춤 — 싸우는 도중에 아틀라스를 다시 만들며 멈칫하던 것 */
+function startBattle(id, opts = {}) { UI.spk = null; document.body.classList.toggle("duel", !!(opts.def && opts.def.duel)); document.body.classList.toggle("naval", !!(opts.def && opts.def.naval)); /* 일기토: 군대 지휘 화면 숨김 */ autoQ.next = 5; autoQ.down = 0; if (quality === "auto") { const learned = +(Save.get("sgtd_cg_qlv") || 2); const want = Math.max(1.25, Math.min(2, learned || 2)); if (qLevel !== want) { qLevel = want; resize(); } } /* 2026-12-07 끊김: 이 폰에서 지난번에 낮춘 화질로 바로 시작(판마다 2배로 시작했다가 낮추며 멈칫하던 것) */ pxPreload(); loadHold = performance.now() + 2500; try { const d0 = opts.def || {}; const redo = AtlasFit.plan(d0); if (redo) reAtlas(); animLoad([HeroArt.has(d0.heroLook) ? d0.heroLook : heroSkin(d0.rank).slice(3), "cspear", "cshield", ...(typeof JP !== "undefined" && JP && JP.comp ? JP.comp.map(c => c.look || GSK[c.name]) : []), ...(d0.npc || []).map(e => e.skin), ...(d0.enemy || []).map(e => e.skin), ...(!d0.journey || d0.ch ? ["m_aspear", "m_ashield", "m_espear", "m_eshield", "m_earcher", "m_ecav", "m_aarcher", "m_acav"] : [])].filter(c => !ANIMX || ANIMX.includes(c))).then(() => { loadHold = 0; }, () => { loadHold = 0; }); } catch (e) { loadHold = 0; } /* 2026-12-05 끊김: 그림을 다 불러 아틀라스에 넣을 때까지(최대 2.5초) 전투 시간을 멈춤 — 싸우는 도중에 아틀라스를 다시 만들며 멈칫하던 것 */
   if (OPT.match !== "data") applyMatch();
   const def = Object.assign({ id }, opts.def || SCN[id]);
   const so = { adReserve: adPre && !opts.perf, allyAI: !!opts.allyAI, script: opts.script, autoReserve: !!opts.autoReserve || (!opts.perf && OPT.reserveMode === "auto") };
@@ -4939,11 +4948,11 @@ function showMenu() {
   $("#bot").style.visibility = ""; if (DEV) g2Lobby(); else $("#g2").innerHTML = ""; // 통합 후: 여정 하나만. G2 로비는 개발 메뉴(?dev=1)에서만
   if (ExtBattle.on) { $("#menu").style.display = "none"; $("#g2").innerHTML = ""; if (!ExtBattle.lis) { ExtBattle.lis = 1; ExtBattle.listen(); } return; } /* 전략 화면이 띄운 전투 화면: 메뉴 없이 상황을 기다린다 */
   if (!DEV) { /* 삼국지 천하대결 전투 시험판: 첫 화면 = 시험 판 2개 (여정·프롤로그는 개발 메뉴에서만) */
-    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-28 12:53 (한국 시각)</p></div>`;
+    $("#g2").innerHTML = `<div class="resbox" style="padding:10px 6px;margin-bottom:10px"><h1>삼국지 천하대결</h1><p style="margin:6px 0">전투 시험판 · 천군 방식 전투에 언덕 높이와 성벽을 더했다</p><div class="row"><button class="btn main" id="t3Siege">수성 · 성문을 지켜라</button></div><div class="row" style="margin-top:8px"><button class="btn main" id="t3Hill">야전 · 언덕 위 매복</button></div><p style="margin:8px 0 0;font-size:11px;color:#8a8070">빌드 12-28 13:11 (한국 시각)</p></div>`;
     $("#menu").style.display = "block"; $("#panel").style.display = "none"; $("#scnList").innerHTML = "";
     const go = k => { jJump(JST.length - k); jStart(); }; $("#t3Siege").onclick = () => go(2); $("#t3Hill").onclick = () => go(1); return; }
   if (!DEV && !jLoad() && !Save.get("sgtd_m1_pro_seen")) { Save.set("sgtd_m1_pro_seen", "1"); perfMode = null; curOpts = { allyAI: true }; jPrologue(() => startBattle("M1P", curOpts)); return; } /* 2026-12-02: 맨 처음, 전투 전에 위천극 등장 */ // 처음 켜면 바로 프롤로그 (터치 0번)
-  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-28 12:53 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
+  $("#g2").insertAdjacentHTML("afterbegin", `<div class="resbox" style="padding:6px 4px;margin-bottom:10px"><h1>출정</h1><p style="margin:4px 0">주인공을 직접 움직여 싸운다. 아군 부대는 깃발 명령에 따라 함께 싸운다.</p><div class="row"><button class="btn main" id="m1J">여정 이어하기</button></div><p style="margin:4px 0;font-size:11px;color:#8a8070">빌드 12-28 13:11 (한국 시각)</p><div class="row"><button class="btn" id="m1Reset" style="border-color:#a8402a;color:#ffb29a">처음부터 다시 (초기화)</button></div><div class="row"><button class="btn" id="m1Pro">프롤로그 · 평원의 패전</button><button class="btn dev" id="m1Go">평원 대전투 시험</button></div></div>`); jResetBtn($("#m1Reset")); $("#m1Go").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1", curOpts); }; $("#m1J").onclick = () => { JP = jLoad() || jNew(); jCamp(); }; $("#m1Pro").onclick = () => { perfMode = null; curOpts = { allyAI: true }; startBattle("M1P", curOpts); }; if ($("#joyZone")) { $("#joyZone").style.display = "none"; $("#musouBtn").style.display = "none"; }
   $("#menu").style.display = "block"; $("#panel").style.display = "none";
   $("#scnList").innerHTML = Object.entries(SCN).map(([k, s]) => `<button class="scn" data-s="${k}"><b>${s.name}</b> · ${s.rank}<span>${s.desc}</span><span>선발대 ${s.ally.reduce((n, a) => n + a.n, 0).toLocaleString()} · 예비군 ${s.reserve.toLocaleString()} · 적 ${s.enemy.reduce((n, a) => n + a.n, 0).toLocaleString()}</span></button>`).join("");
   document.querySelectorAll("#scnList .scn").forEach(b => b.onclick = () => { perfMode = null; curOpts = {}; startBattle(b.dataset.s); });
@@ -5805,7 +5814,7 @@ ExtBattle.KINDS = { duel: DuelStage, melee: MeleeStage };
 ExtBattle.WARM_BG = ["f_fire1", "f_fire2", "f_fire3", "f_fire4", "f_smoke1", "f_smoke2", "f_smoke3", "f_embers", /* 2026-12-07 끊김: 불·연기는 처음 그릴 때 풀리느라 멈칫 → 미리 풀어 둠 */ "t_field2", "x_tent", "x_tent_burnt", "x_flag", "p_n3wall", "p_gatew", "p_gatew_broken", "p_gatein", "p_gatein_broken", "p_ladder", "p_ram_up", "p_ram_down", "t_river", "t_canyon", "p_n3hill", "p_ridge", "p_bush", "p_boulders", "p_n_standard", "p_tree_pine", "p_tree_leaf", "p_reeds", "x_rock1", "x_rock2", "x_rock3", "x_rock4", "f_fire1", "f_fire2", "f_fire3", "f_fire4"];
 ExtBattle.WARM_FX = ["sk_slash", "sk_ring", "sk_thrust", "sk_dust", "sk_circle", "sk_flame"];
 /* 2026-12-07 장수 체형 그림(g*)은 판마다 쓰는 것만 전투 시작 때 싣는다: 다 미리 실으면 그림 묶음(아틀라스)이 폰 한도 8192px에 닿는다 */
-ExtBattle.WARM = ["hero5", "cspear", "cshield", "m_aspear", "m_ashield", "m_aarcher", "m_acav", "m_espear", "m_eshield", "m_earcher", "m_ecav"]; /* 야전·공성·수성 = FieldKind(기본) */
+ExtBattle.WARM = [/* 전용 그림이 없는 장수일 때만 쓰는 hero5는 판이 정해진 뒤 받는다 */ "cspear", "cshield", "m_aspear", "m_ashield", "m_aarcher", "m_acav", "m_espear", "m_eshield", "m_earcher", "m_ecav"]; /* 야전·공성·수성 = FieldKind(기본) */
 
 // =====================================================================
 // 수군전 판 (2026-12-22): 강을 낀 성의 야전·강 싸움을 배 싸움으로. 규칙 = sim/fleet.js, 그림 = render/naval_painter.js
