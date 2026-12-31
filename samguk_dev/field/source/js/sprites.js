@@ -19,9 +19,9 @@ void main(){vA=iE.y;vH=-iC.y-(1.-position.y)*iC.w;vec2 q=position.xy;vec4 m=view
 const F=COMMON+`uniform sampler2D uTex;varying vec2 vU;varying float vS,vD,vL,vH,vA;
 void main(){vec4 t=texture2D(uTex,vU);float cut=mix(.5,.3,smoothstep(40.,260.,vD));float a=clamp((t.a-cut)/max(fwidth(t.a),.001)+.5,0.,1.)*vA;if(a<.25)discard;
  vec3 c=min(t.rgb/max(t.a,.12),vec3(1.));float mx=max(c.g,c.b),gr=c.g/max(c.r,.02),red=smoothstep(.03,.09,c.r-mx)*max(smoothstep(.47,.37,gr),smoothstep(.80,.90,c.b/max(c.g,.02))*smoothstep(.72,.58,gr));
- if(vS>1.5){}else if(vS<.5)c=mix(c,vec3(.17,.38,.80)*(c.r*2.25+.05),red);else c=mix(c,vec3(.90,.17,.12)*(c.r*1.95+.04),red);
- if(vS<1.5){float l=dot(c,vec3(.3,.59,.11));c=mix(c,(vS<.5?vec3(.40,.68,1.18):vec3(1.36,.52,.38))*(l*1.15+.05),.13+.33*smoothstep(35.,190.,vD));}   // 멀수록 부대 전체에 편 색이 돈다
- float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,mix(1.,1.35,smoothstep(60.,240.,vD)));c=c*mix(1.02,1.22,smoothstep(50.,260.,vD))*vL;   // 들판의 햇빛과 같은 따뜻한 색
+ if(vS>1.5){}else if(vS<.5)c=mix(c,mix(vec3(.15,.29,.55),vec3(.17,.38,.80),smoothstep(12.,90.,vD))*(c.r*2.2+.04),red);else c=mix(c,mix(vec3(.72,.17,.13),vec3(.90,.17,.12),smoothstep(12.,90.,vD))*(c.r*1.95+.04),red);
+ if(vS<1.5){float l=dot(c,vec3(.3,.59,.11));c=mix(c,(vS<.5?vec3(.40,.68,1.18):vec3(1.36,.52,.38))*(l*1.25+.03),.10+.20*smoothstep(60.,260.,vD));}   // 멀수록 부대 전체에 편 색이 돈다
+ float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,mix(1.,1.35,smoothstep(60.,240.,vD)));c=(c-.10*smoothstep(60.,220.,vD))*mix(1.02,1.5,smoothstep(60.,240.,vD))*vL;   // 들판의 햇빛과 같은 따뜻한 색
  c*=mix(.58,1.,smoothstep(-.05,.62,vH));gl_FragColor=vec4(mix(c,vec3(.79,.79,.73),smoothstep(600.,2000.,vD)*.6),a);}`;
 // 같은 그림을 햇빛 반대쪽 땅에 눕혀 그림자로 쓴다
 const SV=COMMON+`attribute vec4 iA,iB,iC,iD;varying vec2 vU;varying float vF;
@@ -52,15 +52,23 @@ const calls={};
 const fetchOne=k=>calls[k]??=Promise.all([fetch('units/'+k+'.json').then(r=>r.ok?r.json():Promise.reject(k)),new Promise((ok,no)=>{const i=new Image();i.onload=()=>(i.decode?.()||Promise.resolve()).catch(()=>{}).then(()=>ok(i));i.onerror=no;i.src='units/'+k+'.webp';})]).then(([u,i])=>{UNITS[k]=u;loaded[k]=i;if(u.plain)PLAIN.add(k);return true;}).catch(()=>{delete calls[k];return false;});
 export const loadSprites=()=>Promise.all([...TROOPS,SPARE].map(fetchOne)).then(r=>r.every(Boolean));
 let cast=[];
-export function loadGenerals(list){const now=[...new Set(list)];   // 지난 전투에만 나온 장수 그림은 버려서 폰 메모리를 지킨다
-  for(const k of cast)if(!now.includes(k)&&k!==SPARE){for(const s of'+-')if(made[k+s]){made[k+s].dispose();delete made[k+s];}delete loaded[k];delete calls[k];}
-  cast=now;return Promise.race([Promise.all(now.map(fetchOne)),new Promise(r=>setTimeout(r,12000))]);}
+// list: 이번 전투에 나오는 장수들, chief: 우리 총대장(제 그림이 없으면 이름 없는 부장의 고화질)
+export async function loadGenerals(list,chief){
+  const was={...SHRINK};for(const k in SHRINK)delete SHRINK[k];
+  const now=[...new Set([...list,...(chief?[chief,chief+HD]:[])])],drop=k=>{for(const s of'+-')if(made[k+s]){made[k+s].dispose();delete made[k+s];}};
+  for(const k of cast)if(!now.includes(k)&&k!==SPARE){drop(k);delete loaded[k];delete calls[k];}   // 지난 전투에만 나온 장수 그림은 버려서 폰 메모리를 지킨다
+  cast=now;await Promise.race([Promise.all(now.map(fetchOne)),new Promise(r=>setTimeout(r,12000))]);
+  if(!chief)return;const c=loaded[chief]?chief:SPARE;if(c===SPARE){cast=[...now,SPARE+HD];await Promise.race([fetchOne(SPARE+HD),new Promise(r=>setTimeout(r,6000))]);}
+  SHRINK[c]=SHRINK[c+HD]=1;for(const k of new Set([...Object.keys(was),c]))if(was[k]!==SHRINK[k])drop(k);
+}
 const quad=()=>{const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,0,0,1,0,0,1,1,0,0,1,0],3));g.setIndex([0,1,2,0,2,3]);return g;};
 // 병사 그림은 한 번만 올리고 전투가 바뀌어도 다시 쓴다. 가벼운 설정은 4분의 3 크기
+// 총대장은 줄이지 않는다. 가까이서 서 있을 때는 고화질 그림(이름_hd)을 쓴다
+const HD='_hd',HDRANGE=80*80,SHRINK={};
 function textureOf(key,light){
   const id=key+(light?'-':'+');if(made[id])return made[id];
-  const u=UNITS[key],k=light?(FEW.has(key)?.6:.75):1,c=document.createElement('canvas');c.width=u.w*k;c.height=u.h*k;c.getContext('2d').drawImage(loaded[key],0,0,c.width,c.height);
-  const t=made[id]=new T.CanvasTexture(c);t.premultiplyAlpha=true;t.flipY=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4;t.keep=true;return t;
+  const u=UNITS[key],k=light?SHRINK[key]??(FEW.has(key)?.62:.75):1,c=document.createElement('canvas');c.width=u.w*k;c.height=u.h*k;c.getContext('2d').drawImage(loaded[key],0,0,c.width,c.height);
+  const t=made[id]=new T.CanvasTexture(c);t.premultiplyAlpha=true;t.flipY=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4;t.keep=true;t.size=k;return t;
 }
 class Sheet{
   constructor(scene,key,max,half){
@@ -104,7 +112,8 @@ export class SpriteArmy{
     else if(st.hit>=0){clip='hit';fr=s.at('hit',st.hit);}
     else if(st.amp>.45){clip=st.charge&&s.ends.charge?'charge':'run';fr=Math.floor(((st.ph/TAU)%1+1)%1*8);}
     else fr=s.at('idle',(time*1000+seed*1200)%s.ends.idle[7]);
-    s.put(x,y,z,scale,Math.abs(k),k<0?-1:1,clip,fr,side,.92+seed*.14,tilt,st.fade??1);
+    const near=clip==='idle'&&this.sheets[look+HD],dist=near?(x-cam.x)**2+(z-cam.z)**2:0;   // 고화질은 가까이 서 있을 때만
+    (near&&dist<HDRANGE?near:s).put(x,y,z,scale,Math.abs(k),k<0?-1:1,clip,fr,side,.92+seed*.14,tilt,st.fade??1);
     const dx=x-cam.x,dz=z-cam.z;if(dx*dx+dz*dz<11000&&this.sn<1400&&st.down<=.5){const i=this.sn++*4,A=this.sa.array;A[i]=x;A[i+1]=y+.05;A[i+2]=z;A[i+3]=(MOUNT.has(look)?3.1:1.45)*scale;}
   }
   flush(){this.trails.flush();for(const k in this.sheets)this.sheets[k].flush();this.sg.instanceCount=this.sn;this.sa.clearUpdateRanges();this.sa.addUpdateRange(0,this.sn*4);this.sa.needsUpdate=true;this.sn=0;}

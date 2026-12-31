@@ -77,7 +77,8 @@ export class IntroView{ // 개전 연출
     }
     if(t<4.2){k=t/4.2;const x=lp(-95,30,k),z=lp(168,150,k);out.p.set(x,H.height(x,z)+lp(5,15,k),z);out.l.set(lp(-30,40,k),4,60);out.fov=50;this.#cap(0);}
     else if(t<8.4){k=(t-4.2)/4.2;const x=lp(70,-18,k),z=lp(-78,-70,k);out.p.set(x,H.height(x,z)+lp(3.2,7,k),z);out.l.set(lp(25,-10,k),6,-125);out.fov=44;this.#cap(1);}
-    else{k=Math.min(1,(t-8.4)/3.6);const y=H.height(0,HILL+4),w=R.camera.aspect<1?.35:1;out.p.set(lp(7,4,k)*w,y+lp(3.4,5.4,k),lp(HILL+17,HILL+15,k));out.l.set(lp(-2,-1,k),y+lp(1.5,-13,k),HILL-42);out.fov=46;this.#cap(2);}
+    else{k=Math.min(1,(t-8.4)/3.6);const h=R.battle.hero,y=H.height(h.x,h.z),d=lp(11.5,9.4,k);   // 총대장의 뒷모습 어깨너머로 적진을 본다
+      out.p.set(h.x+lp(3.4,1.5,k),y+lp(4.6,3.7,k),h.z+d);out.l.set(h.x+lp(1.6,.55,k),y+lp(2.2,2.5,k),h.z-6);out.fov=46;this.#cap(2);}
     if(t>12.2)this.#cap(3);}
   #cap(i){if(i>this.k){this.k=i;this.on(i);}}
 }

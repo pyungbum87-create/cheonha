@@ -11,6 +11,8 @@ def shade(rgb,team=False):
     """합격본 색에 맞춘다: 조금 어둡고 따뜻하게, 바랜 붉은 천은 짙은 벽돌색으로"""
     l=(rgb@np.array([.3,.59,.11]))[...,None];c=l+(rgb-l)*1.32;c=c*np.array([.90,.865,.81])-6;r,g,b=rgb[...,0],rgb[...,1],rgb[...,2]
     k=np.clip((r-np.maximum(g,b)-16)/16,0,1)*np.clip((b-g*.80)/(.08*g+1),0,1)*np.clip((.68-g/np.maximum(r,1))/.08,0,1)
+    if team:      # 붉은 천 안의 얼룩(누렇게 바랜 자리)까지 고르게 메워 편 색이 한 덩어리로 물든다
+        seed=N.binary_opening(k>.45,iterations=1);full=N.binary_dilation(seed,iterations=16,mask=(r>g*1.24)&(r-b>15)&(b>g*.72)|seed)&(N.gaussian_filter(seed.astype(float),9)>.3);full|=N.binary_closing(seed,iterations=2)&(r>g*1.1);k=np.maximum(k,N.gaussian_filter(full.astype(float),.8))
     k=N.gaussian_filter(k,.7)[...,None]*(1. if team else .55);red=np.stack([l[...,0]*1.42+8,l[...,0]*.40+4,l[...,0]*.36+3],-1);red=np.minimum(red,[168,62,54])
     return (c*(1-k)+red*k).clip(0,255)
 def bleed(rgb,ok):
