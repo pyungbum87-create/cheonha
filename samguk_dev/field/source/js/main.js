@@ -16,7 +16,7 @@ import {SoundPlayer} from './sound.js';
 import {$,el,num} from './dom.js';
 import {Bridge} from './bridge.js';
 import {captain,lord,army,face,faceBy} from './three.js';
-import {loadGenerals} from './sprites.js';
+import {loadGenerals,preload} from './sprites.js';
 import {Hud} from './hud.js';
 const LIFT=new Set(['pointerup']);
 const Save={get(k,d){try{return JSON.parse(localStorage.getItem('sgtd_field_'+k))??d;}catch{return d;}},set(k,v){try{localStorage.setItem('sgtd_field_'+k,JSON.stringify(v));}catch{}}};
@@ -31,7 +31,7 @@ class PlanScreen{
   open(def){
     this.def=def;this.sea=def.id==="fleet";this.mental='even';this.form='line';this.team=ROSTER.map((r,i)=>({...r,name:def.id==="fleet"?FLEET[i]:r.name,general:captain(def,r.id),...(def.hold&&r.id==='v'?{type:'bow',duty:'shoot',name:'성벽 궁병'}:{}),...(def.hold&&['l','r'].includes(r.id)?{duty:'hold'}:{}),...(def.own?.k?{k:def.own.k,heads:def.own.heads}:{})}));if(def.detachment)this.team=this.team.filter(u=>def.detachment.includes(u.id));if(def.id==='spar')this.team[0].name='청대';this.pick=this.team[0];this.layout('line');
     $('pName').textContent=def.name;const heads=u=>def.size||Math.round(TYPES[u.type].size*(u.k||1)*(u.heads||10)),n=def.units.reduce((s,u)=>s+heads(u),0),m=this.team.reduce((s,u)=>s+heads(u),0);$('pInfo').textContent=`${army(def)} ${num(m)} 대 ${def.enemy} ${num(n)}`;
-    $('scout').innerHTML=`${def.boss==='정류'?'':faceBy(def,def.boss)}<b>적장 ${def.boss}</b><p>${def.scout}</p>`;if(this.g.teller.active)$('scout').append(el('p','','<b>원정 효과</b> · '+this.g.teller.choice.hint));this.#map(new Terrain(def));$('plan').hidden=false;this.draw();$('plan').scrollTop=0;}
+    $('scout').innerHTML=`${def.boss==='정류'?'':faceBy(def,def.boss)}<b>적장 ${def.boss}</b><p>${def.scout}</p>`;if(this.g.teller.active)$('scout').append(el('p','','<b>원정 효과</b> · '+this.g.teller.choice.hint));this.#map(new Terrain(def));$('plan').hidden=false;this.draw();$('plan').scrollTop=0;const L=[lord(def),...this.team.map(u=>u.general),...def.units.map(u=>u.gen)].map(g=>g.look);preload([...L,L[0]+'_hd']);}
   layout(f){this.form=f;for(const u of this.team)[u.x,u.z]=this.def.id==='spar'?[0,K.start]:FORMATIONS[f].pos[u.id];}
   #map(T){const c=$('board').querySelector('canvas'),g=c.getContext('2d'),W=c.width,H=c.height;g.fillStyle='#f4f2ee';g.fillRect(0,0,W,H);
     try{g.drawImage(this.g.picture(this.def),0,0,W,H);}catch(e){console.warn(e);}

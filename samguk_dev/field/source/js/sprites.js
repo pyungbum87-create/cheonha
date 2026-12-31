@@ -52,6 +52,8 @@ const calls={};
 const fetchOne=k=>calls[k]??=Promise.all([fetch('units/'+k+'.json').then(r=>r.ok?r.json():Promise.reject(k)),new Promise((ok,no)=>{const i=new Image();i.onload=()=>(i.decode?.()||Promise.resolve()).catch(()=>{}).then(()=>ok(i));i.onerror=no;i.src='units/'+k+'.webp';})]).then(([u,i])=>{UNITS[k]=u;loaded[k]=i;if(u.plain)PLAIN.add(k);return true;}).catch(()=>{delete calls[k];return false;});
 export const loadSprites=()=>Promise.all([...TROOPS,SPARE].map(fetchOne)).then(r=>r.every(Boolean));
 let cast=[];
+// 작전을 짜는 동안 미리 받아 둔다(출진을 눌렀을 때 기다리지 않게)
+export function preload(list){list=[...new Set(list)];cast=[...new Set([...cast,...list])];list.forEach(fetchOne);}
 // list: 이번 전투에 나오는 장수들, chief: 우리 총대장(제 그림이 없으면 이름 없는 부장의 고화질)
 export async function loadGenerals(list,chief){
   const was={...SHRINK};for(const k in SHRINK)delete SHRINK[k];
@@ -67,7 +69,7 @@ const quad=()=>{const g=new T.InstancedBufferGeometry();g.setAttribute('position
 const HD='_hd',HDRANGE=80*80,SHRINK={};
 function textureOf(key,light){
   const id=key+(light?'-':'+');if(made[id])return made[id];
-  const u=UNITS[key],k=light?SHRINK[key]??(FEW.has(key)?.62:.75):1,c=document.createElement('canvas');c.width=u.w*k;c.height=u.h*k;c.getContext('2d').drawImage(loaded[key],0,0,c.width,c.height);
+  const u=UNITS[key],k=light?SHRINK[key]??(FEW.has(key)?.5:.75):1,c=document.createElement('canvas');c.width=u.w*k;c.height=u.h*k;c.getContext('2d').drawImage(loaded[key],0,0,c.width,c.height);
   const t=made[id]=new T.CanvasTexture(c);t.premultiplyAlpha=true;t.flipY=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4;t.keep=true;t.size=k;return t;
 }
 class Sheet{

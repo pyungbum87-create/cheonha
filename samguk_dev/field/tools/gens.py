@@ -11,5 +11,5 @@ if __name__=='__main__':
     if n in done or not all(os.path.exists(f'pics/{n}_{v}.png') for v in V):continue
     if time.time()-t0+last>lim:print('시간 됨');break
     t=time.time();gen=n.startswith('gen_');bad=mount.prep(n,{v:f'pics/{n}_{v}.png' for v in V},weapon=W(WP.get(n,'spear')),general=True,team=gen)
-    mount.build(n,('idle','run','attack','hit','fall','slash'));pack_units.pack(OUT,n,f'work/{n}/all.zip',plain=not gen,S=.44);hd.make(OUT,n,not gen);os.system(f'rm -rf work/{n}/out');done.append(n);json.dump(done,open('gens_done.json','w'));last=time.time()-t+20;print(n,round(last),'초',bad or '',flush=True)
+    mount.build(n,('idle','run','attack','hit','fall','slash'));pack_units.pack(OUT,n,f'work/{n}/all.zip',plain=not gen,S=.44,Q=60);hd.make(OUT,n,not gen);os.system(f'rm -rf work/{n}/out');done.append(n);json.dump(done,open('gens_done.json','w'));last=time.time()-t+20;print(n,round(last),'초',bad or '',flush=True)
   print('완료',len(done),'/',len(NAMES))
