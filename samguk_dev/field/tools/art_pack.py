@@ -16,7 +16,7 @@ def field(a):   # 합격한 풀밭에 아주 옅은 붓자국만 더해 가까�
 gr=field(g);dirt=field(warm(g,.62,(1.03,.96,.86))*.97)
 at.paste(w(gr).resize((627,627),Image.LANCZOS),(0,0));at.paste(w(dirt).resize((627,627),Image.LANCZOS),(627,0))
 if os.path.exists(P+'t_timber.png'):at.paste(w(tile(warm(A('t_timber',627)),26)),(0,627))
-if os.path.exists(P+'t_brick.png'):at.paste(w(tile(warm(A('t_brick',627)),12)),(627,627))
+if os.path.exists(P+'t_brick.png'):at.paste(w(tile(flat(warm(np.asarray(Image.open(P+'t_brick.png').convert('RGB').crop((40,300,468,728)).resize((627,627),Image.LANCZOS)).astype('float32')),50,.6),40)),(627,627))
 at.save(O+'/atlas.webp',quality=88)
 T=['roof','rock','wall','gate','sail','cloth','pave','plank'];SOFT={'rock':120,'cloth':90,'sail':40,'pave':26,'plank':26,'roof':18,'gate':1,'wall':8}
 p=Image.open('/home/claude/manggun_x/manggun/source/props.webp').convert('RGB')
