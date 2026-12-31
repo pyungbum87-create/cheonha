@@ -183,6 +183,16 @@ const BODY = { own: new Set('guanyu zhaoyun sunce yuanshao zhangfei lvbu liubei 
   rules: [[p => p.female, 'gbaek'], [p => p.i >= 85 && p.m < 72, 'gjin'], [p => p.m >= 93, 'gcheol'], [p => p.m >= 86 && p.l >= 78, 'gmuk'], [p => p.m >= 80, 'ghan'], [p => p.i >= 78 && p.m < 80, 'gwi']] };
 /* 수군전 (2026-12-22): 강을 낀 성의 성 밖 싸움·원군 요격·거병은 배 싸움으로. 공성·수성은 그대로 */
 const NAVY = { on: B => TERRAIN[B.to]==='river' && !(isSiege(B) && city(B.to).wall > 0 && !B.field) };
+/* 2026-12-31 대군 전투(field/): 성을 치거나 지키면 성 전투, 평야면 평야 전투, 강이면 배 싸움을 새 화면으로 연다(사장님 "우리 전투씬에 맞게 녹여서").
+   일기토·난전과, 설정에서 「예전 전투 화면」을 켰을 때는 battle/ 그대로. 새 화면이 열리지 않는 기기도 예전 화면으로 넘어간다 */
+const FieldRT = {
+  KINDS: new Set(['field', 'naval', 'siege']), WAIT: 30000, broken: false,
+  old: () => FieldRT.broken || opt().oldbt || /[?&]oldbt=1/.test(location.search), /* 주소 뒤 oldbt=1 은 예전 전투 시험용 */
+  use: req => !FieldRT.old() && FieldRT.KINDS.has(req.kind),
+  /** 병종 그림을 미리 받아 둔다(3D 화면은 폰 메모리를 쓰므로 미리 띄우지 않는다) */
+  warm(){ if (FieldRT.old()) return; for (const n of ['field.min.js', 'atlas.webp', 'props.webp', 'trees.webp', ...['infantry', 'spearman', 'archer', 'cavalry', 'gen_a'].flatMap(u => [`units/${u}.webp`, `units/${u}.json`])]) fetch('field/' + n).catch(() => {}); },
+  make(){ const fr = document.createElement('iframe'); fr.src = 'field/?ext=1'; fr.allow = 'autoplay'; document.body.appendChild(fr); return fr; }
+};
 const RT = {
   open(){
     const B = G.battle; if (!B || B.done) return;
@@ -194,7 +204,8 @@ const RT = {
     const gen = s => ({ gid: s.gid || null, name: s.name, m: s.st.m, i: s.st.i, l: s.st.l, img: RT.img(s.gid), look: RT.body(s.gid), gear: s.gid && G.people[s.gid] ? Armory.battle(G.people[s.gid]) : [] }); /* 2026-12-06 장착 장비 → 전투 효과 */
     req.v = 2; req.battleId = `${G.year}-${G.month}-${B.to}-${B.round}`; req.city = B.to; req.region = RT.region(B.to); /* 2026-12-07 지역별 지형 소품 */ req.season = ['겨울','겨울','봄','봄','봄','여름','여름','여름','가을','가을','가을','겨울'][(G.month||1)-1];
     req.my.general = gen(mine); req.foe.general = B.duelCap && B.duelCap===foe.gid ? null : gen(foe); /* 일기토에서 사로잡은 적장은 전장에 다시 나오지 않음 */ req.my.morale = mine.morale; req.foe.morale = foe.morale; req.my.train = mine.train; req.foe.train = foe.train; req.wall = t.wall || 0;
-    req.my.helpers = (mine.helpers || []).slice(0, 4).map(n => { const p = Object.values(G.people).find(q => q.n===n); return p ? { gid: p.id, name: p.n, m: p.m, i: p.i, l: p.l, img: RT.img(p.id), look: RT.body(p.id) } : { name: n, m: 60, i: 60, l: 60 }; });
+    const named = (x, k) => (x.helpers || []).slice(0, k).map(n => { const p = Object.values(G.people).find(q => q.n===n); return p ? { gid: p.id, name: p.n, m: p.m, i: p.i, l: p.l, img: RT.img(p.id), look: RT.body(p.id) } : { name: n, m: 60, i: 60, l: 60 }; }); req.my.helpers = named(mine, 4); req.foe.helpers = named(foe, 5); /* 적의 부장들도 대군 전투에서 부대를 이끈다 */
+    for (const [o, x] of [[req.my, mine], [req.foe, foe]]){ const f = x.fid || (G.people[x.gid] || {}).fac, F = G.facs[f]; if (F){ o.flag = facFlag(f); const r = person(F.ruler); if (r) o.army = r.n + '군'; } } /* 깃발 글자와 군대 이름(대군 전투) */
     req.boost = B.boost && B.boost.tac ? { mine: B.boost.side===B.ps, tac: B.boost.tac, k: B.boost.k || 1 } : null;
     RT.frame(req, res => RT.apply(res));
   },
@@ -215,17 +226,18 @@ const RT = {
   /* 전투 화면을 띄우고 결과 하나만 받는다 (같은 battleId 결과는 한 번만 정산) */
   frame(req, done){
     if (document.getElementById('rtWrap')) return;
-    RT.warm(); const fr = RT.fr;
+    const field = FieldRT.use(req); if (!field) RT.warm(); const fr = field ? FieldRT.make() : RT.fr; let up = !field && RT.ready;
     const wrap = document.createElement('div'); wrap.id = 'rtWrap'; wrap.style.cssText = 'position:fixed;inset:0;z-index:9998;background:#120e0a;display:grid;place-items:center;color:#e9dcc0;font-size:15px;letter-spacing:2px';
     wrap.innerHTML = '<div style="text-align:center"><div style="font-size:22px;font-weight:800;margin-bottom:10px">전장으로 향하는 중</div><div style="opacity:.7">처음 한 번은 그림을 받느라 조금 걸립니다</div></div>'; document.body.appendChild(wrap);
     fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;display:block;z-index:9999;background:transparent';
     fr.removeAttribute('aria-hidden'); fr.tabIndex = 0;
     const send = () => fr.contentWindow.postMessage({ type:'sgtd-battle', req }, location.origin);
-    const H = { 'sgtd-ready': () => { RT.ready = true; send(); },
-      'sgtd-result': d => { if (!d.res || d.res.battleId!==req.battleId) return; window.removeEventListener('message', onMsg); wrap.remove(); fr.remove(); RT.fr = null; RT.ready = false; try { done(d.res); } catch(e){ console.error('rt result', e); Safe.errLine('전투 결과 반영: ' + e.message); if (G.battle && !G.battle.done){ G.battle.stage = 'unit'; G.battle.planDone = true; } save(); render(); } setTimeout(() => RT.warm(), 1500); } }; /* 결과 반영이 실패해도 전투 창이 멈춘 채 남지 않게: 빠른 결판으로 이어 갈 수 있다 */
+    const old = () => { if (up) return; FieldRT.broken = true; clearTimeout(late); window.removeEventListener('message', onMsg); wrap.remove(); fr.remove(); RT.frame(req, done); }, late = field ? setTimeout(() => old(), FieldRT.WAIT) : 0; /* 새 화면이 안 열리면 예전 전투로 */
+    const H = { 'sgtd-fallback': old, 'sgtd-ready': () => { up = true; clearTimeout(late); if (!field) RT.ready = true; send(); },
+      'sgtd-result': d => { if (!d.res || d.res.battleId!==req.battleId) return; window.removeEventListener('message', onMsg); wrap.remove(); fr.remove(); if (!field){ RT.fr = null; RT.ready = false; } try { done(d.res); } catch(e){ console.error('rt result', e); Safe.errLine('전투 결과 반영: ' + e.message); if (G.battle && !G.battle.done){ G.battle.stage = 'unit'; G.battle.planDone = true; } save(); render(); } if (!field) setTimeout(() => RT.warm(), 1500); } }; /* 결과 반영이 실패해도 전투 창이 멈춘 채 남지 않게: 빠른 결판으로 이어 갈 수 있다 */
     const onMsg = e => { if (e.origin!==location.origin || !e.data || e.source!==fr.contentWindow) return; const f = H[e.data.type]; if (f) f(e.data); }; /* 전투 화면이 보내는 말 → 처리 표 */
     window.addEventListener('message', onMsg);
-    if (RT.ready) send();
+    if (up) send();
   },
   onReady(e){ if (RT.fr && e.source===RT.fr.contentWindow && e.data && RT.READY.has(e.data.type)) RT.ready = true; },
   READY: new Set(['sgtd-ready']),
@@ -277,6 +289,6 @@ const RT = {
     endB(B, res.win ? B.ps : (B.ps==='att' ? 'def' : 'att')); finishBattle(); save(); render();
   }
 };
-if (typeof window!=='undefined' && !SIM){ window.addEventListener('message', RT.onReady); (function wait(){ if (G && G.pid && G.phase && G.phase!=='title'){ globalThis.SG_PLAYING = 1; setTimeout(() => RT.warm(), 6000); } else setTimeout(wait, 1500); })(); }
+if (typeof window!=='undefined' && !SIM){ window.addEventListener('message', RT.onReady); (function wait(){ if (G && G.pid && G.phase && G.phase!=='title'){ globalThis.SG_PLAYING = 1; setTimeout(() => { if (FieldRT.old()) RT.warm(); else FieldRT.warm(); }, 6000); } else setTimeout(wait, 1500); })(); }
 /* 2026-12-07 시작 느림(사장님, 중국 접속): 예전엔 첫 화면 4초 뒤 전투 화면(약 8MB)과 옛 동작 그림(약 5MB)을 함께 받아 첫 화면·시작 단추와 회선을 다퉜다.
    이제 실제로 게임에 들어간 뒤(SG_PLAYING) 6초 뒤에 준비한다 */

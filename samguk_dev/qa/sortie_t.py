@@ -4,7 +4,7 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(); pg=await b.new_page(viewport={"width":412,"height":915},device_scale_factor=2)
     errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)[:200]))
-    await pg.goto("http://localhost:8766/samguk/?dbg=1"); await pg.wait_for_timeout(2500)
+    await pg.goto("http://localhost:8766/samguk/?dbg=1&oldbt=1"); await pg.wait_for_timeout(2500)
     await pg.locator("#qsMore").click(); await pg.locator("[data-scen=\"196\"]").click()
     await pg.get_by_role("button",name="장수",exact=True).first.click()
     await pg.get_by_text("난세로 들어간다").click(); await pg.wait_for_timeout(7000)

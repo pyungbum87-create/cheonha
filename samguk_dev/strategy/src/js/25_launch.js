@@ -135,7 +135,7 @@ function openSettings(){
   const lnk = (id, ic, t, sub, cls) => `<button class="mrow ${cls||''}" id="${id}"><span class="mi">${ic}</span><span class="grow"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="mch">›</span></button>`;
   const bg = sheet(`<div class="cu-head"><h3>설정</h3><button class="icon" data-close aria-label="닫기">✕</button></div>
     <p class="msec">소리와 손맛</p><div class="mlist">${row('music','♪','배경 음악','평시와 전시에 따라 곡이 바뀐다')}${row('sfx','♫','효과음','칼 부딪침, 말발굽, 북소리')}${row('vib','≋','진동','전투와 결과에 맞춰 짧게')}</div>
-    <p class="msec">진행</p><div class="mlist">${row('council','평','평정','매달 정청 회의를 연다')}</div>
+    <p class="msec">진행</p><div class="mlist">${row('council','평','평정','매달 정청 회의를 연다')}${row('oldbt','전','예전 전투 화면','장수를 직접 움직이던 방식으로 싸운다')}</div>
     <p class="msec">기록</p><div class="mlist">${lnk('sBk','⧉','백업 · 내 장수 코드','파일로 내보내기와 불러오기')}${lnk('sPriv','ⓘ','개인정보 안내','')}${lnk('sReset','⚠','모든 기록 지우기','저장 칸 · 명성 · 업적 · 내 장수','danger')}</div>
     <p class="tiny muted" style="text-align:center;margin-top:12px">버전 ${BUILD}</p>`);
   bg.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { const k = b.dataset.opt; o[k] = o[k] ? 0 : 1; saveMeta(); bg.remove(); if (k==='music' && o[k]) Snd.resume(); openSettings(); });

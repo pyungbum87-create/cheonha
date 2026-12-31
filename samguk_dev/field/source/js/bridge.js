@@ -1,0 +1,54 @@
+// 전략 화면과 새 전투를 잇는 다리. 전략 화면이 field/?ext=1 을 띄우고 postMessage로 싸울 상황을 보내면
+// 성은 성 전투, 평야는 평야 전투로 바로 열고, 끝나면 예전 전투(battle/)와 똑같은 모양의 결과를 돌려준다.
+import {BATTLES,CAMPAIGN,TYPES} from './data.js';
+import {look,nameless} from './three.js';
+const SIEGE=new Set(['siege']);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ALL=()=>Object.fromEntries([...CAMPAIGN,...BATTLES].map(d=>[d.id,d]));
+// 전투 종류 → 전장
+const GROUND={naval:()=>'fleet',siege:()=>'siege',field:q=>['mountain','pass','forest'].includes(q.terrain)?'pass':q.foe.troops>q.my.troops*1.35?'flood':'reed'};
+const SKY={west:{sky:'desert'},southwest:{sky:'jungle',trees:['jungle','bamboo','oak','jungle']},south:{sky:'jungle',trees:['oak','bamboo','birch','jungle']}};
+const TREES={'겨울':['snowpine','deadtree','snowpine','deadtree'],'가을':['oak','deadtree','pine','fir']};
+const TIP={keep:'성문이 버티는 동안 성벽 위 궁병이 적을 줄입니다. 안쪽 부대는 문이 부서질 때를 대비하십시오. 성 밖을 공격하라고 시키면 성문을 열고 출격합니다. 원군이 올 때까지 버티면 이깁니다.',fleet:'강 위의 싸움입니다. 적 기함을 패주시키거나 적 병력을 크게 줄이십시오. 우리 중앙선단을 잃으면 집니다. 물살은 동쪽으로 흐릅니다.',
+  siege:'궁병으로 성벽 위 궁병을 견제하고, 보병으로 성문을 부수거나 성문이 열린 틈에 들어가 안뜰을 8초간 차지하십시오.',
+  pass:'숲과 언덕이 있는 산지입니다. 적 기병이 돌아 들어올 길을 막고, 숲을 끼고 싸우십시오.',
+  flood:'적이 훨씬 많습니다. 정면 승부를 피하고 적 총대장의 본대를 노리십시오.',
+  reed:'탁 트인 평야입니다. 중앙이 버티는 동안 기병으로 적의 옆을 치십시오.'};
+const SLOTS=['lh','rh','l','r','b','v','c'];
+export class Bridge{
+  static get on(){return new URLSearchParams(location.search).get('ext')==='1';}
+  constructor(game){this.g=game;this.req=null;this.down=false;
+    document.body.classList.add('ext');
+    addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.type==='sgtd-battle'&&!this.req)this.open(e.data.req);});
+    this.say({type:'sgtd-ready'});}
+  say(m){try{parent.postMessage(m,location.origin);}catch{}}
+  // 상황 → 전장 자료
+  static scene(q){
+    const id=(GROUND[q.kind]||GROUND.field)(q),hold=SIEGE.has(q.kind)&&q.ps==='def',base=hold?{...ALL().siege,units:ALL().pass.units,boss:ALL().pass.boss,woods:[]}:ALL()[id],me=q.my,foe=q.foe;
+    const G=(g,name,slot)=>g?{id:g.img||g.gid||'',look:look(g),name:g.name,might:clamp((g.m||60)+4*gear(g,'weapon'),20,110),lead:clamp(g.l||60,20,105),wit:clamp((g.i||60)+3*gear(g,'book'),20,105),note:'함께 싸우는 장수'}:nameless(name,slot);
+    const helpers=[...(me.helpers||[])],team={};
+    SLOTS.forEach((k,i)=>team[k]=G(helpers.shift(),['좌기 부장','우기 부장','좌군 부장','우군 부장','궁병 부장','예비 부장','중군 부장'][i],i));
+    const bossAt=base.units.findIndex(u=>u.gen.name===base.boss),boss=G(foe.general,'적 총대장',9);
+    // 적의 이름난 부장들은 기병·보병 부대부터 맡는다
+    const led={},rest=[...(foe.helpers||[])];for(const t of['horse','foot','bow'])base.units.forEach((u,i)=>{if(i!==bossAt&&u.type===t&&rest.length)led[i]=G(rest.shift());});
+    // 병력: 많은 쪽은 부대가 커지고, 화면의 병사 수는 폰이 감당할 만큼만 둔다. 숫자는 실제 병력으로 보인다
+    const sum=L=>L.reduce((s,t)=>s+TYPES[t].size,0),mine=sum(['foot','foot','foot','bow','horse','horse',hold?'bow':'foot']),their=sum(base.units.map(u=>u.type));
+    const r=clamp(me.troops/Math.max(1,foe.troops),.2,5),k0=clamp(Math.sqrt(r),.6,1.35),k1=clamp(1/Math.sqrt(r),.6,1.35)*mine/their;
+    const over=Math.sqrt(r/((k0*mine)/(k1*their)));      // 화면에 다 담지 못한 병력 차이는 힘으로 반영
+    const spirit=s=>(.75+(s.morale??80)/320)*(.86+(s.train??50)/360);
+    const add={ambush:[0,-14],fire:[0,-10],charge:[10,0],wall:[10,0]}[q.boost?.tac]||[0,0],tide=q.boost&&!q.boost.mine?[add[1],add[0]]:add;
+    const winter=q.season==='겨울'&&id!=='fleet'?{snow:.85,sky:'snow'}:q.season==='가을'&&id!=='fleet'?{sky:id==='pass'?'mountain':id==='flood'?'dusk':'plain'}:{};
+    return {...base,...(hold?{hold:260}:{}),...(SIEGE.has(q.kind)?{gate:clamp((q.wall||60)/70,.6,1.5)}:{}),...(id==='reed'||id==='flood'||id==='siege'?{sky:'plain',snow:0,trees:null}:{}),...(id==='fleet'?{sky:'river'}:SKY[q.region]||{}),...winter,...(TREES[q.season]?{trees:TREES[q.season]}:{}),
+      ext:q,name:q.title,year:'',level:'',enemy:foe.army||(foe.name?.length<=4?foe.name+'군':'적군'),boss:boss.name,scout:TIP[hold?'keep':id],eflag:foe.flag||'敵',
+      power:.84*spirit(foe)/over,tide,
+      own:{army:me.army||(me.name?.length<=4?me.name+'군':'아군'),flag:me.flag||'漢',lord:G(me.general,'총대장',5),team,k:k0,heads:me.troops/(k0*mine),power:spirit(me)*over},
+      units:base.units.map((u,i)=>({...u,name:u.name.replace(/^염 /,''),k:k1,heads:foe.troops/(k1*their),gen:i===bossAt?boss:led[i]||nameless(u.name.replace(/^염 /,'')+' 부장',i+3)}))};
+  }
+  open(q){this.req=q;const g=this.g,def=Bridge.scene(q);document.getElementById('title').hidden=true;g.state='plan';g.plan.open(def);}
+  begun(b){b.bus.on('heroDown',()=>this.down=true);const [a,e]=b.def.tide||[0,0];for(const u of b.units)u.shake(u.side.i?-e:-a);
+    const T={ambush:'매복',fire:'화공',charge:'돌격',wall:'방진'}[this.req.boost?.tac];if(T)b.bus.emit('log',{side:b.sides[this.req.boost.mine?0:1],text:`${T} 계책이 통했다! ${this.req.boost.mine?'아군':'적군'}의 기세가 오른다.`,hot:1});}
+  result(b,r){const loss=i=>{const L=b.units.filter(u=>u.side.i===i),s=L.reduce((t,u)=>t+u.start,0),n=L.reduce((t,u)=>t+Math.max(0,u.n),0);return clamp(1-n/Math.max(1,s),0,1);};
+    return {win:!!r.win,why:r.why,t:Math.round(b.time),myLossR:loss(0),foeLossR:loss(1),heroDown:this.down,foeGeneralDown:!b.boss?.officer.alive,battleId:this.req.battleId};}
+  leave(b,r){this.say({type:'sgtd-result',res:this.result(b,r)});}
+}
+const gear=(g,slot)=>(g.gear||[]).filter(x=>x.slot===slot).reduce((s,x)=>s+(x.p||0),0);
