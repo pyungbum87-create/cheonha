@@ -354,3 +354,7 @@ python3 -m http.server 8766 --directory /home/claude/cheonha  # 그다음 /samgu
 - **20c_memorial.js `Memorial`**: killNpc 가 죽기 직전에 `Memorial.pass` 를 부른다. 가까운 이·우리 이름난 장수·전용 그림이 있는 명장만 부고 장면(마지막 모습 → 마지막 말 → 걸어온 길 → 남은 이의 말). 남의 죽음은 한 달에 한 번. 가까운 이만 12·24달 뒤 1주기·2주기 사건(`dead:1` 사건은 죽은 사람이 npc). 장례 절차는 넣지 않기로 함. 시험 `qa/memorial_t.py`.
 - **화면 확대 막기**: viewport + `touch-action:manipulation` + 27_safety.js `AppLock`(사파리 gesture*) + manifest standalone. 입력칸 글자는 16px 아래로 내리지 않는다(사파리가 저절로 확대함).
 - 새 얼굴은 `INK_OWN`(03_looks.js)에 id 를 넣고 `samguk/portraits/<id>.webp`, 새 병종 그림은 `samguk/art/u_<병종>.webp` 를 두고 `CORPS_PIC` 에서 지운다.
+
+## 2027-01-01 밤: 단추 한 벌로 통일
+- 전략(game_src.html 끝 「단추 한 벌로 통일」)과 전투(field/source/index.html 끝)가 같은 색을 쓴다: 한지색 = 보통, 인주색 = 실행, 금색 = 고른 것·지금 있는 곳, 청색 = 전투 작전. **검은 바탕 단추와 :hover 는 쓰지 않는다**(폰에서는 누른 뒤 그대로 남아 검게 보였다). 누르는 동안은 더 밝게.
+- `qa/buttons_t.py [판] [누름]` 모든 화면을 돌며 단추 종류마다 사진(/tmp/btn)과 글씨 대비를 잰다. 4.5 아래만 표로 나온다.

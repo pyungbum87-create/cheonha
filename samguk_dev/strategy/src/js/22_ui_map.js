@@ -202,7 +202,7 @@ function viewMap(){
   else if (G.role==='ruler'){ notes.push(`<div class="note"><span class="lbl">천하통일</span><span class="grow"><b>${TribeCity.held(G.pfac)} / ${UNIFY_N}성</b> <span class="small muted">${frontsOf(G.pfac).length ? '' : '성을 눌러 출진·계략'}</span></span>${frontsOf(G.pfac).length ? `<button class="frsum" id="frList">${frSummary()}</button>` : ''}</div>`); }
   else if (G.role==='ronin') notes.push(`<div class="note"><span class="lbl">재야</span><span class="grow"><b>주군을 찾거나 스스로 일어서라</b></span></div>`);
   const legend = aliveFacs().filter(f => citiesOf(f.id).length).sort((a,b)=>citiesOf(b.id).length-citiesOf(a.id).length)
-    .map(f => `<button class="chip fchip ${G.hiFac===f.id ? 'on' : ''}" data-facinfo="${f.id}" style="background:${f.color}26;color:${mix(f.color,'#000000',.25)}"><i style="background:${f.color}">${esc(facFlag(f.id))}</i>${esc(facName(f.id))} ${citiesOf(f.id).length}</button>`).join('');
+    .map(f => `<button class="chip fchip ${G.hiFac===f.id ? 'on' : ''}" data-facinfo="${f.id}" style="--fc:${f.color}"><i style="background:${f.color}">${esc(facFlag(f.id))}</i>${esc(facName(f.id))} ${citiesOf(f.id).length}</button>`).join('');
   if (MAPZ==null) MAPZ = ((typeof innerWidth!=='undefined' && innerWidth >= 700) ? 1.3 : 2.2) * MAP_K;
   const hasTh = (G.role==='ruler' || G.role==='officer') && G.pfac && frontsOf(G.pfac).length;
   /* 2026-12-09 모두와 동맹이라 전선이 없어도 '부족·속국' 버튼은 늘 보이게 (전선 버튼만 숨김) */

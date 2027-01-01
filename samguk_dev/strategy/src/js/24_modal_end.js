@@ -58,7 +58,7 @@ function duelHtml(B, foe){
   const pop = fx ? `${fx.df ? `<span class="vpop r" style="${dly}">-${fx.df}</span>` : ''}${fx.dm ? `<span class="vpop l" style="${dly}">-${fx.dm}</span>` : ''}${fx.res==='draw' && !fx.df && !fx.dm ? `<span class="vpop c" style="${dly}">막았다</span>` : ''}` : '';
   const spCut = fx && (fx.m==='sp' || fx.f==='sp') ? `<div class="vcut ${fx.m==='sp' ? 'me' : 'foe'}" style="${dly}"><b>${esc(fx.m==='sp' ? DSP[ds.mw]||'필살' : DSP[ds.fw]||'필살')}</b></div>` : '';
   const warn = ds.fs >= 2 ? '<p class="vwarn">적장의 기세가 넘친다! 필살이 올 수 있다 — 받아치기면 절반만 맞는다.</p>' : '';
-  return `<div class="duelp vs"><div class="vhead"><span class="seal w2">결투</span><b>일기토</b><span class="chip">${Math.min(ds.r, ds.maxR)}합 / ${ds.maxR}</span></div>
+  return `<div class="duelp vs"><div class="vhead"><b>일기토</b><span class="chip">${Math.min(ds.r, ds.maxR)}합 / ${ds.maxR}</span></div>
     <div class="vbars"><div><div class="vname"><span class="vface">${pp(me(), 40)}</span><b>${esc(me().n)}</b><small>무 ${Math.round(me().m)}${ds.my > me().m ? '+'+Math.round(ds.my - me().m) : ''}</small>${pips(ds.ms)}</div>${bar(ds.mh,'me')}</div><div class="vvs">대</div><div class="r"><div class="vname"><span class="vface">${fp ? pp(fp, 40) : ptHTML(DEFAULT_LOOK, 35, false, facColor(foe.fid), 40)}</span><b>${esc(foe.name)}</b><small>무 ${fp ? Math.round(fp.m) + (ds.fm > fp.m ? '+'+Math.round(ds.fm - fp.m) : '') : ds.fm}</small>${pips(ds.fs)}</div>${bar(ds.fh,'foe')}</div></div>
     <div class="varena cv"><canvas id="dcv" width="${VW}" height="${VH}" aria-label="일기토 장면"></canvas>${pop}${spCut}</div>
     ${ds.last ? `<p class="dlog">${esc(ds.last)}</p>` : ''}${warn}
