@@ -155,14 +155,14 @@ class HistoryDirector {
     if (old==='tq'){
       const rest = citiesOf('tq').filter(c => !['xp', 'xb'].includes(c.id));
       HistoryDirector.follow(['tq']);
-      const heir = npcs().filter(p => p.fac==='tq' && active(p) && p.id!=='liubei' && p.id!==G.pid).sort((a, b) => (b.l + b.c + b.i) - (a.l + a.c + a.i))[0];
+      const heir = (Heir.pick('tq', 'taoqian') || {}).p;
       if (rest.length && heir && citiesOf('tq').length > rest.length){
         S.alive = true; S.ruler = 'liubei'; S.ally = {}; S.gold = 600; delete S.guest;
         for (const c of citiesOf('tq')) if (!rest.includes(c)){ c.owner = 'shu'; c.gov = null; }
         for (const p of npcs()) if (p.fac==='__lb') p.fac = 'shu';
         const lb = person('liubei'); lb.fac = 'shu'; const cap = capitalOf('shu') || citiesOf('shu')[0].id; lb.city = cap;
         for (const p of npcs()){ if (p.fac==='shu' && !p.army) p.city = cap; else if (p.fac==='tq' && city(p.city).owner!=='tq' && !p.army) p.city = rest[0].id; }
-        F.ruler = heir.id; heir.city = rest[0].id;
+        Heir.crown('tq', heir); heir.city = rest[0].id;
         if (!ff) news(`도겸의 유언에 따라 유비가 서주를 이었다. 남은 땅은 ${J(heir.n,'이')} 지킨다.`, true, false);
         return;
       }

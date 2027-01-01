@@ -36,6 +36,7 @@ function facDistinct(){
     }
     own.push([f.color, f.id]);
     used.push(f.color);
+    if (!f.tribe && person(f.ruler)) f.seal = sealOf(person(f.ruler));   /* 깃발 글자는 늘 지금 군주의 성 */
     const r = person(f.ruler), cp = capitalOf(f.id) && city(capitalOf(f.id)), cand = [f.seal].concat(r ? [...r.n].reverse() : [], cp ? [...cp.n] : []).filter(Boolean); f.flag = f.flag && cand.includes(f.flag) && !ch.has(f.flag) ? f.flag : cand.find(c => !ch.has(c)) || f.seal; ch.add(f.flag);
   }
 }

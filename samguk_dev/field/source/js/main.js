@@ -110,7 +110,8 @@ class Game{
   tapUnit(u){if(!u)return;if(this.state!=='battle')return;const s=this.hud.sel;if(u.side.i){if(s){if(u.wall&&!s.type.range){this.hud.log({text:'성벽 위는 궁병으로 공격하십시오. 보병은 성내 진입을 지시하세요.'});return;}this.hud.give(()=>s.command(TacticFactory.hunt(u)));this.hud.log({side:this.b.sides[0],text:`${s.name}, ${J(u.name,'을','를')} 쳐라!`});}else this.hud.log({side:u.side,text:`${u.name}: ${u.status}, 부장 ${u.general.name}`});return;}
     if(!u.fighting)return;this.hud.select(s===u?null:u);if(this.R.view.close){if(this.follow!==u)this.watch(u);return;}if(this.hill.zoom>1.2&&this.R.view===this.hill)this.#lookAt(u);}
   // 손가락 아래에 있는 우리 부대(지도에서는 아무 부대, 언덕에서는 고른 부대만)
-  grab(x,y){if(this.state!=='battle'||this.R.view.close||this.b.drill)return null;const p=this.R.pick(x,y);if(!p)return null;const u=this.b.units.find(u=>!u.side.i&&u.fighting&&Math.abs(p.x-u.x)<u.width/2+6&&Math.abs(p.z-u.z)<Math.max(u.depth/2+6,12));return u&&(this.R.view===this.map||u===this.hud.sel)?u:null;}
+  grab(x,y){if(this.state!=='battle'||this.R.view.close||this.b.drill)return null;const p=this.R.pick(x,y);if(!p)return null;const u=this.b.units.find(u=>!u.side.i&&u.fighting&&Math.abs(p.x-u.x)<u.width/2+6&&Math.abs(p.z-u.z)<Math.max(u.depth/2+6,12));return u&&u===this.hud.sel?u:null;}
+  tap(x,y){if(this.state!=='battle'||this.look)return;const l=this.hud.labelAt(x,y);return l?this.tapUnit(l):this.tapGround(x,y);}
   tapGround(x,y){if(this.state!=='battle'||this.R.view.close)return;const p=this.R.pick(x,y);if(!p)return;const near=this.b.units.filter(u=>u.fighting).map(u=>{const s=Math.sin(u.h),c=Math.cos(u.h),dx=p.x-u.x,dz=p.z-u.z;return[Math.max(Math.abs(-dx*c+dz*s)-u.width/2,Math.abs(dx*s+dz*c)-u.depth/2),u];}).sort((a,b)=>a[0]-b[0])[0];
     if(near&&near[0]<8)return this.tapUnit(near[1]);if(this.hud.sel){const u=this.hud.sel;this.hud.give(()=>u.command(TacticFactory.move(p.x,p.z)));}}
   // 관전: 고른 부대(없으면 가장 치열한 곳)나 총대장을 가까이서 본다
@@ -144,15 +145,23 @@ class Game{
     <table><thead><tr><th>부대</th><th>부장</th><th class="r">격파</th><th class="r">손실</th><th class="r">평점</th></tr></thead><tbody>${us.map(({u,s},i)=>`<tr class="${i?'':'best'}"><td>${u.name}</td><td>${u.general.name}</td><td class="r">${num(Math.round(u.kills*u.ratio*u.scale))}</td><td class="r">${num(u.startMen-(u.n>0?u.men:0))}</td><td class="r"><b>${s.toFixed(1)}</b></td></tr>`).join('')}</tbody></table>
     <b>전투 기록</b><ul>${b.log.filter(l=>l.hot).map(l=>`<li>${Math.floor(l.t/60)}:${String(Math.floor(l.t%60)).padStart(2,'0')} ${l.text}</li>`).join('')||'<li>큰 사건 없이 끝났다.</li>'}</ul>`;
     const w=el('div','row');const x=(t,f,c)=>{const k=el('button',c||'',t);k.onclick=f;w.append(k);};if(this.ext){x('전략 화면으로',()=>{w.firstChild.disabled=true;this.ext.leave(b,r);},'main');F.append(w);$('res').hidden=false;return;}const tale=this.teller;if(tale.active)x(r.win?'다음 이야기 →':'패전을 받아들이고 계속',()=>tale.advance(r.win),'main');x(b.drill?'다시 훈련':'전술 바꿔 다시',()=>{$('res').hidden=true;const p=this.plan;if(this.journey.active&&!this.journey.now.plan){this.journey.scene();return;}if(this.b.drill){this.drill();return;}this.state='plan';$('plan').hidden=false;p.draw();},tale.active?'':'main');x(tale.active?'첫 화면':'다른 전투',()=>this.toTitle());F.append(w);$('res').hidden=false;}
+  /* 손가락 조작 (2027-01-01 「확대하려다 부대가 눌린다」):
+     한 손가락 끌기 = 화면 옮기기 · 두 손가락 = 확대(그동안은 아무것도 안 눌림) · 짧게 톡 = 부대 고르기
+     고른 부대를 끌 때만 명령을 내린다. 「둘러보기」를 켜면 전장을 눌러도 부대가 안 잡힌다(아래 카드로 고른다). */
   #input(){
-    const c=$('gl');const P=new Map();let moved=0,pinch=0,grab=null;
-    c.onpointerdown=e=>{P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;c.setPointerCapture(e.pointerId);const u=P.size===1?this.grab(e.clientX,e.clientY):null;grab=u;};
-    c.onpointermove=e=>{const p=P.get(e.pointerId);if(!p||this.state!=='battle')return;if(grab&&P.size===1){moved+=Math.hypot(e.clientX-p[0],e.clientY-p[1]);p[0]=e.clientX;p[1]=e.clientY;if(moved>12){if(!this.hud.aim)this.hud.startAim(grab);this.hud.moveAim(e);}return;}if(this.hud.aim)this.hud.cancelAim();grab=null;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
-      if(P.size>1){const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)this.zoom(d/pinch);pinch=d;}else if(moved>7)this.R.view.drag(dx,dy);};
-    const up=e=>{if(this.hud.aim&&P.delete(e.pointerId)){grab=null;LIFT.has(e.type)?this.hud.dropAim():this.hud.cancelAim();return;}grab=null;if(P.delete(e.pointerId)&&LIFT.has(e.type)&&moved<=7&&!pinch)this.tapGround(e.clientX,e.clientY);if(!P.size)pinch=0;};c.onpointerup=up;c.onpointercancel=up;
-    c.addEventListener('wheel',e=>{e.preventDefault();this.zoom(Math.exp(-e.deltaY*.0012));},{passive:false});
+    const c=$('gl'),P=new Map();let moved=0,pinch=0,grab=null,many=false,at=0;
+    const mid=()=>{const [a,b]=[...P.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2];};
+    c.onpointerdown=e=>{P.set(e.pointerId,[e.clientX,e.clientY]);c.setPointerCapture(e.pointerId);if(P.size===1){moved=0;many=false;at=e.timeStamp;grab=this.look?null:this.grab(e.clientX,e.clientY);}else{many=true;grab=null;pinch=0;if(this.hud.aim)this.hud.cancelAim();}};
+    c.onpointermove=e=>{const p=P.get(e.pointerId);if(!p||this.state!=='battle')return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved+=Math.hypot(dx,dy);
+      if(P.size>1){const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),[x,y]=mid();if(pinch)this.zoom(d/pinch,x,y);pinch=d;this.R.view.drag(dx/2,dy/2);return;}
+      if(many)return;if(grab){if(moved>14){if(!this.hud.aim)this.hud.startAim(grab);this.hud.moveAim(e);}return;}if(moved>9)this.R.view.drag(dx,dy);};
+    const up=e=>{if(!P.delete(e.pointerId))return;const lift=LIFT.has(e.type);if(this.hud.aim&&!many){grab=null;lift?this.hud.dropAim():this.hud.cancelAim();return;}grab=null;
+      if(lift&&!many&&moved<=9&&e.timeStamp-at<450)this.tap(e.clientX,e.clientY);if(!P.size){pinch=0;many=false;}};c.onpointerup=up;c.onpointercancel=up;
+    const B=(id,f)=>{$(id).onclick=f;};B('zin',()=>this.zoom(1.45));B('zout',()=>this.zoom(1/1.45));B('look',()=>{this.look=!this.look;$('look').classList.toggle('on',this.look);$('look').setAttribute('aria-pressed',this.look);this.hud.log({text:this.look?'둘러보기: 전장을 눌러도 부대가 잡히지 않습니다. 아래 카드로 고르세요.':'둘러보기를 껐습니다. 부대를 톡 누르면 고릅니다.'});});
+    c.addEventListener('wheel',e=>{e.preventDefault();this.zoom(Math.exp(-e.deltaY*.0012),e.clientX,e.clientY);},{passive:false});
     addEventListener('keydown',e=>{if(!this.b||this.state!=='battle'||e.repeat)return;const k=e.code;if(this.b.drill&&!['Space','KeyZ'].includes(k))return;const own=/^Digit([1-7])$/.exec(k),KEYS={Space:()=>{e.preventDefault();this.setSpeed(this.speed?0:1);},Digit8:()=>this.tapHero(),KeyM:()=>this.toggleMap(),KeyZ:()=>this.toggleZoom(),KeyF:()=>this.toggleWatch(),Escape:()=>this.hud.select(null)};if(own)this.tapUnit(this.b.units.filter(u=>!u.side.i)[own[1]-1]);else KEYS[k]?.();});}
-  zoom(k){const v=this.R.view;if(!v.zoom)return;v.zoom=Math.min(6,Math.max(.8,v.zoom*k));this.#btns();}
+  // 확대는 손가락(마우스)이 가리키는 곳을 향해
+  zoom(k,x,y){const v=this.R.view;if(!v.zoom)return;const was=v.zoom;v.zoom=Math.min(6,Math.max(.8,was*k));const r=was/v.zoom,p=x!=null&&v===this.map&&r!==1?this.R.pick(x,y):null;if(p)v.aim(p,r);this.#btns();}
   close(){this.closed=true;this.R.close();}
   frame(dt){if(this.closed)return;
     this.fps=(this.fps||60)*.95+(1/Math.max(.001,dt))*.05;

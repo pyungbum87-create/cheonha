@@ -53,6 +53,7 @@ class HillView{ // 언덕 위 1인칭 지휘
 }
 class MapView{ // 전황도(위에서 내려다봄)
   constructor(){this.x=0;this.z=0;this.zoom=1;}
+  aim(p,r){this.x=THREE.MathUtils.clamp(p.x+(this.x-p.x)*r,-220,220);this.z=THREE.MathUtils.clamp(p.z+(this.z-p.z)*r,-190,190);}
   drag(dx,dy){this.x=THREE.MathUtils.clamp(this.x-dx*.7/this.zoom,-220,220);this.z=THREE.MathUtils.clamp(this.z-dy*.7/this.zoom,-190,190);}
   update(R,out){const a=R.camera.aspect,h=(a<1?Math.min(900,310/a+210):Math.max(400,560/a+40))/this.zoom;const shift=a<1?h*.13:h*.05;out.p.set(this.x,h,this.z+h*.3+shift);out.l.set(this.x,0,this.z+shift);out.fov=50;}
 }

@@ -173,6 +173,8 @@ function sheet(html){
   { const rm = bg.remove.bind(bg); bg.remove = () => { if (bg.isConnected) SheetKeep.note(bg); rm(); }; }
   bg.onclick = e => { if (e.target===bg) bg.remove(); };
   document.body.appendChild(bg); SheetKeep.back(bg);
+  /* 2027-01-01 아무리 긴 창이라도 위에서 바로 닫을 수 있게: 머리에 닫기가 없고 맨 아래에만 있는 창에 ✕ 를 붙인다 */
+  { const sh = bg.firstElementChild, last = [...sh.querySelectorAll('[data-close]')]; if (last.length && !last.some(x => x.classList.contains('icon')) && sh.scrollHeight > sh.clientHeight + 40){ const x = document.createElement('button'); x.className = 'icon sheet-x'; x.textContent = '✕'; x.dataset.close = ''; x.setAttribute('aria-label', '닫기'); sh.prepend(x); } }
   bg.querySelectorAll('[data-close]').forEach(x => x.onclick = () => bg.remove());
   return bg;
 }

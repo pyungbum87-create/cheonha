@@ -64,7 +64,7 @@ body.ext #title{display:none}#opts{display:flex;gap:8px;flex-wrap:wrap;align-ite
 #views{display:flex;flex:none}#views button{width:48px;padding:0;margin-left:-1.5px;font-size:14px;font-weight:700;border-width:1.5px}
 #menu{position:absolute;right:10px;top:calc(118px + env(safe-area-inset-top));z-index:4;background:var(--paper);border:2px solid var(--ink);display:grid;width:176px;pointer-events:auto}#menu button{border:0;border-bottom:1px solid #b9b2a0;text-align:left}#menu span{padding:8px 12px;font-size:13px}
 #feed{position:absolute;left:10px;top:calc(118px + env(safe-area-inset-top));width:min(300px,58vw);display:grid;gap:3px}#feed div{background:#fff9ebec;border-left:4px solid var(--a);padding:2px 8px;font-size:13px;line-height:1.35;animation:pop .25s both}#feed .e{border-color:var(--b)}#feed .hot{font-weight:700;background:var(--ink);color:var(--paper)}
-#labels .lb{position:absolute;left:0;top:0;will-change:transform;pointer-events:auto;cursor:pointer;touch-action:none}#labels .lb>div{transform:translate(-50%,-100%);background:#fff9ebf0;border:1.5px solid var(--ink);padding:0 5px 3px;font-size:13px;line-height:1.25;white-space:nowrap;text-align:center;margin-top:-12px;position:relative;min-width:44px}
+#labels .lb{position:absolute;left:0;top:0;will-change:transform;pointer-events:none}#labels .lb>div{transform:translate(-50%,-100%);background:#fff9ebf0;border:1.5px solid var(--ink);padding:0 5px 3px;font-size:13px;line-height:1.25;white-space:nowrap;text-align:center;margin-top:-12px;position:relative;min-width:44px}
 #labels .lb>div::after{content:"";position:absolute;left:50%;top:100%;height:var(--l,12px);border-left:1.5px solid var(--ink)}#labels b{font-weight:700}#labels em{font-style:normal;display:block;font-size:13px;line-height:1.15}#labels em:empty{display:none}#labels u{display:block;height:4px;background:#cfccc0;text-decoration:none}#labels u i{display:block;height:100%;background:var(--a)}
 #labels .e>div{border-color:var(--b);color:var(--b)}#labels .e u i{background:var(--b)}#labels .on>div{background:var(--a);color:#fff;border-color:var(--a)}#labels .on u i{background:#fff}#labels .bad>div{background:var(--b);color:#fff}#labels .run>div{opacity:.5}
 #labels .good em{background:#1d7a45;color:#fff}#labels .poor em{background:#6b1a14;color:#fff}
@@ -95,6 +95,7 @@ body.ext #title{display:none}#opts{display:flex;gap:8px;flex-wrap:wrap;align-ite
 <section id="hud" hidden><div id="labels"></div><div id="sfx"></div><div id="mark" hidden></div>
 <div id="top"><div class="n" id="tA"></div><div id="spd"><button id="pause">Ⅱ</button><button id="rate" aria-label="전투 속도">1배</button></div><div class="n" id="tB"></div><div id="force" title="기세"><i></i></div>
 <div id="bar"><div id="objective"></div><div id="views"><button data-v="hill">언덕</button><button data-v="map">지도</button><button data-v="watch">관전</button><button id="menuB">메뉴</button></div></div></div>
+<div id="zoomer"><button id="zin" aria-label="확대">＋</button><button id="zout" aria-label="축소">－</button><button id="look" aria-pressed="false">둘러<br>보기</button></div>
 <div id="feed"></div><div id="duel" hidden><span></span><div class="hp"><i></i></div></div><div id="menu" hidden></div>
 <div id="dock"><div id="verdict" hidden><span id="outcome"></span><button id="chase">계속 관전</button><button id="report" class="main">결과 보기</button></div><div id="tip" class="frame" hidden></div>
 <div id="now"><span></span><button id="more">더보기</button></div><div id="acts"></div><div id="cards"></div></div><div id="aim" hidden></div></section>
@@ -167,6 +168,8 @@ h1,h2,h3{font-weight:700;letter-spacing:.01em}body,button,small,#labels,#cards b
 @keyframes call{50%{background:#5b5042}}#acts button:not(:disabled):active,#start:active{transform:translateY(2px);filter:brightness(.93)}#acts button:disabled{background:#e4ddcf;color:#756d62;border-color:#c4baa8;box-shadow:none;opacity:1}
 #cards button{border-radius:4px;border-color:#a08a62}#labels .lb>div{border-radius:3px}#now{border-radius:5px}
 #start{background:#992f23;border:1px solid #69251b;box-shadow:0 2px 0 #622018,inset 0 0 0 3px #992f23,inset 0 0 0 4px #dcad7b88;font-family:var(--myo);font-weight:700}
+#zoomer{position:absolute;right:8px;top:calc(128px + env(safe-area-inset-top));display:grid;gap:6px;z-index:3}#zoomer button{width:46px;height:46px;padding:0;border-radius:5px;border:1px solid #a08a62;background:#faf1dcee;color:#352b22;font-size:22px;line-height:1;font-weight:700;box-shadow:0 2px 0 #ccb994;pointer-events:auto}#zoomer #look{font-size:12px;line-height:1.2}#zoomer .on{background:#332e28;color:#fff6e4;box-shadow:inset 0 -3px 0 #c5a05a}.spar #zoomer{display:none}@media(max-height:480px){#zoomer{top:110px}}
+#acts button.on:not(.atk):not(.plan){background:#f4e4b9;color:#493317;border-color:#866323}
 </style>
-<script src="field.min.js?v=eb6d7797"></script>
+<script src="field.min.js?v=9cec6a85"></script>
 </body></html>

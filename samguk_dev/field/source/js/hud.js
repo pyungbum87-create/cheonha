@@ -22,7 +22,7 @@ export class Hud{
     add('전투 나가기',()=>{M.hidden=true;g.toTitle();});M.append(el('span','',`1초에 ${Math.round(g.fps||0)}장면`));}
   open(b){
     this.b=b;this.sel=null;this.heroSel=false;this.wide=false;this.ordered=false;$('verdict').hidden=$('menu').hidden=$('tip').hidden=true;$('objective').hidden=false;$('feed').replaceChildren();$('sfx').replaceChildren();this.cancelAim();
-    this.lb=b.units.map(u=>{const d=el('div','lb'+(u.side.i?' e':''),`<div><b>${plate(u)}</b><q></q><em></em><u><i></i></u></div>`);d.onclick=()=>this.g.tapUnit(u);if(!u.side.i)this.dragFrom(d,u);return{u,d,box:d.firstChild,em:d.querySelector('em'),q:d.querySelector('q'),bar:d.querySelector('u i')};});$('labels').replaceChildren(...this.lb.map(l=>l.d));
+    this.lb=b.units.map(u=>{const d=el('div','lb'+(u.side.i?' e':''),`<div><b>${plate(u)}</b><q></q><em></em><u><i></i></u></div>`);return{u,d,box:d.firstChild,em:d.querySelector('em'),q:d.querySelector('q'),bar:d.querySelector('u i')};});$('labels').replaceChildren(...this.lb.map(l=>l.d));
     const mine=b.units.filter(u=>!u.side.i),C=$('cards');C.replaceChildren(...mine.map(u=>{const c=el('button','',`<b>${short(u)}</b><i>${u.general.known?u.general.name:arm(u)}</i><small><span></span></small><u><i></i></u>`);c.setAttribute('aria-label',u.name);c.onclick=()=>this.g.tapUnit(u);this.dragFrom(c,u);c.u=u;return c;}));
     if(!b.drill){const c=el('button','hero','<b>총대장</b><small><span></span></small><u><i></i></u>');c.onclick=()=>this.g.tapHero();C.append(c);}
     C.style.setProperty('--n',C.children.length);C.hidden=b.drill;this.select(null);
@@ -87,6 +87,8 @@ export class Hud{
     for(const c of $('cards').children){if(c.u){const v=c.u;c.querySelector('span').textContent=v.gone?'전멸':v.routed?'패주':Math.round(v.n/v.start*100);c.querySelector('u i').style.width=(v.gone?0:v.morale)+'%';c.className=(v===u?'on ':'')+(v.fighting?(v.contacts.length?(v.morale<40?'bad':'busy'):''):'out');}
       else{const h=b.hero,w=h.restUntil-b.time;c.className='hero'+(this.heroSel?' on':'')+(h.active&&h.hp<40?' bad':'');c.querySelector('span').textContent=w>0?`${Math.ceil(w)}초`:h.active?'출전':'언덕';c.querySelector('u i').style.width=h.hp+'%';const r=h.active&&h.rival;$('duel').hidden=!r;if(r){$('duel').firstChild.textContent=`적장 ${r.general.name}`;$('duel').querySelector('i').style.width=100*r.officer.hp/r.officer.max+'%';}}}
   }
+  /** 그 자리에 있는 이름표의 부대 (이름표는 손가락을 막지 않는다: 그 위에서도 확대·옮기기가 된다) */
+  labelAt(x,y){const l=this.lb.find(l=>{if(l.d.hidden||l.d.style.visibility==='hidden')return false;const r=l.box.getBoundingClientRect();return x>=r.left-3&&x<=r.right+3&&y>=r.top-3&&y<=r.bottom+3;});return l&&l.u;}
   place(){ // 이름표: 겹치면 위로 밀어 올린다
     const R=this.g.R,b=this.b,hh=40,ww=96,put=[],top=96,bottom=innerHeight-(innerHeight<=480?64:$('dock').offsetHeight+4);
     for(const l of this.lb){if(l.d.hidden)continue;const u=l.u,p=R.project(u.x,(u.wall?ACTION.wallY:R.terrain.height(u.x,u.z))+4,u.z,{});l.p=p;const hw=(l.w||=l.box.offsetWidth)/2+3;p.x=Math.max(hw,Math.min(innerWidth-hw,p.x));p.on&&=p.y>top&&p.y<bottom&&!b.drill;l.d.style.visibility=p.on?'':'hidden';if(p.on)put.push(l);}

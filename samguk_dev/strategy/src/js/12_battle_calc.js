@@ -329,30 +329,22 @@ function killNpc(p, cause){
 }
 function succeedFaction(fid){
   const F = fac(fid), old = F.ruler;
-  let h = HEIRS[old];
-  if (!(h && active(person(h)) && !aliveFacs().some(f => f.ruler===h))) h = null;
-  if (h && person(h).fac!==fid){
-    const hp = person(h), of = hp.fac, cap = capitalOf(fid);
-    const movers = [hp, ...BONDS.filter(b => b[3] && (b[0]===h || b[1]===h)).map(b => person(b[0]===h ? b[1] : b[0])).filter(q => q && active(q) && q.fac===of && q.id!==G.pid)];
-    if (h===G.pid){ G.pfac = fid; if (!G.inArmy) G.city = cap || G.city; G.troops = 0; }
-    for (const c of citiesOf(of)) if (movers.some(q => q.id===c.gov)) c.gov = null;   /* 떠난 사람의 태수 자리를 비운다 */
+  const pk = Heir.pick(fid, old), h = pk && pk.p.id;
+  if (h && pk.p.fac!==fid && HEIRS[old]===h && !KIN[old]){ /* 남의 집에서 땅을 물려받으러 올 때는 의형제들도 함께 온다 */
+    const hp = pk.p, of = hp.fac, cap = capitalOf(fid), movers = BONDS.filter(b => b[3] && (b[0]===h || b[1]===h)).map(b => person(b[0]===h ? b[1] : b[0])).filter(q => q && active(q) && q.fac===of && q.id!==G.pid);
+    for (const c of citiesOf(of)) if (c.gov===h || movers.some(q => q.id===c.gov)) c.gov = null;   /* 떠난 사람의 태수 자리를 비운다 */
     movers.forEach(q => { q.fac = fid; if (cap && !q.army) q.city = cap; });
-    if (G.pid) news(`${J(hp.n,'이')} ${person(old).n}의 유언에 따라 그 땅을 물려받았다.`, true, fid===G.pfac || h===G.pid);
   }
-  if (!h){
-    const c = npcs().filter(p => p.fac===fid);
-    if (G.pid && G.pfac===fid && G.role==='officer') c.push(me());
-    c.sort((a,b) => Destiny.elsewhere(a, fid) - Destiny.elsewhere(b, fid) || YellowTurban.refuses(a, fid) - YellowTurban.refuses(b, fid) || (b.m+b.i+b.l+b.c)-(a.m+a.i+a.l+a.c));
-    h = c[0] ? c[0].id : null;
-  }
+  if (h) for (const c of allCities()) if (c.gov===h && c.owner!==fid) c.gov = null;
+  if (h===G.pid){ const cap = capitalOf(fid); G.pfac = fid; if (!G.inArmy) G.city = cap || G.city; G.troops = 0; }
   if (!h){ F.alive = false; for (const a of armiesOf(fid)) disband(a, null); for (const c of citiesOf(fid)) c.owner = null; for (const p of npcs()) if (p.fac===fid) p.fac = 'free';
     if (G.pid) news(`${person(old).n}의 세력이 주인 없이 흩어졌다.`, true, fid===G.pfac); if (G.pid && fid===G.pfac) destroyFaction(fid); return; }
-  F.ruler = h; F.seal = SEALS[surnameOf(person(h).n)] || F.seal; F.flag = null; /* 지도 깃발 글자도 새 군주 것으로 (전엔 옛 글자가 남아 지도는 '조', 성 정보는 '하'로 달랐음) */
+  Heir.crown(fid, pk.p);
   if (G.pid && h===G.pid){
     G.role = 'ruler'; G.rank = 0; G.gold += 800; G.tutPending = 1; if (G.gov){ city(G.gov).gov = null; G.gov = null; } G.mission = null; G.campaign = null; G.trust = 70;
     news(`주군이 세상을 떠나고, 장수들이 그대를 새 군주로 추대했다!`, true, true); G.flags.king = 1;
   } else if (G.pid){
-    news(`${person(h).n}이(가) ${person(old).n}의 뒤를 이었다.`, true, fid===G.pfac);
+    news(`${person(old).n}의 ${pk.why ? pk.why + ' ' : '장수 '}${J(person(h).n, '이')} 뒤를 이었다.`, true, fid===G.pfac);
     if (fid===G.pfac && G.role==='officer') G.flags.lordDied = 1;
   }
 }
