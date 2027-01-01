@@ -28,7 +28,7 @@ function openMeleePick(){
   const L = meleeCands(B), T = meleeTier(B), Sc = meleeScene(B), cm = battleCorps(B, B[B.ps].fid), cf = battleCorps(B, (B.ps==='att' ? B.def : B.att).fid);
   const rows = L.map(p => `<button class="mrow" data-mh="${p.id}"><span>${pp(p, 40)}</span><span class="grow"><b>${esc(p.n)}</b><small>무 ${SV(p.m)} (칼의 힘) · 통 ${SV(p.l)} (말의 빠르기)</small></span><b class="pv">${SV(p.m)}</b></button>`).join('');
   const bg = sheet(`<div class="cu-head"><h3>${Sc.n} <span class="chip ${T.cls}">${T.n}</span></h3><button class="icon" data-close aria-label="닫기">✕</button></div>
-    <p class="small muted">${T.d} ${Sc.dd} ${Sc.wd}</p><div class="intel"><span>아군 병종 <b>${cm ? CORPS[cm].n : '일반 병사'}</b>${cm ? `<img class="cvimg" src="art/u_${cm}.webp" alt="">` : ''}</span><span>적 병종 <b>${cf ? CORPS[cf].n : '일반 병사'}</b>${cf ? `<img class="cvimg" src="art/u_${cf}.webp" alt="">` : ''}</span><span>시간 <b>${T.T}초</b></span></div>
+    <p class="small muted">${T.d} ${Sc.dd} ${Sc.wd}</p><div class="intel"><span>아군 병종 <b>${cm ? CORPS[cm].n : '일반 병사'}</b>${cm ? `<img class="cvimg" src="${corpsPic(cm)}" alt="">` : ''}</span><span>적 병종 <b>${cf ? CORPS[cf].n : '일반 병사'}</b>${cf ? `<img class="cvimg" src="${corpsPic(cf)}" alt="">` : ''}</span><span>시간 <b>${T.T}초</b></span></div>
     <span class="lbl">누가 나설 것인가</span><div class="mlist">${rows}</div>`);
   bg.querySelectorAll('[data-mh]').forEach(b => b.onclick = () => { bg.remove(); Snd.sfx('horn'); if (!SIM) RT.melee(b.dataset.mh); }); /* 난전은 실시간 전투 엔진에서만 (옛 캔버스 난전 ink5 삭제 2026-12-17) */
 }
@@ -205,7 +205,9 @@ const RT = {
     req.v = 2; req.battleId = `${G.year}-${G.month}-${B.to}-${B.round}`; req.city = B.to; req.region = RT.region(B.to); /* 2026-12-07 지역별 지형 소품 */ req.season = ['겨울','겨울','봄','봄','봄','여름','여름','여름','가을','가을','가을','겨울'][(G.month||1)-1];
     req.my.general = gen(mine); req.foe.general = B.duelCap && B.duelCap===foe.gid ? null : gen(foe); /* 일기토에서 사로잡은 적장은 전장에 다시 나오지 않음 */ req.my.morale = mine.morale; req.foe.morale = foe.morale; req.my.train = mine.train; req.foe.train = foe.train; req.wall = t.wall || 0;
     const named = (x, k) => (x.helpers || []).slice(0, k).map(n => { const p = Object.values(G.people).find(q => q.n===n); return p ? { gid: p.id, name: p.n, m: p.m, i: p.i, l: p.l, img: RT.img(p.id), look: RT.body(p.id) } : { name: n, m: 60, i: 60, l: 60 }; }); req.my.helpers = named(mine, 4); req.foe.helpers = named(foe, 5); /* 적의 부장들도 대군 전투에서 부대를 이끈다 */
-    for (const [o, x] of [[req.my, mine], [req.foe, foe]]){ const f = x.fid || (G.people[x.gid] || {}).fac, F = G.facs[f]; if (F){ o.flag = facFlag(f); const r = person(F.ruler); if (r) o.army = r.n + '군'; } } /* 깃발 글자와 군대 이름(대군 전투) */
+    for (const [o, x] of [[req.my, mine], [req.foe, foe]]){ const f = x.fid || (G.people[x.gid] || {}).fac, F = G.facs[f]; if (F){ o.flag = facFlag(f); const r = person(F.ruler); if (r) o.army = F.nm ? F.nm + '군' : r.n + '군'; } } /* 깃발 글자와 군대 이름(대군 전투) */
+    /* 2027-01-01 정예 부대와 기병 비율: 새 전투에서 그 이름의 부대가 나오고 기병 수가 달라진다 */
+    for (const [o, x] of [[req.my, mine], [req.foe, foe]]){ const e = Elite.of(B, x.fid); o.cav = Horse.of(x); if (e){ const ti = TI[TERRAIN[B.to] || 'plain'] || 0; o.elite = { n:CORPS[e.k].n, men:e.n, v:CORPS_V[e.k], k:Elite.mul(e, ti, x.fid) }; } }
     req.boost = B.boost && B.boost.tac ? { mine: B.boost.side===B.ps, tac: B.boost.tac, k: B.boost.k || 1 } : null;
     RT.frame(req, res => RT.apply(res));
   },

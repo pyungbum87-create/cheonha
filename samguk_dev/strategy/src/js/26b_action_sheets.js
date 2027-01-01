@@ -159,7 +159,7 @@ const SHEET_FN = { emperor: () => Emperor.open(), palace: () => Dynasty.open(), 
     bg.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { bg.remove(); doAct('study', b.dataset.s); });
   },
   audience: arg => {
-    const opts = [['report','공을 아뢴다',`인망 ${Math.round(check('c',55)*100)}%`],['troops','증원을 청한다',`인망 ${Math.round(check('c',62)*100)}%`],['advise','간언한다',`지략 ${Math.round(check('i',65)*100)}%`]];
+    const opts = [['report','공을 아뢴다',`인망 ${Math.round(check('c',55)*100)}%`],['troops','증원을 청한다',`인망 ${Math.round(check('c',62)*100)}%`],['advise','간언한다',`지략 ${Math.round(check('i',65)*100)}%`]]; { const k = Elite.askK(), L = Elite.lent(); if (k) opts.push(['elite', `정예를 청한다 · ${CORPS[k].n} ${fmt(Elite.askMax(k))}`, L ? `지금 ${CORPS[L.k].n} ${fmt(L.n)}` : '신뢰 60 이상']); }
     const bg = sheet(`<h3>주공 ${esc(lordName())}을(를) 뵙다</h3><div class="choices">${opts.map(([k,t,p])=>`<button class="choice" data-k="${k}"><span>${t}</span><span class="p">${p}</span></button>`).join('')}</div><p class="tiny muted">성 공략 허가는 적 성을 눌러 출진 화면에서 요청한다.</p><button class="btn2" data-close>닫기</button>`);
     bg.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { bg.remove(); doAct('audience', b.dataset.k); });
   },
@@ -198,6 +198,7 @@ const SHEET_FN = { emperor: () => Emperor.open(), palace: () => Dynasty.open(), 
       <button class="btn2" data-close>닫기</button>`);
     bg.querySelectorAll('[data-gov]').forEach(b => b.onclick = () => { bg.remove(); doAct('appoint', b.dataset.gov); });
   },
+  elite: () => openElite(),
   court: arg => {
     if (G.role!=='ruler') return; const C = court(); courtClean();
     const slot = (k, i, id) => { const p = courtP(id); return `<button class="cslot ${p ? 'on' : ''}" data-cs="${k}" data-ci="${i}">${p ? pp(p, 40) : '<span class="cempty">+</span>'}<span class="grow"><b>${k==='elite' ? esc(C.eName) : OFFICES[k][0]}</b><small>${p ? `${esc(p.n)} · ${ST[OFFICES[k][2]]} ${SV(OFFICES[k][2]==='g' ? (p.g||p.i) : p[OFFICES[k][2]])}` : '비어 있음 · 눌러서 임명'}</small></span>${p ? `<span class="cx" data-co="${k}" data-ci="${i}">해임</span>` : ''}</button>`; };
@@ -538,7 +539,7 @@ function pxOverlays(A){
   const myPt = ptAny(A.myLook, A.myAge, A.myFemale, A.myCol), foePt = ptAny(A.foeLook, A.foeAge, A.foeFemale, A.foeCol);
   if (A.kind==='duel'){
     cut.className = 'pxcut vs';
-    cut.innerHTML = `<div class="band"></div><div class="vp l">${myPt}<b>${esc(A.myName)}</b>${A.myCorps ? `<img class="vpc" src="art/u_${A.myCorps}.webp" alt="">` : ''}</div><div class="vsx">VS</div><div class="vp r">${foePt}<b>${esc(A.foeName)}</b>${A.foeCorps ? `<img class="vpc" src="art/u_${A.foeCorps}.webp" alt="">` : ''}</div>`;
+    cut.innerHTML = `<div class="band"></div><div class="vp l">${myPt}<b>${esc(A.myName)}</b>${A.myCorps ? `<img class="vpc" src="${corpsPic(A.myCorps)}" alt="">` : ''}</div><div class="vsx">VS</div><div class="vp r">${foePt}<b>${esc(A.foeName)}</b>${A.foeCorps ? `<img class="vpc" src="${corpsPic(A.foeCorps)}" alt="">` : ''}</div>`;
   } else {
     const mine = BEATS[A.myT]===A.foeT && !A.myBf, foeWin = BEATS[A.foeT]===A.myT && !A.foeBf;
     if (mine || foeWin){

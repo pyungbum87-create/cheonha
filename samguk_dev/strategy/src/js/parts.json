@@ -15,6 +15,8 @@
  "09_court_vassal.js",
  "09b_vassal_advice.js",
  "10_tribes.js",
+ "10d_elite_corps.js",
+ "10e_tribe_war.js",
  "10b_emperor.js",
  "10c_dynasty.js",
  "11_campaign_march.js",

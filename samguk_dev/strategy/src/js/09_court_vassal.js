@@ -61,6 +61,7 @@ function frSmart(F, S, st, PB, weak){
   return `${F.sec}: ${push ? '공세' : '수비'}${knows && fi ? `(적 ${FR_INT[fi][0]})` : ''}`;
 }
 function courtIncMul(){ if (G.role!=='ruler' || !G.court) return 1; const C = G.court, s = courtP(C.sang); let k = 1 + (s ? clamp((SV(s.g||s.i) - 60)/200, -.05, .2) : 0); for (const id of C.sangS){ const p = courtP(id); if (p) k += SV(p.g||p.i)/100*.04; } return k; }
+function courtLoyal(pid, v){ const p = person(pid); if (p) p.loy = clamp((p.loy??70) + v); }
 const isElite = id => !!(G.court && G.court.elite.includes(id) && G.role==='ruler');
 function frontStep(ff){
   if (ff || !G.pfac || !(G.role==='ruler' || G.role==='officer')) return;
@@ -90,7 +91,7 @@ function frontStep(ff){
           const ok = p => p.fac===G.pfac && active(p) && !p.army && !busy.has(p.id) && (!courtRole(p.id) || isElite(p.id)) /* 친위는 무관이라 부장으로 나간다 */ && city(p.city).gov!==p.id, sc = p => p.m + p.l;
           const here = npcs().filter(p => ok(p) && F.my.includes(p.city)).sort((a, b) => sc(b) - sc(a)), rear = npcs().filter(p => ok(p) && !frontC.has(p.city)).sort((a, b) => sc(b) - sc(a));
           for (const p of here.concat(rear)){ if (need <= 0) break; if (!F.my.includes(p.city)){ if (S.deps.length >= 2) break; /* 후방에서는 전선마다 둘까지만 */ p.city = F.my[0]; subLog.push(`${p.n}→${F.sec}`); } S.deps.push(p.id); busy.add(p.id); need--; } } }
-      if (!frCorps(F, S0(F))){ const usedC = new Set(Object.values(G.fronts).map(o => o.corps).filter(Boolean)), ck = corpsAvail(G.pfac).filter(x => !usedC.has(x)).sort((a, b) => CORPS[b].p[frIdx(F)] - CORPS[a].p[frIdx(F)])[0]; if (ck) S0(F).corps = ck; }
+      if (!frCorps(F, S0(F))){ const usedC = new Set(Object.values(G.fronts).map(o => o.corps).filter(Boolean)), ck = Elite.ready(F).filter(x => !usedC.has(x) && !(Elite.own() && Elite.st().u[x].to.length)).sort((a, b) => CORPS[b].p[frIdx(F)] - CORPS[a].p[frIdx(F)])[0]; if (ck) S0(F).corps = ck; }
       const S1 = S0(F); if (stp){ frSmart(F, S1, stp, planB, frWeak(F, FS)); const L = stratLog.find(x => x.n===stp.n) || (stratLog.push({ n:stp.n, p:0, h:0 }), stratLog[stratLog.length-1]); L[S1.st==='push' ? 'p' : 'h']++; }
       else if (!S1.sug){ const r0 = frEval(F).ratio, wk = frWeak(F, FS); S1.st = (r0 > (wk ? .6 : .55) || (!wk && r0 > .45 && Math.random() < .2)) && S1.sup >= 1 ? 'push' : 'hold'; if (S1.st==='push') S1.bonus = Math.round(rnd(0, 10)); } S1.sug = false;
     }
@@ -125,6 +126,7 @@ function frontStep(ff){
     // 한 성이 여러 전선에 걸쳐 있으면 소모를 전선 수로 나눈다(전에는 전선마다 따로 깎여 성 하나짜리 세력이 녹아내렸다)
     for (const id of F.my) city(id).troops = Math.round(city(id).troops*(1 - (lossMy*(dLv >= 8 ? .85 : 1) + lossMyX)/(nFr[id]||1)));
     for (const id of F.foe) city(id).troops = Math.round(city(id).troops*(1 - lossEn/(nFrE[id]||1)));
+    if (cp && Elite.own()) Elite.wear(S.corps, lossMy + lossMyX);
     S.last = Math.round(d); S.foePush = foePush; S.bonus = 0;
     const ph1 = frPhase(S.p)[0]; if (Math.abs(S.last) >= 8 || ph1!==ph0) rep.push(`${F.name.replace(' 전선', '')} ${S.last >= 0 ? '+' : ''}${S.last}${ph1!==ph0 ? `(${ph1})` : ''}${starve ? ' 군량 부족' : ''}`);
     if (S.p >= 100){ if (G.role==='ruler' && !G.frBreakOffer && !SIM){ G.frBreakOffer = { front:F.id }; S.p = 100; } else frBreak(F, S, true); }

@@ -20,7 +20,7 @@ function upkeepParts(){
   const troops = Math.round(totalTroops(G.pfac)/1000*2), salary = Math.round(ps.reduce((a, p) => a + 2 + rkOf(p)*1.5, 0));
   let office = 0; if (C){ if (courtP(C.gun)) office += OFF_PAY.gun; if (courtP(C.sang)) office += OFF_PAY.sang; office += C.gunS.filter(courtP).length*OFF_PAY.gunS + C.sangS.filter(courtP).length*OFF_PAY.sangS + C.elite.filter(courtP).length*OFF_PAY.elite; }
   office = Math.round(office*Math.min(1, citiesOf(G.pfac).length/5)); // 작은 나라는 관직 녹봉도 작다(성 5개 이상이면 전액)
-  const corps = Object.values(G.corpsLv||{}).reduce((a, v) => a + v*v*3, 0), works = worksUp(G.pfac);
+  const corps = Object.values(G.corpsLv||{}).reduce((a, v) => a + v*v*3, 0) + Elite.upkeep(), works = worksUp(G.pfac);
   const merc = frontsOf(G.pfac).reduce((a, F) => a + (frState(F.id).merc ? mercCost(F) : 0), 0);
   const cap = treasuryCap(), leak = G.gold > cap ? Math.round((G.gold - cap)*.04) : 0;
   return { troops, salary, office, corps, works, merc, leak, cap, total: troops + salary + office + corps + works + merc + leak };

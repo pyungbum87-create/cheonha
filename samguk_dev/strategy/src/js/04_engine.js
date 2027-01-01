@@ -11,7 +11,7 @@ const fac = id => G.facs[id];
 const allCities = () => Object.values(G.cities);
 const citiesOf = f => allCities().filter(c => c.owner===f);
 const aliveFacs = () => Object.values(G.facs).filter(f => f.alive);
-const facName = f => { if (!f) return '무주지'; const F = G.facs[f]; if (!F) return '재야'; const dn = Dynasty.named(f); if (dn) return dn; const r = F.ruler && person(F.ruler); return r ? `${r.n}군` : '옛 세력'; };
+const facName = f => { if (!f) return '무주지'; const F = G.facs[f]; if (!F) return '재야'; const dn = Dynasty.named(f); if (dn) return dn; if (F.nm) return F.nm; const r = F.ruler && person(F.ruler); return r ? `${r.n}군` : '옛 세력'; };
 const facColor = f => f && G.facs[f] ? G.facs[f].color : '#8f8574';
 const facSeal = f => f && G.facs[f] ? G.facs[f].seal : '야';
 /* 2026-12-14 세력 색: 서로 확실히 갈리는 14색(위 파랑·촉 초록·오 빨강 + 금·주황·청록·자홍·연두·보라·하늘·갈색·분홍·남색·올리브) */

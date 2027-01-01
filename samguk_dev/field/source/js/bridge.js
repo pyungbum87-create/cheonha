@@ -14,6 +14,14 @@ const TIP={keep:'성문이 버티는 동안 성벽 위 궁병이 적을 줄입�
   pass:'숲과 언덕이 있는 산지입니다. 적 기병이 돌아 들어올 길을 막고, 숲을 끼고 싸우십시오.',
   flood:'적이 훨씬 많습니다. 정면 승부를 피하고 적 총대장의 본대를 노리십시오.',
   reed:'탁 트인 평야입니다. 중앙이 버티는 동안 기병으로 적의 옆을 치십시오.'};
+// 기병 비율(0~1)에 맞춰 기병 부대는 키우거나 줄이고 나머지가 그만큼 메운다. 총병력은 그대로다
+const ratio=(L,cav)=>{const H=L.filter(t=>t==='horse').length*TYPES.horse.size,A=L.reduce((s,t)=>s+TYPES[t].size,0);if(cav==null||!H||H===A)return()=>1;
+  const w=clamp((.06+cav*.75)/(H/A),.45,1.7),o=(A-H*w)/(A-H);return t=>t==='horse'?w:o;};
+// 성 싸움에서는 말에서 내려 싸우므로 기병 비율을 넣지 않는다(cv)
+// 정예 부대가 맡을 자리: 기병은 왼쪽 기병, 쏘는 부대는 궁병대, 중갑 보병은 중앙
+const SEAT={cav:['lh','horse'],eleph:['lh','horse'],ranged:['b','bow'],heavy:['c','foot']};
+const eliteAt=e=>e?SEAT[e.v]||SEAT.heavy:null;
+const might=e=>e?clamp(1+(e.k-1)*2.2,1,1.6):1;   // 그 부대 하나의 힘(나라 전체 배율을 한 부대에 모은 것)
 const SLOTS=['lh','rh','l','r','b','v','c'];
 export class Bridge{
   static get on(){return new URLSearchParams(location.search).get('ext')==='1';}
@@ -25,7 +33,7 @@ export class Bridge{
   // 상황 → 전장 자료
   static scene(q){
     const id=(GROUND[q.kind]||GROUND.field)(q),hold=SIEGE.has(q.kind)&&q.ps==='def',base=hold?{...ALL().siege,units:ALL().pass.units,boss:ALL().pass.boss,woods:[]}:ALL()[id],me=q.my,foe=q.foe;
-    const G=(g,name,slot)=>g?{id:g.img||g.gid||'',look:look(g),name:g.name,might:clamp((g.m||60)+4*gear(g,'weapon'),20,110),lead:clamp(g.l||60,20,105),wit:clamp((g.i||60)+3*gear(g,'book'),20,105),note:'함께 싸우는 장수'}:nameless(name,slot);
+    const G=(g,name,slot)=>g?{id:g.img||'',look:look(g),name:g.name,might:clamp((g.m||60)+4*gear(g,'weapon'),20,110),lead:clamp(g.l||60,20,105),wit:clamp((g.i||60)+3*gear(g,'book'),20,105),note:'함께 싸우는 장수'}:nameless(name,slot);
     const helpers=[...(me.helpers||[])],team={};
     SLOTS.forEach((k,i)=>team[k]=G(helpers.shift(),['좌기 부장','우기 부장','좌군 부장','우군 부장','궁병 부장','예비 부장','중군 부장'][i],i));
     const bossAt=base.units.findIndex(u=>u.gen.name===base.boss),boss=G(foe.general,'적 총대장',9);
@@ -33,6 +41,8 @@ export class Bridge{
     const led={},rest=[...(foe.helpers||[])];for(const t of['horse','foot','bow'])base.units.forEach((u,i)=>{if(i!==bossAt&&u.type===t&&rest.length)led[i]=G(rest.shift());});
     // 병력: 많은 쪽은 부대가 커지고, 화면의 병사 수는 폰이 감당할 만큼만 둔다. 숫자는 실제 병력으로 보인다
     const sum=L=>L.reduce((s,t)=>s+TYPES[t].size,0),mine=sum(['foot','foot','foot','bow','horse','horse',hold?'bow':'foot']),their=sum(base.units.map(u=>u.type));
+    const types=['foot','foot','foot','bow','horse','horse',hold?'bow':'foot'],cv=c=>SIEGE.has(q.kind)?null:c,wm=ratio(types,cv(me.cav)),wf=ratio(base.units.map(u=>u.type),cv(foe.cav)),sea=id==='fleet';
+    const ea=sea?null:eliteAt(me.elite),eb=sea?-1:foe.elite?base.units.findIndex((u,i)=>u.type===eliteAt(foe.elite)[1]&&i!==bossAt):-1;
     const r=clamp(me.troops/Math.max(1,foe.troops),.2,5),k0=clamp(Math.sqrt(r),.6,1.35),k1=clamp(1/Math.sqrt(r),.6,1.35)*mine/their;
     const over=Math.sqrt(r/((k0*mine)/(k1*their)));      // 화면에 다 담지 못한 병력 차이는 힘으로 반영
     const spirit=s=>(.75+(s.morale??80)/320)*(.86+(s.train??50)/360);
@@ -41,8 +51,8 @@ export class Bridge{
     return {...base,...(hold?{hold:260}:{}),...(SIEGE.has(q.kind)?{gate:clamp((q.wall||60)/70,.6,1.5)}:{}),...(id==='reed'||id==='flood'||id==='siege'?{sky:'plain',snow:0,trees:null}:{}),...(id==='fleet'?{sky:'river'}:SKY[q.region]||{}),...winter,...(TREES[q.season]?{trees:TREES[q.season]}:{}),
       ext:q,name:q.title,year:'',level:'',enemy:foe.army||(foe.name?.length<=4?foe.name+'군':'적군'),boss:boss.name,scout:TIP[hold?'keep':id],eflag:foe.flag||'敵',
       power:.84*spirit(foe)/over,tide,
-      own:{army:me.army||(me.name?.length<=4?me.name+'군':'아군'),flag:me.flag||'漢',lord:G(me.general,'총대장',5),team,k:k0,heads:me.troops/(k0*mine),power:spirit(me)*over},
-      units:base.units.map((u,i)=>({...u,name:u.name.replace(/^염 /,''),k:k1,heads:foe.troops/(k1*their),gen:i===bossAt?boss:led[i]||nameless(u.name.replace(/^염 /,'')+' 부장',i+3)}))};
+      own:{army:me.army||(me.name?.length<=4?me.name+'군':'아군'),flag:me.flag||'漢',lord:G(me.general,'총대장',5),team,k:k0,heads:me.troops/(k0*mine),size:sea?null:wm,elite:ea?{at:ea[0],name:me.elite.n,atk:might(me.elite)}:null,power:spirit(me)*over},
+      units:base.units.map((u,i)=>({...u,name:u.name.replace(/^염 /,''),k:k1*(sea?1:wf(u.type)),heads:foe.troops/(k1*their),...(i===eb?{name:foe.elite.n,look:u.name,atk:might(foe.elite)}:{}),gen:i===bossAt?boss:led[i]||nameless((i===eb?foe.elite.n:u.name.replace(/^염 /,''))+' 부장',i+3)}))};
   }
   open(q){this.req=q;const g=this.g,def=Bridge.scene(q);document.getElementById('title').hidden=true;g.state='plan';g.plan.open(def);}
   begun(b){b.bus.on('heroDown',()=>this.down=true);const [a,e]=b.def.tide||[0,0];for(const u of b.units)u.shake(u.side.i?-e:-a);

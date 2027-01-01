@@ -43,7 +43,7 @@ class HistoryDirector {
   }
   /** 핵심 인물은 때가 되기 전까지 다른 AI 세력이 데려가지 못한다 */
   static reserved(p, fid){
-    if (YellowTurban.refuses(p, fid) || Destiny.blocks(p, fid)) return true;
+    if (TribeWar.shy(p, fid) || YellowTurban.refuses(p, fid) || Destiny.blocks(p, fid)) return true;
     const r = HistoryDirector.on() && HD_RESERVE[p.id]; if (!r || fid===r[0] || HistoryDirector.pRuled(fid)) return false;
     const lb = person('liubei'); return !!(lb && lb.alive && mi() <= r[3]*12 + r[4]);
   }
@@ -226,5 +226,5 @@ const CORE_OF = new Map(PEOPLE_DEF.map(r => [r[0], new Set(careerOf(r).map(x => 
 class CoreLoyal {
   static is(p){ return !!(p && CORE_FACS.has(p.fac) && CORE_OF.has(p.id) && CORE_OF.get(p.id).has(p.fac)); }
   /** 넘어갈 확률에 곱하는 값 */
-  static k(p, to){ return Destiny.sway(p, to) ?? (CoreLoyal.is(p) ? .25 : 1); }
+  static k(p, to){ if (TribeWar.kind(to)) return .05; return Destiny.sway(p, to) ?? (CoreLoyal.is(p) ? .25 : 1); }
 }

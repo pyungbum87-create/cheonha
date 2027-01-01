@@ -175,7 +175,7 @@ export class Unit{
   constructor(def,general,side,x,z,density=1){
     const base=TYPES[def.type];
     const t=def.size?{...base,size:def.size,files:Math.ceil(Math.sqrt(def.size*2))}:def.k?{...base,size:Math.round(base.size*def.k),files:Math.round(base.files*Math.sqrt(def.k))}:base;
-    this.scale=def.size?1:def.heads||MEN_PER_FIGURE;this.look=lookOf(def.type,def.name);
+    this.scale=def.size?1:def.heads||MEN_PER_FIGURE;this.look=lookOf(def.type,def.look||def.name);this.elite=def.atk||1;
     Object.assign(this,ARMS[def.type],{id:def.id||def.name,name:def.name,kind:def.type,type:t,general,side,x,z,h:side.face,want:side.face});
     this.ratio=1/density;this.files=Math.round(t.files*Math.sqrt(density));this.sp=t.sp/Math.sqrt(density)*(density<1?.92:1);
     this.n=this.start=Math.round(t.size*density);
@@ -256,7 +256,7 @@ export class Unit{
   #aboutFace(){this.h=angDiff(this.h+Math.PI,0);for(const a of this.lanes)a.subarray(0,this.n).reverse();}
   sideOf(o){const a=Math.abs(angDiff(this.angleTo(o),this.h));return a>C.rearAngle?2:a>C.sideAngle?1:0;}   // 0 앞 1 옆 2 뒤
   meleePower(t,b){ // 종류별 상성
-    let p=this.type.atk;
+    let p=this.type.atk*this.elite;
     if(this.ship&&b.hero.active&&b.hero.unit===this)p*=FRONT.lead;
     if(this.ship)return p*(this.boardTime>=ACTION.boardDelay?ACTION.boardingPower:.07);
     if(this.spear&&t.horse)p*=EDGE.spearVsHorse;
@@ -277,7 +277,7 @@ export class Unit{
     }else if(this.type.range&&this.target?.fighting&&!this.moving){
       this.reload-=dt;
       if(this.reload<=0&&this.distTo(this.target)<this.type.range){this.reload=C.volleyEvery*(.9+Math.random()*.2);
-        const n=C.volleyKills*(this.type.size<100?.32:1)*(.7+this.general.wit/250)*Math.min(1,this.n/this.start*1.2)*this.side.atk/this.target.side.def*(b.terrain.inForest(this.target.x,this.target.z)?.6:1)*(this.target.tactic.bracing&&this.target.foot?.7:1);
+        const n=C.volleyKills*(this.type.size<100?.32:1)*(.7+this.general.wit/250)*Math.min(1,this.n/this.start*1.2)*this.side.atk*this.elite/this.target.side.def*(b.terrain.inForest(this.target.x,this.target.z)?.6:1)*(this.target.tactic.bracing&&this.target.foot?.7:1);
         b.shoot(this,this.target,n/this.ratio);}
     }
   }

@@ -662,7 +662,7 @@ function unitMul(s, foe, tac, cid){
 }
 function unitScore(s, u, cid, foeU){
   const p = s.gid ? person(s.gid) : null;
-  let k = APT_MUL[aptOf(p, u)] * UTERR[TERRAIN[cid]][u];
+  let k = APT_MUL[aptOf(p, u)] * UTERR[TERRAIN[cid]][u] * (u==='cav' ? Horse.mul({ hs:s.hs, fid:s.fid, u }, cid) : 1);
   if (foeU){ if (UBEATS[u]===foeU) k *= 1.25; else if (UBEATS[foeU]===u) k *= .8; }
   return k;
 }

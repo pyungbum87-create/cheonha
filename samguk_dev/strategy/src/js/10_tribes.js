@@ -42,7 +42,7 @@ const TRIBE_CITY = { wuhuan:['t_wuhuan','유성',149,12,3,'plain',['yp','bp']], 
 for (const T of Object.values(TRIBE_CITY)) TERRAIN[T[0]] = T[5];
 class TribeCity {
   static of(id){ return city(TRIBE_CITY[id][0]); }
-  static cap(id){ return TRIBES[id].str*200; }
+  static cap(id){ return TRIBE_WAR[id].men; }
   /** 새 판·옛 저장에 부족 성이 없으면 만든다. 옛 저장의 본채 병력·주인을 이어받는다 */
   static ensure(){
     for (const [k, [id, n, x, y, dev, , adj]] of Object.entries(TRIBE_CITY)){ if (G.cities[id]) continue;
@@ -57,7 +57,7 @@ class TribeCity {
   /** 성 주인이 바뀐 뒤: 힘으로 빼앗은 부족 성은 한 해 동안 술렁인다. 군주라면 다스릴 방법을 고른다 */
   static taken(c, of, nf, peace){
     const T = TRIBES[c.tribe], S = tribeSt(c.tribe); S.vas = 0;
-    if (!nf) return;
+    if (!nf || TribeWar.kind(nf)===c.tribe) return;
     if (!peace) c.unrest = mi() + 12; else delete c.unrest;
     if (nf!==G.pfac){ if (G.pfac && visible(c.id)) news(`${facName(nf)}이(가) ${T.n}의 땅 ${J(c.n,'을')} 차지했다. ${CORPS[T.corps].n}을(를) 쓸 수 있다.`, true, false); return; }
     S.rel = Math.max(S.rel, peace ? 70 : 10); if (G.role!=='ruler' || peace) return;
@@ -81,17 +81,16 @@ class TribeCity {
   }
 }
 function tribeSt(id){ G.tribes = G.tribes || {}; if (!G.tribes[id]){ const r = G.pfac && fac(G.pfac) ? fac(G.pfac).ruler : null; G.tribes[id] = { rel: (TRIBES[id].friend[r] || 0), vas:0 }; } const S = G.tribes[id]; return S; }
-const tribeOwn = id => { const c = TribeCity.of(id), o = c && c.owner; return o && fac(o) && fac(o).alive ? o : null; };
+const tribeOwn = id => { const c = TribeCity.of(id), o = c && c.owner; return o && fac(o) && fac(o).alive && fac(o).tribe!==id ? o : null; };   /* 스스로 일어난 부족은 남의 소속이 아니다 */
 const tribeAlly = id => { const T = tribeSt(id); return T.rel >= 60 || T.vas > 0 || tribeOwn(id)===G.pfac; };
-function tribeFriendOf(fid, tid){ if (fid===G.pfac) return tribeAlly(tid); const o = tribeOwn(tid); if (o) return o===fid; const f = fac(fid); return !!(f && (TRIBES[tid].friend[f.ruler]||0) >= 50); }
+function tribeFriendOf(fid, tid){ if (TribeWar.kind(fid)) return TribeWar.kind(fid)===tid; if (fid===G.pfac) return tribeAlly(tid); const o = tribeOwn(tid); if (o) return o===fid; const f = fac(fid); return !!(f && (TRIBES[tid].friend[f.ruler]||0) >= 50); }
 /* 귀부: 부족이 스스로 그 세력의 깃발 아래로 들어간다 → 성을 통째로 넘긴다 */
 function tribeJoin(id, fid, why){ const T = TRIBES[id], c = TribeCity.of(id); transferCity(c, fid, c.troops, true, true);
   if (fid===G.pfac) news(`${T.n}이(가) 우리 깃발 아래 들어왔다. ${J(c.n,'을')} 얻었다. ${why}`, true, true); }
 function corpsAvail(fid){
   const f = fac(fid); if (!f) return [];
-  const L = Object.keys(CORPS).filter(k => { const c = CORPS[k]; if (c.any) return false; const byR = (c.rulers||[]).includes(f.ruler), byG = (c.gens||[]).some(g => { const p = G.people[g]; return p && p.alive!==false && p.fac===fid; }), byT = c.tribe ? tribeFriendOf(fid, c.tribe) : false;
+  const L = Object.keys(CORPS).filter(k => { const c = CORPS[k]; if (c.any) return !Elite.guard(k) || !Object.keys(CORPS).some(q => Elite.guard(q) && (CORPS[q].rulers||[]).includes(f.ruler)); const byR = (c.rulers||[]).includes(f.ruler), byG = (c.gens||[]).some(g => { const p = G.people[g]; return p && p.alive!==false && p.fac===fid; }), byT = c.tribe ? tribeFriendOf(fid, c.tribe) : false;
     return c.both ? (byG && byT) : (byR || byG || (c.tribe && !c.both && byT)); });
-  if (!L.length && fid===G.pfac && G.role==='ruler') L.push('zhishu');
   return L;
 }
 for (const c of Object.values(CORPS)) c.gl = c.n[0]; CORPS.xiang.gl = '코'; CORPS.wuhuan.gl = '환'; CORPS.baima.gl = '마'; CORPS.wuling.gl = '릉'; CORPS.xiandeng.gl = '등';
@@ -99,19 +98,17 @@ Object.assign(TRIBES.wuhuan, { gl:'오' }); TRIBES.xiongnu.gl = '흉'; TRIBES.qi
 const CORPS_V = { zhishu:'heavy', hubao:'cav', baima:'cav', xiliang:'cav', wuhuan:'cav', qiang:'cav', xiongnu:'cav', feixiong:'cav', xiang:'eleph', qingzhou:'heavy', baier:'heavy', daji:'heavy', xianzhen:'heavy', tengjia:'heavy', huangjin:'heavy', xiandeng:'ranged', jiefan:'ranged', shanyue:'ranged', wuling:'ranged', wudang:'ranged' };
 // 어느 싸움에서든 그 세력의 정예 병종이 나온다: 전선에 둔 병종이 먼저, 없으면 그 땅에 가장 맞는 병종
 function battleCorps(B, fid){
-  { const c = city(B.to); if (!fid && c && c.tribe && !c.owner) return TRIBES[c.tribe].corps; } if (!fid || !fac(fid)) return null; const L = corpsAvail(fid); if (!L.length) return null; const ti = TI[TERRAIN[B.to] || 'plain'] || 0;
-  if (fid===G.pfac){ const F = frontsOf(G.pfac).find(f => f.my.includes(B.to) || f.foe.includes(B.to)), k = F && frState(F.id).corps; if (k && L.includes(k)) return k; }
-  return L.slice().sort((a, b) => CORPS[b].p[ti] - CORPS[a].p[ti])[0];
+  const x = Elite.of(B, fid); return x ? x.k : null;
 }
-function frCorps(F, S){ const k = S.corps; return k && CORPS[k] && corpsAvail(G.pfac).includes(k) ? CORPS[k] : null; }
-function frFoeCorps(F){ const t = TI[frTerr(F)], L = corpsAvail(F.ef); if (!L.length) return null; const used = new Set(); for (const o of frontsOf(G.pfac)){ if (o.ef!==F.ef) continue; if (o.id===F.id) break; const k = L.filter(x => !used.has(x)).sort((a, b) => CORPS[b].p[frIdx(o)] - CORPS[a].p[frIdx(o)])[0]; if (k) used.add(k); }
+function frCorps(F, S){ const k = S.corps; return k && CORPS[k] && Elite.ready(F).includes(k) ? Elite.front(k, F) : null; }
+function frFoeCorps(F){ const t = TI[frTerr(F)], L = corpsAvail(F.ef).filter(k => !Elite.guard(k) || F.foe.includes(capitalOf(F.ef))); if (!L.length) return null; const used = new Set(); for (const o of frontsOf(G.pfac)){ if (o.ef!==F.ef) continue; if (o.id===F.id) break; const k = L.filter(x => !used.has(x)).sort((a, b) => CORPS[b].p[frIdx(o)] - CORPS[a].p[frIdx(o)])[0]; if (k) used.add(k); }
   const k = L.filter(x => !used.has(x)).sort((a, b) => CORPS[b].p[t] - CORPS[a].p[t])[0]; return k ? CORPS[k] : null; }
 const frIdx = F => TI[frTerr(F)];
 const corpsHold = (c, terr, oppI) => !c ? 1 : c.fire && oppI >= 85 ? 1.2 : terr==='river' && c.hr ? c.hr : c.h;
 const corpsPush = (c, terr, oppI) => !c ? 1 : c.fire && oppI >= 85 ? .9 : c.p[TI[terr]];
 // 부족의 한 달: 약탈·원군·관계 변화
 function tribeStep(ff){
-  TribeCity.month();
+  TribeCity.month(); TribeWar.month(ff); Elite.month(ff);
   if (ff || SIM) return;
   for (const [id, T] of Object.entries(TRIBES)){
     const S0 = tribeSt(id), C0 = TribeCity.of(id);
@@ -136,27 +133,27 @@ function tribeStep(ff){
 }
 const tribeNear = id => !!G.pfac && TribeCity.of(id).adj.some(a => city(a).owner===G.pfac);
 /* 귀부 권유: 관계 70 이상 + 금 600 → 대인이 받아들이면 흡수 */
-function tribeAbsorb(id){ const T = TRIBES[id], S = tribeSt(id), R = me(); if (tribeOwn(id)) return; if (S.rel < 70) return toast('관계가 70은 되어야 귀부를 권할 수 있다.', [], true); if (!spend(600)) return toast('금 600과 행동력이 필요하다.', [], true);
+function tribeAbsorb(id){ const T = TRIBES[id], S = tribeSt(id), R = me(); if (tribeOwn(id)) return; if (TribeWar.live(id)) return toast(`${T.n}이(가) 군사를 일으킨 동안에는 귀부를 권할 수 없다.`, [], true); if (S.rel < 70) return toast('관계가 70은 되어야 귀부를 권할 수 있다.', [], true); if (!spend(600)) return toast('금 600과 행동력이 필요하다.', [], true);
     if (Math.random() < clamp(.3 + (S.rel - 70)/60 + R.c/400, .1, .85)){ Snd.sfx('gong'); talkQ({ title:`${T.n}의 귀부`, bg:'bg_camp', lines:[[null, `${T.n}의 대인이 부족 장로들과 사흘을 의논한 끝에 말했다. "그대의 백성이 되겠소."`]] }); tribeJoin(id, G.pfac, '귀부를 받아들였다.'); return toast(`${T.n}을(를) 흡수했다.`, [['흡수', true]]); }
     S.rel -= 10; Snd.sfx('bad'); return toast(`${T.n}의 장로들이 반대했다. "우리는 우리 땅의 주인이오."`, [['관계 -10', false]], true); }
-const TRIBE_EXTRA = { absorb: tribeAbsorb, subdue: id => { const c = TribeCity.of(id); G.sel = c.id; G.panel = true; toast(`${c.n}의 「출진」을 눌러 다른 성처럼 친다.`); } };
+const TRIBE_EXTRA = { horse: id => Horse.buy(id), absorb: tribeAbsorb, subdue: id => { const c = TribeCity.of(id); G.sel = c.id; G.panel = true; toast(`${c.n}의 「출진」을 눌러 다른 성처럼 친다.`); } };
 function tribeAct(id, k){
   if (G.role!=='ruler') return toast('부족과의 교섭은 군주의 일이다.', [], true);
   const T = TRIBES[id], S = tribeSt(id), R = me();
   if (!tribeNear(id)) return toast(`${T.n}의 땅과 닿아 있지 않다.`, [], true);
   if (TRIBE_EXTRA[k]) return TRIBE_EXTRA[k](id);
   if (k==='gift'){ if (!spend(200)) return toast('금 200과 행동력이 필요하다.', [], true); const v = Math.round(rnd(10, 16) + R.c/12); S.rel = clamp(S.rel + v, -100, 100); Snd.sfx('coin'); return toast(`${T.n}의 대인에게 비단과 소금을 보냈다.`, [[`관계 +${v}`, true]]); }
-  if (k==='pact'){ if (S.rel < 40) return toast('관계가 40은 되어야 맹약을 맺을 수 있다.', [], true); if (!spend(400)) return toast('금 400과 행동력이 필요하다.', [], true); S.rel = 80; Snd.sfx('gong'); talkQ({ title:`${T.n}과의 맹약`, bg:'bg_camp', lines:[[null, `${T.n}의 대인이 흰 말을 잡아 그 피로 맹세했다. "그대의 적이 곧 우리의 적이다."`]] }); return toast(`${T.n}과 맹약을 맺었다. ${CORPS[T.corps].n}${T.corps2 ? '·' + CORPS[T.corps2].n : ''}을(를) 전선에 둘 수 있다.`, [['맹약', true]]); }
+  if (k==='pact'){ if (S.rel < 40) return toast('관계가 40은 되어야 맹약을 맺을 수 있다.', [], true); if (!spend(400)) return toast('금 400과 행동력이 필요하다.', [], true); S.rel = 80; if (TribeWar.live(id)) TribeWar.pact(TribeWar.fid(id), G.pfac, 24); Snd.sfx('gong'); talkQ({ title:`${T.n}과의 맹약`, bg:'bg_camp', lines:[[null, `${T.n}의 대인이 흰 말을 잡아 그 피로 맹세했다. "그대의 적이 곧 우리의 적이다."`]] }); return toast(`${T.n}과 맹약을 맺었다. ${CORPS[T.corps].n}${T.corps2 ? '·' + CORPS[T.corps2].n : ''}을(를) 전선에 둘 수 있다.`, [['맹약', true]]); }
   if (k==='incite'){ if (S.rel < 20) return toast('관계가 20은 되어야 부탁할 수 있다.', [], true); const tg = T.home.map(city).concat(T.home.flatMap(h => city(h).adj).map(city)).filter(c => c.owner && c.owner!==G.pfac && hostile(G.pfac, c.owner)); if (!tg.length) return toast('부족이 칠 만한 적이 가까이에 없다.', [], true); if (!spend(300)) return toast('금 300과 행동력이 필요하다.', [], true);
     const ef = tg[0].owner; for (const c of tg.filter(c => c.owner===ef).slice(0, 3)) c.troops = Math.round(c.troops*.88); for (const F of frontsOf(G.pfac)) if (F.ef===ef){ const So = frState(F.id); So.p = clamp(So.p + 8, -100, 100); } S.rel -= 5; Snd.sfx('hooves');
     return toast(`${T.n}이(가) ${facName(ef)}의 뒤를 휩쓸었다.`, [['적 병력 -12%', true], [`${facName(ef)} 전선 +8`, true]]); }
 }
 function openTribes(){
-  const rows = Object.entries(TRIBES).map(([id, T]) => { const S = tribeSt(id), near = tribeNear(id), ow = tribeOwn(id), st = ow===G.pfac ? ['우리 부족','gold'] : ow ? [facName(ow) + ' 소속','down'] : S.vas > 0 ? ['복속 ' + S.vas + '개월','up'] : S.rel >= 60 ? ['맹약','gold'] : S.rel >= 20 ? ['우호','up'] : S.rel <= -30 ? ['적대','down'] : ['중립',''];
+  const rows = Object.entries(TRIBES).map(([id, T]) => { const S = tribeSt(id), near = tribeNear(id), ow = tribeOwn(id), st = ow===G.pfac ? ['우리 부족','gold'] : ow ? [facName(ow) + ' 소속','down'] : TribeWar.live(id) ? ['봉기 중 · 성 ' + citiesOf(TribeWar.fid(id)).length,'down'] : S.vas > 0 ? ['복속 ' + S.vas + '개월','up'] : S.rel >= 60 ? ['맹약','gold'] : S.rel >= 20 ? ['우호','up'] : S.rel <= -30 ? ['적대','down'] : ['중립',''];
     const ruler = G.role==='ruler', b = (k, t, sub, dis) => `<button data-ta="${id}:${k}" ${dis || !ruler || !near ? 'disabled' : ''}><b>${t}</b><small>${sub}</small></button>`;
     return `<div class="trb ${near ? '' : 'far'}"><div class="trart" style="background-image:url(art/tr_${id}.webp)"></div><div class="row" style="gap:10px;align-items:center"><img class="cimg" src="art/u_${T.corps}.webp" alt="" loading="lazy"><div class="grow"><b>${T.n}</b> <span class="chip ${st[1]}">${st[0]}</span><small class="d">${T.d} · 땅: ${T.home.map(h => city(h).n).join('·')}</small><small class="d">🏯 본거지 ${TribeCity.of(id).n} · 병력 ${fmt(TribeCity.of(id).troops)}${ow ? ` · ${esc(facName(ow))}의 성` : ' · 독립'}</small></div><b class="pv">${S.rel}</b></div>
       <div class="tiny">병종: <b>${CORPS[T.corps].n}</b>${T.corps2 ? ` · <b>${CORPS[T.corps2].n}</b>` : ''} — ${tribeAlly(id) ? '지금 쓸 수 있다' : '맹약(관계 60)이나 복속하면 쓸 수 있다'}</div>
-      ${ow===G.pfac ? '<p class="tiny" style="margin:0">우리 성이다. 지도에서 눌러 태수·내정·징병을 다른 성처럼 할 수 있고, 병종을 늘 쓸 수 있다.</p>' : near ? `<div class="thbtns q4">${b('gift','선물','금 200 · 관계 +')}${b('pact','맹약','금 400 · 관계 40 이상', S.rel < 40 || S.rel >= 60)}${b('absorb','귀부 권유','금 600 · 관계 70 이상 · 성을 얻는다', S.rel < 70 || !!ow)}${b('subdue','토벌', '지도에서 출진 · 이기면 성을 얻는다', !!ow && allied(G.pfac, ow))}${b('incite','적을 치게 한다','금 300 · 관계 20 이상', S.rel < 20 || !!ow)}</div>` : '<p class="tiny muted" style="margin:0">우리 땅과 닿아 있지 않다.</p>'}</div>`; }).join('');
+      ${ow===G.pfac ? '<p class="tiny" style="margin:0">우리 성이다. 지도에서 눌러 태수·내정·징병을 다른 성처럼 할 수 있고, 병종을 늘 쓸 수 있다.</p>' : near ? `<div class="thbtns q4">${b('gift','선물','금 200 · 관계 +')}${b('pact','맹약','금 400 · 관계 40 이상', S.rel < 40 || S.rel >= 60)}${b('absorb','귀부 권유','금 600 · 관계 70 이상 · 성을 얻는다', S.rel < 70 || !!ow)}${b('subdue','토벌', '지도에서 출진 · 이기면 성을 얻는다', !!ow && allied(G.pfac, ow))}${MOUNT.has(T.corps) ? b('horse','말 교역','금 500 · 관계 20 이상 · 2년 기병 +5%', S.rel < 20 || !!ow) : ''}${b('incite','적을 치게 한다','금 300 · 관계 20 이상', S.rel < 20 || !!ow)}</div>` : '<p class="tiny muted" style="margin:0">우리 땅과 닿아 있지 않다.</p>'}</div>`; }).join('');
   const vs_ = Object.keys(G.vassals||{}).filter(f => fac(f) && fac(f).alive).map(f => { const V = G.vassals[f]; return `<div class="trb"><div class="row" style="gap:10px;align-items:center"><span class="mg" style="--c:${facColor(f)}">속</span><div class="grow"><b>${esc(facName(f))}</b> <span class="chip gold">속국 ${V.m}개월</span><small class="d">성 ${citiesOf(f).length} · 달마다 조공 금 ${citiesOf(f).length*35} · 지금까지 ${fmt(V.sum||0)}. 우리 병력이 그들의 1.3배 아래로 떨어지면 등을 돌린다.</small></div></div><div class="thbtns q4"><button data-va="${f}" ${V.m < 12 ? 'disabled' : ''}><b>병합 권고</b><small>${V.m < 12 ? '한 해 뒤부터' : '싸움 없이 땅을 얻는다'}</small></button></div></div>`; }).join('');
   /* 2026-12-09 전선이 없어도(모두 동맹) 이웃 세력에게 복속을 요구할 수 있게 — 전선 화면에만 있던 버튼을 여기에도 */
   const nbF = G.role==='ruler' && G.pfac ? [...new Set(citiesOf(G.pfac).flatMap(c => c.adj.map(a => city(a).owner)))].filter(f => f && f!==G.pfac && fac(f) && fac(f).alive && !(G.vassals||{})[f]) : [];
@@ -168,8 +165,8 @@ function openTribes(){
 }
 function openCorpsPick(fid){
   const F = frontsOf(G.pfac).find(f => f.id===fid); if (!F) return; if (G.role!=='ruler') return toast('병종 배치는 주공이 정한다.', [], true), render();
-  const S = frState(fid), L = corpsAvail(G.pfac), t = frTerr(F), usedAt = k => { const o = frontsOf(G.pfac).find(x => x.id!==fid && frState(x.id).corps===k); return o ? o.name : ''; };
-  const rows = L.sort((a, b) => CORPS[b].p[TI[t]] - CORPS[a].p[TI[t]]).map(k => { const c = CORPS[k]; return `<button class="mrow" data-ck="${k}"><img class="cimg" src="art/u_${k}.webp" alt="" loading="lazy"><span class="grow"><b>${c.n}${S.corps===k ? ' ✓' : ''}</b><small>${c.d}</small><small>평야 ×${c.p[0]} · 산악 ×${c.p[1]} · 강 ×${c.p[2]} · 버티기 ×${c.h}${usedAt(k) ? ` · 지금 ${usedAt(k)}` : ''}</small></span><b class="pv">×${c.p[TI[t]]}</b></button>`; }).join('');
-  const bg = sheet(`<div class="cu-head"><h3>${esc(F.sec)} 전선 · 정예 병종</h3><button class="icon" data-close aria-label="닫기">✕</button></div><p class="small muted">이 전선은 <b>${FR_TERR[t][0]}</b>. 병종은 전선 하나에만 둘 수 있다. 군주·장수·부족과의 관계에 따라 쓸 수 있는 병종이 달라진다.</p><div class="mlist">${rows || '<p class="small" style="padding:12px">아직 쓸 수 있는 정예 병종이 없다. 이민족과 맹약을 맺거나, 병종을 이끄는 장수를 얻자.</p>'}</div>${S.corps ? '<button class="btn2" data-ck="" style="margin-top:8px">병종 빼기</button>' : ''}`);
-  bg.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => { const k = b.dataset.ck; if (k) for (const o of Object.values(G.fronts)) if (o.corps===k) o.corps = null; S.corps = k || null; bg.remove(); save(); render(); });
+  const S = frState(fid), L = Elite.ready(F), t = frTerr(F), usedAt = k => { const o = frontsOf(G.pfac).find(x => x.id!==fid && frState(x.id).corps===k); return o ? o.name : ''; };
+  const rows = L.sort((a, b) => CORPS[b].p[TI[t]] - CORPS[a].p[TI[t]]).map(k => { const c = CORPS[k]; return `<button class="mrow" data-ck="${k}"><img class="cimg" src="${corpsPic(k)}" alt="" loading="lazy"><span class="grow"><b>${c.n} ${fmt(Elite.men(G.pfac, k))}${S.corps===k ? ' ✓' : ''}</b><small>${c.d}</small><small>평야 ×${c.p[0]} · 산악 ×${c.p[1]} · 강 ×${c.p[2]} · 버티기 ×${c.h}${usedAt(k) ? ` · 지금 ${usedAt(k)}` : ''}</small></span><b class="pv">×${c.p[TI[t]]}</b></button>`; }).join('');
+  const bg = sheet(`<div class="cu-head"><h3>${esc(F.sec)} 전선 · 정예 병종</h3><button class="icon" data-close aria-label="닫기">✕</button></div><p class="small muted">이 전선은 <b>${FR_TERR[t][0]}</b>. 병종은 전선 하나에만 둘 수 있다. 군주·장수·부족과의 관계에 따라 쓸 수 있는 병종이 달라진다.</p><div class="mlist">${rows || '<p class="small" style="padding:12px">아직 쓸 수 있는 정예가 없다. 군무 본부의 「병영」에서 먼저 편성하자.</p>'}</div>${S.corps ? '<button class="btn2" data-ck="" style="margin-top:8px">병종 빼기</button>' : ''}`);
+  bg.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => { const k = b.dataset.ck; if (k) for (const o of Object.values(G.fronts)) if (o.corps===k) o.corps = null; S.corps = k || null; if (k && Elite.own()) Elite.st().u[k].to = []; bg.remove(); save(); render(); });
 }

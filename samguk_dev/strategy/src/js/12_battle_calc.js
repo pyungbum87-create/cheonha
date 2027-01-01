@@ -23,7 +23,7 @@ function mkArmySide(list, fid){
   s.support = Math.min(.25, deps.length*.05) + (pl ? deps.filter(d => bond(d.id)>=60).length*.04 : 0) + (list.length>1 ? .05 : 0);
   s.helpers = deps.map(d => d.n);
   for (const d of deps) for (const t of (d.tr2||[])) if (!s.t2.includes(t)) s.t2.push(t);
-  s.joint = list.length;
+  s.joint = list.length; s.hs = list.reduce((k, a) => k + a.troops*Horse.army(fid, a.from), 0)/Math.max(1, troops);
   return s;
 }
 function aiTac(s){
@@ -42,7 +42,7 @@ function sidePow(s, t, isDef, cid, foe){
   if (isDef && s.t2 && s.t2.includes('susung')) k *= 1.08;
   if (s.t2 && s.t2.includes('yongmaeng')) k *= 1.04;
   if (isDef) k *= 1 + city(cid).wall/300;
-  k *= terrMul(cid, t, isDef, s.fid) * unitMul(s, foe, t, cid);
+  k *= terrMul(cid, t, isDef, s.fid) * unitMul(s, foe, t, cid) * (cid ? Horse.mul(s, cid) : 1);
   return s.troops*k;
 }
 function fight(B, tA, tD){
@@ -62,8 +62,8 @@ function fight(B, tA, tD){
   if (tD==='fire'){ if (!boD && Math.random()<.12){ kd *= .3; selfD = D.troops*.08; bfD = true; lines.push('바람이 바뀌어 불길이 수비군 쪽으로 번졌다!'); } else kd *= 1 + (D.st.i-A.st.i)/120; }
   let pa = sidePow(A, tA, false, B.to, D), pd = sidePow(D, tD, true, B.to, A);
   if (isSiege(B) && !B.field && (B.wallK != null || (B.lure && B.round===1))){ const w = city(B.to).wall, wk = B.lure && B.round===1 ? 0 : B.wallK; pd = pd/(1 + w/300)*(1 + w*wk/300); }
-  if (!B.tale){ const ti = TI[TERRAIN[B.to] || 'plain'] || 0, cA = battleCorps(B, A.fid), cD = battleCorps(B, D.fid);
-    if (cA) pa *= (1 + (CORPS[cA].p[ti] - 1)*.5)*(A.fid===G.pfac ? 1 + .02*((G.corpsLv||{})[cA]||0) : 1); if (cD) pd *= (1 + (CORPS[cD].p[ti] - 1)*.5)*(D.fid===G.pfac ? 1 + .02*((G.corpsLv||{})[cD]||0) : 1);
+  if (!B.tale){ const ti = TI[TERRAIN[B.to] || 'plain'] || 0, xA = Elite.of(B, A.fid), xD = Elite.of(B, D.fid), cA = xA && xA.k, cD = xD && xD.k;
+    pa *= Elite.mul(xA, ti, A.fid); pd *= Elite.mul(xD, ti, D.fid);
     if (B.to && city(B.to) && hasW(city(B.to), 'gwan') && city(B.to).owner===D.fid) pd *= 1.08;
     if (B.round===1 && (cA || cD)) lines.push(`${cA ? `${A.name}군의 ${CORPS[cA].n}` : ''}${cA && cD ? '과(와) ' : ''}${cD ? `${D.name}군의 ${CORPS[cD].n}` : ''}이(가) 싸움터에 나섰다.`); }
   if (B.per){ if (B.per.def) D.morale = clamp(D.morale + B.per.def, 0, 130); if (B.per.att) A.morale = clamp(A.morale + B.per.att, 0, 130); }
@@ -139,7 +139,7 @@ class Relief {
     return B;
   }
   static finish(B, ff){
-    const t = city(B.to), a = armyById(B.rid), foes = B.foes.map(armyById).filter(Boolean), res = { lines:[], chips:[], win:false, captive:null }, won = B.winner==='att';
+    Elite.settle(B); const t = city(B.to), a = armyById(B.rid), foes = B.foes.map(armyById).filter(Boolean), res = { lines:[], chips:[], win:false, captive:null }, won = B.winner==='att';
     const b0 = foes.reduce((s, x) => s + x.troops, 0) || 1; foes.forEach(x => { x.troops = Math.round(B.def.troops * x.troops / b0); x.morale = clamp(Math.round(B.def.morale), 0, 100); });
     if (a){ a.troops = Math.round(B.att.troops); a.morale = clamp(Math.round(B.att.morale), 0, 100); a.state = 'march'; }
     if (won){ foes.forEach(x => { x.morale = Math.max(0, x.morale - 15); if (x.morale <= 15 || x.troops < 300) sendHome(x, '원군에 무너져', ff); });
@@ -157,7 +157,7 @@ function buildSiege(tid, fid, list, interactive){
   const dg = pDef ? G.pid : (bestGen(tid, t.owner) || TribeCity.chief(t) || {}).id || null;
   const dTroops = t.troops + (pDef && G.role!=='ruler' ? G.troops : 0);
   const def = mkSide(dg, dTroops, pDef ? G.train : 55, t.owner, pDef);
-  def.morale = t.morale ?? 100;
+  def.morale = t.morale ?? 100; def.hs = Horse.army(t.owner, tid);
   if (pDef){ def.name = me().n; supportFor(tid, def); }
   let ps = list.some(a => a.player) ? 'att' : pDef ? 'def' : null, remote = false;
   if (!ps && interactive && G.role==='ruler' && list.some(a => a.frontBreak)){ ps = fid===G.pfac ? 'att' : t.owner===G.pfac ? 'def' : null; remote = !!ps; }
@@ -175,6 +175,7 @@ function buildSiege(tid, fid, list, interactive){
   return B;
 }
 function resolveSiege(B, ff){
+  Elite.settle(B);
   const t = city(B.to), list = B.armies.map(armyById).filter(Boolean);
   const A = B.att, D = B.def, res = { lines:[], chips:[], win:false, captive:null };
   const before = list.reduce((s,a)=>s+a.troops,0) || 1;
@@ -334,6 +335,7 @@ function succeedFaction(fid){
     const hp = person(h), of = hp.fac, cap = capitalOf(fid);
     const movers = [hp, ...BONDS.filter(b => b[3] && (b[0]===h || b[1]===h)).map(b => person(b[0]===h ? b[1] : b[0])).filter(q => q && active(q) && q.fac===of && q.id!==G.pid)];
     if (h===G.pid){ G.pfac = fid; if (!G.inArmy) G.city = cap || G.city; G.troops = 0; }
+    for (const c of citiesOf(of)) if (movers.some(q => q.id===c.gov)) c.gov = null;   /* 떠난 사람의 태수 자리를 비운다 */
     movers.forEach(q => { q.fac = fid; if (cap && !q.army) q.city = cap; });
     if (G.pid) news(`${J(hp.n,'이')} ${person(old).n}의 유언에 따라 그 땅을 물려받았다.`, true, fid===G.pfac || h===G.pid);
   }

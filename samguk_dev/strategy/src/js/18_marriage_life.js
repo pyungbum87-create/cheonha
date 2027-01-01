@@ -239,6 +239,7 @@ const ACT = {
     else { trustAdd(-4); toast('"아직 때가 아니다." 주공께서 허락하지 않으셨다.', [['신뢰 -4',false]], true); }
   },
   audience(kind){
+    if (AUDIENCE_X[kind]) return AUDIENCE_X[kind]();
     if (G.role!=='officer' || !spend(0)) return;
     if (kind==='report'){ if (roll('c',55)){ const v = trustAdd(6); toast(`주공 ${J(lordName(),'이')} 그대의 공을 치하했다.`, [[`신뢰 +${v}`,true]]); } else { trustAdd(-2); toast('주공께서 건성으로 들으셨다.', [['신뢰 -2',false]], true); } }
     else if (kind==='troops'){ const c = city(G.city); if (roll('c',62) && G.troops<troopCap() && c.troops>2000){ const n = Math.min(1000, troopCap()-G.troops, c.troops-1500); G.troops += n; c.troops -= n; trustAdd(-2); toast('증원 요청이 받아들여졌다.', [[`병력 +${fmt(n)}`,true],['신뢰 -2',false]]); } else { trustAdd(-5); toast('"그대 부대도 제대로 못 쓰면서 병사를 더 달라는가!"', [['신뢰 -5',false]], true); } }

@@ -28,8 +28,7 @@ function monthStep(ff){
     if (f.gold >= 700 && Math.random()<.25){ const c = pick(cs); if (c.dev<10){ c.dev++; f.gold -= 700; } }
     if (f.id!==pr && f.gold >= 5000 && Math.random() < .1){ const c = pick(cs), k = pick(['tun','si','ying','gwan']); if (!workWhyNot(c, k) && f.gold >= WORKS[k].cost(c) + 1500){ f.gold -= WORKS[k].cost(c); c.work = { k, f:f.id, at:mi() + WORKS[k].mo }; } }
     aiWar(f, ff);
-    aiPlot(f, ff);
-    HeroAI.step(f, ff);
+    if (!f.tribe){ aiPlot(f, ff); HeroAI.step(f, ff); }
   }
   aiDiplomacy(ff);
   LateCheck.step(ff);
@@ -400,7 +399,7 @@ function aiWar(f, ff){
     const weak = t.owner ? clamp(mine/Math.max(1, theirs) - 1, 0, 1.5) : .5;   // 약한 세력일수록
     const cut = t.adj.filter(a => city(a).owner===t.owner).length <= 1 ? 1 : 0; // 고립된 성일수록 (원군이 못 온다)
     const val = 1 + B.s*((t.dev-5)/20 + (t.owner && citiesOf(t.owner).length===1 ? .2 : 0));
-    const score = avail/def * val * (t.owner ? 1 : t.tribe ? .7 : 1.4) * (!ff && t.owner===G.pfac ? (big ? 1.3 : smallP() ? .55*(mi() - (G.flags.rStart ?? -99) < 12 ? .5 : 1) : .9) : 1) * LateCheck.vsPlayer(t) * Exile.shield(t) * HistoryDirector.pull(f.id, t) * (1 + ai*(.25*weak + .25*cut)) * rnd(1 - .15*(1-ai*.6), 1 + .15*(1-ai*.6));
+    const score = avail/def * val * (t.owner ? 1 : t.tribe ? .7 : 1.4) * (!ff && t.owner===G.pfac ? (big ? 1.3 : smallP() ? .55*(mi() - (G.flags.rStart ?? -99) < 12 ? .5 : 1) : .9) : 1) * LateCheck.vsPlayer(t) * Exile.shield(t) * HistoryDirector.pull(f.id, t) * TribeWar.pull(f.id, t) * (1 + ai*(.25*weak + .25*cut)) * rnd(1 - .15*(1-ai*.6), 1 + .15*(1-ai*.6));
     if (score > AI_THRESH*dif().thr*(1 + B.s*.08) && (!best || score > best.score)) best = { t, srcs, score };
   }
   if (!best) return;

@@ -414,5 +414,6 @@ function warRoom(){
   return civicCard() + hrCard() + `<div class="card wr"><div class="row between"><b>군무 본부</b><span class="small muted">총병력 ${fmt(tot)} · 위험한 성 ${danger}</span></div>
     ${cs.slice(0, 12).map(row).join('')}${cs.length > 12 ? `<p class="tiny muted">그 밖의 성 ${cs.length - 12}곳은 안정</p>` : ''}</div>
     ${fs ? `<div class="card wr"><div class="row between"><b>전선</b><button class="ghost" data-sheet="court">${C && courtP(C.gun) ? `대군사 ${person(C.gun).n}` : '대군사 임명'} ›</button></div><div class="wr-frs">${fs}</div></div>` : ''}
+    <div class="card wr"><div class="row between"><b>병영 · ${ELITE_TIER[Elite.st().tier][0]}</b><button class="ghost" data-sheet="elite">정예군·친위군 ›</button></div><p class="small" style="margin:0">${Object.entries(Elite.st().u).filter(([, x]) => x.n).map(([k, x]) => `${CORPS[k].n} <b>${fmt(x.n)}</b>`).join(' · ') || '아직 정예가 없다.'} · 기병 약 <b>${fmt(Horse.men())}</b></p></div>
     <div class="card wr"><div class="row between"><b>${esc(C ? C.eName : '직속 친위군')}</b><button class="ghost" data-sheet="court">편성 ›</button></div>${el.length ? `<div class="row" style="gap:8px;flex-wrap:wrap">${el.map(p => `<button class="wr-el" data-person="${p.id}">${pp(p, 40)}<small>${esc(p.n)}${p.army ? ' · 출진' : ''}</small></button>`).join('')}</div>` : '<p class="small muted">아직 친위군이 없다. 최고의 무장을 뽑아 직속으로 두자.</p>'}</div>`;
 }
