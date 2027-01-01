@@ -176,3 +176,6 @@ class Game{
 }
 const start=()=>{window.game=new Game();};
 Promise.race([Promise.all([document.fonts.load('800 90px "Nanum Myeongjo"','海炎'),document.fonts.load('20px "Black Han Sans"','만군')]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(()=>Promise.race([loadSprites(),new Promise(r=>setTimeout(r,15000))])).then(start).catch(e=>{if(new URLSearchParams(location.search).get('ext')==='1')parent.postMessage({type:'sgtd-fallback'},location.origin);const l=$('load');if(l)l.textContent='이 기기에서는 3D 화면을 열 수 없습니다. ('+e.message+')';});
+
+// 사파리에서도 앱처럼: 두 번 누르거나 벌려도 쪽 전체가 커지지 않는다(전장 확대는 포인터로 따로 한다)
+for(const t of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault();},{passive:false});

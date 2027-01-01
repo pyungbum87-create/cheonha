@@ -37,3 +37,10 @@ class Safe {
   static render(fn){ try { fn(); } catch(e){ console.error('render', e); Safe.errLine('화면: ' + e.message); if (Safe.again) return; Safe.again = true; try { if (G && G.anim) G.anim = null; fn(); } catch(e2){ console.error(e2); } finally { Safe.again = false; } } }
 }
 Safe.listen();
+
+/* ---------------- 앱처럼 화면 고정 (2027-01-01 사장님 "사파리에서 빠르게 누르면 확대된다") ----------------
+   사파리는 화면 설정의 확대 금지를 무시하므로, 두 손가락 벌리기(gesture*)와 두 손가락 이동을 직접 막는다. 지도처럼 스스로 확대하는 곳은 포인터로 처리해 영향이 없다. */
+class AppLock {
+  static on(d){ const stop = e => e.preventDefault(), o = { passive:false }; for (const t of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) d.addEventListener(t, stop, o); d.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, o); }
+}
+if (!SIM && typeof document!=='undefined') AppLock.on(document);

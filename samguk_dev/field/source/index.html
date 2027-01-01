@@ -170,6 +170,7 @@ h1,h2,h3{font-weight:700;letter-spacing:.01em}body,button,small,#labels,#cards b
 #start{background:#992f23;border:1px solid #69251b;box-shadow:0 2px 0 #622018,inset 0 0 0 3px #992f23,inset 0 0 0 4px #dcad7b88;font-family:var(--myo);font-weight:700}
 #zoomer{position:absolute;right:8px;top:calc(128px + env(safe-area-inset-top));display:grid;gap:6px;z-index:3}#zoomer button{width:46px;height:46px;padding:0;border-radius:5px;border:1px solid #a08a62;background:#faf1dcee;color:#352b22;font-size:22px;line-height:1;font-weight:700;box-shadow:0 2px 0 #ccb994;pointer-events:auto}#zoomer #look{font-size:12px;line-height:1.2}#zoomer .on{background:#332e28;color:#fff6e4;box-shadow:inset 0 -3px 0 #c5a05a}.spar #zoomer{display:none}@media(max-height:480px){#zoomer{top:110px}}
 #acts button.on:not(.atk):not(.plan){background:#f4e4b9;color:#493317;border-color:#866323}
+*{touch-action:manipulation}canvas#gl,#board,.tok,#cards button{touch-action:none}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 </style>
 <script type="importmap">{"imports":{"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
 <script type="module" src="./js/main.js"></script>

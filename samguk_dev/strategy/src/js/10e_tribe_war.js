@@ -26,7 +26,7 @@ class TribeWar {
     for (const r of TRIBE_WAR[k].chiefs){ const id = Array.isArray(r) ? r[0] : r, p = person(id);
       if (p){ if (p.alive && active(p) && p.fac==='free' && !p.army && p.id!==G.pid && !(G.retinue||[]).includes(p.id)) return p; continue; }
       if (!Array.isArray(r) || G.year < r[2] + 20 || G.year > r[3]) continue;
-      const q = G.people[id] = { ...PeopleFill.make([...r, 'a', '', r[2] + 16], 'free', TRIBE_CITY[k][0], G.year), active:true, tb:1, look:{ img:'face' + String(1 + hashStr(id)%12).padStart(2, '0'), skin:'a', hat:'none', hc:'', beard:'none', bc:'', eye:'calm', extra:'' } }; if (G.bond) G.bond[id] = 0; return q; }
+      const q = G.people[id] = { ...PeopleFill.make([...r, 'a', '', r[2] + 16], 'free', TRIBE_CITY[k][0], G.year), active:true, tb:1, look:inkFace(id) }; if (G.bond) G.bond[id] = 0; return q; }
     return null; }
   static can(k){ const c = TribeCity.of(k), S = tribeSt(k); return !!c && !c.owner && S.vas <= 0 && !besieged(c.id) && c.troops >= TribeCity.cap(k)*.5; }
   /** 칠 만한 성: 손 닿는 땅 가운데 벗이 아닌 나라의, 지키는 힘이 약한 곳 */

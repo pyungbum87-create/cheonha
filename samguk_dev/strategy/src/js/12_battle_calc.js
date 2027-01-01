@@ -311,12 +311,13 @@ function warDeath(p, where){
   if (Destiny.spared(p)) return;   /* 크게 다쳤을 뿐 */
   const mine = p.fac===G.pfac, n = p.n; killNpc(p, '전사:' + where);
   if (SIM) return;
-  if ((mine || p.custom || isSworn(p.id)) && G.pid) talkQ({ title:`전사 · ${n}`, bg:'bg_field_dusk', lines:[[null, `${where}에서 ${J(n,'이')} 끝내 쓰러졌다.`], [null, p.custom ? '그대가 길러 온 장수였다. 이 판에서는 다시 볼 수 없지만, 내 장수 기록과 쌓은 성장은 남는다.' : '진중에 곡소리가 퍼진다. 장수들이 말없이 투구를 벗었다.']] });
+  if (p.custom && G.pid) talkQ({ title:`전사 · ${n}`, bg:'bg_field_dusk', lines:[[null, `${where}에서 ${J(n,'이')} 끝내 쓰러졌다.`], [null, '그대가 길러 온 장수였다. 이 판에서는 다시 볼 수 없지만, 내 장수 기록과 쌓은 성장은 남는다.']] });
 }
 // 달마다 회복: 전선 역할·군단에 없으면 +8, 있으면 +3
 function hpMonth(){ const busy = new Set(); for (const F of frontsOf(G.pfac||'')){ const S = frState(F.id); for (const id of [...(S.gens||[]), ...Object.values(S.r||{})]) if (id) busy.add(id); }
   for (const p of Object.values(G.people)) if (p.alive && p.hp!=null && p.hp < 100){ p.hp = Math.min(100, p.hp + (p.army || busy.has(p.id) ? 3 : 8)); if (p.hp >= 100) delete p.hp; } }
 function killNpc(p, cause){
+  if (p.alive) Memorial.pass(p, cause);
   p.alive = false;
   { const kk = G.kids && G.kids.find(x => x.pid===p.id); if (kk) kk.dead = G.year; }
   for (const c of allCities()) if (c.gov===p.id) c.gov = null;

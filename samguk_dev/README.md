@@ -349,3 +349,8 @@ python3 -m http.server 8766 --directory /home/claude/cheonha  # 그다음 /samgu
 - **07e_heir.js `Heir`**: 군주가 죽으면 친족(KIN) → 정사의 뜻(HEIRS·WILL, 죽은 사람은 건너뜀) → 의형제 → 오래 섬긴 부하. 자료에 없던 실존 친족 16명은 KIN_NEW(출생·능력 추정)로 필요할 때 만든다. 군주를 바꿀 때는 반드시 `Heir.crown`(인장·깃발 글자까지 함께). 전에는 능력 합이 높은 사람이 이어 도겸→노숙, 공손찬→조운이 나왔고, 깃발은 옛 글자로 남았다.
 - 전투 조작(field/main.js `#input`): 두 손가락이면 확대만, 한 손가락 끌기는 화면 옮기기, 고른 부대를 끌 때만 명령. ＋－·「둘러보기」 단추. 이름표는 손가락을 막지 않는다. 시험 `qa/touch_t.py`.
 - 긴 창은 위에 ✕ (`sheet()`). 아무 단추나 누르는 시험 `qa/monkey_t.py`.
+
+## 2027-01-01(밤 늦게 2): 이름난 이의 죽음·기일 · 앱처럼 화면 고정
+- **20c_memorial.js `Memorial`**: killNpc 가 죽기 직전에 `Memorial.pass` 를 부른다. 가까운 이·우리 이름난 장수·전용 그림이 있는 명장만 부고 장면(마지막 모습 → 마지막 말 → 걸어온 길 → 남은 이의 말). 남의 죽음은 한 달에 한 번. 가까운 이만 12·24달 뒤 1주기·2주기 사건(`dead:1` 사건은 죽은 사람이 npc). 장례 절차는 넣지 않기로 함. 시험 `qa/memorial_t.py`.
+- **화면 확대 막기**: viewport + `touch-action:manipulation` + 27_safety.js `AppLock`(사파리 gesture*) + manifest standalone. 입력칸 글자는 16px 아래로 내리지 않는다(사파리가 저절로 확대함).
+- 새 얼굴은 `INK_OWN`(03_looks.js)에 id 를 넣고 `samguk/portraits/<id>.webp`, 새 병종 그림은 `samguk/art/u_<병종>.webp` 를 두고 `CORPS_PIC` 에서 지운다.

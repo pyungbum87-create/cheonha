@@ -31,7 +31,7 @@ class Heir {
   static kin(id){ const dad = PARENT[id], L = [...(KIN[id] || []), ...Object.keys(PARENT).filter(c => PARENT[c]===id), ...Object.keys(PARENT).filter(c => dad && PARENT[c]===dad && c!==id)]; return [...new Set(L)]; }
   /** 아직 없는 친족은 만든다 */
   static get(id){ const p = person(id), k = KIN_NEW[id]; if (p || !k) return p; if (G.year > k[2] || G.year - k[1] < 5) return null;
-    const q = G.people[id] = { ...PeopleFill.make([id, ...k.slice(0, 7), 'a', '', k[1] + 15], 'free', G.city, G.year), active:false }; if (G.bond) G.bond[id] = 0; return q; }
+    const q = G.people[id] = { ...PeopleFill.make([id, ...k.slice(0, 7), 'a', '', k[1] + 15], 'free', G.city, G.year), active:false, look:inkFace(id) }; if (G.bond) G.bond[id] = 0; return q; }
   static ok(p, fid){ if (!p || !p.alive || p.court || G.year - p.b < 5 || p.cell || aliveFacs().some(f => f.ruler===p.id)) return false; if (p.id===G.pid) return G.pfac===fid && G.role!=='ruler'; return !(HistoryDirector.pRuled(p.fac) && p.fac!==fid); }
   static first(ids, fid){ for (const id of ids){ const p = Heir.get(id); if (Heir.ok(p, fid)) return p; } return null; }
   /** 정사의 후계를 따라가되 죽은 사람은 건너뛴다 */

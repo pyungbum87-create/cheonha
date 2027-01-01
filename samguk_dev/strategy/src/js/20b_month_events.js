@@ -112,7 +112,7 @@ class EvMemo {
   static saw(e){ const S = G.evSeen || (G.evSeen = {}); S[e.id] = (S[e.id]||0) + 1; }
   static due(){ const L = G.evLater || [], i = L.findIndex(x => x.at <= mi()); if (i < 0) return null; return L[i]; }
   /** 때가 된 뒷이야기를 꺼낸다. 관련된 사람이 죽었거나 떠났으면 조용히 지운다 */
-  static take(){ for (let x; (x = EvMemo.due()); ){ G.evLater = G.evLater.filter(y => y!==x); const e = EVM[x.id], p = x.npc && person(x.npc); if (!e || !roleOk(e) || (x.npc && !active(p))) continue; G.ev = { id:x.id, npc:x.npc, kid:x.kid, mate:x.mate, fac:x.fac }; if (e.cond && !e.cond()) continue; return [e, G.ev]; } return null; }
+  static take(){ for (let x; (x = EvMemo.due()); ){ G.evLater = G.evLater.filter(y => y!==x); const e = EVM[x.id], p = x.npc && person(x.npc); if (!e || !roleOk(e) || (x.npc && !e.dead && !active(p))) continue; G.ev = { id:x.id, npc:x.npc, kid:x.kid, mate:x.mate, fac:x.fac }; if (e.cond && !e.cond()) continue; return [e, G.ev]; } return null; }
 }
 
 /* ---------------- 자식 혼담 ---------------- */
@@ -168,4 +168,3 @@ const SMALL_DAY = [
   [() => G.year >= 190, () => '길손이 먼 나라 소식을 들려주었다. 어디나 사람 사는 일은 비슷하고, 어디나 전쟁이라 했다.', () => {}]
 ];
 class SmallDay { static month(){ if (SIM || G.dead || Math.random() > .4) return; const S = G.evDay || (G.evDay = []), L = SMALL_DAY.map((x, i) => [x, i]).filter(([x, i]) => !S.includes(i) && x[0]()); if (!L.length) return; const [d, i] = pick(L); S.push(i); if (S.length > 7) S.shift(); const t = d[1](); d[2](); news(t, false, true); } }
-for (const e of EVENTS){ e.s = EV_LB[e.id] || e.t.replace(/[^가-힣]/g, '').slice(0, 2); EVM[e.id] = e; }
