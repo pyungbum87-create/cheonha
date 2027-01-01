@@ -273,7 +273,8 @@ function viewPanel(){
       b.push(actBtn('알현','주공을 뵙다','data-sheet="audience"',ap));
       if (G.gov===cid) b.push(actBtn('내정','정무 판정','data-act="develop"',ap && c.dev<10));
       if (G.gov===cid) b.push(actBtn('성벽 보수', c.wall < maxWall(c) ? `금 ${wallCost(c)} · 성벽 +${wallGain(c)}` : `성벽 최고 ${maxWall(c)}`, `data-act="repair" data-arg="${cid}"`, ap && c.wall < maxWall(c) && G.gold >= wallCost(c)));
-      if (G.gov===cid && G.rank>=3) b.push(actBtn('독립','군주가 된다','data-sheet="indep"',ap,'war'));
+      if (G.gov===cid) b.push(actBtn('독립','군주가 된다','data-sheet="indep"',ap,'war'));
+      else if (own) b.push(actBtn('반란', G.troops < Revolt.MIN ? `병력 ${fmt(Revolt.MIN)} 이상 필요` : `성공 ${Math.round(Revolt.chance()*100)}% · 이 성을 빼앗는다`, 'data-sheet="revolt"', ap && Revolt.can(), 'war'));
       if (here && !G.inArmy) b.push(actBtn('하야','주군을 떠난다','data-sheet="resign"',ap));
     } else if (G.role==='ruler'){
       b.push(actBtn('장수 배치','행동력 없이',`data-sheet="assign" data-arg="${cid}"`,true));
@@ -288,7 +289,8 @@ function viewPanel(){
       if (here && !G.inArmy) b.push(actBtn('하야','나라를 넘긴다','data-sheet="abdicate"',ap));
     } else {
       if (c.owner) b.push(actBtn('사관',`${person(fac(c.owner).ruler).n}에게`,'data-act="seek"',ap));
-      b.push(actBtn('의병','금 40',`data-act="draft"`,ap && G.gold>=40 && G.troops<troopCap()));
+      b.push(actBtn('의병',`금 40 · 한도 ${fmt(troopCap())}`,`data-act="draft"`,ap && G.gold>=40 && G.troops<troopCap()));
+      b.push(actBtn('군영 넓히기', Militia.lv() >= Militia.MAX ? '의병 한도 최고' : `금 ${Militia.cost()} · 한도 +${fmt(Militia.STEP)}`, 'data-act="militia"', ap && Militia.can()));
       b.push(actBtn('품팔이','금 +60','data-act="work"',ap));
       b.push(actBtn('거병', G.troops < 500 ? '의병 500 이상 필요' : c.owner && c.troops >= G.troops*2 ? `${c.n}을 친다 · 적이 훨씬 많다` : `${c.n}을 친다`,`data-sheet="raise" data-arg="${cid}"`,ap && G.troops>=500,'war'));
     }

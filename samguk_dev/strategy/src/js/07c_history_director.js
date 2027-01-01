@@ -29,25 +29,27 @@ class HistoryDirector {
   static pull(fid, t){
     if (!HistoryDirector.on() || !t.owner || t.owner===G.pfac || fid===G.pfac || HistoryDirector.touched(t.id)) return 1;
     const want = HistoryDirector.snapNext()[t.id] || null, k = clamp(.1 + HistoryDirector.localDev(t), .1, 1);
-    if (want===fid) return 1 + k;
-    if (want) return 1/(1 + k*(want===t.owner ? 1.2 : .8));   /* 역사상 남의 땅은 덜 노린다 */
+    const st = Destiny.on();   /* 현실 모드(회귀자 아님)는 정사 쪽으로 훨씬 세게 */
+    if (want===fid) return 1 + k*(st ? 2.5 : 1);
+    if (st && CORE_FACS.has(t.owner) && citiesOf(t.owner).length <= 2) return .12;   /* 위·촉·오는 정사의 때가 오기 전에 망하지 않는다 */
+    if (want) return 1/(1 + k*(want===t.owner ? 1.2 : .8)*(st ? 3 : 1));   /* 역사상 남의 땅은 덜 노린다 */
     return 1;
   }
   /** 역사상 더 커져야 할 AI 세력의 병력 회복 배율 */
   static grow(f){
     if (!HistoryDirector.on() || f.id===G.pfac) return 1;
     const want = Object.values(HistoryDirector.snapNext()).filter(o => o===f.id).length, have = citiesOf(f.id).length;
-    return want > have ? 1 + Math.min(.2, (want - have)*.03) : 1;
+    return want > have ? 1 + (Destiny.on() ? Math.min(.5, (want - have)*.06) : Math.min(.2, (want - have)*.03)) : 1;
   }
   /** 핵심 인물은 때가 되기 전까지 다른 AI 세력이 데려가지 못한다 */
   static reserved(p, fid){
-    if (YellowTurban.refuses(p, fid)) return true;
+    if (YellowTurban.refuses(p, fid) || Destiny.blocks(p, fid)) return true;
     const r = HistoryDirector.on() && HD_RESERVE[p.id]; if (!r || fid===r[0] || HistoryDirector.pRuled(fid)) return false;
     const lb = person('liubei'); return !!(lb && lb.alive && mi() <= r[3]*12 + r[4]);
   }
   /** 재야 인물이 역사 속 소속(아직 살아 있는 AI 세력)을 찾아간다 — 달마다 조금씩 */
   static homeward(p, ff){
-    if (!HistoryDirector.on() || HD_RESERVE[p.id] || Math.random() > .03) return false;
+    if (!HistoryDirector.on() || Destiny.on() || HD_RESERVE[p.id] || Math.random() > .03) return false;   /* 정사의 부름이 켜져 있으면 그쪽이 맡는다 */
     const row = PEOPLE_DEF.find(r => r[0]===p.id); if (!row) return false;
     let e = null; for (const x of careerOf(row)) if (x[0] <= G.year + 1 && x[1]!=='free') e = x;
     if (!e || e[0] < G.year - 6) return false;
@@ -224,5 +226,5 @@ const CORE_OF = new Map(PEOPLE_DEF.map(r => [r[0], new Set(careerOf(r).map(x => 
 class CoreLoyal {
   static is(p){ return !!(p && CORE_FACS.has(p.fac) && CORE_OF.has(p.id) && CORE_OF.get(p.id).has(p.fac)); }
   /** 넘어갈 확률에 곱하는 값 */
-  static k(p){ return CoreLoyal.is(p) ? .25 : 1; }
+  static k(p, to){ return Destiny.sway(p, to) ?? (CoreLoyal.is(p) ? .25 : 1); }
 }

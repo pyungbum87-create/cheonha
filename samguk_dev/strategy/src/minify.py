@@ -13,7 +13,7 @@ def js(body):
     if b.startswith('(() => {') and b.endswith('})();'):
         inner=b[len('(() => {'):-len('})();')]
         assert inner.count('const SIM = !!globalThis.__SIM;')==1
-        inner=inner.replace('const SIM = !!globalThis.__SIM;','const SIM = false;')
+        inner=inner.replace('const SIM = !!globalThis.__SIM;','const SIM = false;')+'\ntypeof wx;typeof tt;typeof qq;typeof swan;'   # 줄인 이름이 위챗·더우인 전역 이름(wx·tt)과 겹치지 않게 자리를 비워 둔다
         out=run(inner,['--minify','--loader=js','--format=esm','--tree-shaking=true','--target=es2020','--charset=utf8','--legal-comments=none'])
         return '(()=>{'+out+'})();'
     return run(body,['--minify','--loader=js','--target=es2020','--charset=utf8'])

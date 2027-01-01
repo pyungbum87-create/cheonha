@@ -75,7 +75,7 @@ function adUse(k){ const d = adDay(); d.s = d.s || {}; d.s[k] = (d.s[k]||0) + 1;
 const monthIdx = () => G.year*12 + G.month;
 function aidTroops(){
   if (G.role==='ruler'){ const tot = citiesOf(G.pfac).reduce((a, c) => a + c.troops, 0); return clamp(Math.round(tot*.08/100)*100, 600, 5000); }
-  if (G.role==='officer') return 300 + G.rank*150;
+  if (G.role==='officer') return 300 + Math.round(G.rank*3)*50;
   return 300;
 }
 function aidGold(){ return Math.max(100, Math.round(adGold()*.5/50)*50); }

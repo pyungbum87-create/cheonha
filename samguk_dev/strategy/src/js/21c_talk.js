@@ -290,7 +290,7 @@ const CN = {
     me().c = clamp(me().c + 1); return '벼슬은 돈으로 사는 것이 아니라며 돌려보냈다. 소문이 퍼졌다. (인망 +1)'; },
   envoy(f){ fac(G.pfac).ally[f] = 12; fac(f).ally[G.pfac] = 12; return `${J(facName(f),'과')} 1년 동안 화친을 맺었다.`; },
   envoyNo(f){ return `${facName(f)}의 사신을 돌려보냈다.`; },
-  invite(id){ const p = person(id); G.gold -= 100; if (Math.random() < clamp((.35 + (me().c-60)/120 + bond(id)/150)*CoreLoyal.k(p), .05, .9)){ p.fac = G.pfac; p.city = G.city; p.loy = 60; addBond(id, 8); recruitTalk(p, true); return `${p.n}이(가) 예물을 받고 찾아와 휘하에 들었다!`; }
+  invite(id){ const p = person(id); G.gold -= 100; if (Math.random() < clamp((.35 + (me().c-60)/120 + bond(id)/150)*CoreLoyal.k(p, G.pfac), .03, .9)){ p.fac = G.pfac; p.city = G.city; p.loy = 60; addBond(id, 8); recruitTalk(p, true); return `${p.n}이(가) 예물을 받고 찾아와 휘하에 들었다!`; }
     addBond(id, 4); return `${p.n}이(가) 예물만 받고 정중히 사양했다. (인연 +4)`; },
   none(){ return '그 일은 덮어 두었다.'; },
   // 장수의 평정
@@ -300,7 +300,7 @@ const CN = {
   path(k){ if (G.path || !PATHS[k]) return ''; G.path = k; G.pathXp = 0; const P = PATHS[k]; news(`${P.n}의 길을 택했다. ${P.t[0]}의 직함을 받았다.`, true, true); return `${P.n}의 길을 택했다. ${P.t[0]}: ${P.perk[0]}`; },
   dirTake(i){ const d = (G.dirOffer||[])[+i]; if (!d) return ''; const nm = DIRS[d.k].n, tx = DIRS[d.k].txt(d); return dirTake(+i) ? `지침을 받들었다: ${tx}. (${DIRS[d.k].mo}개월)` : '이미 맡은 지침이 둘이다. 먼저 끝내야 한다.'; },
   dirRe(){ if (G.dirRe) return '이미 한 번 청했다.'; G.dirRe = 1; const v = trustAdd(-1); G.dirOffer = dirOffers(); return `주공이 잠시 생각하더니 다른 일을 내놓았다. 「지침」에서 고를 수 있다. (신뢰 ${v})`; },
-  dirTroops(){ G.askTroopsAt = mi(); if (Math.random() < clamp(.2 + G.trust/160 + G.rank*.05, .1, .85)){ const n = Math.min(troopCap() - G.troops, 400 + G.rank*150); G.troops += Math.max(0, n); return `주공이 병사 ${fmt(Math.max(0, n))}을 떼어 주었다.`; } trustAdd(-1); return '주공이 고개를 저었다. "지금 가진 병사로 해내라." (신뢰 -1)'; },
+  dirTroops(){ G.askTroopsAt = mi(); if (Math.random() < clamp(.2 + G.trust/160 + G.rank*.05, .1, .85)){ const n = Math.min(troopCap() - G.troops, 400 + Math.round(G.rank*150)); G.troops += Math.max(0, n); return `주공이 병사 ${fmt(Math.max(0, n))}을 떼어 주었다.`; } trustAdd(-1); return '주공이 고개를 저었다. "지금 가진 병사로 해내라." (신뢰 -1)'; },
   help(id){ if (!spend(0)) return '행동력이 없다.'; const p = person(id); addBond(id, 6); G.merit += 2; return `${p.n}의 일을 도왔다. (인연 +6, 공적 +2)`; },
 };
 function councilOfficer(){

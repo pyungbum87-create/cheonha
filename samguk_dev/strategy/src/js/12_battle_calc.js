@@ -191,12 +191,12 @@ function resolveSiege(B, ff){
     if (!ff) news(`${facName(B.fid)}이(가) ${old ? facName(old)+'의 ' : ''}${J(t.n,'을')} 함락했다.`, true, old===G.pfac || B.fid===G.pfac);
     if (dg && dg!==G.pid && active(person(dg)) && person(dg).fac===old){
       if (pAtt && Math.random()<.5) res.captive = dg;
-      else if (Math.random()<.25){ const p = person(dg); if (!aliveFacs().some(f => f.ruler===p.id) && Math.random()<.5*CoreLoyal.k(p)){ p.fac = B.fid; p.city = t.id; if (!ff) news(`${J(p.n,'이')} 포로가 되어 ${facName(B.fid)}에 항복했다.`, false, B.fid===G.pfac); } }
+      else if (Math.random()<.25){ const p = person(dg); if (!aliveFacs().some(f => f.ruler===p.id) && Math.random()<.5*CoreLoyal.k(p, B.fid)){ p.fac = B.fid; p.city = t.id; if (!ff) news(`${J(p.n,'이')} 포로가 되어 ${facName(B.fid)}에 항복했다.`, false, B.fid===G.pfac); } }
     }
     if (pAtt){ res.win = true; const mer = Math.round((30 + t.dev*5)*k); G.merit += mer; G.wins++; G.flags.sieges = (G.flags.sieges||0)+1; if (list.length>1) G.flags.joint = 1;
       res.chips.push([`공적 +${mer}`, true]); res.lines.push(`${J(t.n,'을')} 함락했다!${old ? ' '+facName(old)+'의 깃발이 내려갔다.' : ''}`);
       if (G.role==='officer'){ trustAdd(5); res.chips.push(['신뢰 +5', true]);
-        if (G.rank>=2 && !G.gov && t.owner===G.pfac && Math.random()<.6){ G.gov = t.id; t.gov = G.pid; res.lines.push(`주공께서 그대를 ${t.n} 태수로 임명하셨다.`); res.chips.push(['태수 임명', true]); } } }
+        if (PlayerRank.canGov() && !G.gov && t.owner===G.pfac && Math.random()<.6){ G.gov = t.id; t.gov = G.pid; res.lines.push(`주공께서 그대를 ${t.n} 태수로 임명하셨다.`); res.chips.push(['태수 임명', true]); } } }
     if (pDef){ res.lines.push(`${J(t.n,'을')} 잃었다.`); if (!G.dead && !B.remote){ PlayerHP.add(-10); res.chips.push(['체력 -10', false]);
       if (!SIM && !ff && Math.random() < (G.role==='ruler' ? .15 : .3)){ B.pCap = B.fid; res.lines.push('성문이 열리는 혼란 속에 그대는 사로잡히고 말았다.'); res.chips.push(['포로', false]); } } }
   } else {
@@ -307,6 +307,7 @@ function duelDeath(loserId, winM){
   if (Math.random() < ch){ warDeath(p, '일기토'); return true; } p.hp = Math.max(1, npcHp(p) - rnd(20, 35)); return false;
 }
 function warDeath(p, where){
+  if (Destiny.spared(p)) return;   /* 크게 다쳤을 뿐 */
   const mine = p.fac===G.pfac, n = p.n; killNpc(p, '전사:' + where);
   if (SIM) return;
   if ((mine || p.custom || isSworn(p.id)) && G.pid) talkQ({ title:`전사 · ${n}`, bg:'bg_field_dusk', lines:[[null, `${where}에서 ${J(n,'이')} 끝내 쓰러졌다.`], [null, p.custom ? '그대가 길러 온 장수였다. 이 판에서는 다시 볼 수 없지만, 내 장수 기록과 쌓은 성장은 남는다.' : '진중에 곡소리가 퍼진다. 장수들이 말없이 투구를 벗었다.']] });
@@ -339,7 +340,7 @@ function succeedFaction(fid){
   if (!h){
     const c = npcs().filter(p => p.fac===fid);
     if (G.pid && G.pfac===fid && G.role==='officer') c.push(me());
-    c.sort((a,b) => YellowTurban.refuses(a, fid) - YellowTurban.refuses(b, fid) || (b.m+b.i+b.l+b.c)-(a.m+a.i+a.l+a.c));
+    c.sort((a,b) => Destiny.elsewhere(a, fid) - Destiny.elsewhere(b, fid) || YellowTurban.refuses(a, fid) - YellowTurban.refuses(b, fid) || (b.m+b.i+b.l+b.c)-(a.m+a.i+a.l+a.c));
     h = c[0] ? c[0].id : null;
   }
   if (!h){ F.alive = false; for (const a of armiesOf(fid)) disband(a, null); for (const c of citiesOf(fid)) c.owner = null; for (const p of npcs()) if (p.fac===fid) p.fac = 'free';

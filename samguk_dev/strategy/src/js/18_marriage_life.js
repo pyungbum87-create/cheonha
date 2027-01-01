@@ -66,7 +66,7 @@ const ACT = {
     if (G.role==='ruler'){ const c = city(cid||G.city); if (!c || c.owner!==G.pfac) return; const n = Math.min(1500, Math.floor(c.pool||0)); if (n<200) return toast(`${c.n}에는 더 모을 장정이 없다. 다음 달을 기다리자.`, [], true);
       const cost = Math.round(n*.12); if (!spend(cost)) return; c.pool -= n; c.troops += n; trustAdd(-1); toast(`${c.n}에서 장정 ${fmt(n)}을 모았다.`, [[`병력 +${fmt(n)}`,true],[`금 -${cost}`,false],['민심 -1',false]]); return; }
     const c = city(G.city), cost = G.role==='ronin' ? 40 : 60, want = (G.role==='ronin'?300:400) + me().c*4;
-    if (G.troops >= troopCap()) return toast('더는 거느릴 수 없다. 계급이 오르면 병력 한도가 늘어난다.', [], true);
+    if (G.troops >= troopCap()) return toast(G.role==='ronin' ? '더는 거느릴 수 없다. 「군영 넓히기」로 의병 한도를 늘릴 수 있다.' : '더는 거느릴 수 없다. 계급이 오르면 병력 한도가 늘어난다.', [], true);
     const n = Math.min(want, troopCap()-G.troops, Math.floor(c.pool||0));
     if (n<100) return toast(`${c.n}에는 더 모을 장정이 없다.`, [], true);
     if (!spend(cost)) return;
@@ -157,7 +157,7 @@ const ACT = {
       else lose(`${c.n}의 경비가 삼엄해 불을 놓지 못했다.`);
     } else if (kind==='discord'){
       const t = person(gid); if (!active(t) || t.city!==cid || t.fac!==c.owner || t.army || aliveFacs().some(f=>f.ruler===gid)) return;
-      if (Math.random() < ch*CoreLoyal.k(t)){
+      if (Math.random() < ch*CoreLoyal.k(t, G.pfac)){
         if (G.pfac && bond(gid) >= 30){ t.fac = G.pfac; t.city = G.role==='ruler' ? (c.adj.find(a=>city(a).owner===G.pfac) || G.city) : G.city; t.loy = 55; cntAdd('sway'); win(`이간계가 통했다! ${J(t.n,'이')} 주군을 버리고 우리 편이 되었다.`, [[`${t.n} 합류`,true]], 15); }
         else { t.fac = 'free'; cntAdd('sway'); win(`이간계가 통했다! ${J(t.n,'이')} 주군과 등을 지고 떠났다.`, [['적장 이탈',true]], 10); }
       } else { addBond(gid, -10); lose(`${J(t.n,'은')} 흔들리지 않았다.`); }
@@ -459,7 +459,7 @@ const ACT = {
   },
   independence(force){
     if (G.role!=='officer' || !G.gov || G.inArmy) return;
-    if (!force && (G.gov!==G.city || G.rank<3 || !spend(0))) return;
+    if (!force && (G.gov!==G.city || !spend(0))) return;
     const c = city(G.gov), old = G.pfac;
     G.city = c.id; me().city = c.id;
     const follow = [];
@@ -471,6 +471,8 @@ const ACT = {
     toast(`${c.n}에서 독립을 선언했다!${follow.length ? ' '+follow.map(p=>p.n).join(', ')+'이(가) 그대를 따랐다.' : ''}`, [['군주 즉위',true]]);
     if (citiesOf(old).length===0) destroyFaction(old);
   },
+  revolt(){ if (!Revolt.can() || !spend(0)) return; Revolt.go(); },
+  militia(){ if (!Militia.can()) return; const c = Militia.cost(); if (!spend(c)) return; G.militia = Militia.lv() + 1; toast(`군영을 넓혔다. 이제 의병을 ${fmt(troopCap())}까지 거느릴 수 있다.`, [[`의병 한도 ${fmt(troopCap())}`, true], [`금 -${c}`, false]]); },
   raise(target){
     const t = city(target); if (G.role!=='ronin' || G.troops<500 || !(t.id===G.city || city(G.city).adj.includes(t.id))) return;
     if (!spend(0)) return; G.toast = null;
@@ -478,7 +480,7 @@ const ACT = {
   }
 };
 function joinFaction(fid, msg, rank){
-  G.pfac = fid; me().fac = fid; G.role = 'officer'; G.tutPending = 1; G.rank = rank ?? (Math.max(me().m,me().i,me().l)>=90 ? 1 : 0);
+  G.pfac = fid; me().fac = fid; G.role = 'officer'; G.tutPending = 1; G.rank = rank ?? (Math.max(me().m,me().i,me().l)>=90 ? 1 : 0); PlayerRank.start();
   G.trust = 60; G.gov = null;
   const rt = (G.retinue||[]).map(person).filter(p => p && p.fac==='free' && active(p)); for (const p of rt){ p.fac = fid; p.city = G.city; p.loy = Math.max(p.loy, 75); } G.retinue = [];
   if (rt.length) msg = (msg||'') + ` ${rt.map(p=>p.n).join(', ')}도 함께 출사했다.`;

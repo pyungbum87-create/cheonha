@@ -33,7 +33,7 @@ function monthStep(ff){
   }
   aiDiplomacy(ff);
   LateCheck.step(ff);
-  HistoryDirector.step(ff);
+  HistoryDirector.step(ff); Destiny.step(ff);
   allyAutoAid(ff);
   dataClean();
   frontStep(ff);
@@ -119,7 +119,7 @@ function aiPlot(f, ff){
   else if (kind==='fire'){ const n = Math.round(t.troops*rnd(.05,.1)*(TERRAIN[t.id]==='river'?1.2:1)); t.troops -= n; t.wall = Math.max(0, t.wall - ri(8,18)); if (mineT) news(`적의 화계! ${nm}의 계책으로 ${t.n}이(가) 불타 병력 ${fmt(n)}을 잃었다.`, true, true); }
   else { const v = peopleIn(t.id, t.owner).filter(p => p.id!==fac(t.owner).ruler && !isSworn(p.id) && (p.loy??70) < 75 + ai*10 && !(p.tr2||[]).includes('chungjeol')).sort((a,b) => (a.loy??70)-(b.loy??70))[0];
     if (!v){ return; }
-    if (Math.random() < (.35 + ai*.25)*CoreLoyal.k(v)){ v.fac = f.id; v.city = capitalOf(f.id) || v.city; if (t.gov===v.id) t.gov = null; if (!ff && (mineT || notable(v))) news(`이간계! ${J(v.n,'이')} ${facName(t.owner)}을(를) 버리고 ${facName(f.id)}(으)로 넘어갔다.`, true, mineT); }
+    if (Math.random() < (.35 + ai*.25)*CoreLoyal.k(v, f.id)){ v.fac = f.id; v.city = capitalOf(f.id) || v.city; if (t.gov===v.id) t.gov = null; if (!ff && (mineT || notable(v))) news(`이간계! ${J(v.n,'이')} ${facName(t.owner)}을(를) 버리고 ${facName(f.id)}(으)로 넘어갔다.`, true, mineT); }
     else { v.loy = Math.max(10, (v.loy??70) - ri(10,20)); if (mineT) news(`${nm}이(가) ${v.n}을(를) 흔들고 있다. 충성이 떨어졌다.`, false, true); } }
 }
 function aiDiplomacy(ff){
@@ -335,7 +335,7 @@ function histTerr(ff){
         if (opt.only && c.owner!==opt.only) continue;
         if (G.armies.some(a => a.fac===G.pfac && a.to===cid)) continue;
         if (HistoryDirector.touched(cid)) continue;
-        if ((!opt.any || opt.str) && c.owner && totalTroops(win) < totalTroops(c.owner)*(opt.str || .7)) continue;   /* 이길 힘이 없으면 일어나지 않는다 */
+        if ((!opt.any || opt.str) && c.owner && totalTroops(win) < totalTroops(c.owner)*(opt.str || .7)*(Destiny.on() ? .35 : 1)) continue;   /* 이길 힘이 없으면 일어나지 않는다 */
         if (!opt.any && !c.adj.some(a => city(a).owner===win) && citiesOf(win).length) continue;
         transferCity(c, win, Math.max(c.troops*.6, 4000 + c.dev*600), true); got++; more = true;
       }

@@ -20,7 +20,7 @@ const chipsHtml = ch => `<div class="chips">${ch.map(([t,up],i)=>`<span class="c
 const pp = (p, size, cls) => ptHTML(lookOf(p), ageOf(p), !!p.female, facColor(p.fac in G.facs ? p.fac : null), size, cls);
 const kp = (k, size) => ptHTML(KidFace.of(k) || k.look || kidLook(k), G.year-k.born, k.sex==='여', facColor(G.pfac), size);
 function actBtn(label, sub, attrs, enabled, cls=''){ return `<button class="act ${cls}" ${attrs} ${enabled?'':'disabled'}>${label}${sub?`<small>${esc(sub)}</small>`:''}</button>`; }
-const roleText = () => G.role==='ruler' ? (Dynasty.on() ? '황제' : '군주') : G.role==='officer' ? `${RANKS[G.rank]}${G.path?' · '+pathTitle():''}${G.gov?' · '+city(G.gov).n+' 태수':''}` : '재야';
+const roleText = () => G.role==='ruler' ? (Dynasty.on() ? '황제' : '군주') : G.role==='officer' ? `${PlayerRank.name()}${G.path?' · '+pathTitle():''}${G.gov?' · '+city(G.gov).n+' 태수':''}` : '재야';
 
 /* 다시 그려도 스크롤·펼친 칸이 그대로 있게 한다 (누를 때마다 맨 위로 튀지 않게).
    2026-12-27: 달이 바뀌거나 고른 성이 바뀌어도 같은 화면이면 자리를 지킨다. 화면마다 열쇠를 따로 두고, 가로로 미는 줄도 기억한다. */

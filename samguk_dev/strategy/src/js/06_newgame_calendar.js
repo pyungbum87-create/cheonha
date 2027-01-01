@@ -32,7 +32,7 @@ function setupPlayer(pid){
   G.role = !G.pfac ? 'ronin' : fac(G.pfac).ruler===pid ? 'ruler' : 'officer';
   const a = ageOf(p);
   G.rank = G.role==='officer' ? Math.min(3, (Math.max(p.m,p.i,p.l)>=90?1:0) + (a>=35?1:0) + (a>=45?1:0)) : 0;
-  G.merit = 0; G.trust = 60; G.gold = G.role==='ruler' ? 1200 : G.role==='officer' ? 300 : 200;
+  PlayerRank.start(); G.merit = 0; G.rkMer = 0; G.trust = 60; G.gold = G.role==='ruler' ? 1200 : G.role==='officer' ? 300 : 200;
   G.troops = G.role==='officer' ? 1500 + p.l*12 : 0;
   G.train = 45; G.hp = clamp(100 - Math.max(0, a-40)*2, 40, 100);
   G.city = p.city; G.gov = null; G.inArmy = null;

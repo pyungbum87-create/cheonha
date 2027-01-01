@@ -50,7 +50,7 @@ const bestGen = (cid, f) => peopleIn(cid, f).sort((a,b) => (b.m+b.l)-(a.m+a.l))[
 const bond = id => G.bond[id] ?? 0;
 const addBond = (id, v) => { G.bond[id] = clamp(bond(id)+v, -100, 100); };
 const apMax = () => G.role==='ruler' ? 6 + Dynasty.ap() : 4;
-const troopCap = () => G.role==='ronin' ? 5000 : 2500 + G.rank*2000 + (G.role==='officer' && G.path==='mu' ? pathLv()*1000 : 0);
+const troopCap = () => G.role==='ronin' ? Militia.cap() : 2500 + Math.round(G.rank*2000/100)*100 + (G.role==='officer' && G.path==='mu' ? pathLv()*1000 : 0);
 const isMyWife = id => { const p = person(id); return !!p && !!p.wed && p.wed===G.pid; };
 const isSworn = id => G.sworn.includes(id) && !isMyWife(id); // 부부는 의형제로 치지 않는다
 const lordName = () => G.pfac && fac(G.pfac) && person(fac(G.pfac).ruler) ? person(fac(G.pfac).ruler).n : '';

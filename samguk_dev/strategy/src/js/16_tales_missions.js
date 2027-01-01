@@ -321,7 +321,7 @@ function captiveDo(kind){
   let msg;
   if (kind==='recruit' && G.pfac){
     const isRuler = aliveFacs().some(f => f.ruler===p.id);
-    const ch = clamp((.35 + (me().c-60)/100 + bond(p.id)/200 - (isRuler?.3:0))*CoreLoyal.k(p), .05, .9);
+    const ch = clamp((.35 + (me().c-60)/100 + bond(p.id)/200 - (isRuler?.3:0))*CoreLoyal.k(p, G.pfac), .03, .9);
     if (Math.random() < ch){
       if (isRuler){ const f = aliveFacs().find(f=>f.ruler===p.id); p.fac = G.pfac; succeedFaction(f.id); }
       p.fac = G.pfac; p.city = G.inArmy ? (capitalOf(G.pfac)||G.city) : G.city; p.loy = 50; addBond(p.id, 10);
@@ -372,14 +372,14 @@ function finishRaise(B){
 }
 
 /* ---------------- 임무 (장수) ---------------- */
-const supportAmt = () => 1500 + G.rank*1000;
+const supportAmt = () => 1500 + Math.round(G.rank*10)*100;
 function newMission(){
   G.campaign = null;
   if (G.role!=='officer'){ G.mission = null; return; }
   const opts = [];
   const adjE = city(G.city).adj.map(city).filter(c => hostile(G.pfac, c.owner) || !c.owner);
   if (adjE.length){ const t = adjE.sort((a,b)=>a.troops-b.troops)[0]; opts.push({ t:'capture', target:t.id, goal:1 }, { t:'capture', target:t.id, goal:1 }); }
-  opts.push({ t:'merit', goal:30+G.rank*12, base:G.merit });
+  opts.push({ t:'merit', goal:30+Math.round(G.rank*12), base:G.merit });
   if (adjE.some(c => c.owner)) opts.push({ t:'plot', goal:2, base:G.plotWins||0 });
   opts.push({ t:'troops', goal:Math.min(troopCap(), G.troops+1000) });
   if (city(G.city).adj.some(a => hostile(G.pfac, city(a).owner))) opts.push({ t:'defend', city:G.city, goal:1 });
@@ -405,14 +405,8 @@ function evalMission(){
   if (m.t==='defend' && missionProg()<1){ failMission(); return; }
   if (!ok && m.months>0) return;
   if (ok){
-    const up = G.rank<5; if (up) G.rank++;
     G.gold += 200; trustAdd(10); G.merit += 25;
-    news(`임무 완수! ${up ? RANKS[G.rank]+' 자리에 올랐다.' : '큰 상이 내려졌다.'} (금 +200, 신뢰 +10)`, true, true); if (up) promoTalk();
-    if (G.rank>=2 && !G.gov){
-      const capC = capitalOf(G.pfac);
-      const c = [city(G.city), ...citiesOf(G.pfac)].find(c => c.owner===G.pfac && !c.gov && c.id!==capC);
-      if (c){ G.gov = c.id; c.gov = G.pid; news(`${c.n} 태수로 임명되었다. 그 성에서 내정을 펼칠 수 있다.`, true, true); }
-    }
+    news(`임무 완수! 큰 상이 내려졌다. (금 +200, 신뢰 +10, 공적 +25)`, true, true); PlayerRank.govern();
     newMission();
   } else failMission();
 }
@@ -420,7 +414,7 @@ function failMission(){
   let d = -15; if (me().tr==='충의') d = -9;
   G.trust = clamp(G.trust+d);
   news(`임무 실패. 주공 ${lordName()}께서 크게 꾸짖으셨다. (신뢰 ${d})`, true, true);
-  if (G.trust<35 && G.rank>0){ G.rank--; if (G.gov){ city(G.gov).gov = null; G.gov = null; } news(`${RANKS[G.rank]}(으)로 강등되었다.`, true, true); }
+  if (G.trust<35 && PlayerRank.idx()>0){ PlayerRank.down(); if (G.gov){ city(G.gov).gov = null; G.gov = null; } news(`${PlayerRank.name()}(으)로 강등되었다.`, true, true); }
   newMission();
 }
 

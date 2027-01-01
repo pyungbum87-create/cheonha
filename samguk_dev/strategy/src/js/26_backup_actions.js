@@ -54,22 +54,29 @@ function askFileSave(msg){ const bg = sheet(`<p><b>${esc(msg)}</b></p><p class="
 class QuickStart {
   static open = false;
   static SC = 196;
-  static ROLES = [ ['officer', '장수로 시작', '조조를 섬기며 주공의 명을 받아 배운다', '추천'], ['ruler', '군주로 시작', '주인 없는 성 하나로 나라를 세운다', ''], ['ronin', '무명으로 시작', '떠돌며 사람을 사귀고 때를 기다린다', ''] ];
+  static ROLES = [ ['officer', '장수로 시작', '섬길 주군을 고른다 · 유비·손책·원소·여포 누구든', '추천'], ['ruler', '군주로 시작', '주인 없는 성 하나로 나라를 세운다', ''], ['ronin', '무명으로 시작', '떠돌며 사람을 사귀고 때를 기다린다', ''] ];
   static fresh(n){ return !n && !META.fame && !Object.keys(META.played || {}).length && !(META.custom || []).length; }
   static card(){
     return `<div class="card qs"><span class="lbl">바로 시작 · ${QuickStart.SC}년 ${SCEN[QuickStart.SC].short}</span>${QuickStart.ROLES.map(([r, t, d, tag]) => `<button class="qsb${tag ? ' rec' : ''}" data-qs="${r}"><span class="grow"><b>${t}</b><small>${d}</small></span>${tag ? `<i>${tag}</i>` : ''}<span aria-hidden="true">›</span></button>`).join('')}
-      <button class="btn2" id="qsMore" aria-expanded="${QuickStart.open}">${QuickStart.open ? '직접 고르기 접기' : '직접 고르기 · 연도·난이도·인물'}</button></div>`;
+      <button class="qsmore" id="qsMore" aria-expanded="${QuickStart.open}"><b>${QuickStart.open ? '직접 고르기 접기 ▲' : '직접 고르기 ▼'}</b><span><i>연도</i><i>난이도</i><i>인물</i><i>세력</i></span>${QuickStart.open ? '' : '<small>관우·조운·제갈량 같은 삼국지 인물이 되어 볼 수도 있다</small>'}</button></div>`;
   }
   static mini(){ return `<div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><button class="ghost" id="btnHelp">게임 방법</button><button class="ghost" id="btnSet">설정</button><label class="ghost svin">저장 파일 불러오기<input type="file" id="svIn" accept=".json,application/json" hidden></label></div>`; }
-  static go(role){
+  /** 장수로 시작: 섬길 주군을 고른다 */
+  static FAME = ['lvb', 'yuan', 'wu', 'shu', 'wei'];
+  static lords(){
+    const sc = QuickStart.SC, own = f => (SCEN[sc].own[f] || []).length, L = regFacs(sc).filter(([f]) => own(f)).sort(([a], [b]) => QuickStart.FAME.indexOf(b) - QuickStart.FAME.indexOf(a) || own(b) - own(a));
+    const bg = sheet(`<h3>누구를 섬길까</h3><p class="small muted">${sc}년 ${SCEN[sc].short}. 고른 주군의 말단 장수로 시작한다.</p><div class="lordpick">${L.map(([f, r]) => { const P = PEOPLE_DEF.find(x => x[0]===r); return `<button data-lord="${f}">${ptHTML(rowLook(r), sc - P[2], false, '#8f8574', 52)}<span><b>${baseName(P[1])}</b><small>성 ${own(f)}곳</small></span>${f==='wei' ? '<i>추천</i>' : ''}</button>`; }).join('')}</div><button class="btn2" data-close>닫기</button>`);
+    bg.querySelectorAll('[data-lord]').forEach(b => b.onclick = () => { bg.remove(); QuickStart.go('officer', b.dataset.lord); });
+  }
+  static go(role, lord){
     const sc = QuickStart.SC, d = Object.assign({}, regDraft, { role }), cs = regCities(sc, role), fs = regFacs(sc);
     if (!d.name) d.name = '이현'; if (!d.face) d.face = FACES[0] || '';
-    d.fac = role==='officer' ? (fs.find(([f]) => f==='wei') || fs[0])[0] : null;
+    d.fac = role==='officer' ? (fs.find(([f]) => f===(lord || 'wei')) || fs[0])[0] : null;
     if (role!=='officer') d.city = role==='ruler' ? cs[0] : cs.includes('ji') ? 'ji' : cs[0];
     track('quick_start', { role }); startNew({ ...d, sc, mode:'real' }, sc, 'real', () => { G.tutPending = 1; });
   }
   static bind(){
-    $app.querySelectorAll('[data-qs]').forEach(b => b.onclick = () => QuickStart.go(b.dataset.qs));
+    $app.querySelectorAll('[data-qs]').forEach(b => b.onclick = () => b.dataset.qs==='officer' ? QuickStart.lords() : QuickStart.go(b.dataset.qs));
     const m = document.getElementById('qsMore'); if (m) m.onclick = () => { QuickStart.open = !QuickStart.open; renderTitle(); };
   }
 }
@@ -89,17 +96,17 @@ function renderTitle0(){
   <div class="thero"><div class="brand"><span class="seal">난</span><div><h1>난세일생</h1><p class="small muted">장수로 태어나 군단을 이끌고, 가문을 일으켜 천하를 다투라</p></div></div></div>
   ${cont}
   ${QuickStart.card(svs.length)}
-  ${QuickStart.open ? `  <div class="card">
+  ${QuickStart.open ? `  <div class="card pickbig">
     <span class="lbl">시작 시점</span>
     <div class="three">${SCEN_YEARS.map(y=>`<button class="segb" aria-pressed="${sc===y}" data-scen="${y}"><b>${y}년</b><small>${SCEN[y].short}</small></button>`).join('')}</div>
     <p class="small muted">${SCEN[sc].desc}</p>
     <span class="lbl">난이도</span>
     <div class="two" style="grid-template-columns:repeat(5,1fr)">${Object.keys(DIFF).map(k=>`<button class="segb" aria-pressed="${(pr.diff||'normal')===k}" data-diff="${k}"><b>${DIFF[k][0]}</b></button>`).join('')}</div>
     <p class="small muted">${DIFF[pr.diff||'normal'][1]}</p>
-    <span class="lbl">수명 규칙</span>
-    <div class="two">${[['real','현실 모드','역사 속 사망 연도 즈음에 세상을 떠난다'],['virtual','가상 모드','전사하지 않으면 천수를 누린다']].map(([k,n,d])=>`<button class="segb" aria-pressed="${pr.mode===k}" data-mode="${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+    <span class="lbl">역사</span>
+    <div class="two">${[['real','현실 모드','정사의 흐름대로 간다. 위·촉·오 장수는 제 주군을 찾아가고, 역사 속 나이에 세상을 떠난다'],['virtual','가상 모드','누가 누구를 섬길지 모른다. 전사하지 않으면 천수를 누린다']].map(([k,n,d])=>`<button class="segb" aria-pressed="${pr.mode===k}" data-mode="${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
   </div>
-  <div class="tabs" role="tablist">${[['reg','회귀자'],['wei','위'],['shu','촉'],['wu','오'],['qun','군웅'],['ruler','군주']].map(([k,n])=>`<button class="tab" role="tab" aria-selected="${titleTab===k}" data-ttab="${k}">${n}</button>`).join('')}</div>
+  <div class="tabs picktabs" role="tablist">${[['reg','회귀자'],['wei','위'],['shu','촉'],['wu','오'],['qun','군웅'],['ruler','군주']].map(([k,n])=>`<button class="tab" role="tab" aria-selected="${titleTab===k}" data-ttab="${k}">${n}</button>`).join('')}</div>
   ${titleTab==='reg' ? regForm(sc) : ''}<div class="grid" ${titleTab==='reg'?'hidden':''}>${list.length ? list.map(o => {
     const r = PEOPLE_RAW.find(x => x[0]===o.id), locked = META.fame < o.cost, sy = startYearFor(o.id, sc);
     return `<button class="gen${locked?' locked':''}" data-pick="${o.id}"><div class="head">${ptHTML(rowLook(o.id), sy - r[4], false, col, 50)}<div><strong>${r[1]}</strong><span class="sub">${r[4]}–${r[5]} · ${sy}년</span></div></div>
@@ -194,9 +201,9 @@ function openHelp(){
   ${sec('전쟁: 군단·행군·공성', `<p>적 성을 누르고 <b>출진</b>을 고르면 작전 화면이 열린다. 인접한 우리 성마다 <b>장수</b>(첫 번째가 대장, 최대 5명 · 실시간 전투엔 대장과 부장 넷까지 함께 나간다)와 <b>병력 비율</b>을 고르고, <b>군량</b> 개월 수를 정한다.</p><p>여러 성에서 동시에 보내면 <b>합동 공격</b>이 된다. 부장의 능력이 더해지고 사기가 오른다.</p><p>군단은 1~2개월 행군한 뒤 성을 <b>포위</b>한다. 그 뒤 달마다 공성전이 벌어진다. 성벽은 포위할수록 깎이고, 화공과 공성 병기로 더 빨리 무너뜨릴 수 있다.</p><p>군량이 떨어지면 사기가 무너져 물러나야 한다. 군단 화면에서 <b>군량 보급</b>이나 <b>퇴각</b>을 명할 수 있다. 적도 원군을 보내니 주변 성을 살피자.</p>`, true)}
   ${sec('전투', `<p>그대가 이끄는 군단이나 그대가 있는 성이 싸우면 직접 지휘한다. 먼저 <b>병종</b>을 고르고, 3합 동안 매 합 <b>전술</b>을 고른다.</p><p>병종 상성: <b>창병 › 기병 › 궁병 › 창병</b>. 수군은 강에서만 강하다. 기병은 평지, 궁병은 산지·관문, 창병은 관문에서 강하다.</p><p>전술 상성: <b>돌격 › 화공 › 방진 › 기습 › 돌격</b>. 기병+돌격, 궁병+화공, 창병+방진, 수군+화공은 시너지가 있다.</p><p><b>일기토</b>로 적의 사기를 꺾거나 적장을 사로잡을 수 있다. 바쁠 때는 <b>맡긴다</b>로 자동 전투를 한다.</p>`)}
   ${sec('정찰·계략·매복', `<p>우리 땅과 맞닿지 않은 적 성은 병력이 <b>?</b>로 가려진다. <b>정찰</b>하면 6개월 동안 보인다.</p><p>적 성에 <b>계략</b>: 유언비어(병사 이탈·사기 저하), 화계(병력·성벽 피해), 이간(적장 빼내기), 내응(3개월 안에 치면 적 사기 붕괴).</p><p>다가오는 <b>적 군단</b>에도 유언비어와 진영 화계를 걸 수 있다. 우리 성에 <b>매복</b>을 걸면 쳐들어오는 적의 사기가 꺾인다.</p>`)}
-  ${sec('장수로 살 때', `<p>주공이 <b>임무</b>를 준다. 성 공략 임무에는 <b>지원군과 부장</b>이 붙고 군량도 대 준다. 기한 안에 해내면 승진, 못 하면 신뢰가 떨어진다.</p><p>위쪽 <b>지침</b>을 누르면 할 일이 한눈에 보인다. 주공이 두 달마다 내놓는 일 셋 가운데 골라 받들고(한 번에 둘까지), 가까운 동료가 가끔 부탁을 들고 찾아온다. 스스로 <b>내 뜻</b>을 세울 수 있고, 첫 승진 때 <b>무관·문관·책사</b> 가운데 벼슬길을 고른다. 주공의 성격에 따라 내려오는 일의 결이 다르다.</p><p>임무가 없어도 <b>알현</b>이나 출진 화면의 <b>지원 요청</b>으로 공략 허가를 받을 수 있다.</p><p>편장군 이상이면 태수가 되고, 장군이 되면 그 성에서 <b>독립</b>할 수 있다. 옆 성의 다른 세력으로 <b>망명</b>도 가능하다.</p>`)}
+  ${sec('장수로 살 때', `<p>주공이 <b>임무</b>를 준다. 성 공략 임무에는 <b>지원군과 부장</b>이 붙고 군량도 대 준다. 기한 안에 해내면 공적이 크게 쌓이고, 못 하면 신뢰가 떨어진다. 벼슬은 백인장에서 대장군까지 열세 단계이며 <b>공적·1년·신뢰</b>가 차면 오른다(지침 화면에서 확인). 태수가 되면 <b>독립</b>, 아니어도 지금 있는 성에서 <b>반란</b>을 일으킬 수 있다.</p><p>위쪽 <b>지침</b>을 누르면 할 일이 한눈에 보인다. 주공이 두 달마다 내놓는 일 셋 가운데 골라 받들고(한 번에 둘까지), 가까운 동료가 가끔 부탁을 들고 찾아온다. 스스로 <b>내 뜻</b>을 세울 수 있고, 첫 승진 때 <b>무관·문관·책사</b> 가운데 벼슬길을 고른다. 주공의 성격에 따라 내려오는 일의 결이 다르다.</p><p>임무가 없어도 <b>알현</b>이나 출진 화면의 <b>지원 요청</b>으로 공략 허가를 받을 수 있다.</p><p>편장군 이상이면 태수가 되고, 장군이 되면 그 성에서 <b>독립</b>할 수 있다. 옆 성의 다른 세력으로 <b>망명</b>도 가능하다.</p>`)}
   ${sec('군주로 살 때', `<p>성마다 <b>장정</b>이 달마다 조금씩 늘어난다. 징병은 장정 수만큼만 할 수 있다.</p><p>장수를 성에 <b>배치</b>하고 <b>태수</b>로 임명하면 그 성의 병력과 개발이 저절로 늘어난다. 인물 화면의 <b>빈 성에 자동 배치</b>도 쓸 수 있다.</p><p>출진은 그 성에 있는 장수만 지휘할 수 있으니, 공격할 성 옆에 강한 장수를 모아두자.</p>`)}
-  ${sec('재야로 살 때', `<p>성의 주인에게 <b>사관</b>하면 장수가 된다. 아니면 <b>의병</b>을 모아 주인 없는 성이나 약한 성을 치는 <b>거병</b>으로 스스로 군주가 된다.</p>`)}
+  ${sec('재야로 살 때', `<p>성의 주인에게 <b>사관</b>하면 장수가 된다. 아니면 <b>의병</b>을 모아(한도 5,000, 「군영 넓히기」로 30,000까지) 주인 없는 성이나 약한 성을 치는 <b>거병</b>으로 스스로 군주가 된다.</p>`)}
   ${sec('인연·가문', `<p>인물 화면에서 술자리·담론·무예 겨루기·선물로 인연을 쌓는다. 인연 60 이상인 장수는 전투를 돕고, 80 이상이면 의형제를 맺을 수 있다.</p><p>혼인하면 아이가 태어난다. 15세가 넘은 자식을 <b>후계</b>로 정해두면, 그대가 죽은 뒤 그 자식으로 이어서 플레이한다.</p>`)}
   ${sec('모드와 점수', `<p><b>현실 모드</b>는 장수들이 역사 속 사망 연도 즈음에 떠나고, <b>가상 모드</b>는 전사하지 않으면 천수를 누린다. 47성을 모두 차지하면 천하통일(속국의 성도 병합해야 한다). 280년이 되면 시대가 끝난다.</p>`)}
   <button class="btn2" data-close>닫기</button>`);

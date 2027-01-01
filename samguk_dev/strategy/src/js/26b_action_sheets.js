@@ -105,13 +105,13 @@ function dirCardHtml(d, offerIdx){
 }
 function openDirs(){
   const m = G.mission, L = lordOf(), act = dirsOf(0), asks = dirsOf(1), offers = G.dirOffer||[], a = G.aim, P = G.path ? PATHS[G.path] : null, lv = pathLv();
-  const mis = m ? (() => { const pr = missionProg(), done = m.t==='capture' || m.t==='defend'; return `<div class="dq main" style="--dc:#b8862b"><div class="dq-h"><span class="dq-cat">주공의 명</span><b>${esc(L ? L.n : '')}</b><span class="dq-t">${m.months}개월</span></div><p class="dq-x">${esc(JF(missionText(m)))}</p>${done ? `<div class="dq-f"><span>${m.t==='defend' ? '기한까지 지키면 완수' : pr ? '완료' : '아직'}</span><span class="dq-r">승진 · 금 +200 · 신뢰 +10</span></div>` : `<div class="dq-bar"><i style="width:${Math.round(clamp(pr/Math.max(1, m.goal), 0, 1)*100)}%"></i></div><div class="dq-f"><span>${fmt(Math.max(0, pr))} / ${fmt(m.goal)}</span><span class="dq-r">승진 · 금 +200 · 신뢰 +10</span></div>`}</div>`; })() : '';
+  const mis = m ? (() => { const pr = missionProg(), done = m.t==='capture' || m.t==='defend'; return `<div class="dq main" style="--dc:#b8862b"><div class="dq-h"><span class="dq-cat">주공의 명</span><b>${esc(L ? L.n : '')}</b><span class="dq-t">${m.months}개월</span></div><p class="dq-x">${esc(JF(missionText(m)))}</p>${done ? `<div class="dq-f"><span>${m.t==='defend' ? '기한까지 지키면 완수' : pr ? '완료' : '아직'}</span><span class="dq-r">공적 +25 · 금 +200 · 신뢰 +10</span></div>` : `<div class="dq-bar"><i style="width:${Math.round(clamp(pr/Math.max(1, m.goal), 0, 1)*100)}%"></i></div><div class="dq-f"><span>${fmt(Math.max(0, pr))} / ${fmt(m.goal)}</span><span class="dq-r">공적 +25 · 금 +200 · 신뢰 +10</span></div>`}</div>`; })() : '';
   const aimH = a && AIMS[a.k] ? (() => { const b = aimBar(a); return `<div class="dq" style="--dc:#3d6f8f"><div class="dq-h"><span class="dq-cat">내 뜻</span><b>${AIMS[a.k].n}</b></div><p class="dq-x">${AIMS[a.k].d}</p><div class="dq-bar"><i style="width:${Math.round(clamp(b[0]/b[1], 0, 1)*100)}%"></i></div><div class="dq-f"><span>${Math.min(b[0], b[1])} / ${b[1]}</span><span class="dq-r">금 +300 · ${ST[AIMS[a.k].st]} +2</span></div></div>`; })()
     : `<p class="small muted">스스로 세우는 긴 목표. 이루면 금 300과 능력 +2를 얻는다.</p><div class="dq-aims">${Object.entries(AIMS).filter(([k, A]) => !(A.can && !A.can()) && !(G.aimDone||[]).includes(k)).map(([k, A]) => `<button class="ghost" data-aim="${k}"><b>${A.n}</b><small>${A.d} · ${ST[A.st]} +2</small></button>`).join('')}</div>`;
   const pathH = P ? `<div class="dq" style="--dc:${DCAT[P.cat][1]}"><div class="dq-h"><span class="dq-cat">${P.n}</span><b>${P.t[lv-1]}</b><span class="dq-t">${lv} / 3단</span></div><p class="dq-x">${P.perk[lv-1]}</p>${lv < 3 ? `<div class="dq-bar"><i style="width:${Math.round(clamp(((G.pathXp||0) - PATH_XP[lv-1])/(PATH_XP[lv] - PATH_XP[lv-1]), 0, 1)*100)}%"></i></div><div class="dq-f"><span>다음: ${P.t[lv]}</span><span class="dq-r">지침을 완수하면 오른다 (${DCAT[P.cat][0]} 지침은 두 배)</span></div>` : ''}</div>`
-    : `<p class="small muted">${G.rank >= 1 ? '아직 길을 정하지 않았다.' : '첫 승진 때 무관·문관·책사 가운데 한 길을 고른다.'}</p>${G.rank >= 1 ? `<div class="dq-aims">${Object.entries(PATHS).map(([k, X]) => `<button class="ghost" data-path="${k}"><b>${X.n}</b><small>${X.perk[0]}</small></button>`).join('')}</div>` : ''}`;
-  const bg = sheet(`<h3>지침</h3><p class="small muted">주공의 명은 승진이 걸린 큰일, 이달의 지침은 골라서 받는 일(한 번에 ${DIR_MAX}개까지)이다.</p>
-    ${mis}
+    : `<p class="small muted">${G.rank >= 1 ? '아직 길을 정하지 않았다.' : '교위에 오르면 무관·문관·책사 가운데 한 길을 고른다.'}</p>${G.rank >= 1 ? `<div class="dq-aims">${Object.entries(PATHS).map(([k, X]) => `<button class="ghost" data-path="${k}"><b>${X.n}</b><small>${X.perk[0]}</small></button>`).join('')}</div>` : ''}`;
+  const bg = sheet(`<h3>지침</h3><p class="small muted">주공의 명은 공적이 크게 쌓이는 큰일, 이달의 지침은 골라서 받는 일(한 번에 ${DIR_MAX}개까지)이다.</p>
+    ${PlayerRank.html()}${mis}
     <div class="dq-sec"><b>맡은 지침</b><span>${act.length} / ${DIR_MAX}</span></div>${act.length ? act.map(d => dirCardHtml(d)).join('') : '<p class="small muted">맡은 지침이 없다. 아래에서 골라 받들 수 있다.</p>'}
     ${asks.length ? `<div class="dq-sec"><b>동료의 부탁</b></div>${asks.map(d => dirCardHtml(d)).join('')}` : ''}
     <div class="dq-sec"><b>주공이 내놓은 일</b><span>${offers.length ? '두 달마다 바뀐다' : ''}</span></div>${offers.length ? offers.map((d, i) => dirCardHtml(d, i)).join('') : '<p class="small muted">지금은 내려온 일이 없다. 다음 달을 기다리자.</p>'}
@@ -281,6 +281,13 @@ const SHEET_FN = { emperor: () => Emperor.open(), palace: () => Dynasty.open(), 
     const n = npcs().filter(p => p.fac===G.pfac && (isSworn(p.id)||bond(p.id)>=60)).length;
     const bg = sheet(`<h3>${city(G.gov).n}에서 독립</h3><p class="small">이 성과 그대의 병력으로 새 세력을 세운다. 인연 60 이상인 동료 ${n}명 중 일부가 따라올 수 있다. 옛 주군과는 적이 된다.</p><button class="btn fac" id="go">독립을 선언한다</button><button class="btn2" data-close>닫기</button>`);
     bg.querySelector('#go').onclick = () => { bg.remove(); doAct('independence'); };
+  },
+  revolt: () => {
+    const c = city(G.city), L = Revolt.friends(), r = person(fac(G.pfac).ruler), cap = capitalOf(G.pfac)===c.id;
+    const bg = sheet(`<h3>${c.n}에서 반란</h3><p class="small">${esc(r.n)}에게 등을 돌리고 이 성${cap ? '(도읍)' : ''}을 빼앗아 군주가 된다. 성 수비병은 <b>${fmt(c.troops)}</b>, 그대의 병력은 <b>${fmt(G.troops)}</b>.</p>
+      <p>성공 확률 <b>${Math.round(Revolt.chance()*100)}%</b></p><p class="small muted">병력·훈련·용병·인망이 높고, 이 성에 인연 60 이상인 동료가 많을수록 잘 된다.${L.length ? ` 함께할 이: ${L.map(p => esc(p.n)).join(', ')}` : ' 지금은 함께할 동료가 없다.'}</p>
+      <p class="small muted">실패하면 병력 대부분과 벼슬을 잃고 쫓겨나며, 4년 동안 그 세력에 돌아갈 수 없다.</p><button class="btn fac" id="go">반란을 일으킨다</button><button class="btn2" data-close>그만둔다</button>`);
+    bg.querySelector('#go').onclick = () => { bg.remove(); doAct('revolt'); };
   },
   person: arg => {
     const p = person(arg), isMe = arg===G.pid, sameFac = G.pfac && p.fac===G.pfac;

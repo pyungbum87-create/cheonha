@@ -4,7 +4,7 @@
 class TalentHunt {
   static on(){ return G.role==='ruler' && !!G.pfac && polOf().hunt!==false; }
   static places(){ const s = new Set(); for (const c of citiesOf(G.pfac)){ s.add(c.id); for (const a of c.adj) s.add(a); } return s; }
-  static cands(){ const at = TalentHunt.places(), no = G.huntNo || {}; return npcs().filter(p => p.fac==='free' && active(p) && !p.army && at.has(p.city) && (no[p.id]||0) <= mi()); }
+  static cands(){ const at = TalentHunt.places(), no = G.huntNo || {}; return npcs().filter(p => p.fac==='free' && active(p) && !p.army && at.has(p.city) && (no[p.id]||0) <= mi() && (Destiny.of(p) || G.pfac)===G.pfac); }
   static finders(){ return npcs().filter(p => p.fac===G.pfac && active(p) && !p.army); }
   static month(){
     if (SIM || !TalentHunt.on() || (G.talks||[]).some(t => t.hunt)) return;

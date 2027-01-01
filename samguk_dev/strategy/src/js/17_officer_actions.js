@@ -22,7 +22,7 @@ const DIRS = {
   win:{ cat:'mil', n:'싸움에서 이겨라', mo:8, lv:3, mk(){ return { base:G.wins||0 }; }, txt:() => '전투에서 한 번 이겨라', bar:d => [(G.wins||0) - d.base, 1] },
   train:{ cat:'mil', n:'병사를 조련하라', mo:3, lv:1, mk(){ return G.train >= 92 ? null : { goal:Math.min(100, Math.round(G.train) + 12) }; }, txt:d => `훈련도를 ${d.goal}까지 올려라`, bar:d => [Math.round(G.train), d.goal] },
   troops:{ cat:'mil', n:'병사를 모아라', mo:3, lv:1, mk(){ return G.troops >= troopCap() - 400 ? null : { goal:Math.min(troopCap(), G.troops + 800) }; }, txt:d => `병력을 ${fmt(d.goal)}까지 늘려라`, bar:d => [G.troops, d.goal] },
-  merit:{ cat:'mil', n:'공을 세워라', mo:4, lv:2, mk(){ return { base:G.merit, goal:25 + G.rank*8 }; }, txt:d => `공적 ${d.goal}을 더 쌓아라`, bar:d => [Math.round(G.merit - d.base), d.goal] },
+  merit:{ cat:'mil', n:'공을 세워라', mo:4, lv:2, mk(){ return { base:G.merit, goal:25 + Math.round(G.rank*8) }; }, txt:d => `공적 ${d.goal}을 더 쌓아라`, bar:d => [Math.round(G.merit - d.base), d.goal] },
   patrol:{ cat:'mil', n:'도적을 쫓아라', mo:3, lv:1, mk(){ return G.troops >= 300 ? { n:2 } : null; }, txt:() => '성 둘레를 두 번 순찰해 도적을 쫓아라', act:{ t:'순찰을 돈다', ap:1, st:'m', df:48, ok:'도적 떼를 쫓아냈다.', no:'도적을 놓쳤다. 병사 몇이 다쳤다.', fail(){ G.troops = Math.max(0, G.troops - 40); } } },
   escort:{ cat:'mil', n:'군량을 호송하라', mo:3, lv:2, mk(){ const F = myFront(); return F ? { f:F.id, sec:F.sec, n:2 } : null; }, txt:d => `${d.sec} 전선으로 군량 수레를 두 번 호송하라`,
     act:{ t:'수레를 호송한다', ap:1, st:'l', df:50, ok:'군량이 무사히 닿았다. 전선의 보급이 넉넉해졌다.', no:'길에서 수레 몇 대를 잃었다.', win(d){ const F = dFront(d); if (F){ const S = frState(F.id); S.sup = Math.min(3, (S.sup||0) + .5); } } } },
@@ -122,11 +122,11 @@ function askTalk(d){
 function pathUp(){ const P = PATHS[G.path], lv = pathLv(), L = lordOf(); news(`${P.n}의 길에서 ${P.t[lv-1]}에 올랐다. (${P.perk[lv-1]})`, true, true); if (L) talkQ({ title:`${P.t[lv-1]} 임명`, bg:'bg_banquet', slots:{ r:L.id }, lines:[[null, '궁의 섬돌 아래 문무백관이 늘어섰다.'], [L.id, `${me().n}, 그동안의 일을 내 다 보았다. 오늘부터 ${J(P.t[lv-1], '으로')} 삼노라.`], ['me', '분에 넘치는 자리이오나, 맡은 바를 다하겠습니다.'], [null, `${P.t[lv-1]}: ${P.perk[lv-1]}`]] }); }
 function pathAsk(){ const L = lordOf(); if (!L || G.path || SIM) return; talkQ({ title:'벼슬길을 정하다', bg:'bg_palace', slots:{ r:L.id }, lines:[[L.id, `${me().n}, 이제 그대도 한 길을 정할 때가 되었다. 어느 길로 나를 돕겠는가?`], [null, '한번 정한 길은 바꿀 수 없다. 길에 따라 내려오는 지침과 얻는 힘이 달라진다.']],
   choices:Object.entries(PATHS).map(([k, P]) => ({ t:`${P.n} — ${P.d}`, sub:P.perk[0], cn:'path', arg:k })) }); }
-function promoTalk(){ const L = lordOf(); if (!L || SIM) return; talkQ({ title:`${RANKS[G.rank]} 승진`, bg:'bg_palace', slots:{ r:L.id }, lines:[[null, '북이 세 번 울리고, 그대의 이름이 불렸다.'], [L.id, `${me().n}의 공이 크다. 오늘부터 ${J(RANKS[G.rank], '으로')} 삼는다. 병력 ${fmt(troopCap())}까지 거느려도 좋다.`], ['me', '이 은혜, 반드시 공으로 갚겠습니다.']] }); if (!G.path && G.rank >= 1) pathAsk(); }
+function promoTalk(){ const L = lordOf(); if (!L || SIM) return; talkQ({ title:`${PlayerRank.name()} 승진`, bg:'bg_palace', slots:{ r:L.id }, lines:[[null, '북이 세 번 울리고, 그대의 이름이 불렸다.'], [L.id, `${me().n}의 공이 크다. 오늘부터 ${J(PlayerRank.name(), '으로')} 삼는다. 병력 ${fmt(troopCap())}까지 거느려도 좋다.`], ['me', '이 은혜, 반드시 공으로 갚겠습니다.']] }); if (!G.path && G.rank >= 1) pathAsk(); }
 /* 내 뜻: 스스로 세우는 긴 목표 */
 const AIMS = {
   gov:{ n:'한 고을의 주인', d:'태수가 된다', ok:() => !!G.gov, can:() => !G.gov, st:'g' },
-  top:{ n:'장수의 끝', d:'대장군에 오른다', ok:() => G.rank >= 5, can:() => G.rank < 5, st:'l' },
+  top:{ n:'장수의 끝', d:'대장군에 오른다', ok:() => G.rank > 4.9, can:() => G.rank < 4.9, st:'l' },
   duel:{ n:'천하의 무인', d:'일기토에서 다섯 번 더 이긴다', mk:() => ({ base:G.duels||0 }), bar:a => [(G.duels||0) - a.base, 5], st:'m' },
   siege:{ n:'성을 깨는 자', d:'전투에서 다섯 번 더 이긴다', mk:() => ({ base:G.wins||0 }), bar:a => [(G.wins||0) - a.base, 5], st:'l' },
   plot:{ n:'장막 안의 꾀', d:'계략을 여섯 번 더 성공시킨다', mk:() => ({ base:G.plotWins||0 }), bar:a => [(G.plotWins||0) - a.base, 6], st:'i' },

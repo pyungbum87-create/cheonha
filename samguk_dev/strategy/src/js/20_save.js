@@ -9,7 +9,7 @@ function save(){
   watch();
   if (SIM || !G || G.phase==='over' || G.taleBack) return;
   cuKeepGrowth();
-  if (G.rank>=5) G.flags.grand = 1;
+  if (G.rank>4.9) G.flags.grand = 1;
   if (G.slot==null) return;
   try { const t = G.toast; G.toast = null; const j = JSON.stringify(G); G.toast = t; try { localStorage.setItem(slotKey(G.slot), j); } catch(e) {} if (IDB.ready) IDB.put(slotKey(G.slot), j); } catch(e) {}
 }
@@ -171,10 +171,10 @@ const EVENTS = [
   { id:'purge', s:'위', t:'모반의 의심', r:'o', rep:true, forced:()=>G.role==='officer' && G.trust<=8, x:()=>`주공 ${J(lordName(),'이')} 그대를 의심한다. 칼끝이 그대를 향하고 있다.`, c:()=>[
     { t:'입궐하여 무릎 꿇고 해명한다', chk:['c',55], ok:{ trSet:40, msg:'주공께서 오해였다며 그대를 일으켜 세우셨다.' }, no:{ die:'숙청', msg:'주공께서는 끝내 그대를 믿지 않으셨다.' } },
     { t:'몸을 피해 달아난다', ok:{ ronin:1, msg:'그대는 한밤중에 성을 빠져나왔다.' } },
-    G.gov && G.rank>=2 ? { t:'태수의 성에서 독립한다', ok:{ indep:1, msg:'더는 참지 않는다!' } } : null] },
+    G.gov ? { t:'태수의 성에서 독립한다', ok:{ indep:1, msg:'더는 참지 않는다!' } } : null] },
   { id:'newlord', s:'군', t:'새 주군', r:'o', rep:true, forced:()=>G.role==='officer' && G.flags.lordDied, x:()=>`옛 주군이 세상을 떠나고 ${J(lordName(),'이')} 뒤를 이었다. 장수들이 저마다 셈을 하고 있다.`, c:()=>[
     { t:'새 주군에게 충성을 맹세한다', ok:{ trSet:60, mer:10, msg:'새 주군이 그대의 손을 잡았다.' } },
-    G.gov && G.rank>=2 ? { t:'이 틈에 독립한다', ok:{ indep:1, msg:'난세에 주인은 따로 없다.' } } : null,
+    G.gov ? { t:'이 틈에 독립한다', ok:{ indep:1, msg:'난세에 주인은 따로 없다.' } } : null,
     { t:'떠난다', ok:{ ronin:1, msg:'그대는 관인을 걸어두고 떠났다.' } }] },
   { id:'guandu', s:'사', t:'관도의 결전', forced:()=>G.year>=199 && G.year<=202 && ['wei','yuan'].includes(G.pfac) && fac('wei').alive && fac('yuan').alive,
     x:()=>'원소군과 조조군이 관도에서 맞섰다. 승부를 가를 한 수가 필요하다.', c:()=>[

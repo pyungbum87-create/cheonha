@@ -112,6 +112,7 @@ function endMonth(){
   const _sp = spList().length && ageOf(me())<56 && G.kids.length<8 && Math.random()<.028*Math.min(2, 1+(spList().length-1)*.6) ? pick(spList()) : null;
   if (_sp){ const k = makeKid(_sp); G.kids.push(k); news(`${k.sex==='남'?'아들':'딸'} ${J(k.n,'이')} 태어났다.`, true, true); }
   if (G.role==='officer' && G.mission) evalMission();
+  PlayerRank.month();
   dirMonth(); sqCheck(true); relMonth(); xpMonth(); hpMonth();
   calendar(false);
   if (G.pfac && TribeCity.held(G.pfac)>=UNIFY_N && !(G.scen===184 && !G.flags.era190)) G.over = { kind:'unify' };
@@ -266,7 +267,7 @@ function makeKid(mom){
 /* ---------------- 계승 ---------------- */
 function genParts(){
   const p = me(), yrs = G.year - G.startYear, love = spList().reduce((a, x) => a + (x.love||0), 0) + G.kids.reduce((a, k) => a + (k.love||0), 0);
-  return [['공적', G.merit], ['계급', G.rank*60], ['살아온 해', yrs*3], ['자녀', G.kids.length*20], ['출사한 자녀', G.kids.filter(k => k.pid && !k.dead).length*30],
+  return [['공적', G.merit], ['계급', Math.round(G.rank*60)], ['살아온 해', yrs*3], ['자녀', G.kids.length*20], ['출사한 자녀', G.kids.filter(k => k.pid && !k.dead).length*30],
     ['가족의 정', Math.min(60, love*2)], ['다스리는 성', G.role==='ruler' && G.pfac ? citiesOf(G.pfac).length*40 : 0], ['역사보다 장수', p.d && G.year > p.d && G.mode==='real' ? 100 : 0]];
 }
 function genScore(){ return Math.round(genParts().reduce((a, x) => a + x[1], 0)); }
