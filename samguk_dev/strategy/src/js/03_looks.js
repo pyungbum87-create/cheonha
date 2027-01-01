@@ -3,7 +3,7 @@
    ===================================================================== */
 const DEFAULT_LOOK = { skin:'b', hat:'helmet', hc:'#6a6a6a', beard:'stub', bc:'', eye:'round', extra:'' };
 /** 놀이 도중 새로 만드는 실존 인물(부족 우두머리·군주의 혈육)의 얼굴: 전용 그림이 있으면 그것, 없으면 수묵 얼굴 */
-const INK_OWN = new Set();
+const INK_OWN = new Set('k_caofang k_gongsunfan k_hemiao k_hexian k_lili k_liuxun k_macheng k_shihui k_shiyi k_sunliang k_taoshang k_taoying k_yuanyao k_zhangfang k_zhangfu k_zhangquan tb_agui tb_beigong tb_feizhan tb_gaoding tb_huchuquan tb_louban tb_midang tb_panlin tb_qiuliju tb_qubei tb_tadun tb_yufuluo tb_zulang'.split(' '));
 const inkFace = id => ({ img: INK_OWN.has(id) ? id : 'face' + String(1 + hashStr(id)%12).padStart(2, '0'), skin:'a', hat:'none', hc:'', beard:'none', bc:'', eye:'calm', extra:'' });
 function lookOf(p){
   if (p.fam && !(p.look && p.look.img)) return KidFace.look(p) || p.look;

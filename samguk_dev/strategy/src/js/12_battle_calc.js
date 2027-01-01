@@ -229,6 +229,7 @@ function govFill(){
 /* 작은 세력 보호: 성 2개 이하인 플레이어 세력은 적이 덜 노리고(처음 1년은 더), 성 3개 이하면 최소 세입을 보장한다 */
 const smallP = () => !!G.pfac && G.role==='ruler' && citiesOf(G.pfac).length <= 2;
 function dataClean(){
+  for (const id of INK_OWN){ const p = G.people[id]; if (p && p.look && p.look.img!==id) p.look = inkFace(id); }   /* 예전 저장의 임시 얼굴을 전용 그림으로 */
   courtClean(); facDistinct();
   if (G.role==='ruler' && G.flags && G.flags.rStart == null) G.flags.rStart = mi();
   // 군주가 죽었거나 다른 세력에 넘어갔는데 세력의 군주로 남아 있으면 후계를 세운다 (예: 원소가 항복했는데 여전히 원소군)
