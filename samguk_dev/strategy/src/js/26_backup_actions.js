@@ -54,11 +54,12 @@ function askFileSave(msg){ const bg = sheet(`<p><b>${esc(msg)}</b></p><p class="
 class QuickStart {
   static open = false;
   static SC = 196;
-  static ROLES = [ ['officer', '장수로 시작', '섬길 주군을 고른다 · 유비·손책·원소·여포 누구든', '추천'], ['ruler', '군주로 시작', '주인 없는 성 하나로 나라를 세운다', ''], ['ronin', '무명으로 시작', '떠돌며 사람을 사귀고 때를 기다린다', ''] ];
+  static ROLES = [ ['officer', '장수로 시작', '섬길 주군을 고른다 · 유비·손책·원소·여포 누구든', '추천'], ['ruler', '군주로 시작', '성 하나로 나라를 세운다', ''], ['ronin', '무명으로 시작', '떠돌며 때를 기다린다', ''] ];
   static fresh(n){ return !n && !META.fame && !Object.keys(META.played || {}).length && !(META.custom || []).length; }
   static card(){
-    return `<div class="card qs"><span class="lbl">바로 시작 · ${QuickStart.SC}년 ${SCEN[QuickStart.SC].short}</span>${QuickStart.ROLES.map(([r, t, d, tag]) => `<button class="qsb${tag ? ' rec' : ''}" data-qs="${r}"><span class="grow"><b>${t}</b><small>${d}</small></span>${tag ? `<i>${tag}</i>` : ''}<span aria-hidden="true">›</span></button>`).join('')}
-      <button class="qsmore" id="qsMore" aria-expanded="${QuickStart.open}"><b>${QuickStart.open ? '직접 고르기 접기 ▲' : '직접 고르기 ▼'}</b><span><i>연도</i><i>난이도</i><i>인물</i><i>세력</i></span>${QuickStart.open ? '' : '<small>관우·조운·제갈량 같은 삼국지 인물이 되어 볼 수도 있다</small>'}</button></div>`;
+    const btn = ([r, t, d, tag]) => `<button class="qsb${tag ? ' rec' : ''}" data-qs="${r}"><span class="grow"><b>${t}</b><small>${d}</small></span>${tag ? `<i>${tag}</i><span aria-hidden="true">›</span>` : ''}</button>`, [first, ...rest] = QuickStart.ROLES;
+    return `<div class="card qs"><span class="lbl">바로 시작 · ${QuickStart.SC}년 ${SCEN[QuickStart.SC].short}</span>${btn(first)}<div class="qstwo">${rest.map(btn).join('')}</div>
+      <button class="qsmore" id="qsMore" aria-expanded="${QuickStart.open}"><b>${QuickStart.open ? '직접 고르기 접기 ▲' : '직접 고르기 ▼'}</b><span><i>연도</i><i>난이도</i><i>인물</i><i>세력</i></span>${QuickStart.open ? '' : '<small>관우·조운·제갈량이 되거나, 앞일을 아는 <b>회귀자</b>로 시작할 수 있다</small>'}</button></div>`;
   }
   static mini(){ return `<div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><button class="ghost" id="btnHelp">게임 방법</button><button class="ghost" id="btnSet">설정</button><label class="ghost svin">저장 파일 불러오기<input type="file" id="svIn" accept=".json,application/json" hidden></label></div>`; }
   /** 장수로 시작: 섬길 주군을 고른다 */
@@ -73,11 +74,11 @@ class QuickStart {
     if (!d.name) d.name = '이현'; if (!d.face) d.face = FACES[0] || '';
     d.fac = role==='officer' ? (fs.find(([f]) => f===(lord || 'wei')) || fs[0])[0] : null;
     if (role!=='officer') d.city = role==='ruler' ? cs[0] : cs.includes('ji') ? 'ji' : cs[0];
-    track('quick_start', { role }); startNew({ ...d, sc, mode:'real' }, sc, 'real', () => { G.tutPending = 1; });
+    track('quick_start', { role }); startNew({ ...d, know:'0', sc, mode:'real' }, sc, 'real', () => { G.tutPending = 1; });
   }
   static bind(){
     $app.querySelectorAll('[data-qs]').forEach(b => b.onclick = () => b.dataset.qs==='officer' ? QuickStart.lords() : QuickStart.go(b.dataset.qs));
-    const m = document.getElementById('qsMore'); if (m) m.onclick = () => { QuickStart.open = !QuickStart.open; renderTitle(); };
+    const m = document.getElementById('qsMore'); if (m) m.onclick = () => { QuickStart.open = !QuickStart.open; renderTitle(); if (QuickStart.open) document.querySelector('.pickbig')?.scrollIntoView({ behavior:'smooth', block:'start' }); };
   }
 }
 function renderTitle(){ keepScroll(renderTitle0); }
@@ -106,7 +107,7 @@ function renderTitle0(){
     <span class="lbl">역사</span>
     <div class="two">${[['real','현실 모드','정사의 흐름대로 간다. 위·촉·오 장수는 제 주군을 찾아가고, 역사 속 나이에 세상을 떠난다'],['virtual','가상 모드','누가 누구를 섬길지 모른다. 전사하지 않으면 천수를 누린다']].map(([k,n,d])=>`<button class="segb" aria-pressed="${pr.mode===k}" data-mode="${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
   </div>
-  <div class="tabs picktabs" role="tablist">${[['reg','회귀자'],['wei','위'],['shu','촉'],['wu','오'],['qun','군웅'],['ruler','군주']].map(([k,n])=>`<button class="tab" role="tab" aria-selected="${titleTab===k}" data-ttab="${k}">${n}</button>`).join('')}</div>
+  <div class="tabs picktabs" role="tablist">${[['reg','나만의 인물'],['wei','위'],['shu','촉'],['wu','오'],['qun','군웅'],['ruler','군주']].map(([k,n])=>`<button class="tab" role="tab" aria-selected="${titleTab===k}" data-ttab="${k}">${n}</button>`).join('')}</div>
   ${titleTab==='reg' ? regForm(sc) : ''}<div class="grid" ${titleTab==='reg'?'hidden':''}>${list.length ? list.map(o => {
     const r = PEOPLE_RAW.find(x => x[0]===o.id), locked = META.fame < o.cost, sy = startYearFor(o.id, sc);
     return `<button class="gen${locked?' locked':''}" data-pick="${o.id}"><div class="head">${ptHTML(rowLook(o.id), sy - r[4], false, col, 50)}<div><strong>${r[1]}</strong><span class="sub">${r[4]}–${r[5]} · ${sy}년</span></div></div>

@@ -236,7 +236,7 @@ function startNew(pid, sc, md, after){
   bg.querySelectorAll('[data-ow]').forEach(b => b.onclick = () => { bg.remove(); go(+b.dataset.ow); });
 }
 /* ---------- 회귀자 만들기 ---------- */
-let regDraft = { name:'이현', role:'ronin', focus:'ji', fac:null, city:null, face:null };
+let regDraft = { know:'1', name:'이현', role:'ronin', focus:'ji', fac:null, city:null, face:null };
 function regForm(sc){
   const d = regDraft, facs = regFacs(sc), cities = regCities(sc, d.role);
   if (d.face===null) d.face = FACES[0] || '';
@@ -246,8 +246,9 @@ function regForm(sc){
   const cityName = id => CITY_RAW.find(r => r[0]===id)[1];
   const facName0 = ([f, r]) => PEOPLE_DEF.find(x => x[0]===r)[1] + '군';
   return `<div class="card" style="gap:8px">
-    <span class="lbl">회 · 회귀자로 시작하기</span>
-    <p class="small">삼국지를 수없이 읽고 즐기던 그대가, 어느 날 눈을 뜨니 그 난세 한가운데 서 있다. 앞일을 아는 것이 무기지만, 역사를 바꿀수록 기억은 흐려진다.</p>
+    <span class="lbl">나만의 인물로 시작하기</span>
+    <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${seg('know','1','회귀자','앞일을 기억한다')}${seg('know','0','평범한 사람','정사대로 흘러간다')}</div>
+    <p class="small">${d.know==='0' ? '앞일을 모르는 이름 없는 젊은이로 시작한다. 현실 모드에서는 장수들이 정사의 주군을 찾아가고, 천하는 역사의 흐름을 따른다.' : '삼국지를 수없이 읽고 즐기던 그대가, 어느 날 눈을 뜨니 그 난세 한가운데 서 있다. 앞일을 아는 것이 무기지만, 역사를 바꿀수록 기억은 흐려진다.'}</p>
     <label class="small">이름 <input id="rgName" maxlength="6" value="${esc(d.name)}" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper2);width:9em"></label>
     <span class="lbl">신분</span>
     <div class="three">${Object.entries(REG_ROLES).map(([k,[t]]) => seg('role', k, t)).join('')}</div>
@@ -255,9 +256,9 @@ function regForm(sc){
     ${d.role==='officer' ? `<span class="lbl">섬길 세력</span><div class="three">${facs.map(fr => seg('fac', fr[0], facName0(fr))).join('')}</div>` : ''}
     ${d.role!=='officer' && cities.length ? `<span class="lbl">${d.role==='ruler'?'일어설 성 (주인 없는 성)':'눈을 뜬 곳'}</span><select id="rgCity" aria-label="시작할 성" style="font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--paper2)">${cities.map(c => `<option value="${c}" ${c===d.city?'selected':''}>${cityName(c)}</option>`).join('')}</select>` : ''}
     <span class="lbl">얼굴</span>${facePick(d.face, false, true)}
-    <span class="lbl">회귀 전에 잘하던 것</span>
+    ${d.know==='0' ? '' : `<span class="lbl">회귀 전에 잘하던 것</span>
     <div class="three">${Object.entries(FOCUS).map(([k,[t,sub,st]]) => seg('focus', k, t, ST[st]+' 성장 빠름')).join('')}</div>
-    <p class="small muted">${FOCUS[d.focus][1]}. 다른 인물들은 역사 속 수명대로 세상을 떠나지만, 그대의 기억으로 그 운명을 바꿀 수 있다.</p>
+    <p class="small muted">${FOCUS[d.focus][1]}. 다른 인물들은 역사 속 수명대로 세상을 떠나지만, 그대의 기억으로 그 운명을 바꿀 수 있다.</p>`}
     <button class="btn" id="rgGo" ${d.role==='ruler' && !cities.length ? 'disabled' : ''}>난세로 들어간다</button>
   </div>`;
 }

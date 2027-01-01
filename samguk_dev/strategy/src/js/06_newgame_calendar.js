@@ -59,11 +59,13 @@ function newRegressor(o){
   setupPlayer(id);
   G.firstHist = null; G.protect = id;
   if (o.role==='ruler'){ const t = city(o.city); if (!t.owner){ createPlayerFaction(); transferCity(t, G.pfac, t.dev*800 + 2500); G.city = t.id; me().city = t.id; G.gold = 800; } }
-  G.reg = { focus:fk, hist:100, low:100, seen:{} };
+  const knows = o.know!=='0';   /* 앞일을 아는 회귀자 / 모르는 보통 사람(정사의 부름이 켜진다) */
+  G.reg = knows ? { focus:fk, hist:100, low:100, seen:{} } : null;
   const yName = { 184:'중평 원년', 190:'초평 원년', 196:'건안 원년', 200:'건안 5년', 207:'건안 12년', 219:'건안 24년', 228:'태화 2년' }[sc] || '';
   G.ev = null;
-  news(`눈을 뜨니 낯선 하늘이었다. ${sc}년(${yName}) ${G.month}월, ${city(G.city).n}. 밤새 펼쳐 두었던 그 이야기 속이다.`, true, true);
-  news(`그대는 앞일을 안다. 다만 역사를 바꿀수록 그 기억은 흐려질 것이다.`, true, true);
+  if (!knows) news(`${sc}년(${yName}) ${G.month}월, ${city(G.city).n}. 이름 없는 젊은이 ${J(me().n,'이')} 난세에 첫발을 내디뎠다.`, true, true);
+  else news(`눈을 뜨니 낯선 하늘이었다. ${sc}년(${yName}) ${G.month}월, ${city(G.city).n}. 밤새 펼쳐 두었던 그 이야기 속이다.`, true, true);
+  if (knows) news(`그대는 앞일을 안다. 다만 역사를 바꿀수록 그 기억은 흐려질 것이다.`, true, true);
   G.mnews = [];
   startMonth(true);
 }

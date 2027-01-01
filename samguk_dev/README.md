@@ -322,3 +322,4 @@ python3 -m http.server 8766 --directory /home/claude/cheonha  # 그다음 /samgu
 - **17c_player_rank.js**: `PlayerRank`(G.rank 0~5 는 그대로, 한 계급 = 5/12. 이름은 NRANKS 13단계. 승진 = 1년 + 공적 + 신뢰), `Revolt`(지금 있는 주공의 성을 빼앗아 독립), `Militia`(재야 병력 한도 5,000 → 군영 10번까지 +2,500).
 - 첫 화면: 장수로 시작은 섬길 주군을 고른다(`QuickStart.lords`), 「직접 고르기」를 크게.
 - 규칙이 바뀌어 `qa/golden.json` 을 새로 저장.
+- 「바로 시작」은 앞일을 모르는 평범한 사람(`know:'0'` → G.reg 없음 → 정사의 부름이 켜짐). 회귀자는 직접 고르기 › 나만의 인물에서 고른다. 직접 고르기는 첫 화면에서 스크롤 없이 보이게 둔다(사장님 지시).
