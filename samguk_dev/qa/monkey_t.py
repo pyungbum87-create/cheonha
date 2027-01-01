@@ -6,7 +6,7 @@ STEP="""()=>{const top=[...document.querySelectorAll('.sheet-bg')].pop()||docume
  const SKIP=/처음 화면으로|모든 기록|파일로|불러오기|공유|생을 마|실시간 전투|실시간 수군전|하야|나라를 넘/;let L=[...document.querySelectorAll('button,#tkBox,summary')].filter(b=>vis(b)&&!SKIP.test(b.textContent)&&!['mTitle','sReset'].includes(b.id));
  const txt=document.body.innerText.match(/.{0,30}(undefined|NaN|\\[object|\\$\\{).{0,30}/);const G=D.G;
  if(!L.length)return {none:1,ph:G&&G.phase,txt:txt&&txt[0],html:document.body.innerText.slice(0,160)};
- const b=L[Math.random()*L.length|0],t=(b.id?'#'+b.id+' ':'')+b.textContent.trim().replace(/\\s+/g,' ').slice(0,40);b.click();return {t,ph:G&&G.phase,ym:G&&G.year+'.'+G.month,txt:txt&&txt[0]};}"""
+ const nx=L.find(b=>b.id==='nextBtn'),b=nx&&Math.random()<.35?nx:L[Math.random()*L.length|0],t=(b.id?'#'+b.id+' ':'')+b.textContent.trim().replace(/\\s+/g,' ').slice(0,40);b.click();return {t,ph:G&&G.phase,ym:G&&G.year+'.'+G.month,txt:txt&&txt[0]};}"""
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch();seen=set()

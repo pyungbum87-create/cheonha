@@ -23,9 +23,8 @@ const ELITE = {
 /** 말을 타는 부대: 값 배율·유지비 */
 const MOUNT = new Set(Object.keys(CORPS_V).filter(k => ['cav'].includes(CORPS_V[k]))), COSTLY = new Set([...MOUNT, 'xiang']);
 const ELITE_TIER = [['일반병', 0, 0], ['정예군', 600, 1], ['이름난 정예', 1500, 3], ['친위군', 3000, 6]];   /* 이름, 금, 필요한 성 */
-/** 병종 그림이 따로 없는 부대는 비슷한 그림을 쓴다 */
-const CORPS_PIC = { hosa:'daji', danyang:'shanyue', chinwi:'baier', zhishu:'spear' };
-const corpsPic = k => `art/u_${CORPS_PIC[k] || k}.webp`;
+/** 병종 그림: 한 명씩 그려 samguk_dev/unit_card.py 로 합친다 */
+const corpsPic = k => `art/u_${k}.webp`;
 
 /* ---------------- 기병 ----------------
    말은 북쪽에서 난다. 성마다 그 땅의 기병 비율을 정하고, 군대의 기병 비율 = 출발한 성 절반 + 나라 평균 절반.

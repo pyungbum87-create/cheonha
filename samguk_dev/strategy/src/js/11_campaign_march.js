@@ -363,7 +363,7 @@ function disband(a, cid){
   const c = cid ? city(cid) : null, ok = c && c.owner===a.fac;
   for (const g of a.gens){ const p = person(g); if (!p) continue; p.army = null;
     if (p.id===G.pid) continue;
-    if (ok) p.city = cid; else { const cap = capitalOf(p.fac); if (cap) p.city = cap; else p.fac = 'free'; } }
+    if (ok) p.city = cid; else { const cap = capitalOf(p.fac); if (cap) p.city = cap; else if (fac(p.fac).ruler!==p.id) p.fac = 'free'; } }
   let n = a.troops;
   if (a.player){
     G.inArmy = null; me().army = null;

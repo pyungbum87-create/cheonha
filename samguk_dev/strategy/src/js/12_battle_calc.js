@@ -267,7 +267,7 @@ function transferCity(t, nf, troops, ff, peace){
     // 이웃한 우리 성으로 물러난다. 없으면 군주와 충성스러운 장수는 가장 가까운 우리 성까지 돌아간다
     let dest = t.adj.map(city).find(c => c.owner===of);
     if (!dest && (fac(of) && fac(of).ruler===p.id || (p.loy??70) >= 50 || CoreLoyal.is(p))) dest = citiesOf(of).sort((a,b) => dist(a.id, t.id)-dist(b.id, t.id))[0];
-    if (dest) p.city = dest.id; else p.fac = 'free';
+    if (dest) p.city = dest.id; else if (!(citiesOf(of).length===0 && fac(of).alive && fac(of).ruler===p.id)) p.fac = 'free';   /* 땅은 잃었어도 군대가 남았으면 군주는 재야가 아니다. 나라가 망하면 destroyFaction 이 거둔다 */
   }
   if (of && G.pfac && of===G.pfac && G.city===t.id && !G.inArmy){
     const dest = t.adj.map(city).find(c => c.owner===of) || citiesOf(of)[0];
