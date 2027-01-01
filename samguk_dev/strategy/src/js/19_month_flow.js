@@ -69,7 +69,7 @@ function startMonth(first){
   if (G.over) return endGame();
   if (G.dead){ G.phase = 'succession'; return; }
   const forced = EVENTS.some(e => e.forced && !(G.done[e.id] && !e.rep) && roleOk(e) && e.forced());
-  if (!first && (forced || (Math.random() < .3 && mi()-G.lastEvent >= 2))){ if (pickEvent()){ G.lastEvent = mi(); return; } }
+  if (!first && (forced || EvMemo.due() || (Math.random() < .5 && mi()-G.lastEvent >= 1))){ if (pickEvent()){ G.lastEvent = mi(); return; } }
   G.phase = 'act'; dataClean();
   if (G.role==='officer' && !G.dirOfferAt && lordOf()){ G.dirOffer = dirOffers(); G.dirOfferAt = mi(); G.dirSeen = 0; }
   queueCouncil(); TalentHunt.month();
@@ -112,7 +112,7 @@ function endMonth(){
   const _sp = spList().length && ageOf(me())<56 && G.kids.length<8 && Math.random()<.028*Math.min(2, 1+(spList().length-1)*.6) ? pick(spList()) : null;
   if (_sp){ const k = makeKid(_sp); G.kids.push(k); news(`${k.sex==='남'?'아들':'딸'} ${J(k.n,'이')} 태어났다.`, true, true); }
   if (G.role==='officer' && G.mission) evalMission();
-  PlayerRank.month();
+  PlayerRank.month(); SmallDay.month(); Match.month();
   dirMonth(); sqCheck(true); relMonth(); xpMonth(); hpMonth();
   calendar(false);
   if (G.pfac && TribeCity.held(G.pfac)>=UNIFY_N && !(G.scen===184 && !G.flags.era190)) G.over = { kind:'unify' };

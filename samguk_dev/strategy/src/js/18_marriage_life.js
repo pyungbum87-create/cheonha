@@ -1,3 +1,5 @@
+/** 사돈이 된 우리 장수는 한 집안이 된다 */
+function bindInlaw(p){ p.inlaw = 1; p.loy = 100; }
 /* 2026-12-07 명문가 혼담 (사장님 "영향력 있는 가문과의 결혼은 최소 20~30%는 권유"): 실제 후한 말 명문 가문. 지역은 전략 지도 RT.region 기준.
    혼담은 자격이 되면(부인 자리 남음·17~50세) 4~8달마다 한 번 들어온다(1년에 약 두 번). 받아들이면 그 가문 장수들과 인연이 깊어진다 */
 const CLANS = [
@@ -378,7 +380,7 @@ const ACT = {
     }
     if (target.startsWith('p:')){
       const p = person(target.slice(2)); if (!p || !active(p) || p.fac!==G.pfac || !spend(0)) return;
-      k.out = p.id; k.outN = p.n; if (G.heir===k.id) G.heir = null; p.inlaw = 1; p.loy = 100; addBond(p.id, 25);
+      k.out = p.id; k.outN = p.n; if (G.heir===k.id) G.heir = null; bindInlaw(p); addBond(p.id, 25);
       toast(`${J(k.n,'이')} ${p.n}의 가문과 혼인했다. ${p.n}은(는) 이제 한 집안이다.`, [['인척 장수',true],[`${p.n} 인연 +25`,true]]); news(`${me().n}의 ${k.sex==='여'?'딸':'아들'} ${J(k.n,'이')} ${p.n}의 가문과 혼인했다.`, true, true);
     }
   },

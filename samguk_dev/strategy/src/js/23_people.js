@@ -299,9 +299,9 @@ function viewFamily(){
     return `<div class="prow" style="flex-wrap:wrap">${kp(k,40)}<span class="nm">${esc(k.n)} ${G.heir===k.id?'<span class="badge">후계</span>':''}${k.momN?`<br><span class="small muted">모 ${esc(k.momN)}</span>`:''}</span>
       <span class="mini">${k.sex} · ${a}세<br>무${SV(kidStat(k,'m'))} 지${SV(kidStat(k,'i'))} 용${SV(kidStat(k,'l'))} 인${SV(kidStat(k,'c'))} <span class="muted">(잠재 ${SV(k.st.m)}/${SV(k.st.i)}/${SV(k.st.l)}/${SV(k.st.c)})</span></span>
       <div class="row wrap" style="width:100%;gap:5px">${ft}${a>=5&&a<=16 ? ['m','i','l','c'].map(s=>`<button class="ghost" data-act="educate" data-arg="${k.id}" data-arg2="${s}" ${canEdu?'':'disabled'}>${ST[s]} 교육</button>`).join('') : ''}
-      ${adult && !k.pid && !k.out && !k.dead ? `<button class="ghost" data-act="enlist" data-arg="${k.id}" ${G.ap>0&&G.pfac?'':'disabled'}>장수로 출사</button><button class="ghost" data-sheet="kidmarry" data-arg="${k.id}">혼인 맺기</button>` : ''}
+      ${adult && !k.pid && !k.out && !k.dead ? `<button class="ghost" data-act="enlist" data-arg="${k.id}" ${G.ap>0&&G.pfac?'':'disabled'}>장수로 출사</button>${k.wed ? '' : `<button class="ghost" data-sheet="kidmarry" data-arg="${k.id}">혼인 맺기</button>`}` : ''}
       ${G.heir!==k.id && adult && !k.out && !k.dead ? `<button class="ghost" data-heir="${k.id}">후계로 지정</button>` : ''}
-      ${k.pid && !k.dead ? `<span class="badge">장수${person(k.pid) && person(k.pid).army ? ' · 출정 중' : ''}</span>` : ''}${k.out && k.left ? `<span class="badge">어머니를 따라감${k.pid?' · 장수':''}</span>` : k.out ? `<span class="badge">${esc(k.outN||'')} 가문과 혼인</span>` : ''}${k.dead ? `<span class="badge" style="background:#8a2a22">${k.dead}년 전사</span>` : ''}</div></div>`;
+      ${k.pid && !k.dead ? `<span class="badge">장수${person(k.pid) && person(k.pid).army ? ' · 출정 중' : ''}</span>` : ''}${Match.badge(k)}${k.out && k.left ? `<span class="badge">어머니를 따라감${k.pid?' · 장수':''}</span>` : k.out ? `<span class="badge">${esc(k.outN||'')} 가문과 혼인</span>` : ''}${k.dead ? `<span class="badge" style="background:#8a2a22">${k.dead}년 전사</span>` : ''}</div></div>`;
   }).join('');
   const canWed = spList().length<MAXSP();
   const matches = !canWed ? [] : mates().filter(p => bond(p.id)>=50 && !p.fam && !isInlawId(p.id) && ageOf(p)>=30).sort((a,b)=>bond(b.id)-bond(a.id)).slice(0,4);

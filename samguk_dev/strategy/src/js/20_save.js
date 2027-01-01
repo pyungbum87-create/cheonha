@@ -190,18 +190,17 @@ const EVENTS = [
     { t:'한낱 서생일 뿐이다', ok:{ msg:'그대는 발길을 돌렸다.' } }] }
 ];
 const EV_LB = { hduel:'결투', frbreak:'돌파', frduel:'도전', histfate:'운명', quiet:'휴식', book:'병법', plague:'역병', hermit:'은자', horse:'명마', drink:'술', sworn:'결의', rival:'다툼', marry:'혼담', kid:'자식', sick:'병상', teach:'제자', feast:'연회', slander:'모함', bribe:'밀사', campaign:'출정', gift:'하사', famine:'흉년', envoy:'사신', talent:'인재', revolt:'민란', bigfeast:'연회', emperor:'칭제', rwork:'유랑', rinvite:'초빙', desert:'탈영', engine:'병기', nightraid:'야습', rescue:'구원', spy:'첩보', peace:'화친', purge:'숙청', newlord:'주군', guandu:'관도', chibi:'적벽', samgo:'와룡' };
-for (const e of EVENTS) e.s = EV_LB[e.id] || e.t.replace(/[^가-힣]/g, '').slice(0, 2);
-
-const EVM = {}; EVENTS.forEach(e => EVM[e.id] = e);
+const EVM = {};   /* 사건 표는 20b_month_events.js 끝에서 채운다 */
 const roleOk = e => !e.r || (e.r==='o' && G.role==='officer') || (e.r==='r' && G.role==='ruler') || (e.r==='n' && G.role==='ronin');
 
 function pickEvent(){
-  let ev = EVENTS.find(e => e.forced && !(G.done[e.id] && !e.rep) && roleOk(e) && e.forced());
-  const ctx = {};
+  const late = EvMemo.take();
+  let ev = late ? late[0] : EVENTS.find(e => e.forced && !(G.done[e.id] && !e.rep) && roleOk(e) && e.forced());
+  const ctx = late ? late[1] : {};
   if (!ev){
     const pool = [];
     for (const e of EVENTS){
-      if (e.forced || G.recent.includes(e.id) || (e.once && G.done[e.id]) || !roleOk(e)) continue;
+      if (e.forced || e.sequel || G.recent.includes(e.id) || (e.once && G.done[e.id]) || !roleOk(e)) continue;
       if (e.cond && !e.cond()) continue;
       const c = {};
       if (e.npc){ c.npc = e.npc(); if (!c.npc) continue; }
@@ -211,14 +210,14 @@ function pickEvent(){
       pool.push([e, c]);
     }
     if (!pool.length) return false;
-    let tot = pool.reduce((a,[e])=>a+(e.w||1),0)*Math.random();
+    let tot = pool.reduce((a,[e])=>a+EvMemo.weight(e),0)*Math.random();
     let pr = pool[pool.length-1];
-    for (const p of pool){ if ((tot -= (p[0].w||1)) <= 0){ pr = p; break; } }
+    for (const p of pool){ if ((tot -= EvMemo.weight(p[0])) <= 0){ pr = p; break; } }
     ev = pr[0]; Object.assign(ctx, pr[1]);
   }
   if (ev.once || (ev.forced && !ev.rep)) G.done[ev.id] = 1;
   if (ev.id==='newlord') G.flags.lordDied = 0;
-  G.recent.push(ev.id); if (G.recent.length>6) G.recent.shift();
+  G.recent.push(ev.id); if (G.recent.length>12) G.recent.shift(); EvMemo.saw(ev);
   G.ev = { id:ev.id, ...ctx };
   if (ev.id==='marry'){ G.ev.clan = Clan.pick(); G.nobleNext = mi() + ri(4, 8); } /* 다음 혼담은 4~8달 뒤 */
   G.ev.text = ev.x();
@@ -235,6 +234,7 @@ function applyEff(e){
   let extra = '';
   for (const k of Object.keys(e)){
     let v = e[k];
+    if (EV_FX[k]){ chips.push(...EV_FX[k](v)); continue; }
     switch (k){
       case 'mer': G.merit = Math.max(0, G.merit+v); add('공적', v); break;
       case 'frb': { const o = G.frBreakOffer; G.frBreakOffer = null; const F = o && frontsOf(G.pfac).find(x => x.id===o.front); if (!F) break; const S = frState(F.id);

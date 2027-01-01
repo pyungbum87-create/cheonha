@@ -8,6 +8,6 @@ npx esbuild source/js/main.js --bundle --format=iife --minify --charset=utf8 --o
 python3 - <<'P'
 import re,hashlib
 h=open('source/index.html').read();v=hashlib.md5(open('../../samguk/field/field.min.js','rb').read()).hexdigest()[:8]
-h=re.sub(r'<script type="importmap">[\s\S]*?<script type="module"[^>]*></script>',f'<script src="field.min.js?v={v}"></script>',h);open('../../samguk/field/index.html','w').write(h)
+h=re.sub(r'<script type="importmap">[\s\S]*?<script type="module"[^>]*></script>',f'<script src="field.min.js?v={v}"></script>',h);F=''.join(re.findall(r'@font-face\{[^}]*\}',open('../../samguk/index.html').read())).replace('url(fonts/','url(../fonts/');h=h.replace('/*FONTS*/',F);open('../../samguk/field/index.html','w').write(h)
 P
 du -sh $OUT

@@ -159,6 +159,14 @@ body.ext #title{display:none}#opts{display:flex;gap:8px;flex-wrap:wrap;align-ite
 @media(max-height:480px){#talk{padding:8px 12px}#talk p{font-size:15px;line-height:1.45}#talk .portrait{width:58px}#talk.voice{top:92px}.picks{margin-top:6px}}
 #labels q{quotes:none;margin-left:5px;font-size:12px;font-weight:600;opacity:.8}#labels q::before,#labels q::after{content:''}#labels s{text-decoration:none;margin-left:4px;padding:0 4px;border-radius:3px;background:#7a5312;color:#ffe9b0;font-size:11px;font-weight:600}#labels .lb>div{border-left:5px solid var(--a)}#labels .e>div{border-left-color:var(--b)}
 #cards button>i{font-style:normal;display:block;font-size:12px;line-height:1.15;white-space:nowrap;overflow:hidden}
+/*FONTS*/
+:root{--paper:#faf1dc;--ink:#2b2621;--han:"Gowun Batang","Noto Serif KR",Batang,serif;--myo:"Gowun Batang","Noto Serif KR",Batang,serif}
+h1,h2,h3{font-weight:700;letter-spacing:.01em}body,button,small,#labels,#cards b,#top .n small{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#acts button,#plan .row button,#start,#tip button,#bar button,#views button{border-radius:5px}#acts button{border:1px solid #a08a62;background:#faf1dc;color:#352b22;box-shadow:0 2px 0 #ccb994,inset 0 1px 0 #ffffff80}#acts b{font-family:var(--myo);font-size:17px}
+#acts .plan{background:#3b342c;color:#fff6e4;border-color:#171310;box-shadow:0 2px 0 #171310,inset 0 0 0 3px #3b342c,inset 0 0 0 4px #c5a05a55}#acts .atk{background:#992f23;border-color:#69251b;box-shadow:0 2px 0 #622018}#acts button.on{box-shadow:0 2px 0 #866323,inset 0 0 0 2px #e0b85f}
+@keyframes call{50%{background:#5b5042}}#acts button:not(:disabled):active,#start:active{transform:translateY(2px);filter:brightness(.93)}#acts button:disabled{background:#e4ddcf;color:#756d62;border-color:#c4baa8;box-shadow:none;opacity:1}
+#cards button{border-radius:4px;border-color:#a08a62}#labels .lb>div{border-radius:3px}#now{border-radius:5px}
+#start{background:#992f23;border:1px solid #69251b;box-shadow:0 2px 0 #622018,inset 0 0 0 3px #992f23,inset 0 0 0 4px #dcad7b88;font-family:var(--myo);font-weight:700}
 </style>
 <script type="importmap">{"imports":{"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
 <script type="module" src="./js/main.js"></script>
