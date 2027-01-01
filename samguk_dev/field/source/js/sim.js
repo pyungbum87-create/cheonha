@@ -175,7 +175,7 @@ export class Unit{
   constructor(def,general,side,x,z,density=1){
     const base=TYPES[def.type];
     const t=def.size?{...base,size:def.size,files:Math.ceil(Math.sqrt(def.size*2))}:def.k?{...base,size:Math.round(base.size*def.k),files:Math.round(base.files*Math.sqrt(def.k))}:base;
-    this.scale=def.size?1:def.heads||MEN_PER_FIGURE;this.look=lookOf(def.type,def.look||def.name);this.elite=def.atk||1;
+    this.scale=def.size?1:def.heads||MEN_PER_FIGURE;this.look=lookOf(def.type,def.look||def.name);this.elite=def.atk||1;this.corp=def.corp||'';
     Object.assign(this,ARMS[def.type],{id:def.id||def.name,name:def.name,kind:def.type,type:t,general,side,x,z,h:side.face,want:side.face});
     this.ratio=1/density;this.files=Math.round(t.files*Math.sqrt(density));this.sp=t.sp/Math.sqrt(density)*(density<1?.92:1);
     this.n=this.start=Math.round(t.size*density);

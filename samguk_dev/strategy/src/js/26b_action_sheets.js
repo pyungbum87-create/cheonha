@@ -42,7 +42,7 @@ function warSheet(tid){
         <span class="small muted">${est && est.p ? `군량이 버티는 ${food}개월 안에 함락할 확률 · 평균 ${est.m.toFixed(1)}개월 · ` : vis ? `군량 ${food}개월 안에는 어렵다 · ` : '정찰하면 함락 확률을 볼 수 있다 · '}${arrive}개월 뒤 도착 · 군량 금 ${fmt(cost)} (보유 ${fmt(G.gold)}) · 행동력 1</span><span class="tiny muted">적 원군·계략·전술은 계산에 없다. 내응과 매복, 직접 지휘로 확률을 끌어올릴 수 있다.</span></div>
       <button class="btn fac" id="goWar" ${total>=500 && G.gold>=cost && G.ap>0 ? '' : 'disabled'}>출진</button><button class="btn2" data-close>닫기</button>`;
     box.querySelectorAll('[data-pct]').forEach(b => b.onclick = () => { const p = plan[b.dataset.src]; p.pct = +b.dataset.pct; if (p.pct && !p.gens.length){ const g = avail(city(b.dataset.src)).find(x => x.id!==G.pid) || avail(city(b.dataset.src))[0]; if (g) p.gens = [g.id]; } draw(); });
-    box.querySelectorAll('[data-gen]').forEach(b => b.onclick = () => { const p = plan[b.dataset.src], id = b.dataset.gen, k = p.gens.indexOf(id); if (k>=0) p.gens.splice(k,1); else if (p.gens.length<5){ if (id===G.pid) p.gens.unshift(id); else p.gens.push(id); } draw(); });
+    box.querySelectorAll('[data-gen]').forEach(b => b.onclick = () => { const p = plan[b.dataset.src], id = b.dataset.gen, k = p.gens.indexOf(id); if (k>=0) p.gens.splice(k,1); else if (p.gens.length<LEAD_MAX){ if (id===G.pid) p.gens.unshift(id); else p.gens.push(id); } draw(); });
     box.querySelectorAll('[data-food]').forEach(b => b.onclick = () => { food = +b.dataset.food; draw(); });
     box.querySelector('#goWar').onclick = () => { bg.remove(); G.panel = false; doAct('war', tid, srcs.map(s => ({ from:s.id, pct:plan[s.id].pct, gens:plan[s.id].gens })), food); };
     box.querySelectorAll('[data-close]').forEach(x => x.onclick = () => bg.remove());
@@ -54,7 +54,7 @@ function campaignSheet(tid){
   const pass = G.campaign && G.campaign.target===tid && G.campaign.until>=mi() && !G.campaign.used;
   const sup = pass ? Math.min(G.campaign.support, Math.max(0, c.troops-800)) : 0;
   const cands = peopleIn(G.city, G.pfac).filter(p => pass || bond(p.id)>=40);
-  const maxD = pass ? G.campaign.deps : 2;
+  const maxD = pass ? LEAD_MAX - 1 : 4;
   let deps = cands.slice(0, maxD).map(p=>p.id), food = 6;
   const bg = sheet(''); const box = bg.querySelector('.sheet');
   const draw = () => {
@@ -63,7 +63,7 @@ function campaignSheet(tid){
     box.innerHTML = `<div class="row between"><h3>${t.n} 공략</h3><span class="chip gold">${TERR_INFO[TERRAIN[tid]][0]}</span></div>
       <div class="kv"><div><span>수비</span><b>${vis?fmt(t.troops):'?'}</b></div><div><span>성벽</span><b>${vis?t.wall:'?'}</b></div><div><span>수비 장수</span><b style="font-size:13px">${dg?esc(dg.n):vis?'없음':'?'}</b></div><div><span>거리</span><b>${travel(G.city,tid)}개월</b></div></div>
       ${pass ? `<div class="card" style="background:#fff6dd"><b>주공의 허가</b><span class="small">지원군 ${fmt(sup)} · 부장 ${maxD}명 · 군량 무상</span></div>`
-        : `<div class="card"><span class="small">주공의 허가 없이 내 병력만으로 칠 수도 있다. 허가를 받으면 지원군 ${fmt(supportAmt())}과 부장 셋이 붙는다.</span><button class="btn2" id="req" ${G.ap>0?'':'disabled'}>주공께 지원 요청 (인망 ${Math.round(check('c', 55 - Math.round(G.trust/10))*100)}%)</button></div>`}
+        : `<div class="card"><span class="small">주공의 허가 없이 내 병력만으로 칠 수도 있다. 허가를 받으면 지원군 ${fmt(supportAmt())}과 부장 일곱까지 데려간다.</span><button class="btn2" id="req" ${G.ap>0?'':'disabled'}>주공께 지원 요청 (인망 ${Math.round(check('c', 55 - Math.round(G.trust/10))*100)}%)</button></div>`}
       <span class="lbl">부장 (최대 ${maxD}명${pass?'':' · 인연 40 이상'})</span>
       <div class="row wrap" style="gap:5px">${cands.length ? cands.map(p => `<button class="ghost row" style="gap:5px;padding:3px 9px 3px 3px;${deps.includes(p.id)?'background:var(--ink);color:#f6eedc;border-color:var(--ink)':''}" data-dep="${p.id}">${pp(p,22)}${esc(p.n)} <span class="tiny" style="opacity:.7">용${SV(p.l)}</span></button>`).join('') : '<span class="small muted">함께 갈 장수가 없다.</span>'}</div>
       ${pass ? '' : `<div class="row between"><span class="lbl">군량</span><div class="seg" style="width:60%">${[3,6,9].map(v=>`<button data-food="${v}" aria-pressed="${food===v}">${v}개월</button>`).join('')}</div></div>`}
@@ -380,7 +380,6 @@ function bind(){
   on('#autoB', () => { autoBattle(); save(); render(); });
   on('#sortieB', () => { Sortie.go(G.battle); save(); render(); });
   on('#rtB', () => RT.open());
-  on('#duelRt', () => RT.duel());
   on('#duelNow', () => RT.duelNow());
   on('#blockade', () => { blockade(); save(); render(); });
   on('#retreat', () => { retreat(); save(); render(); });
@@ -395,7 +394,6 @@ function bind(){
   on('#adOffer', () => adOfferClaim());
   on('[data-adq]', () => adAsk());
   on('#bRally', () => adRallyClaim());
-  on('[data-melee]', () => openMeleePick());
   on('[data-tht]', b => { G.thTab = b.dataset.tht; render(); });
   on('[data-inv]', b => { const F = frontsOf(G.pfac).find(f => f.id===G.thSel) || frontsOf(G.pfac).filter(f => f.ef===G.thEf).sort((a, b2) => Math.abs(frState(b2.id).p) - Math.abs(frState(a.id).p))[0]; if (F){ frInvest(F.id, b.dataset.inv); save(); render(); } });
   on('[data-deps]', b => openDepPick(b.dataset.deps));
@@ -433,7 +431,7 @@ const cl01 = v => Math.max(0, Math.min(1, v));
 function makeAnim(kind, B, before){
   const mine = B[B.ps], foe = B.ps==='att' ? B.def : B.att, fp = foe.gid && person(foe.gid);
   const A = { kind, myName:mine.name, foeName:foe.name, myCol:facColor(mine.fid), foeCol:facColor(foe.fid),
-    myLook: lookOf(me()), foeLook: fp ? lookOf(fp) : DEFAULT_LOOK, myBody: RT.body(G.pid) || 'gkang', foeBody: RT.body(foe.gid) || 'gmuk', myRider: riderOf(me()), foeRider: fp ? riderOf(fp) : null, myAge: ageOf(me()), foeAge: fp ? ageOf(fp) : 35,
+    myLook: lookOf(me()), foeLook: fp ? lookOf(fp) : DEFAULT_LOOK, myBody: RT.body(G.pid) || 'gkang', foeBody: RT.body(foe.gid) || 'gmuk', myGen: FieldMarch.look(me()), foeGen: FieldMarch.look(foe.gid ? person(foe.gid) : { id:foe.name }), myRider: riderOf(me()), foeRider: fp ? riderOf(fp) : null, myAge: ageOf(me()), foeAge: fp ? ageOf(fp) : 35,
     myFemale: !!me().female, foeFemale: !!(fp && fp.female), terr: TERRAIN[B.to] || 'plain',
     castle: isSiege(B) ? (B.ps==='def' ? 'L' : 'R') : null, wall: isSiege(B) ? city(B.to).wall : 0,
     view: isSiege(B) ? (B.ps==='def' ? 'wall' : 'assault') : null, plan: B.plan && B.round===2 ? B.plan.k : (B.plan && ['rams','rain','oil','starve'].includes(B.plan.k) ? B.plan.k : ''), ok: B.plan ? B.plan.ok : null, grainLow: isSiege(B) && grainOf(city(B.to)) <= 1, myU: mine.u, foeU: foe.u, seed: (B.round||1) + B.to };
@@ -477,7 +475,7 @@ function cineDuel(pa, pb, win, title){
   const bg = sheet(`<div class="cu-head"><h3>${esc(title || '일기토')}</h3><button class="icon" data-close aria-label="닫기">✕</button></div><div class="stage px"><canvas id="ccv" width="${VW}" height="${VH}" aria-label="일기토 장면"></canvas><div class="pxcap" id="pxCap"></div><div class="pxcut none" id="pxCut"></div><div class="pxbig" id="pxBig"></div></div><p class="small" style="text-align:center;margin:8px 0 0"><b>${esc(pa.n)}</b> (무 ${SV(pa.m)}) 대 <b>${esc(pb.n)}</b> (무 ${SV(pb.m)})</p>`);
   const cv = bg.querySelector('#ccv'), ctx = cv.getContext('2d');
   const rounds = win ? [{ k:'d', mh:92, fh:88 }, { k:'w', mh:86, fh:52 }, { k:'l', mh:64, fh:46 }, { k:'w', mh:60, fh:0 }] : [{ k:'d', mh:90, fh:92 }, { k:'l', mh:55, fh:88 }, { k:'w', mh:50, fh:66 }, { k:'l', mh:0, fh:60 }];
-  const A = { kind:'duel', myName:pa.n, foeName:pb.n, myCol:facColor(pa.fac), foeCol:facColor(pb.fac), myLook:lookOf(pa), foeLook:lookOf(pb), myBody: RT.body(pa.id) || 'gkang', foeBody: RT.body(pb.id) || 'gmuk', myRider:riderOf(pa), foeRider:riderOf(pb), myAge:ageOf(pa), foeAge:ageOf(pb), myFemale:!!pa.female, foeFemale:!!pb.female, terr:'plain', castle:null, seed:pa.id + pb.id, rounds, hp0:[100, 100], win:!!win, cap:false, draw:false };
+  const A = { kind:'duel', myName:pa.n, foeName:pb.n, myCol:facColor(pa.fac), foeCol:facColor(pb.fac), myLook:lookOf(pa), foeLook:lookOf(pb), myBody: RT.body(pa.id) || 'gkang', foeBody: RT.body(pb.id) || 'gmuk', myGen: FieldMarch.look(pa), foeGen: FieldMarch.look(pb), myRider:riderOf(pa), foeRider:riderOf(pb), myAge:ageOf(pa), foeAge:ageOf(pb), myFemale:!!pa.female, foeFemale:!!pb.female, terr:'plain', castle:null, seed:pa.id + pb.id, rounds, hp0:[100, 100], win:!!win, cap:false, draw:false };
   // 먼저 두 장수의 얼굴을 보여 준 뒤에 싸움이 시작된다
   const st = bg.querySelector('.stage'), vs = document.createElement('div'); vs.className = 'cinevs';
   vs.innerHTML = `<div class="cv-p l">${pp(pa, 104)}<b>${esc(pa.n)}</b><small>무력 ${SV(pa.m)}</small><em>"${esc(pick(['내가 상대해 주마!', '그 목은 내 것이다.', '오래 기다렸다.']))}"</em></div><span class="cv-x">대</span><div class="cv-p r">${pp(pb, 104)}<b>${esc(pb.n)}</b><small>무력 ${SV(pb.m)}</small><em>"${esc(pick(['나와 겨룰 자 없느냐!', '덤벼라, 애송이!', '이 창을 받아 보아라!']))}"</em></div><small class="cv-tap">누르면 시작</small>`;
@@ -513,7 +511,7 @@ function runDuelCv(){
   if (dcv) cancelAnimationFrame(dcv.raf);
   const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
   const foe = ds.foeInfo || (B.ps==='att' ? B.def : B.att), fp = foe.gid && person(foe.gid);
-  const base = { kind:'duel', live:true, myName: me().n, foeName: foe.name, myCol: facColor(me().fac), foeCol: facColor(foe.fid), terr: TERRAIN[B.to] || 'plain', castle:null, seed: (B.round||1) + B.to, myBody: RT.body(G.pid) || 'gkang', foeBody: RT.body(foe.gid) || 'gmuk', myRider: riderOf(me()), foeRider: fp ? riderOf(fp) : null };
+  const base = { kind:'duel', live:true, myName: me().n, foeName: foe.name, myCol: facColor(me().fac), foeCol: facColor(foe.fid), terr: TERRAIN[B.to] || 'plain', castle:null, seed: (B.round||1) + B.to, myBody: RT.body(G.pid) || 'gkang', foeBody: RT.body(foe.gid) || 'gmuk', myGen: FieldMarch.look(me()), foeGen: FieldMarch.look(foe.gid ? person(foe.gid) : { id:foe.name }), myRider: riderOf(me()), foeRider: fp ? riderOf(fp) : null };
   const st = dcv = { cv, raf:0, key:null, draw:null, t0: performance.now(), hitAt:0 };
   const frame = now => {
     if (dcv!==st || !document.body.contains(cv)) return;

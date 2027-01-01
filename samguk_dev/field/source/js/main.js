@@ -11,7 +11,7 @@ import {loadSprites} from './sprites.js';
 import {BATTLES,ROSTER,GENERALS,FORMATIONS,HILL,DUTIES,MENTALITY,SHOUTS,TYPES,J} from './data.js';
 import {Terrain} from './terrain.js';
 import {Battle,TacticFactory} from './sim.js';
-import {Renderer,Views,IntroView} from './render.js';
+import {Renderer,Views} from './render.js';
 import {SoundPlayer} from './sound.js';
 import {$,el,num} from './dom.js';
 import {Bridge} from './bridge.js';
@@ -29,7 +29,7 @@ class PlanScreen{
     B.onpointermove=e=>{if(!drag)return;const r=B.getBoundingClientRect();drag.x=Math.max(-240,Math.min(240,((e.clientX-r.left)/r.width-.5)*600));drag.z=Math.max(65,Math.min(208,(e.clientY-r.top)/r.height*500-270));this.tokens();};
     B.onpointerup=B.onpointercancel=()=>drag=null;}
   open(def){
-    this.def=def;this.sea=def.id==="fleet";this.mental='even';this.form='line';this.team=ROSTER.map((r,i)=>({...r,name:def.id==="fleet"?FLEET[i]:r.name,general:captain(def,r.id),...(def.hold&&r.id==='v'?{type:'bow',duty:'shoot',name:'성벽 궁병'}:{}),...(def.hold&&['l','r'].includes(r.id)?{duty:'hold'}:{}),...(def.own?.k?{k:def.own.k*(def.own.size?.(r.type==='foot'&&def.hold&&r.id==='v'?'bow':r.type)??1),heads:def.own.heads}:{}),...(def.own?.elite?.at===r.id?{name:def.own.elite.name,look:r.name,atk:def.own.elite.atk}:{})}));if(def.detachment)this.team=this.team.filter(u=>def.detachment.includes(u.id));if(def.id==='spar')this.team[0].name='청대';this.pick=this.team[0];this.layout('line');
+    this.def=def;this.sea=def.id==="fleet";this.mental='even';this.form='line';this.team=ROSTER.map((r,i)=>({...r,name:def.id==="fleet"?FLEET[i]:r.name,general:captain(def,r.id),...(def.hold&&r.id==='v'?{type:'bow',duty:'shoot',name:'성벽 궁병'}:{}),...(def.hold&&['l','r'].includes(r.id)?{duty:'hold'}:{}),...(def.own?.k?{k:def.own.k*(def.own.size?.(r.type==='foot'&&def.hold&&r.id==='v'?'bow':r.type)??1),heads:def.own.heads}:{}),...(def.own?.elite?.at===r.id?{corp:def.own.elite.name,atk:def.own.elite.atk}:{})}));if(def.detachment)this.team=this.team.filter(u=>def.detachment.includes(u.id));if(def.id==='spar')this.team[0].name='청대';this.pick=this.team[0];this.layout('line');
     $('pName').textContent=def.name;const heads=u=>def.size||Math.round(TYPES[u.type].size*(u.k||1)*(u.heads||10)),n=def.units.reduce((s,u)=>s+heads(u),0),m=this.team.reduce((s,u)=>s+heads(u),0);$('pInfo').textContent=`${army(def)} ${num(m)} 대 ${def.enemy} ${num(n)}`;
     $('scout').innerHTML=`${def.boss==='정류'?'':faceBy(def,def.boss)}<b>적장 ${def.boss}</b><p>${def.scout}</p>`;if(this.g.teller.active)$('scout').append(el('p','','<b>원정 효과</b> · '+this.g.teller.choice.hint));this.#map(new Terrain(def));$('plan').hidden=false;this.draw();$('plan').scrollTop=0;const L=[lord(def),...this.team.map(u=>u.general),...def.units.map(u=>u.gen)].map(g=>g.look);preload([...L,L[0]+'_hd']);}
   layout(f){this.form=f;for(const u of this.team)[u.x,u.z]=this.def.id==='spar'?[0,K.start]:FORMATIONS[f].pos[u.id];}
@@ -93,14 +93,12 @@ class Game{
   async begin(scene=false){if(this.calling)return;this.calling=true;const S=$('start'),t=S.textContent;S.textContent='장수를 부르는 중…';await loadGenerals([lord(this.plan.def),...this.plan.team.map(u=>u.general),...this.plan.def.units.map(u=>u.gen)].map(g=>g.look),lord(this.plan.def).look);S.textContent=t;this.calling=false;$('res').firstElementChild.replaceChildren();const p=this.plan;this.def=p.def;$('plan').hidden=true;$('res').hidden=true;this.follow=null;this.b=this.#make(p.def,p.team.map(u=>({...u,general:this.teller.general(u)})),p.mental);this.shot=null;this.teller.apply(this.b);this.R.load(this.b);this.hud.open(this.b);this.ext?.begun(this.b);this.b.bus.on('end',r=>this.end(r));for(const k of['heroDown','heroBack'])this.b.bus.on(k,()=>{if(!this.b.hero.active)return;this.hud.log({side:this.b.sides[1],text:'총대장이 지쳐 언덕으로 물러납니다. 잠시 치료합니다.',hot:1});this.recallHero();});
     if(scene){this.state='talk';$('cap').hidden=$('skip').hidden=true;$('hud').hidden=true;const u=this.b.units[0],v=new Views.watch(()=>this.b.drill?this.#focus():{x:u.x-8,z:u.z-u.depth/2-2,r:this.b.def.size?20:30});v.yaw=.55;v.high=.2;this.R.setView(v,0);this.snd.unlock();return;}
     if(this.journey.active)this.journey.begun();
-    const m=[this.b.startMen(0),this.b.startMen(1)],caps=[[`${army(this.def)} ${num(m[0])}`,'left:6%;top:12%'],[`${this.def.enemy} ${num(m[1])}<br>적장 ${this.def.boss}`,'right:6%;top:12%'],[`${this.def.year?this.def.year+'<br>':''}${this.def.name}`,'left:6%;top:10%']];
-    const C=$('cap');C.replaceChildren();C.hidden=false;$('skip').hidden=false;this.state='intro';this.snd.unlock();this.snd.drums();
-    this.R.setView(new IntroView(i=>{if(this.state!=='intro')return;if(i===3)return this.command();C.replaceChildren();const c=el('div','c frame',caps[i][0]);c.style.cssText=caps[i][1];C.append(c);this.snd.drum(1);if(i===2){const s=el('div','c frame','개전.');s.style.cssText='right:7%;bottom:16%;animation-delay:1.4s';C.append(s);}}),0);}
+    this.state='intro';this.snd.unlock();this.command();}   // 총대장을 비추던 개전 장면은 뺐다: 출진하면 바로 지휘
   command(){if(this.state!=='intro')return;this.state='battle';$('cap').hidden=$('skip').hidden=true;$('hud').hidden=false;this.hill=new Views.hill();if(this.b.mission)this.hill.pitch=-.48;this.map=new Views.map();if(this.b.def.size)this.map.zoom=1.25;if(this.b.drill){
       const v=new Views.watch(()=>this.#focus());v.yaw=1.12;v.high=.31;this.R.setView(v,0);
     }else{this.chosen=false;this.R.setView(this.home,1.2);}this.setSpeed(1);this.#btns();this.snd.drums();this.hud.update(true);
   }
-  setSpeed(k){this.speed=k;if(k)this.rate=k;$('pause').textContent=k?'Ⅱ':'▶';$('pause').setAttribute('aria-label',k?'일시정지':'계속');$('rate').textContent=(this.rate===.35?'느림':(this.rate||1)+'배');$('pause').classList.toggle('on',!k);}
+  setSpeed(k){this.speed=k;if(k)this.rate=k;$('pause').textContent=k?'Ⅱ':'▶';$('pause').setAttribute('aria-label',k?'일시정지':'계속');$('rate').textContent=(this.rate===.5?'느림':(this.rate||1)+'배속');$('pause').classList.toggle('on',!k);}
   // 세로 화면은 지도, 가로 화면은 언덕 1인칭이 기본(양 날개가 다 보이도록)
   get home(){return innerWidth<innerHeight?this.map:this.hill;}
   show(n){if(this.state!=='battle'&&this.state!=='end')return;this.chosen=true;if(n==='watch')this.watch(this.hud.heroSel?'hero':this.hud.sel);else this.R.setView(n==='map'?this.map:this.hill,.9);this.#btns();}

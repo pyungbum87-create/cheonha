@@ -189,7 +189,7 @@ function frBreak(F, S, ours){
     const keep = Math.max(1500, Math.round(Math.max(0, ...src.adj.map(city).filter(c => c.owner && c.owner!==G.pfac).map(c => c.troops))*.5)), n = Math.min(Math.round(src.troops*.6), src.troops - keep);
     if (n < 800){ for (const id of F.foe){ const c = city(id); c.troops = Math.round(c.troops*.8); c.grain = Math.max(0, grainOf(c) - 2); } S.p = 72; news(`${F.name}이 무너졌지만 ${src.n}을 비울 수 없어, 성을 치는 대신 적의 보급로를 끊었다.`, true, true); return; }
     src.troops -= n;
-    const gens = S.gens.filter(id => { const p = person(id); return p && active(p) && p.fac===G.pfac && !p.army; }).slice(0, 3).concat(frDeps(F, S).map(p => p.id)).slice(0, 6);
+    const gens = S.gens.filter(id => { const p = person(id); return p && active(p) && p.fac===G.pfac && !p.army; }).slice(0, 3).concat(frDeps(F, S).map(p => p.id)).slice(0, LEAD_MAX);
     if (!gens.length){ const g = bestGen(src.id, G.pfac); if (g && g.id!==G.pid) gens.push(g.id); }
     const pl = gens.includes(G.pid);
     const a = createArmy({ fac:G.pfac, gens, troops:n, from:src.id, to:tgt.id, kind:'attack', food:4, train:G.train, player:pl });

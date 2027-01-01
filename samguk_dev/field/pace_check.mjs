@@ -1,0 +1,11 @@
+// (공통) 정예 부대·기병 비율이 전투 승률에 주는 영향 (같은 병력 8,000 대 8,000 · 작전 셋 평균): node elite_check.mjs
+globalThis.location={origin:'',search:''};globalThis.window=globalThis;
+const S=new URL('./source/js/',import.meta.url).href;
+const {Battle}=await import(S+'sim.js');const {Terrain}=await import(S+'terrain.js');const {Bridge}=await import(S+'bridge.js');const {ROSTER,FORMATIONS}=await import(S+'data.js');const {captain}=await import(S+'three.js');
+const g=(m,l,i)=>({gid:'x',name:'장',m,l,i}),N=+process.argv[2]||5;
+const men2=(b,i)=>b.units.filter(u=>u.side.i===i).reduce((s,u)=>s+Math.max(0,u.men),0);
+function run(kind,ps,my,foe,plan){const q={kind,ps,terrain:'plain',wall:70,title:'t',my:{troops:8000,name:'갑',morale:80,train:55,general:g(80,80,70),helpers:[g(80,75,60)],...my},foe:{troops:8000,name:'을',morale:80,train:55,general:g(80,80,70),...foe}};
+ const def=Bridge.scene(q),team=ROSTER.map(r=>{const t=def.hold&&r.id==='v'?{type:'bow',duty:'shoot'}:{},o=def.own;return{...r,general:captain(def,r.id),...t,k:o.k*(o.size?.(t.type||r.type)??1),heads:o.heads,...(o.elite?.at===r.id?{corp:o.elite.name,atk:o.elite.atk}:{}),x:FORMATIONS.line.pos[r.id][0],z:FORMATIONS.line.pos[r.id][1]};});
+ const b=new Battle(def,team,new Terrain(def),'even',.5);b.begin(plan);const b0=b.units.slice();const men=i=>b.units.filter(u=>u.side.i===i).reduce((s,u)=>s+u.startMen,0),m=[men(0),men(1)];while(!b.result&&b.time<1500)b.step(.05);const L=i=>1-men2(b,i)/m[i];const q0=i=>b0.filter(u=>u.side.i===i);return{fig:[0,1].map(i=>q0(i).reduce((s,u)=>s+u.start,0)),cnt:[0,1].map(i=>q0(i).length),t:b.time,w:b.result?.win?1:0,l:[L(0),L(1)],m,u:b.units.map(u=>`${u.side.i?'적':'아'}${u.name} ${u.startMen}`)};}
+// 병력비별 승률·걸린 시간(초)·화면 병사 수: node pace_check.mjs [횟수] [fieldatt|siegeatt|siegedef|navalatt]
+const ONLY=process.argv[3];for(const [k,p] of[['field','att'],['siege','att'],['siege','def'],['naval','att']].filter(x=>!ONLY||x.join('')===ONLY))for(const [a,f] of[[10000,20000],[10000,15000],[10000,10000],[15000,10000],[20000,10000],[3000,3000]]){let w=0,c=0,t=0,r;for(const pl of['center','pincer','counter'])for(let i=0;i<N;i++){r=run(k,p,{troops:a},{troops:f},pl);w+=r.w;t+=r.t;c++;}console.log(k,p,a+':'+f,'승률',Math.round(w/c*100)+'%','시간',Math.round(t/c)+'초','화면',r.fig.join('/'),'부대',r.cnt.join('/'));}

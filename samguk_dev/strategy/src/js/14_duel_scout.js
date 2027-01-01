@@ -16,7 +16,7 @@ function duelStart(B){
   if (pre.length) B.ds.last = pre.join(' · ');
   B.ds.h0 = [B.ds.mh, B.ds.fh];
   duelIntro(B, fp);
-  if (!SIM && !B.rtDuel) setTimeout(() => tipOnce('duel'), 300); /* 실시간 일기토는 카드 일기토 도움말을 띄우지 않음 */
+  if (!SIM) setTimeout(() => tipOnce('duel'), 300);
   duelNext(B.ds);
 }
 /* 책략: 한 일기토에 하나씩 한 번. 실력(무력) 차이가 작을수록 잘 통하고, 크게 밀리면 거의 안 통한다 */
@@ -145,6 +145,7 @@ function duelFinish(B, out){
     B.log = ['그대는 발길을 돌려 진으로 돌아왔다. 병사들이 웅성거린다.'];
   }
   B.ds = null;
+  if (B.fromPlan && !B.done){ B.fromPlan = false; B.stage = 'unit'; B.planDone = true; }   /* 전투 전에 청한 일기토면 다시 「실시간 전투」 단추가 있는 화면으로 */
   if (B.kind==='hduel'){ B.done = true; B.winner = out==='win' ? 'att' : 'def'; finishBattle(); return; }
   if (!B.done) checkEnd(B);
   if (B.done) finishBattle();

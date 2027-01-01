@@ -6,16 +6,16 @@ export const J=(w,a,b)=>w+((w.charCodeAt(w.length-1)-44032)%28?a:b);
 export const FIELD = { x: 300, zMin: -270, zMax: 215 };
 
 export const TYPES = {
-  foot:  { name:'보병', size:416, files:32, sp:2.0, walk:4.4,run:7.4,turn:.7, atk:1.0, def:1.0,  melt:4,  charge:1.5, range:0 },
-  horse: { name:'기병', size:240, files:24, sp:3.2, walk:7.5,run:13.5,turn:1.1,atk:1.25,def:.95, melt:10, charge:2.6, range:0 },
-  bow:   { name:'궁병', size:320, files:40, sp:2.2, walk:4.4,run:7,  turn:.8, atk:.45, def:.75, melt:3,  charge:1,   range:165 },
+  foot:  { name:'보병', size:416, files:32, sp:2.0, walk:3.8,run:6.6,turn:.7, atk:1.0, def:1.0,  melt:4,  charge:1.5, range:0 },
+  horse: { name:'기병', size:240, files:24, sp:3.2, walk:6.4,run:11.8,turn:1.1,atk:1.25,def:.95, melt:10, charge:2.6, range:0 },
+  bow:   { name:'궁병', size:320, files:40, sp:2.2, walk:3.8,run:6.2,  turn:.8, atk:.45, def:.75, melt:3,  charge:1,   range:165 },
 };
 
 export const COMBAT = {
-  killRate:1.9, side:1.5, rear:2.1, sideAngle:1.05, rearAngle:2.2, chargeTime:5, chargeShock:9,
-  braceVsHorse:.55, horseVsBow:1.9, volleyEvery:3, volleyKills:4.2, flight:1.7,
-  moralePerLoss:52, fightDrain:.1, sideDrain:.6, rest:1.3, routAt:16, allyRoutHit:5, officerHit:26,
-  forestDef:1.2, forestHorse:.6, highGround:.012, dusk:660, breakRatio:.3,
+  killRate:1.15, side:1.5, rear:2.1, sideAngle:1.05, rearAngle:2.2, chargeTime:5, chargeShock:9,
+  braceVsHorse:.55, horseVsBow:1.9, volleyEvery:3, volleyKills:2.6, flight:1.7,
+  moralePerLoss:52, fightDrain:.06, sideDrain:.38, rest:.9, routAt:16, allyRoutHit:5, officerHit:26,
+  forestDef:1.2, forestHorse:.6, highGround:.012, dusk:1200, breakRatio:.3,
 };
 
 export const MENTALITY = {

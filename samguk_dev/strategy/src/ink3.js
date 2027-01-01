@@ -155,7 +155,7 @@ function pxFight(ctx, A){
 
 /* ---------- 일기토 장면 ---------- */
 function pxDuel(ctx, A){
-  BArt.scene(A); const bg = inkBg(Object.assign({}, A, { castle:null })), vg = vignette(), R = seeded(hashStr('d' + A.seed)), bodyMe = A.myBody || 'gkang', bodyFoe = A.foeBody || 'gmuk'; BArt.get(bodyMe); BArt.get(bodyFoe);
+  BArt.scene(A); const bg = inkBg(Object.assign({}, A, { castle:null })), vg = vignette(), R = seeded(hashStr('d' + A.seed)), bodyMe = A.myBody || 'gkang', bodyFoe = A.foeBody || 'gmuk'; BArt.get(bodyMe); BArt.get(bodyFoe); [A.myGen, A.foeGen].forEach(k => k && FieldMarch.sheet(k));
   let rounds = A.rounds && A.rounds.length ? A.rounds : (A.win ? [{ k:'w', mh:100, fh:55 }, { k:'d', mh:90, fh:45 }, { k:'w', mh:90, fh:0 }] : [{ k:'l', mh:60, fh:100 }, { k:'d', mh:50, fh:90 }, { k:'l', mh:0, fh:90 }]);
   const N = rounds.length, T0 = .17, slot = (.80 - T0)/N, FY = 300, SC = 1.5;
   const wOf = nm => ['spear','blade','spear','sword'][hashStr(nm||'x')%4], hOf = nm => ['#6a4326','#d9d3c4','#2c2420','#8a5a32'][(hashStr(nm||'x')>>3)%4];
@@ -164,7 +164,7 @@ function pxDuel(ctx, A){
   const H0 = A.hp0 || [100, 100], LIVE = !!A.live;
   const loserMe = !A.win && !A.draw, winnerMe = !!A.win;
   const crowd = []; for (let i=0;i<9;i++){ const isMe = i < 5, y = GY0 + 60 + (i%3)*26 + R()*6; crowd.push({ isMe, x: isMe ? 78 + (i%3)*24 + R()*8 : VW - 78 - ((i-5)%3)*24 - R()*8, y: y - 34, s: 2.1 + .5*(y-GY0)/(GY1-GY0), ph: R()*6 }); }
-  const OFF0 = 132, OFFC = 50, GH = 112; /* 걸어서 싸운다: 마주 선 거리 · 맞붙는 거리 · 장수 키 */
+  const RIDE = !!(A.myGen && A.foeGen), OFF0 = RIDE ? (A.live ? 142 : 168) : 132, OFFC = RIDE ? 66 : 50, GH = 112; /* 말을 타고 맞붙는다(2027-01-01). 그림이 없을 때만 걸어서 싸운다: 마주 선 거리 · 맞붙는 거리 · 장수 키 */
   const offOf = u => u < .34 ? lerp(OFF0, OFFC, ease(u/.34)) : u < .42 ? OFFC : lerp(OFFC, OFF0, ease((u-.42)/.58));
   return (t, prev) => {
     const tt = A.clk != null ? A.clk : t*5.4;
@@ -196,6 +196,9 @@ function pxDuel(ctx, A){
       /* 서기 → 다가가기 → 젖혔다가 치기 → 맞거나 거두기 → 물러서기. 걷는 칸은 움직인 거리에 맞춘다 */
       const act = isLoser ? { c:'down', p:(t - .80)/.10 } : isWin ? { c:'win', p:(t - .80)/.08 } : i < 0 || t >= .80 ? { c:'idle' }
         : u < .27 ? { c:'walk', p:(OFF0 - off)/62 } : u < .40 ? { c: sp ? 'sp' : 'atk', p:(u - .25)/.12 } : u < .58 ? (mineRes < 0 ? { c:'hurt', p:(u - .39)/.05 } : { c: sp ? 'spback' : 'back', p:(u - .47)/.10 }) : u < .99 ? { c:'walk', p:(OFF0 - off)/62 } : { c:'idle' };
+      if (RIDE){ /* 달려들어 치고 지나친 뒤, 말머리를 돌려 제자리로 */
+        const away = i >= 0 && t < .80 && u >= .60 && u < .92, a2 = act.c==='walk' && u < .27 ? { c:'charge', p:1 } : act;
+        if (FieldMarch.rider(ctx, isMe ? A.myGen : A.foeGen, x, FY + 6, 168, isMe ? away : !away, a2, tt + (isMe ? 0 : .7))) continue; }
       if (!BArt.gen(ctx, isMe ? bodyMe : bodyFoe, x, FY, GH, !isMe, act, tt + (isMe ? 0 : .7))){ ctx.fillStyle = 'rgba(20,14,8,.25)'; ctx.beginPath(); ctx.ellipse(x, FY, 34, 7, 0, 0, TWO_PI); ctx.fill(); }
     }
     // 충돌 연출

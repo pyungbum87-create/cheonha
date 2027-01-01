@@ -23,7 +23,11 @@ async def main():
             await fr.locator('#extBack').click(); await pg.wait_for_timeout(2500)
             st=await pg.evaluate("(()=>{const G=D.G,B=G.battle; return {phase:G.phase, done:B&&B.done, log:B&&B.log.slice(-2), frames:document.querySelectorAll('iframe').length, wrap:!!document.getElementById('rtWrap'), mor:B&&[B.att.morale,B.def.morale], tr:B&&[B.att.troops,B.def.troops]}})()")
             print(tag, json.dumps(st,ensure_ascii=False))
-        await fight('duelNow','duel','false')
+        # 일기토: 말 타고 겨루는 5합 (2027-01-01 난전식 일기토 삭제)
+        await pg.evaluate("window.__r=Math.random; Math.random=()=>0.01; document.querySelector('.sheet-bg')&&document.querySelector('.sheet-bg').remove(); document.getElementById('duelNow').click(); Math.random=window.__r"); await pg.wait_for_timeout(1500)
+        await pg.evaluate("D.G.talks=[];document.querySelectorAll('.sheet-bg,#tkBox').forEach(x=>x.remove());D.render()"); await pg.wait_for_timeout(500)
+        await pg.locator('#duelAuto').click(); await pg.wait_for_timeout(9000)
+        print('duel', json.dumps(await pg.evaluate("(()=>{const B=D.G.battle; return {done:B&&B.done, log:B&&B.log.slice(-2), again:!!(B&&B.ds)}; })()"),ensure_ascii=False))
         await pg.wait_for_timeout(2000)
         print('frames after', len([f for f in pg.frames if 'battle' in f.url]))
         for t in range(6):

@@ -2,7 +2,7 @@ import {GuardLayer} from './guard.js';
 import {lord} from './three.js';
 import {Keep} from './front.js';
 const GUARD=new Set(['foot']),RIDER=new Set(['horse']),BOWMAN=new Set(['bow']);
-import {SpriteArmy,lookOf,SOLID,VEIL} from './sprites.js';
+import {SpriteArmy,lookOf,SOLID,VEIL,dye} from './sprites.js';
 import {FALLEN,ARROWS,PLANT,PROPS_AT,CLOSE as K} from './data.js';
 import {surfaces,props,treeTexture} from './surfaces.js';
 import {ACTION,FRONT} from './data.js';
@@ -67,24 +67,6 @@ export class WatchView{ // 가까이서 관전. 끌면 둘러보고, 가만두�
     const d=Math.max(R.battle.drill?7.25:0,f.r/this.zoom)*(R.battle.drill?Math.max(1,Math.min(1.7,1.23/R.camera.aspect)):(R.camera.aspect<1?1.25:1)),c=Math.cos(this.high+(f.hero?.22:0)),x=this.p.x+Math.sin(this.yaw)*d*c,z=this.#spotZ(R,d*c),y=R.terrain.height(this.p.x,this.p.z);
     out.p.set(x,Math.max(y+Math.sin(this.high+(f.hero?.22:0))*d,R.terrain.height(x,z)+(R.battle.drill?2.55:3)),z);out.l.set(this.p.x,y+(R.battle.drill?.84:2),this.p.z);out.fov=R.battle.drill?Math.max(33,50*Math.min(1,f.r/this.zoom/7.25)):50;}
 }
-export class IntroView{ // 개전 연출
-  constructor(on){this.t=0;this.on=on;this.k=-1;}
-  drag(){}
-  update(R,out,dt){this.t+=dt;const t=this.t,H=R.terrain,lp=(a,b,k)=>a+(b-a)*k;let k;
-    if(R.battle.mission){
-      const sea=R.battle.def.id==='fleet',siege=R.battle.def.id==='siege'&&!R.battle.def.hold;
-      if(t<4.2){out.p.set(-120+t*22,sea?33:17,191);out.l.set(0,5,88);this.#cap(0);}
-      else if(t<8.4){out.p.set(100-(t-4)*21,sea?38:30,siege?60:-45);out.l.set(0,siege?15:6,siege?-64:-150);this.#cap(1);}
-      else{out.p.set(-65+(t-8)*16,148,215);out.l.set(0,0,0);this.#cap(2);}
-      out.fov=55;if(t>12.2)this.#cap(3);return;
-    }
-    if(t<4.2){k=t/4.2;const x=lp(-95,30,k),z=lp(168,150,k);out.p.set(x,H.height(x,z)+lp(5,15,k),z);out.l.set(lp(-30,40,k),4,60);out.fov=50;this.#cap(0);}
-    else if(t<8.4){k=(t-4.2)/4.2;const x=lp(70,-18,k),z=lp(-78,-70,k);out.p.set(x,H.height(x,z)+lp(3.2,7,k),z);out.l.set(lp(25,-10,k),6,-125);out.fov=44;this.#cap(1);}
-    else{k=Math.min(1,(t-8.4)/3.6);const h=R.battle.hero,y=H.height(h.x,h.z),d=lp(11.5,9.4,k);   // 총대장의 뒷모습 어깨너머로 적진을 본다
-      out.p.set(h.x+lp(3.4,1.5,k),y+lp(4.6,3.7,k),h.z+d);out.l.set(h.x+lp(1.6,.55,k),y+lp(2.2,2.5,k),h.z-6);out.fov=46;this.#cap(2);}
-    if(t>12.2)this.#cap(3);}
-  #cap(i){if(i>this.k){this.k=i;this.on(i);}}
-}
 export const Views={hill:HillView,map:MapView,watch:WatchView};
 
 export class Renderer{
@@ -98,7 +80,7 @@ export class Renderer{
   close(){this.gl.setAnimationLoop?.(null);this.gl.dispose();this.gl.forceContextLoss();}
   resize(){const w=innerWidth,h=innerHeight;this.w=w;this.h=h;this.gl.setPixelRatio(this.pr);this.gl.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
   load(battle){
-    const old=this.scene;
+    const old=this.scene;const [ca,cb]=(battle.def.colors||['#1746c8','#cc1a17']).map(h=>new THREE.Color().setStyle(h,THREE.LinearSRGBColorSpace));U.uSideA.value.copy(ca);U.uSideB.value.copy(cb);dye([ca.r,ca.g,ca.b],[cb.r,cb.g,cb.b]);
     this.battle=battle;this.terrain=battle.terrain;const sc=this.scene=new THREE.Scene();
     this.guards=new GuardLayer(sc,this.density<1);this.sprites=new SpriteArmy(sc,this.density<1,this.gl);this.after=0;this.banners=[];this.#ground(sc);this.scenery=scenery(this,battle);
     const sky=new THREE.Mesh(new THREE.SphereGeometry(1500,32,16),mat(S.skyV,S.skyF,{uMood:{value:.4},uFar:{value:this.#far(battle.def)},uCrop:{value:new THREE.Vector4(0,.08,1,.84)}},{side:THREE.BackSide,depthWrite:false}));sky.frustumCulled=false;sky.renderOrder=-1;sc.add(sky);

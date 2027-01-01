@@ -407,7 +407,7 @@ function aiWar(f, ff){
   let sent = 0;
   for (const s of used){
     const n = Math.round(Math.min(s.troops*.85, spare(s, f.id)*(1 + dif().ai*.15))); if (n<1500) continue;
-    const gs = peopleIn(s.id, f.id).sort((a,b)=>(b.m+b.l)-(a.m+a.l)).slice(0, used.length>1 ? 1 : 2).map(p=>p.id);
+    const gs = peopleIn(s.id, f.id).sort((a,b)=>(b.m+b.l)-(a.m+a.l)).slice(0, !ff && best.t.owner===G.pfac ? 5 : used.length>1 ? 1 : 2).map(p=>p.id);
     s.troops -= n; sent += n;
     createArmy({ fac:f.id, gens:gs, troops:n, from:s.id, to:best.t.id, kind:'attack', food:6 });
   }

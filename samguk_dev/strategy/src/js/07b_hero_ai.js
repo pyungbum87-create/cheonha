@@ -47,7 +47,7 @@ class HeroAI {
     if (!best) return;
     let sent = 0;
     for (const s of best.srcs){ const n = Math.round(Math.min(s.troops*.8, spare(s, f.id))/100)*100; if (n < 1500) continue;
-      const gs = peopleIn(s.id, f.id).sort((a, b) => (b.m + b.l) - (a.m + a.l)).slice(0, 2).map(p => p.id); s.troops -= n; sent += n;
+      const gs = peopleIn(s.id, f.id).sort((a, b) => (b.m + b.l) - (a.m + a.l)).slice(0, 5).map(p => p.id); s.troops -= n; sent += n;
       createArmy({ fac:f.id, gens:gs, troops:n, from:s.id, to:best.t.id, kind:'attack', food:6, train:70, morale:100 }); }
     if (sent) news(`${facName(f.id)}이(가) 빈틈을 노려 ${fmt(sent)}의 군대로 ${J(best.t.n,'을')} 친다!`, true, true);
   }

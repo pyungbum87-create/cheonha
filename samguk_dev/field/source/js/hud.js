@@ -4,24 +4,26 @@ import {TacticFactory as F} from './sim.js';
 import {$,el,num} from './dom.js';
 const LIFT=new Set(['pointerup']);
 const SHORT={중앙군:'중앙',좌군:'좌군',우군:'우군',궁병대:'궁병',좌기병:'좌기',우기병:'우기',예비군:'예비',중앙선단:'중앙',좌익선단:'좌익',우익선단:'우익',좌쾌선:'좌쾌',우쾌선:'우쾌',후위선단:'후위',궁선대:'궁선'};
+// 이름표: 「중앙군 관우」. 이름 없는 부장이면 부대 이름만, 정예 부대면 그 이름도
+const title=u=>`${u.name}${u.general.known?' '+u.general.name:''}`,plate=u=>title(u)+(u.corp?`<s>${u.corp}</s>`:'');
 const foe=u=>u.name,short=u=>SHORT[u.name]||foe(u),arm=u=>u.horse?'말':u.bow?'활':u.spear?'창':'칼';
 const WORD={'1':'유리','0':'비슷','-1':'불리'};
 export class Hud{
   constructor(game){this.g=game;
-    $('pause').onclick=()=>game.setSpeed(game.speed?0:game.rate||1);$('rate').onclick=()=>game.setSpeed({1:2,2:4,4:1}[game.rate]||1);
+    $('pause').onclick=()=>game.setSpeed(game.speed?0:game.rate||1);$('rate').onclick=()=>game.setSpeed({1:2,2:3,3:1,.5:1}[game.rate]||1);
     for(const b of $('views').querySelectorAll('[data-v]'))b.onclick=()=>game.show(b.dataset.v);
     $('menuB').onclick=()=>{$('menu').hidden=!$('menu').hidden;this.menu();};
     $('more').onclick=()=>{this.wide=!this.wide;this.build();};
   }
   menu(){const g=this.g,M=$('menu'),add=(t,f)=>{const b=el('button','',t);b.onclick=()=>{f();this.menu();};M.append(b);};M.replaceChildren();
-    add(g.speed===.35?'보통 속도로':'느리게 보기',()=>g.setSpeed(g.speed===.35?1:.35));add('크게 / 원래대로',()=>g.toggleZoom());
+    add(g.speed===.5?'보통 속도로':'느리게 보기',()=>g.setSpeed(g.speed===.5?1:.5));add('크게 / 원래대로',()=>g.toggleZoom());
     add(g.R.flat?'병사: 새 그림':'병사: 3D 모형',()=>g.setFlat(!g.R.flat));add(g.snd.on?'소리 끄기':'소리 켜기',()=>g.snd.toggle());
     if(document.documentElement.requestFullscreen)add('전체 화면',()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});});
     add('전투 나가기',()=>{M.hidden=true;g.toTitle();});M.append(el('span','',`1초에 ${Math.round(g.fps||0)}장면`));}
   open(b){
     this.b=b;this.sel=null;this.heroSel=false;this.wide=false;this.ordered=false;$('verdict').hidden=$('menu').hidden=$('tip').hidden=true;$('objective').hidden=false;$('feed').replaceChildren();$('sfx').replaceChildren();this.cancelAim();
-    this.lb=b.units.map(u=>{const d=el('div','lb'+(u.side.i?' e':''),`<div><b>${short(u)}</b><em></em><u><i></i></u></div>`);d.onclick=()=>this.g.tapUnit(u);if(!u.side.i)this.dragFrom(d,u);return{u,d,box:d.firstChild,em:d.querySelector('em'),bar:d.querySelector('u i')};});$('labels').replaceChildren(...this.lb.map(l=>l.d));
-    const mine=b.units.filter(u=>!u.side.i),C=$('cards');C.replaceChildren(...mine.map(u=>{const c=el('button','',`<b>${short(u)}</b><small>${arm(u)} <span></span></small><u><i></i></u>`);c.setAttribute('aria-label',u.name);c.onclick=()=>this.g.tapUnit(u);this.dragFrom(c,u);c.u=u;return c;}));
+    this.lb=b.units.map(u=>{const d=el('div','lb'+(u.side.i?' e':''),`<div><b>${plate(u)}</b><q></q><em></em><u><i></i></u></div>`);d.onclick=()=>this.g.tapUnit(u);if(!u.side.i)this.dragFrom(d,u);return{u,d,box:d.firstChild,em:d.querySelector('em'),q:d.querySelector('q'),bar:d.querySelector('u i')};});$('labels').replaceChildren(...this.lb.map(l=>l.d));
+    const mine=b.units.filter(u=>!u.side.i),C=$('cards');C.replaceChildren(...mine.map(u=>{const c=el('button','',`<b>${short(u)}</b><i>${u.general.known?u.general.name:arm(u)}</i><small><span></span></small><u><i></i></u>`);c.setAttribute('aria-label',u.name);c.onclick=()=>this.g.tapUnit(u);this.dragFrom(c,u);c.u=u;return c;}));
     if(!b.drill){const c=el('button','hero','<b>총대장</b><small><span></span></small><u><i></i></u>');c.onclick=()=>this.g.tapHero();C.append(c);}
     C.style.setProperty('--n',C.children.length);C.hidden=b.drill;this.select(null);
     b.bus.on('log',l=>this.log(l));b.bus.on('advice',t=>this.tip(t));
@@ -77,17 +79,17 @@ export class Hud{
     if(u&&!u.fighting){this.select(null);return;}
     $('objective').textContent=b.secured?'남은 전투 · 승패는 정해짐':b.mission?b.mission.text:b.drill?`청대 ${b.units[0].men}명 대 홍대 ${b.units[1].men}명`:b.def.id==='raid'?`수레 확보 ${Math.floor(b.raidTime)}/6초 · ${Math.max(0,Math.ceil(RAIDGOAL.limit-b.time))}초 남음`:b.def.id==='patrol'?'적장 두환의 부대를 꺾어라':b.def.id==='flood'?`총대장 ${b.def.boss}의 본대를 꺾어라`:'적의 전열을 무너뜨려라';
     $('tA').innerHTML=`${b.drill?'청대':(b.def.own?.army||'아군')} <small>${num(b.men(0))}</small>`;$('tB').innerHTML=`<small>${num(b.men(1))}</small> ${b.def.enemy}`;$('force').firstElementChild.style.width=100*p0/(p0+p1||1)+'%';
-    const now=$('now'),line=b.result||b.secured?'승패가 정해졌습니다.':this.heroSel?`총대장 · ${b.hero.status}`:u?`<b>${u.name}</b> ${this.tell(u)}`:!this.ordered&&!b.drill?'<b>작전을 하나 고르세요.</b> 부대를 누르면 따로 명령합니다.':b.plan?`<b>${PLANS[b.plan].name}</b> ${PLANS[b.plan].hint}`:b.drill?b.units[0].status:'<b>전군</b> 부대를 누르거나, 끌어서 적 위에 놓으세요.';
+    const now=$('now'),line=b.result||b.secured?'승패가 정해졌습니다.':this.heroSel?`총대장 · ${b.hero.status}`:u?`<b>${title(u)}${u.corp?' · '+u.corp:''}</b> ${this.tell(u)}`:!this.ordered&&!b.drill?'<b>작전을 하나 고르세요.</b> 부대를 누르면 따로 명령합니다.':b.plan?`<b>${PLANS[b.plan].name}</b> ${PLANS[b.plan].hint}`:b.drill?b.units[0].status:'<b>전군</b> 부대를 누르거나, 끌어서 적 위에 놓으세요.';
     if(now.firstElementChild.innerHTML!==line)now.firstElementChild.innerHTML=line;$('dock').classList.toggle('first',!this.ordered&&!b.drill&&!b.result);
     for(const [k,f] of this.live)f(k);
     for(const l of this.lb){const v=l.u;l.d.hidden=v.gone;l.bar.style.width=v.morale+'%';let tag=v.side.i?'':this.brief(v),c='lb'+(v.side.i?' e':'')+(v===u?' on':'')+(v.routed?' run':!v.side.i&&v.contacts.length&&v.morale<40?' bad':'');
-      if(v.side.i&&u&&v.fighting){const a=b.assess(u,v);tag=WORD[a.v];c+=a.v>0?' good':a.v<0?' poor':'';}l.em.textContent=tag;l.d.className=c;}
-    for(const c of $('cards').children){if(c.u){const v=c.u;c.querySelector('span').textContent=v.gone?'전멸':v.routed?'패주':Math.round(v.n/v.start*100);c.querySelector('i').style.width=(v.gone?0:v.morale)+'%';c.className=(v===u?'on ':'')+(v.fighting?(v.contacts.length?(v.morale<40?'bad':'busy'):''):'out');}
-      else{const h=b.hero,w=h.restUntil-b.time;c.className='hero'+(this.heroSel?' on':'')+(h.active&&h.hp<40?' bad':'');c.querySelector('span').textContent=w>0?`${Math.ceil(w)}초`:h.active?'출전':'언덕';c.querySelector('i').style.width=h.hp+'%';const r=h.active&&h.rival;$('duel').hidden=!r;if(r){$('duel').firstChild.textContent=`적장 ${r.general.name}`;$('duel').querySelector('i').style.width=100*r.officer.hp/r.officer.max+'%';}}}
+      if(v.side.i&&u&&v.fighting){const a=b.assess(u,v);tag=WORD[a.v];c+=a.v>0?' good':a.v<0?' poor':'';}l.em.textContent=tag;const mt=v.gone?'':num(v.men);if(l.q.textContent!==mt)l.q.textContent=mt;l.d.className=c;}
+    for(const c of $('cards').children){if(c.u){const v=c.u;c.querySelector('span').textContent=v.gone?'전멸':v.routed?'패주':Math.round(v.n/v.start*100);c.querySelector('u i').style.width=(v.gone?0:v.morale)+'%';c.className=(v===u?'on ':'')+(v.fighting?(v.contacts.length?(v.morale<40?'bad':'busy'):''):'out');}
+      else{const h=b.hero,w=h.restUntil-b.time;c.className='hero'+(this.heroSel?' on':'')+(h.active&&h.hp<40?' bad':'');c.querySelector('span').textContent=w>0?`${Math.ceil(w)}초`:h.active?'출전':'언덕';c.querySelector('u i').style.width=h.hp+'%';const r=h.active&&h.rival;$('duel').hidden=!r;if(r){$('duel').firstChild.textContent=`적장 ${r.general.name}`;$('duel').querySelector('i').style.width=100*r.officer.hp/r.officer.max+'%';}}}
   }
   place(){ // 이름표: 겹치면 위로 밀어 올린다
-    const R=this.g.R,b=this.b,hh=40,ww=62,put=[],top=96,bottom=innerHeight-(innerHeight<=480?64:$('dock').offsetHeight+4);
-    for(const l of this.lb){if(l.d.hidden)continue;const u=l.u,p=R.project(u.x,(u.wall?ACTION.wallY:R.terrain.height(u.x,u.z))+4,u.z,{});l.p=p;p.on&&=p.y>top&&p.y<bottom&&!b.drill;l.d.style.visibility=p.on?'':'hidden';if(p.on)put.push(l);}
+    const R=this.g.R,b=this.b,hh=40,ww=96,put=[],top=96,bottom=innerHeight-(innerHeight<=480?64:$('dock').offsetHeight+4);
+    for(const l of this.lb){if(l.d.hidden)continue;const u=l.u,p=R.project(u.x,(u.wall?ACTION.wallY:R.terrain.height(u.x,u.z))+4,u.z,{});l.p=p;const hw=(l.w||=l.box.offsetWidth)/2+3;p.x=Math.max(hw,Math.min(innerWidth-hw,p.x));p.on&&=p.y>top&&p.y<bottom&&!b.drill;l.d.style.visibility=p.on?'':'hidden';if(p.on)put.push(l);}
     const pr=this.g.journey.active&&this.g.journey.now.prop,M=$('mark');M.hidden=!pr;if(pr){const p=R.project(pr.x,R.terrain.height(pr.x,pr.z)+4,pr.z,{});M.textContent=pr.name;M.style.visibility=p.on?'':'hidden';M.style.transform=`translate(${p.x|0}px,${p.y|0}px) translate(-50%,-100%)`;}
     put.sort((a,c)=>c.p.y-a.p.y);const done=[];
     for(const l of put){let y=l.p.y,k=0;while(k++<8){const o=done.find(d=>Math.abs(d.x-l.p.x)<ww&&Math.abs(d.y-y)<hh);if(!o)break;y=o.y-hh-1;}if(y<top+(done.length?20:0)&&y<l.p.y){l.d.style.visibility='hidden';continue;}done.push({x:l.p.x,y});l.d.style.transform=`translate(${l.p.x|0}px,${y|0}px)`;l.box.style.setProperty('--l',Math.max(12,12+l.p.y-y)+'px');}

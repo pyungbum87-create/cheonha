@@ -331,3 +331,11 @@ python3 -m http.server 8766 --directory /home/claude/cheonha  # 그다음 /samgu
 - **10e_tribe_war.js** `TribeWar`: 부족 봉기 → 진짜 세력 `tb_부족`(F.tribe, F.nm), 손 닿는 땅 reach·최대 성 max, 현실 모드는 30달 뒤 물러남. 대연합 `G.trWar.plan`(석 달 전 첩보, 금 1,000으로 한 부족 떼어 내기). 우두머리는 사서의 인물만(출생 연도·능력은 추정), 그런 사람이 없는 해에는 봉기하지 않는다.
 - 새 전투(field): `req.my/foe.elite·cav` → bridge.js 가 정예 이름의 부대(×힘)와 들판 전투의 기병 수를 만든다. 성 전투에는 기병 비율을 넣지 않는다(넣으니 승패가 크게 흔들림).
 - 시험: `qa/elite_tribe_t.py`(봉기 빈도), `qa/elite_ui_t.py`(화면·침공 전투), `field/elite_check.mjs`(승률·손실).
+
+## 2027-01-01(밤): 전투 하나로 통합
+- 난전·실시간 일기토·「예전 전투 화면」 설정 삭제. 모든 전투는 field/. `battle/` 은 WebGL 이 안 열리는 기기의 비상용으로만 남김(`?oldbt=1`).
+- 일기토: 5합 승부(14_duel_scout.js)만. 장면은 field/units 의 말 탄 장수 그림(`FieldMarch.rider`). 행군 장면도 같은 병사(`FieldMarch.draw`, 11b_field_march.js).
+- 장수: 총대장 1 + 부장 7(`LEAD_MAX`=8, 01a_kinds.js). AI 가 플레이어를 칠 때는 한 군단에 5명까지, AI 수비 쪽은 그 성 장수들이 부대를 이끈다(계산 보너스는 그대로).
+- bridge.js: `crowd` 병력 비율대로 화면 병사를 나눔(총수는 묶어 폰 부담 일정), `muster` 적이 크게 많으면 부대 추가, `teams` 세력 색. 색은 셰이더 값만 바꾸므로(`dye`) 속도 차이 없음.
+- 속도: 피해·걸음을 낮춰 1배속이 전보다 약 1.6배 길다. 1·2·3배속. 개전 때 총대장 비추던 장면 삭제. 이름표 「중앙군 관우 · 호사 1천 8백」.
+- 시험: `field/pace_check.mjs`(병력비별 승률·시간), `qa/scene_t.py`(화면 사진).

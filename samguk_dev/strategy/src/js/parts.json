@@ -20,6 +20,7 @@
  "10b_emperor.js",
  "10c_dynasty.js",
  "11_campaign_march.js",
+ "11b_field_march.js",
  "12_battle_calc.js",
  "13_battle_plan_rt.js",
  "14_duel_scout.js",

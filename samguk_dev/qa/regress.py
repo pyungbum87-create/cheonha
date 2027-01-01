@@ -5,7 +5,7 @@
   python3 qa/regress.py --update   → 지금 결과를 기준으로 저장 (일부러 규칙을 바꿨을 때만)
   --quick : 전략 자동진행만 / --no-e2e : 화면 흐름 시험 생략
 담는 것: ① 실시간 전투 24판 결과 지문(시드 고정, 같은 시드 = 같은 결과)
-        ② 전략 화면 자동 진행 14판(난수 고정) 지문  ③ 화면 흐름(일기토→전투, 수성 출격, 난전) 오류 0
+        ② 전략 화면 자동 진행 14판(난수 고정) 지문  ③ 화면 흐름(일기토→전투, 수성 출격) 오류 0
 필요: 저장소 루트에서 http.server 8766 (스크립트가 없으면 띄움)"""
 import asyncio, json, os, subprocess, sys, hashlib, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", "..")); GOLD = os.path.join(HERE, "golden.json")
@@ -24,8 +24,6 @@ CASES = [
   ("공성 산성", req("siege", terr="mountain", wall=70, mt=9000, ft=6000)), ("공성 관문", req("siege", terr="pass", wall=70, mt=9000, ft=6000)), ("공성 강성", req("siege", terr="river", wall=70, mt=9000, ft=6000)),
   ("수성 평성", req("siege", ps="def", wall=70, mt=6000, ft=9000)), ("수성 산성", req("siege", ps="def", terr="mountain", wall=70, mt=6000, ft=9000)), ("수성 대성", req("siege", ps="def", wall=110, mt=5000, ft=10000)),
   ("일기토 관우", req("duel", mt=5000, ft=5000)), ("일기토 문추", req("duel", mt=5000, ft=5000, foe=G3)),
-  ("난전 야전", req("melee", melee=MT("field"))), ("난전 공성", req("melee", melee=MT("att"))), ("난전 수성 바위", req("melee", melee=MT("def", wx="rock"))),
-  ("난전 사지 눈", req("melee", melee=MT("field", k=3, cap=120, rein=[22, 50], wx="snow"))), ("난전 유리 비", req("melee", melee=MT("att", k=0, cap=58, rein=[40], wx="rain"))),
 ]
 RUN = """(()=>{const A=__api,W=A.W; W.heroBot='rush'; W.allyAI=true; for(let i=0;i<20*300&&!W.over;i++) A.step(W);
   const r=W.result||{}; return {hash:r.hash||null, win:!!r.win, why:r.why||'', t:r.t||W.t, lost:W.stats.lost, left:W.counts, pts:(W.points||[]).map(p=>p.owner).join('')};})()"""
@@ -54,7 +52,7 @@ def strategy():
     d = json.loads(next(l for l in p.stdout.split("\n") if l.startswith('{"stats"'))); d["ok"] = p.returncode == 0; return d
 def e2e():
     res = {}
-    for f in ["e2e_multi.py", "sortie_t.py", "mel_e2e.py"]:
+    for f in ["e2e_multi.py", "sortie_t.py"]:
         path = os.path.join(HERE, f)
         if not os.path.exists(path): res[f] = "없음"; continue
         p = subprocess.run([sys.executable, path], capture_output=True, text=True, timeout=400, cwd=HERE)

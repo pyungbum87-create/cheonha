@@ -202,7 +202,7 @@ const ACT = {
     for (const p of plan){
       const c = city(p.from), n = Math.round(c.troops*p.pct); if (n<300) continue;
       c.troops -= n;
-      const gens = (p.gens||[]).filter(g => g===G.pid ? (G.city===p.from && !G.inArmy) : (person(g) && person(g).fac===G.pfac && person(g).city===p.from && !person(g).army)).slice(0,5);
+      const gens = (p.gens||[]).filter(g => g===G.pid ? (G.city===p.from && !G.inArmy) : (person(g) && person(g).fac===G.pfac && person(g).city===p.from && !person(g).army)).slice(0, LEAD_MAX);
       const pl = gens.includes(G.pid);
       for (const g of gens) if (c.gov===g) c.gov = null;
       tids.push(createArmy({ fac:G.pfac, gens, troops:n, from:p.from, to:target, kind:'attack', food, train:G.train, player:pl }).id);
@@ -222,7 +222,7 @@ const ACT = {
     const cost = pass ? 0 : foodCost(total, food);
     if (!spend(cost)) return;
     c.troops -= sup;
-    const ds = (deps||[]).filter(id => { const p = person(id); return p && active(p) && !p.army && p.city===G.city && p.fac===G.pfac && (pass || bond(id)>=40); }).slice(0, pass ? G.campaign.deps : 2);
+    const ds = (deps||[]).filter(id => { const p = person(id); return p && active(p) && !p.army && p.city===G.city && p.fac===G.pfac && (pass || bond(id)>=40); }).slice(0, pass ? LEAD_MAX - 1 : 4);
     const share = G.troops/total;
     G.troops = 0;
     const na = createArmy({ fac:G.pfac, gens:[G.pid, ...ds], troops:total, from:G.city, to:target, kind:'attack', food: pass ? Math.max(food, 6) : food, train:G.train, player:true, share });

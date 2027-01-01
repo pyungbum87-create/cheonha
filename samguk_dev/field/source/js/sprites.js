@@ -16,11 +16,11 @@ const V=COMMON+`attribute vec4 iA,iB,iC,iD,iE;varying vec2 vU;varying float vS,v
 void main(){vA=iE.y;vH=-iC.y-(1.-position.y)*iC.w;vec2 q=position.xy;vec4 m=viewMatrix*vec4(iA.xyz,1.);vec2 o=vec2((iC.x+q.x*iC.z)*iD.x,-iC.y-(1.-q.y)*iC.w);float ts=sin(iE.x),tc=cos(iE.x);m.xy+=vec2(o.x*tc-o.y*ts,o.x*ts+o.y*tc)*iA.w;
  vU=vec2(mix(iB.x,iB.z,q.x),mix(iB.w,iB.y,q.y));vS=iD.y;vL=iD.z;vD=-m.z;gl_Position=projectionMatrix*m;
  vec4 n=projectionMatrix*vec4(m.xy,min(m.z+.95,-.31),1.);gl_Position.z=n.z/n.w*gl_Position.w;}`;       // 발이 땅에 파묻히지 않게 깊이만 살짝 앞으로
-const F=COMMON+`uniform sampler2D uTex;varying vec2 vU;varying float vS,vD,vL,vH,vA;
+const F=COMMON+`uniform sampler2D uTex;uniform vec3 uTA,uTB,uFA,uFB;varying vec2 vU;varying float vS,vD,vL,vH,vA;
 void main(){vec4 t=texture2D(uTex,vU);float cut=mix(.5,.3,smoothstep(40.,260.,vD));float a=clamp((t.a-cut)/max(fwidth(t.a),.001)+.5,0.,1.)*vA;if(a<.25)discard;
  vec3 c=min(t.rgb/max(t.a,.12),vec3(1.));float mx=max(c.g,c.b),gr=c.g/max(c.r,.02),red=smoothstep(.03,.09,c.r-mx)*max(smoothstep(.47,.37,gr),smoothstep(.80,.90,c.b/max(c.g,.02))*smoothstep(.72,.58,gr));
- if(vS>1.5){}else if(vS<.5)c=mix(c,mix(vec3(.15,.29,.55),vec3(.17,.38,.80),smoothstep(12.,90.,vD))*(c.r*2.2+.04),red);else c=mix(c,mix(vec3(.72,.17,.13),vec3(.90,.17,.12),smoothstep(12.,90.,vD))*(c.r*1.95+.04),red);
- if(vS<1.5){float l=dot(c,vec3(.3,.59,.11));c=mix(c,(vS<.5?vec3(.40,.68,1.18):vec3(1.36,.52,.38))*(l*1.25+.03),.10+.20*smoothstep(60.,260.,vD));}   // 멀수록 부대 전체에 편 색이 돈다
+ if(vS>1.5){}else if(vS<.5)c=mix(c,mix(uTA*.72,uTA,smoothstep(12.,90.,vD))*(c.r*2.2+.04),red);else c=mix(c,mix(uTB*.78,uTB,smoothstep(12.,90.,vD))*(c.r*1.95+.04),red);
+ if(vS<1.5){float l=dot(c,vec3(.3,.59,.11));c=mix(c,(vS<.5?uFA:uFB)*(l*1.25+.03),.19+.17*smoothstep(60.,260.,vD));}   // 멀수록 부대 전체에 편 색이 돈다
  float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,mix(1.,1.35,smoothstep(60.,240.,vD)));c=(c-.10*smoothstep(60.,220.,vD))*mix(1.02,1.5,smoothstep(60.,240.,vD))*vL;   // 들판의 햇빛과 같은 따뜻한 색
  c*=mix(.58,1.,smoothstep(-.05,.62,vH));gl_FragColor=vec4(mix(c,vec3(.79,.79,.73),smoothstep(600.,2000.,vD)*.6),a);}`;
 // 같은 그림을 햇빛 반대쪽 땅에 눕혀 그림자로 쓴다
@@ -75,11 +75,15 @@ function textureOf(key,light){
   // 큰 원본은 놓아주고, 잠깐 나오는 장수는 올린 뒤 캔버스도 비운다(폰 메모리)
   loaded[key]=true;if(FEW.has(key)&&key!==SPARE)t.onUpdate=()=>{t.onUpdate=null;c.width=c.height=1;t.hollow=true;};return t;
 }
+// 두 군대의 옷 색. 그림은 그대로 두고 색 값만 바꾸므로 속도 차이가 없다
+const TEAM={uTA:{value:new T.Vector3()},uTB:{value:new T.Vector3()},uFA:{value:new T.Vector3()},uFB:{value:new T.Vector3()}};
+export function dye(a,b){for(const [k,c,l] of[['A',a,.38],['B',b,.36]]){const [r,g,v]=c,y=r*.3+g*.59+v*.11,m=Math.max(r,g,v,.01),n=l/Math.max(.12,y*.55+m*.45);
+  TEAM['uT'+k].value.set(r*n*1.55,g*n*1.55,v*n*1.55);const f=.66/Math.max(.1,y),q=x=>Math.min(1.4,.18+x*f*.85);TEAM['uF'+k].value.set(q(r),q(g),q(v));}}
 class Sheet{
   constructor(scene,key,max,half){
     const u=this.u=UNITS[key],t=textureOf(key,half);
     this.max=max;this.n=0;const g=this.g=quad();this.a=['iA','iB','iC','iD','iE'].map(n=>{const b=new T.InstancedBufferAttribute(new Float32Array(max*4),4);b.setUsage(T.DynamicDrawUsage);g.setAttribute(n,b);return b;});g.instanceCount=0;
-    const mesh=new T.Mesh(g,new T.ShaderMaterial({vertexShader:V,fragmentShader:F,uniforms:{uTex:{value:t},uTime:{value:0},uPaper:{value:new T.Color()},uInk:{value:new T.Color()},uSideA:{value:new T.Color()},uSideB:{value:new T.Color()}},side:T.DoubleSide,alphaToCoverage:true,...SOLID}));mesh.frustumCulled=false;scene.add(mesh);
+    const mesh=new T.Mesh(g,new T.ShaderMaterial({vertexShader:V,fragmentShader:F,uniforms:{uTex:{value:t},...TEAM,uTime:{value:0},uPaper:{value:new T.Color()},uInk:{value:new T.Color()},uSideA:{value:new T.Color()},uSideB:{value:new T.Color()}},side:T.DoubleSide,alphaToCoverage:true,...SOLID}));mesh.frustumCulled=false;scene.add(mesh);
     const sh=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SV,fragmentShader:SF,uniforms:{uTex:{value:t}},transparent:true,depthWrite:false,side:T.DoubleSide}));sh.frustumCulled=false;sh.renderOrder=1;scene.add(sh);this.meshes=[mesh,sh];
     this.clips=Object.keys(u.ms);this.ends=Object.fromEntries(this.clips.map(c=>{let s=0;return[c,u.ms[c].map(v=>s+=v)];}));
   }

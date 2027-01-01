@@ -66,7 +66,7 @@ function duelHtml(B, foe){
     <div class="tacs three">${Object.keys(DMOVE).map(card).join('')}</div>
     <div class="dtacs">${Object.keys(DTAC).map(k => { const u = (ds.used||{})[k], e = effTxt(duelEff(ds)); return `<button class="dtac" data-dm="${k}" ${u ? 'disabled' : ''}><b><span class="gl">${DTAC[k][1]}</span>${DTAC[k][0]}</b><small>${u ? '이미 썼다' : `효과 <span class="chip ${e[1]}">${e[0]}</span>`}</small></button>`; }).join('')}</div>
     <button class="tac dm sp ${spOn ? 'on' : ''}" data-dm="sp" ${spOn ? '' : 'disabled'}><b><span class="gl">필</span>필살 · ${esc(DSP[ds.mw]||'필살')}</b><small>${spOn ? '기세가 찼다! 무엇이든 꿰뚫는다 (받아치기에는 절반)' : '두 번 연달아 이기면 쓸 수 있다'}</small></button>
-    <div class="row"><button class="btn main grow" id="duelRt">실시간 일기토</button><button class="btn2 grow" id="duelAuto">알아서 겨룬다</button><button class="btn2" id="duelFlee">물러난다</button></div>
+    <div class="row"><button class="btn main grow" id="duelAuto">알아서 겨룬다</button><button class="btn2" id="duelFlee">물러난다</button></div>
     <p class="tiny muted">강타 › 받아치기 › 속공 › 강타. 이길 때마다 기세(●)가 쌓이고, 두 번이면 필살. 책략은 하나씩 한 번, 무력 차이가 작을수록 잘 통한다.${ds.rage > 0 || ds.raged ? ' <b>적장이 성나 있다 — 강타만 온다!</b>' : ''}</p></div>`;
 }
 function viewBattle(){
