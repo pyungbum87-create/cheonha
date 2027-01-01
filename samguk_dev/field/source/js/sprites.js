@@ -70,7 +70,7 @@ const quad=()=>{const g=new T.InstancedBufferGeometry();g.setAttribute('position
 const HD='_hd',HDRANGE=80*80,SHRINK={};
 function textureOf(key,light){
   const id=key+(light?'-':'+');if(made[id])return made[id];if(loaded[key]===true)return made[key+(light?'+':'-')];
-  const u=UNITS[key],k=light?SHRINK[key]??(FEW.has(key)?.45:.75):1,c=document.createElement('canvas');c.width=u.w*k;c.height=u.h*k;c.getContext('2d').drawImage(loaded[key],0,0,c.width,c.height);
+  const u=UNITS[key],k=light?SHRINK[key]??(FEW.has(key)?.6:.75):1,c=document.createElement('canvas');c.width=u.w*k;c.height=u.h*k;c.getContext('2d').drawImage(loaded[key],0,0,c.width,c.height);
   const t=made[id]=new T.CanvasTexture(c);t.premultiplyAlpha=true;t.flipY=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4;t.keep=true;t.size=k;
   // 큰 원본은 놓아주고, 잠깐 나오는 장수는 올린 뒤 캔버스도 비운다(폰 메모리)
   loaded[key]=true;if(FEW.has(key)&&key!==SPARE)t.onUpdate=()=>{t.onUpdate=null;c.width=c.height=1;t.hollow=true;};return t;
