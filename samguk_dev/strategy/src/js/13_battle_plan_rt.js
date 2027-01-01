@@ -230,6 +230,7 @@ const RT = {
     const wrap = document.createElement('div'); wrap.id = 'rtWrap'; wrap.style.cssText = 'position:fixed;inset:0;z-index:9998;background:#120e0a;display:grid;place-items:center;color:#e9dcc0;font-size:15px;letter-spacing:2px';
     wrap.innerHTML = '<div style="text-align:center"><div style="font-size:22px;font-weight:800;margin-bottom:10px">전장으로 향하는 중</div><div style="opacity:.7">처음 한 번은 그림을 받느라 조금 걸립니다</div></div>'; document.body.appendChild(wrap);
     fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;display:block;z-index:9999;background:transparent';
+    const calm = document.createElement('style'); calm.textContent = 'body>*:not(iframe):not(#rtWrap){visibility:hidden!important}body>*:not(iframe):not(#rtWrap) *{animation-play-state:paused!important;visibility:hidden!important}'; wrap.appendChild(calm); /* 싸우는 동안 뒤의 지도는 그리지 않는다(wrap 이 사라지면 함께 풀린다) */
     fr.removeAttribute('aria-hidden'); fr.tabIndex = 0;
     const send = () => fr.contentWindow.postMessage({ type:'sgtd-battle', req }, location.origin);
     const old = () => { if (up) return; FieldRT.broken = true; clearTimeout(late); window.removeEventListener('message', onMsg); wrap.remove(); fr.remove(); RT.frame(req, done); }, late = field ? setTimeout(() => old(), FieldRT.WAIT) : 0; /* 새 화면이 안 열리면 예전 전투로 */

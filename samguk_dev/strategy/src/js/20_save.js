@@ -19,7 +19,7 @@ function loadSave(){ return null; }
 const N = () => G.ev && G.ev.npc ? person(G.ev.npc).n : '';
 const C = () => G.ev && G.ev.city ? city(G.ev.city).n : '';
 const selMate = () => { const m = mates().filter(p => p.id!==G.pid); return m.length ? pick(m).id : null; };
-const selFriend = () => { const m = mates().filter(p => bond(p.id)>=80 && !isSworn(p.id)); return m.length ? pick(m).id : null; };
+const selFriend = () => { const m = mates().filter(p => bond(p.id)>=80 && !isSworn(p.id) && !isMyWife(p.id) && p.momOf!==G.pid); return m.length ? pick(m).id : null; };
 const selRival = () => { const m = mates().filter(p => bond(p.id)<10).sort((a,b)=>bond(a.id)-bond(b.id)); return m.length ? m[0].id : null; };
 const selFreeOwned = () => { const m = npcs().filter(p => p.fac==='free' && !p.army && city(p.city).owner===G.pfac); return m.length ? pick(m).id : null; };
 const selAdjEnemy = () => { const m = city(G.city).adj.map(city).filter(c => !c.owner || hostile(G.pfac, c.owner)); return m.length ? m.sort((a,b)=>a.troops-b.troops)[0].id : null; };
@@ -281,7 +281,7 @@ function applyEff(e){
       case 'loyAll': npcs().filter(p => p.fac===G.pfac).forEach(p => p.loy = clamp(p.loy+v)); add('충성', v); break;
       case 'fam': G.kids.forEach(k => { const s = pick(['m','i','l','c']); k.st[s] = clamp(k.st[s]+v, 1, 100); }); if (G.kids.length) add('자녀 잠재력', v); break;
       case 'kidSt': { const kd = kidById(G.ev.kid); kd.st[v[0]] = clamp(kd.st[v[0]]+v[1], 1, 100); chips.push([`${kd.n} ${ST[v[0]]} +${v[1]}`, true]); break; }
-      case 'sworn': if (!isSworn(G.ev.npc)){ G.sworn.push(G.ev.npc); addBond(G.ev.npc, 100); G.flags.swornNew = 1; chips.push(['의형제',true]); news(`${J(me().n,'이')} ${J(N(),'과')} 의형제를 맺었다.`, true, false); } break;
+      case 'sworn': if (!isSworn(G.ev.npc) && !isMyWife(G.ev.npc)){ G.sworn.push(G.ev.npc); addBond(G.ev.npc, 100); G.flags.swornNew = 1; chips.push(['의형제',true]); news(`${J(me().n,'이')} ${J(N(),'과')} 의형제를 맺었다.`, true, false); } break;
       case 'marryP': { const p = person(G.ev.npc); if (!p || spList().length>=MAXSP()) break; const sn = surnameOf(p.n); addSpouse({ n:`${sn}씨`, st:{ m:Math.round(p.m*.7), i:Math.round(p.i*.8), l:Math.round(p.l*.7), c:Math.round(p.c*.85) }, from:p.id, y:G.year, look:spouseLook() }); if (p.fac===G.pfac){ p.inlaw = 1; p.loy = 100; } addBond(p.id, 25); chips.push(['혼인',true],[`${p.n} 인연 +25`,true]); news(`${J(me().n,'이')} ${p.n}의 딸과 혼인했다.`, true, false); break; }
       case 'marry': { if (spList().length>=MAXSP()) break; const cl = G.ev.clan, s = cl ? cl.s : pick(NOBLE); if (cl) for (const p of Clan.kin(cl)){ addBond(p.id, 20); chips.push([`${p.n} 인연 +20`, true]); } addSpouse({ n:`${s}씨`, st:{ m:ri(30,60), i:ri(cl?55:45,cl?88:80), l:ri(30,60), c:ri(cl?60:55,cl?90:85) }, from:null, y:G.year, look:spouseLook() }); chips.push(['혼인',true]); news(`${J(me().n,'이')} ${s}씨와 혼인했다.`, true, false); break; }
       case 'ally': { const f = G.ev.fac; fac(G.pfac).ally[f] = v*12; fac(f).ally[G.pfac] = v*12; for (const a of armiesOf(f)) if (city(a.to).owner===G.pfac) sendHome(a); chips.push([`${facName(f)}과 동맹`, true]); break; }

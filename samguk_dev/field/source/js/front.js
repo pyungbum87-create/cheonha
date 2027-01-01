@@ -70,7 +70,7 @@ export class Mission{
    if(u.gone)continue;
    if(id==='fleet')u.oarPhase+=dt*(.5+Math.min(3.5,u.speedNow*.35));
    if(id==='fleet'&&u.speedNow>0&&!u.contacts.length&&u.tactic.id!=='hold'&&u.tactic.id!=='wait')u.x=clip(u.x+dt*F.current,-290,290);
-   constrain(u,id,30,this);u.officer.inside=u.inside;constrain(u.officer,id,3,this);
+   constrain(u,id,30,this);constrain(u.officer,id,3,this);
    if(u.wall&&u.routed)u.gone=true;
   }
   const h=b.hero;
@@ -83,7 +83,7 @@ export class Mission{
   const friends=b.units.filter(u=>!u.side.i&&u.fighting);
   if(id==='river')this.timer=friends.filter(u=>u.z<=F.fordLine).length>=this.ford.units?this.timer+dt:0;
   if(id==='siege'){
-   const inDoor=b.units.some(u=>!u.wall&&u.fighting&&Math.abs(u.z-Keep.z)<16),hold=b.def.hold;
+   const inDoor=b.units.some(u=>!u.wall&&u.fighting&&(Math.abs(u.z-Keep.z)<16||u.strag>0||u.officer.alive&&!!u.officer.inside!==!!u.inside)),hold=b.def.hold;
    // 수성: 우리 부대가 성 밖으로 나가라는 명령을 받고 문 앞에 오면 문을 연다
    const sally=hold&&b.units.some(u=>!u.side.i&&u.fighting&&!u.wall&&u.moving&&(u.goal.z-Keep.z)*(u.z-Keep.z)<0&&Math.hypot(u.x,u.z-Keep.z)<60);
    const lifting=this.gate<=0||(hold?sally:b.time>=A.sortie&&b.time<A.close)||(this.open&&inDoor);

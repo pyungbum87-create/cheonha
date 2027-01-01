@@ -49,6 +49,6 @@ export class Bridge{
     const T={ambush:'매복',fire:'화공',charge:'돌격',wall:'방진'}[this.req.boost?.tac];if(T)b.bus.emit('log',{side:b.sides[this.req.boost.mine?0:1],text:`${T} 계책이 통했다! ${this.req.boost.mine?'아군':'적군'}의 기세가 오른다.`,hot:1});}
   result(b,r){const loss=i=>{const L=b.units.filter(u=>u.side.i===i),s=L.reduce((t,u)=>t+u.start,0),n=L.reduce((t,u)=>t+Math.max(0,u.n),0);return clamp(1-n/Math.max(1,s),0,1);};
     return {win:!!r.win,why:r.why,t:Math.round(b.time),myLossR:loss(0),foeLossR:loss(1),heroDown:this.down,foeGeneralDown:!b.boss?.officer.alive,battleId:this.req.battleId};}
-  leave(b,r){this.say({type:'sgtd-result',res:this.result(b,r)});}
+  leave(b,r){const res=this.result(b,r);this.g.close();this.say({type:'sgtd-result',res});}
 }
 const gear=(g,slot)=>(g.gear||[]).filter(x=>x.slot===slot).reduce((s,x)=>s+(x.p||0),0);

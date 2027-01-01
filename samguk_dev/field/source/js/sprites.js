@@ -57,27 +57,30 @@ export function preload(list){list=[...new Set(list)];cast=[...new Set([...cast,
 // list: 이번 전투에 나오는 장수들, chief: 우리 총대장(제 그림이 없으면 이름 없는 부장의 고화질)
 export async function loadGenerals(list,chief){
   const was={...SHRINK};for(const k in SHRINK)delete SHRINK[k];
-  const now=[...new Set([...list,...(chief?[chief,chief+HD]:[])])],drop=k=>{for(const s of'+-')if(made[k+s]){made[k+s].dispose();delete made[k+s];}};
-  for(const k of cast)if(!now.includes(k)&&k!==SPARE){drop(k);delete loaded[k];delete calls[k];}   // 지난 전투에만 나온 장수 그림은 버려서 폰 메모리를 지킨다
-  cast=now;await Promise.race([Promise.all(now.map(fetchOne)),new Promise(r=>setTimeout(r,12000))]);
-  if(!chief)return;const c=loaded[chief]?chief:SPARE;if(c===SPARE){cast=[...now,SPARE+HD];await Promise.race([fetchOne(SPARE+HD),new Promise(r=>setTimeout(r,6000))]);}
-  SHRINK[c]=SHRINK[c+HD]=1;for(const k of new Set([...Object.keys(was),c]))if(was[k]!==SHRINK[k])drop(k);
+  const now=[...new Set([...list,...(chief?[chief,chief+HD]:[])])],wait=(L,ms)=>Promise.race([Promise.all(L.map(fetchOne)),new Promise(r=>setTimeout(r,ms))]);
+  const drop=k=>{for(const s of'+-')if(made[k+s]){made[k+s].dispose();delete made[k+s];}delete loaded[k];delete calls[k];};
+  for(const k of cast)if(!now.includes(k)&&k!==SPARE)drop(k);   // 지난 전투에만 나온 장수 그림은 버려서 폰 메모리를 지킨다
+  cast=now;await wait(now,12000);if(!chief)return;
+  const c=loaded[chief]?chief:SPARE;if(c===SPARE){cast=[...now,SPARE+HD];await wait([SPARE+HD],6000);}
+  SHRINK[c]=SHRINK[c+HD]=.75;const redo=[...new Set([...Object.keys(was),c,c+HD])].filter(k=>was[k]!==SHRINK[k]&&(made[k+'-']||made[k+'+']));redo.forEach(drop);await wait(redo.filter(k=>cast.includes(k)||k===SPARE),8000);
 }
 const quad=()=>{const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,0,0,1,0,0,1,1,0,0,1,0],3));g.setIndex([0,1,2,0,2,3]);return g;};
 // 병사 그림은 한 번만 올리고 전투가 바뀌어도 다시 쓴다. 가벼운 설정은 4분의 3 크기
 // 총대장은 줄이지 않는다. 가까이서 서 있을 때는 고화질 그림(이름_hd)을 쓴다
 const HD='_hd',HDRANGE=80*80,SHRINK={};
 function textureOf(key,light){
-  const id=key+(light?'-':'+');if(made[id])return made[id];
-  const u=UNITS[key],k=light?SHRINK[key]??(FEW.has(key)?.5:.75):1,c=document.createElement('canvas');c.width=u.w*k;c.height=u.h*k;c.getContext('2d').drawImage(loaded[key],0,0,c.width,c.height);
-  const t=made[id]=new T.CanvasTexture(c);t.premultiplyAlpha=true;t.flipY=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4;t.keep=true;t.size=k;return t;
+  const id=key+(light?'-':'+');if(made[id])return made[id];if(loaded[key]===true)return made[key+(light?'+':'-')];
+  const u=UNITS[key],k=light?SHRINK[key]??(FEW.has(key)?.45:.75):1,c=document.createElement('canvas');c.width=u.w*k;c.height=u.h*k;c.getContext('2d').drawImage(loaded[key],0,0,c.width,c.height);
+  const t=made[id]=new T.CanvasTexture(c);t.premultiplyAlpha=true;t.flipY=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4;t.keep=true;t.size=k;
+  // 큰 원본은 놓아주고, 잠깐 나오는 장수는 올린 뒤 캔버스도 비운다(폰 메모리)
+  loaded[key]=true;if(FEW.has(key)&&key!==SPARE)t.onUpdate=()=>{t.onUpdate=null;c.width=c.height=1;t.hollow=true;};return t;
 }
 class Sheet{
   constructor(scene,key,max,half){
     const u=this.u=UNITS[key],t=textureOf(key,half);
     this.max=max;this.n=0;const g=this.g=quad();this.a=['iA','iB','iC','iD','iE'].map(n=>{const b=new T.InstancedBufferAttribute(new Float32Array(max*4),4);b.setUsage(T.DynamicDrawUsage);g.setAttribute(n,b);return b;});g.instanceCount=0;
     const mesh=new T.Mesh(g,new T.ShaderMaterial({vertexShader:V,fragmentShader:F,uniforms:{uTex:{value:t},uTime:{value:0},uPaper:{value:new T.Color()},uInk:{value:new T.Color()},uSideA:{value:new T.Color()},uSideB:{value:new T.Color()}},side:T.DoubleSide,alphaToCoverage:true,...SOLID}));mesh.frustumCulled=false;scene.add(mesh);
-    const sh=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SV,fragmentShader:SF,uniforms:{uTex:{value:t}},transparent:true,depthWrite:false,side:T.DoubleSide}));sh.frustumCulled=false;sh.renderOrder=1;scene.add(sh);
+    const sh=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SV,fragmentShader:SF,uniforms:{uTex:{value:t}},transparent:true,depthWrite:false,side:T.DoubleSide}));sh.frustumCulled=false;sh.renderOrder=1;scene.add(sh);this.meshes=[mesh,sh];
     this.clips=Object.keys(u.ms);this.ends=Object.fromEntries(this.clips.map(c=>{let s=0;return[c,u.ms[c].map(v=>s+=v)];}));
   }
   // 동작의 지난 시간(ms) → 장면 번호
@@ -87,15 +90,18 @@ class Sheet{
     A[i]=x;A[i+1]=y;A[i+2]=z;A[i+3]=scale;B[i]=f[0]/W;B[i+1]=f[1]/H;B[i+2]=(f[0]+f[2])/W;B[i+3]=(f[1]+f[3])/H;
     C[i]=f[4]*PX;C[i+1]=f[5]*PX;C[i+2]=f[6]*PX;C[i+3]=f[7]*PX;D[i]=flip;D[i+1]=side;D[i+2]=light;D[i+3]=clip==='fall'?0:1;E[i]=tilt*flip;E[i+1]=fade;
   }
-  flush(){this.g.instanceCount=this.n;for(const b of this.a){b.clearUpdateRanges();b.addUpdateRange(0,this.n*4);b.needsUpdate=true;}this.n=0;}
+  flush(){const on=this.n>0;for(const m of this.meshes)m.visible=on;this.g.instanceCount=this.n;if(on)for(const b of this.a){b.clearUpdateRanges();b.addUpdateRange(0,this.n*4);b.needsUpdate=true;}this.n=0;}   // 그릴 것이 없으면 보내지 않는다
 }
 export class SpriteArmy{
-  constructor(scene,light){
+  constructor(scene,light,gl){
     const all=[...TROOPS,SPARE];this.ready=all.every(k=>loaded[k]);if(!this.ready)return;for(const k of cast)if(loaded[k]&&!all.includes(k))all.push(k);
     this.sheets=Object.fromEntries(all.map(k=>[k,new Sheet(scene,k,FEW.has(k)?60:RIDE.has(k)?2600:5200,light)]));
+    if(gl)for(const k of all)gl.initTexture(textureOf(k,light));   // 싸움 도중에 처음 올리느라 멈칫하지 않게
     this.trails=new Trails(scene);const g=this.sg=quad();this.sa=new T.InstancedBufferAttribute(new Float32Array(1400*4),4);this.sa.setUsage(T.DynamicDrawUsage);g.setAttribute('iA',this.sa);g.instanceCount=0;this.sn=0;
     const m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'attribute vec4 iA;varying vec2 v;void main(){v=position.xy-.5;vec4 m=viewMatrix*vec4(iA.x+v.x*iA.w,iA.y,iA.z+v.y*iA.w*.75,1.);m.z+=.14;gl_Position=projectionMatrix*m;}',fragmentShader:'varying vec2 v;void main(){gl_FragColor=vec4(.05,.045,.02,.72*(1.-smoothstep(.05,.5,length(v))));}'}));m.frustumCulled=false;m.renderOrder=1;scene.add(m);
   }
+  // 폰이 그래픽 메모리를 회수했다가 돌려준 뒤: 비운 장수 그림은 쓰지 않고 부장 그림으로 대신한다
+  restored(){for(const k in made)if(made[k].hollow){const n=k.slice(0,-1);made[k].dispose();delete made[k];delete loaded[n];delete calls[n];delete this.sheets?.[n];}}
   aim(camera){const e=camera.matrixWorld.elements;this.yaw=Math.atan2(e[8]+e[4]*.0001,e[10]);}   // 카메라 뒤쪽 방향
   // st: {down:쓰러진 비율(초), att:공격 진행 0~1, amp:이동 세기, ph:걸음 위상, hit:맞는 동작 ms}
   draw(look,x,y,z,rot,cam,time,seed,side,scale,st,keep=null,at=0){

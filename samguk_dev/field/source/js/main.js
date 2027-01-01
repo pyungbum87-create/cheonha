@@ -126,7 +126,7 @@ class Game{
     if(u.ship&&u.boardTarget&&u.contacts.includes(u.boardTarget))return{x:(u.x+u.boardTarget.x)/2,z:(u.z+u.boardTarget.z)/2,r:35};
     if(u.clash&&!u.routed)return{x:u.clash.x,z:u.clash.z,r:26};
     const f=u.depth/2+(u.contacts.length?2:-3);return{x:u.x+Math.sin(u.h)*f,z:u.z+Math.cos(u.h)*f,r:b.def.id==="fleet"?70:34};}
-  watch(what){this.follow=what||null;this.R.setView(new Views.watch(()=>this.#focus()),1.3);this.#btns();}
+  watch(what){this.follow=what||null;this.R.setView(new Views.watch(()=>this.#focus()),this.b.def.id==='siege'?0:1.3);this.#btns();}
   toggleWatch(){this.show(this.R.view.close?(this.home===this.map?'map':'hill'):'watch');}
   tapHero(){if(this.b.drill)return;if(this.state!=='battle')return;this.hud.select(this.hud.heroSel?null:'hero');if(this.R.view.close&&this.b.hero.active)this.watch('hero');}
   sendHero(u){const b=this.b,h=b.hero;u??=b.units.filter(u=>!u.side.i&&u.fighting&&!u.type.range).sort((p,q)=>(q.contacts.length-p.contacts.length)||p.morale-q.morale)[0];if(!u)return;if(h.active)h.unit=u;else if(!b.heroEnter(u))return;this.hud.select('hero');this.watch('hero');this.snd.drums();this.hud.sfx(b.def.id==='fleet'?'승선!':'두두두두',u.x,u.z,1.2);}
@@ -155,7 +155,8 @@ class Game{
     c.addEventListener('wheel',e=>{e.preventDefault();this.zoom(Math.exp(-e.deltaY*.0012));},{passive:false});
     addEventListener('keydown',e=>{if(!this.b||this.state!=='battle'||e.repeat)return;const k=e.code;if(this.b.drill&&!['Space','KeyZ'].includes(k))return;const own=/^Digit([1-7])$/.exec(k),KEYS={Space:()=>{e.preventDefault();this.setSpeed(this.speed?0:1);},Digit8:()=>this.tapHero(),KeyM:()=>this.toggleMap(),KeyZ:()=>this.toggleZoom(),KeyF:()=>this.toggleWatch(),Escape:()=>this.hud.select(null)};if(own)this.tapUnit(this.b.units.filter(u=>!u.side.i)[own[1]-1]);else KEYS[k]?.();});}
   zoom(k){const v=this.R.view;if(!v.zoom)return;v.zoom=Math.min(6,Math.max(.8,v.zoom*k));this.#btns();}
-  frame(dt){
+  close(){this.closed=true;this.R.close();}
+  frame(dt){if(this.closed)return;
     this.fps=(this.fps||60)*.95+(1/Math.max(.001,dt))*.05;
     if(this.state==='plan'||this.state==='story')return;const b=this.b,run=this.state==='battle'||this.state==='end'||(this.state==='talk'&&!$('hud').hidden);let sd=0;
     if(this.state==='battle'&&this.speed&&!b.result){sd=dt*this.speed;let left=sd;while(left>0){const s=Math.min(left,.05);b.step(s);this.journey.tick(s,b);this.banter.tick(s,b);if(this.state!=='battle')break;left-=s;if(b.result)break;}}

@@ -151,13 +151,18 @@ class Officer{
   #hp;constructor(g){this.g=g;this.max=60+g.might*.9;this.#hp=this.max;this.x=0;this.z=0;this.h=0;this.speed=0;this.phase=0;this.swing=1;this.cd=1;}
   get hp(){return this.#hp;} get alive(){return this.#hp>0;}
   takeDamage(n){if(!this.alive)return false;this.#hp-=n;return this.#hp<=0;}
-  update(u,dt){
+  // 맞붙은 부대에서 장수와 가장 가까운 적(0.25초마다 다시 찾는다)
+  #nearFoe(u,dt){this.look=(this.look||0)-dt;if(this.look<=0){this.look=.25;let m=18**2;this.foe=null;for(const o of u.contacts)for(let i=0;i<o.n;i++){const q=(o.px[i]-this.x)**2+(o.pz[i]-this.z)**2;if(q<m){m=q;this.foe={o,i};}}}
+    const t=this.foe;return t&&!t.o.gone&&t.i<t.o.n?{x:t.o.px[t.i],z:t.o.pz[t.i]}:null;}
+  update(u,dt,b){
     const f=(u.contacts.length?-2:u.depth/2+4);
-    const tx=u.x+Math.sin(u.h)*f,tz=u.z+Math.cos(u.h)*f,d=Math.hypot(tx-this.x,tz-this.z);
-    let v=Math.min(d*1.6,u.type.run*1.4);
+    let tx=u.x+Math.sin(u.h)*f,tz=u.z+Math.cos(u.h)*f;const foe=u.contacts.length&&!u.ship?this.#nearFoe(u,dt):null;
+    if(foe){const a=Math.atan2(this.x-foe.x,this.z-foe.z);tx=foe.x+Math.sin(a)*3;tz=foe.z+Math.cos(a)*3;}
+    if(b.mission&&!this.duel){const w=waypoint(this,{x:tx,z:tz},b.def.id,b.mission);tx=w.x;tz=w.z;}
+    const d=Math.hypot(tx-this.x,tz-this.z);let v=Math.min(d*1.6,u.type.run*1.4);
     if(this.duel){const h=this.duel,dd=Math.hypot(h.x-this.x,h.z-this.z);this.h=Math.atan2(h.x-this.x,h.z-this.z);v=dd>4.6?Math.min(12,dd*2):0;this.x+=Math.sin(this.h)*v*dt;this.z+=Math.cos(this.h)*v*dt;}
-    else{if(d>.3){this.x+=(tx-this.x)/d*v*dt;this.z+=(tz-this.z)/d*v*dt;}this.h+=angDiff(v>2?Math.atan2(tx-this.x,tz-this.z):u.h,this.h)*Math.min(1,dt*5);
-      if(u.contacts.length&&this.swing>=1&&Math.random()<dt*2){this.swing=0;this.mv=Math.random()<STRIKE.slash?1:0;}}
+    else{if(d>.3){this.x+=(tx-this.x)/d*v*dt;this.z+=(tz-this.z)/d*v*dt;}this.h+=angDiff(foe?Math.atan2(foe.x-this.x,foe.z-this.z):v>2?Math.atan2(tx-this.x,tz-this.z):u.h,this.h)*Math.min(1,dt*5);
+      if(foe&&Math.hypot(foe.x-this.x,foe.z-this.z)<4.6&&Math.abs(angDiff(Math.atan2(foe.x-this.x,foe.z-this.z),this.h))<.6&&this.swing>=1&&Math.random()<dt*2){this.swing=0;this.mv=Math.random()<STRIKE.slash?1:0;}}
     this.speed=v;this.phase+=v*dt*Math.PI*2/(GAIT.horse(v)*1.2);if(this.swing<1)this.swing=Math.min(1,this.swing+dt*2.2);this.cd-=dt;
   }
 }
@@ -177,7 +182,7 @@ export class Unit{
     this.duty=def.duty;this.kills=0;this.contacts=[];this.target=null;this.routed=false;this.gone=false;this.rallied=0;this.retarget=0;
     this.goal={x,z,run:false,h:null};this.moving=false;this.shock=0;this.reload=Math.random()*2;this.acc=0;this.speedNow=0;this.pause=0;
     this.#morale=68+general.lead*.32;
-    const n=this.n;this.px=new Float32Array(n);this.pz=new Float32Array(n);this.rot=new Float32Array(n);this.seed=new Float32Array(n);this.ph=new Float32Array(n);this.amp=new Float32Array(n);this.att=new Float32Array(n);this.mv=new Uint8Array(n);this.face=new Int8Array(n);this.foeU=new Array(n).fill(null);this.foeI=new Int16Array(n);this.sx=new Float32Array(n);this.sz=new Float32Array(n);this.lanes=[this.px,this.pz,this.rot,this.seed,this.ph,this.amp,this.att,this.face,this.mv];this.beat=0;
+    const n=this.n;this.px=new Float32Array(n);this.pz=new Float32Array(n);this.rot=new Float32Array(n);this.seed=new Float32Array(n);this.ph=new Float32Array(n);this.amp=new Float32Array(n);this.att=new Float32Array(n);this.mv=new Uint8Array(n);this.face=new Int8Array(n);this.ins=new Int8Array(n);this.strag=0;this.foeU=new Array(n).fill(null);this.foeI=new Int16Array(n);this.sx=new Float32Array(n);this.sz=new Float32Array(n);this.lanes=[this.px,this.pz,this.rot,this.seed,this.ph,this.amp,this.att,this.face,this.mv,this.ins];this.beat=0;
     for(let i=0;i<n;i++){this.seed[i]=Math.random();const p=this.slot(i);this.px[i]=p[0];this.pz[i]=p[1];this.rot[i]=this.h;this.att[i]=1;}
     this.officer=new Officer(general);this.officer.x=x+Math.sin(this.h)*(this.depth/2+4);this.officer.z=z+Math.cos(this.h)*(this.depth/2+4);this.officer.h=this.h;
     this.delegate();
@@ -224,7 +229,7 @@ export class Unit{
         }
       }
       this.#move(dt,b);this.#fight(dt,b);this.#mind(dt,b);}
-    this.officer.alive&&this.officer.update(this,dt);
+    this.officer.alive&&this.officer.update(this,dt,b);
   }
   #move(dt,b){
     let v=0;const g=b.mission?{...this.goal,...waypoint(this,this.goal,b.def.id,b.mission)}:this.goal,leave=this.tactic.leaving,lock=this.contacts.length&&!leave;this.pause-=dt;
@@ -305,14 +310,19 @@ export class Unit{
   // 병사 한 명씩의 움직임(눈에 보이는 부분)
   // 맞붙은 부대에서 이 병사와 가장 가까운 적을 찾는다(여덟 번에 나눠 계산)
   #pickFoe(i){let best=(STRIKE.seek[this.kind]||13)**2,U=null,J=0;const x=this.px[i],z=this.pz[i];
-    for(const o of this.contacts)for(let j=0;j<o.n;j++){const dx=o.px[j]-x,dz=o.pz[j]-z,q=dx*dx+dz*dz;if(q<best){best=q;U=o;J=j;}}this.foeU[i]=U;this.foeI[i]=J;
+    const gate=this.ins[i];for(const o of this.contacts)for(let j=0;j<o.n;j++){if(o.ins[j]!==gate)continue;const dx=o.px[j]-x,dz=o.pz[j]-z,q=dx*dx+dz*dz;if(q<best){best=q;U=o;J=j;}}this.foeU[i]=U;this.foeI[i]=J;
     const gap=STRIKE.gap[this.kind]||1.15;let sx=0,sz=0;for(let j=0,m=Math.min(this.n,this.files*(STRIKE.ranks+1));j<m;j++){if(j===i)continue;const dx=x-this.px[j],dz=z-this.pz[j],q=dx*dx+dz*dz;if(q<gap*gap){const d=Math.sqrt(q)||.01,f=(gap-d)/d;sx+=dx*f;sz+=dz*f;}}this.sx[i]=(this.sx[i]+clamp(sx,-2.5,2.5))*.6;this.sz[i]=(this.sz[i]+clamp(sz,-2.5,2.5))*.6;}   // 서로 겹치지 않게 벌린다
+  // 성벽은 막고 성문 길로만 지나간다. 길 안에 있으면 옆벽에, 밖이면 제 쪽 성벽에 막힌다
+  #gate(i,x0,z0,pass){const o=Keep.out,lane=ACTION.gateLane,was=(z0-Keep.z)*o,dz=(this.pz[i]-Keep.z)*o;
+    if(Math.abs(was)<16){this.px[i]=clamp(this.px[i],-lane,lane);this.ins[i]=dz<0?1:0;return;}
+    if(Math.abs(dz)<16||dz*was<0){if(!pass||Math.abs(this.px[i])>lane)this.pz[i]=Keep.z+o*(was<0?-16:16);}
+  }
   updateSoldiers(dt,b){
     if(this.gone)return;
     const s=Math.sin(this.h),c=Math.cos(this.h),half=(this.files-1)/2,hr=(this.ranks-1)/2,T=b.time,melee=this.contacts.length>0,rout=this.routed;
     if(b.drill)this.exchange=clamp(this.exchange+(melee?dt:-dt)*3,0,1);
     const maxV=Math.max(this.speedNow*1.3,this.type.walk*1.15),H=b.hero,foe=H.active&&this.side.i===1&&this.distTo(H)<this.width+30;
-    const brawl=melee&&!rout&&!b.drill&&!this.ship&&!this.wall,reach=this.spear?STRIKE.reach.spear:STRIKE.reach[this.kind]||1.5,leash=STRIKE.leash[this.kind]||9;let cx=0,cz=0,cn=0;this.beat=(this.beat+1)%8;
+    const brawl=melee&&!rout&&!b.drill&&!this.ship&&!this.wall,reach=this.spear?STRIKE.reach.spear:STRIKE.reach[this.kind]||1.5,leash=STRIKE.leash[this.kind]||9;let cx=0,cz=0,cn=0;this.beat=(this.beat+1)%8;const fort=b.def.id==='siege'&&!this.wall&&b.mission,home=this.inside?1:0;if(fort&&!this.sorted){this.sorted=true;this.ins.fill(home);}let strag=0;
     for(let i=0;i<this.n;i++){
       const r=i/this.files|0,sd=this.seed[i];let lx=(i%this.files-half)*this.sp+(sd-.5)*.7,lz=(hr-r)*this.sp+((sd*7)%1-.5)*.7;
       if(rout){lx*=1.5+sd*1.2;lz=lz*3+sd*50-20;}
@@ -330,20 +340,22 @@ export class Unit{
         if(i%8===this.beat)this.#pickFoe(i);const o=this.foeU[i],j=this.foeI[i];fight=false;
         if(o&&!o.gone&&j<o.n&&this.contacts.includes(o)){
           const ex=o.px[j],ez=o.pz[j],a=Math.atan2(this.px[i]-ex,this.pz[i]-ez)+(sd-.5)*.5,R=reach*(.85+sd*.35);let gx=ex+Math.sin(a)*R-tx,gz=ez+Math.cos(a)*R-tz;const l=Math.hypot(gx,gz),k=l>leash?leash/l:1;tx+=gx*k+this.sx[i];tz+=gz*k+this.sz[i];
-          mark=Math.atan2(ex-this.px[i],ez-this.pz[i]);fight=Math.hypot(ex-this.px[i],ez-this.pz[i])<reach*STRIKE.near+.5;if(fight){cx+=this.px[i];cz+=this.pz[i];cn++;}}
+          mark=Math.atan2(ex-this.px[i],ez-this.pz[i]);fight=Math.hypot(ex-this.px[i],ez-this.pz[i])<reach*STRIKE.near+.5&&Math.abs(angDiff(mark,this.rot[i]))<.6;if(fight){cx+=this.px[i];cz+=this.pz[i];cn++;}}
       }
-      if(foe&&!rout){const dx=this.px[i]-H.x,dz=this.pz[i]-H.z,q=dx*dx+dz*dz;if(q<150){const d=Math.sqrt(q)||1,R=2.9+sd*5;tx=H.x+dx/d*R;tz=H.z+dz/d*R;fight=d<6;}}
-      const dx=tx-this.px[i],dz=tz-this.pz[i],d=Math.hypot(dx,dz),swing=fight&&!rout&&!b.drill&&!this.type.range&&this.att[i]<1,v=d<(mark===null?.12:.35)?0:Math.min(mark!==null?STRIKE.run[this.kind]||4.2:melee&&d<5?2.6:maxV*(.92+sd*.16)*(d>3.5?1.45:1),d*(melee?2:3.5))*(swing?STRIKE.root:1);   // 휘두르는 동안은 발을 멈춘다
-      if(d>.02){this.px[i]+=dx/d*v*dt;this.pz[i]+=dz/d*v*dt;}
+      if(foe&&!rout){const dx=this.px[i]-H.x,dz=this.pz[i]-H.z,q=dx*dx+dz*dz;if(q<150){const d=Math.sqrt(q)||1,R=2.9+sd*5;tx=H.x+dx/d*R;tz=H.z+dz/d*R;fight=d<4.4;}}
+      const cross=fort&&this.ins[i]!==home;if(cross){strag++;const at=(this.ins[i]?-1:1)*Keep.out,lane=(sd-.5)*ACTION.gateLane*1.5,off=(this.pz[i]-Keep.z)*at;mark=null;fight=false;if(Math.abs(this.px[i])>ACTION.gateLane-2&&off>17.5){tx=lane;tz=Keep.z+at*(19+sd*12);}else{tx=lane;tz=Keep.z-at*26;}}
+      const dx=tx-this.px[i],dz=tz-this.pz[i],d=Math.hypot(dx,dz),swing=fight&&!rout&&!b.drill&&!this.type.range&&this.att[i]<1,v=d<(mark===null?.12:.35)?0:Math.min(mark!==null?STRIKE.run[this.kind]||4.2:melee&&d<5&&!cross?2.6:maxV*(.92+sd*.16)*(cross?1.8:d>3.5?1.45:1),d*(melee?2:3.5))*(swing?STRIKE.root:1);   // 휘두르는 동안은 발을 멈춘다
+      const px0=this.px[i],pz0=this.pz[i];if(d>.02){this.px[i]+=dx/d*v*dt;this.pz[i]+=dz/d*v*dt;}
       let face=this.h;
-      if(melee){const c=this.contacts.length>1?this.contacts.reduce((p,o)=>(o.x-this.px[i])**2+(o.z-this.pz[i])**2<(p.x-this.px[i])**2+(p.z-this.pz[i])**2?o:p):this.contacts[0],a=this.angleTo(c);if(b.drill||Math.abs(angDiff(a,this.h))>.9)face=a;}
+      if(cross)face=Math.atan2(dx,dz);else if(melee){const c=this.contacts.length>1?this.contacts.reduce((p,o)=>(o.x-this.px[i])**2+(o.z-this.pz[i])**2<(p.x-this.px[i])**2+(p.z-this.pz[i])**2?o:p):this.contacts[0],a=this.angleTo(c);if(b.drill||Math.abs(angDiff(a,this.h))>.9)face=a;}
       else if(rout||(v>1.6&&d>3.5))face=Math.atan2(dx,dz);if(mark!==null)face=mark;if(foe&&fight&&!rout)face=Math.atan2(H.x-this.px[i],H.z-this.pz[i]);
-      if(b.mission){const pos={x:this.px[i],z:this.pz[i],inside:this.inside,wall:this.wall};constrain(pos,b.def.id,0,b.mission);this.px[i]=pos.x;this.pz[i]=pos.z;}
+      if(fort)this.#gate(i,px0,pz0,cross||b.mission.open);
+      else if(b.mission){const pos={x:this.px[i],z:this.pz[i],inside:this.inside,wall:this.wall};constrain(pos,b.def.id,0,b.mission);this.px[i]=pos.x;this.pz[i]=pos.z;}
       this.rot[i]+=angDiff(face,this.rot[i])*Math.min(1,dt*6);
       this.amp[i]+=((v>GAIT.moving?1:0)-this.amp[i])*Math.min(1,dt*9);this.ph[i]+=v*dt*Math.PI*2/GAIT[this.horse?'horse':'foot'](v);
       if(this.type.range&&this.target&&!melee&&this.reload>0&&this.reload<.615+sd*.12)this.att[i]=Math.max(0,.755*(1-this.reload/.615));else if(this.att[i]<1)this.att[i]=Math.min(1,this.att[i]+dt*1.227);else if(fight&&v<(STRIKE.speed[this.kind]||1.6)&&Math.random()<dt*(b.drill?STRIKE.drill:r<2?STRIKE.front:STRIKE.back)){this.att[i]=0;this.mv[i]=Math.random()<STRIKE.slash?1:0;}
     }
-    if(!melee)this.clash=null;else if(cn){const c=this.clash??={x:cx/cn,z:cz/cn},k=Math.min(1,dt*1.5);c.x+=(cx/cn-c.x)*k;c.z+=(cz/cn-c.z)*k;}   // 실제로 싸우는 곳(관전 카메라가 본다)
+    this.strag=strag;if(!melee)this.clash=null;else if(cn){const c=this.clash??={x:cx/cn,z:cz/cn},k=Math.min(1,dt*1.5);c.x+=(cx/cn-c.x)*k;c.z+=(cz/cn-c.z)*k;}   // 실제로 싸우는 곳(관전 카메라가 본다)
   }
 }
 
@@ -368,9 +380,11 @@ export class Hero{
     if(this.mode!=='lead'&&boss){g=boss.officer;stop=4.5;}
     else if(this.mode==='smash'&&foe)g=foe;
     else{const f=u.depth/2+(u.contacts.length?1:7);g={x:u.x+Math.sin(u.h)*f+Math.cos(b.time*.35)*u.width*.22,z:u.z+Math.cos(u.h)*f};if(this.rival&&D(this.rival.officer)<12){g=this.rival.officer;stop=4.5;}}
-    const d=D(g),a=angDiff(Math.atan2(g.x-this.x,g.z-this.z),this.h);
-    let near=false;for(const e of foes){if(e.officer.alive&&D(e.officer)<8)near=true;if(!near&&this.near(e,8))for(let i=0;i<e.n;i++)if((e.px[i]-this.x)**2+(e.pz[i]-this.z)**2<34){near=true;break;}if(near)break;}
-    if(near)this.#strike();
+    // 가장 가까운 적 한 명을 마주 보고, 닿을 때만 휘두른다
+    let mark=null,best=81;for(const e of foes){if(e.wall||!!e.inside!==!!this.inside)continue;if(e.officer.alive){const q=D(e.officer)**2;if(q<best){best=q;mark=e.officer;}}if(this.near(e,12))for(let i=0;i<e.n;i++){const q=(e.px[i]-this.x)**2+(e.pz[i]-this.z)**2;if(q<best){best=q;mark={x:e.px[i],z:e.pz[i]};}}}
+    if(mark&&this.dash<=0){g={x:mark.x,z:mark.z};stop=3.4;}else if(b.mission)g=waypoint(this,g,b.def.id,b.mission);
+    const d=D(g),a=angDiff(Math.atan2(g.x-this.x,g.z-this.z),this.h);this.locked=!!mark;
+    if(mark&&best<30&&Math.abs(a)<.6)this.#strike();
     if(this.mode!=='lead'&&d>14&&d<55&&Math.abs(a)<.3&&this.dashCd<=0){this.dash=1.4;this.dashCd=9;}
     return{x:clamp(-a*1.6,-1,1),y:d<stop?0:Math.abs(a)>1.4?.15:Math.min(1,d/14)};
   }
@@ -378,7 +392,7 @@ export class Hero{
     if(!this.active){this.#hp=Math.min(100,this.#hp+dt*1.5);return;}
     const inp=this.#think(b);if(!this.unit){b.bus.emit('heroBack');return;}
     this.dash-=dt;this.dashCd-=dt;this.swingCd-=dt;this.hurt-=dt;
-    this.h-=inp.x*2.1*dt;const want=this.dash>0?18:inp.y>0?inp.y*12:inp.y*4;this.speed+=(want-this.speed)*Math.min(1,dt*(this.dash>0?6:2.6));
+    this.h-=inp.x*(this.locked?4.5:2.1)*dt;const want=this.dash>0?18:inp.y>0?inp.y*12:inp.y*4;this.speed+=(want-this.speed)*Math.min(1,dt*(this.dash>0?6:2.6));
     this.x=clamp(this.x+Math.sin(this.h)*this.speed*dt,-FIELD.x,FIELD.x);this.z=clamp(this.z+Math.cos(this.h)*this.speed*dt,FIELD.zMin,FIELD.zMax);this.phase+=this.speed*dt*Math.PI*2/(GAIT.horse(Math.abs(this.speed))*1.25);
     if(this.swing<1){this.swing=Math.min(1,this.swing+dt*3);if(!this.hit&&this.swing>.35){this.hit=true;this.#cleave(b,6.5,1.5,3);}}
     if(this.dash>0&&Math.random()<dt*7)this.#cleave(b,4,1.2,2);
@@ -530,9 +544,6 @@ export class Battle{
     if(this.def.id!=='fleet'){this.units.forEach(u=>u.updateSoldiers(dt,this));this.hero.update(dt,this);}
     else for(const u of this.units){u.px.fill(u.x);u.pz.fill(u.z);}
     this.mission?.step(dt);
-    if(this.def.id==='siege')for(const u of this.units)if(!u.gone&&!u.wall){
-      if(Math.abs(u.z-Keep.z)<19)for(let k=0;k<u.n;k++)u.px[k]=clamp(u.px[k],-ACTION.gateLane,ACTION.gateLane);
-    }
     if(this.def.id==='raid')this.raidTime=this.units.some(u=>!u.side.i&&u.fighting&&Math.hypot(u.x,u.z-RAIDGOAL.z)<RAIDGOAL.r)?this.raidTime+dt:0;
     this.#planTick();if(!this.drill)this.advisor.update();this.#enemyMind();this.#judge();
   }

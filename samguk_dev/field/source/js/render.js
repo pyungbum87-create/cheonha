@@ -60,8 +60,11 @@ export class WatchView{ // 가까이서 관전. 끌면 둘러보고, 가만두�
   constructor(focus){this.focus=focus;this.yaw=.5;this.high=.34;this.zoom=1;this.p=null;}
   get close(){return true;}
   drag(dx,dy){this.yaw-=dx*.006;this.high=THREE.MathUtils.clamp(this.high+dy*.004,.12,1.1);this.held=2.5;}
+  // 성 싸움에서는 카메라가 늘 싸우는 쪽 땅에 머문다(성벽 너머나 성문 안에 서면 벽이 병사를 다 가린다)
+  #spotZ(R,reach){const c=Math.cos(this.yaw);if(R.battle.def.id!=='siege')return this.p.z+c*reach;const off=(this.p.z-Keep.z)*Keep.out;this.side=off<-22?-1:off>-12?1:this.side||1;
+    return Keep.z+Keep.out*this.side*Math.max(38,off*this.side+Math.max(.25,Math.abs(c))*reach);}
   update(R,out,dt){const f=this.focus();if(!f)return;this.p??={x:f.x,z:f.z};const k=Math.min(1,dt*(f.hero?7:2.5));this.cut=R.battle.drill?1:f.hero?(f.r*.62)**2:55;this.p.x+=(f.x-this.p.x)*k;this.p.z+=(f.z-this.p.z)*k;this.held=(this.held||0)-dt;if(this.held<0)this.yaw+=dt*(R.battle.drill?.035:.07);
-    const d=Math.max(R.battle.drill?7.25:0,f.r/this.zoom)*(R.battle.drill?Math.max(1,Math.min(1.7,1.23/R.camera.aspect)):(R.camera.aspect<1?1.25:1)),c=Math.cos(this.high+(f.hero?.22:0)),x=this.p.x+Math.sin(this.yaw)*d*c,z=this.p.z+Math.cos(this.yaw)*d*c,y=R.terrain.height(this.p.x,this.p.z);
+    const d=Math.max(R.battle.drill?7.25:0,f.r/this.zoom)*(R.battle.drill?Math.max(1,Math.min(1.7,1.23/R.camera.aspect)):(R.camera.aspect<1?1.25:1)),c=Math.cos(this.high+(f.hero?.22:0)),x=this.p.x+Math.sin(this.yaw)*d*c,z=this.#spotZ(R,d*c),y=R.terrain.height(this.p.x,this.p.z);
     out.p.set(x,Math.max(y+Math.sin(this.high+(f.hero?.22:0))*d,R.terrain.height(x,z)+(R.battle.drill?2.55:3)),z);out.l.set(this.p.x,y+(R.battle.drill?.84:2),this.p.z);out.fov=R.battle.drill?Math.max(33,50*Math.min(1,f.r/this.zoom/7.25)):50;}
 }
 export class IntroView{ // 개전 연출
@@ -86,16 +89,18 @@ export const Views={hill:HillView,map:MapView,watch:WatchView};
 
 export class Renderer{
   constructor(canvas,density){
-    this.density=density;this.gl=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.gl.outputColorSpace=THREE.LinearSRGBColorSpace;THREE.ColorManagement.enabled=false;
+    this.density=density;this.gl=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});canvas.addEventListener('webglcontextrestored',()=>this.sprites?.restored());this.gl.outputColorSpace=THREE.LinearSRGBColorSpace;THREE.ColorManagement.enabled=false;
     this.surfaces=surfaces();this.props=props();this.treeTex=treeTexture();this.banners=[];this.top=this.pr=Math.min(devicePixelRatio||1,density<1?1.6:1.75); this.camera=new THREE.PerspectiveCamera(45,1,.3,2600);
     this.out={p:new THREE.Vector3(0,90,290),l:new THREE.Vector3(),fov:45};this.from=null;this.shakeAmt=0;this.slow=0;this.tmp=new THREE.Vector3();this.q=new THREE.Quaternion();this.m=new THREE.Matrix4();
     this.resize();addEventListener('resize',()=>this.resize());
   }
+  // 전투가 끝나면 그래픽 메모리를 바로 돌려준다(그냥 닫으면 폰이 한참 붙들고 있다)
+  close(){this.gl.setAnimationLoop?.(null);this.gl.dispose();this.gl.forceContextLoss();}
   resize(){const w=innerWidth,h=innerHeight;this.w=w;this.h=h;this.gl.setPixelRatio(this.pr);this.gl.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
   load(battle){
     const old=this.scene;
     this.battle=battle;this.terrain=battle.terrain;const sc=this.scene=new THREE.Scene();
-    this.guards=new GuardLayer(sc,this.density<1);this.sprites=new SpriteArmy(sc,this.density<1);this.after=0;this.banners=[];this.#ground(sc);this.scenery=scenery(this,battle);
+    this.guards=new GuardLayer(sc,this.density<1);this.sprites=new SpriteArmy(sc,this.density<1,this.gl);this.after=0;this.banners=[];this.#ground(sc);this.scenery=scenery(this,battle);
     const sky=new THREE.Mesh(new THREE.SphereGeometry(1500,32,16),mat(S.skyV,S.skyF,{uMood:{value:.4},uFar:{value:this.#far(battle.def)},uCrop:{value:new THREE.Vector4(0,.08,1,.84)}},{side:THREE.BackSide,depthWrite:false}));sky.frustumCulled=false;sky.renderOrder=-1;sc.add(sky);
     this.b={foot:new Batch(sc,'foot',900,{outline:.009,hatch:0}),horse:new Batch(sc,'horse',600,{outline:.011,hatch:0}),gen:new Batch(sc,'general',24,{outline:.011,hatch:0,sweep:1}),
       footF:new Batch(sc,'footFar',MAXN),horseF:new Batch(sc,'horseFar',3000),pole:new Batch(sc,'flag',260),cloth:new Batch(sc,'cloth',260,{cloth:this.#flagTexture()})};
@@ -115,8 +120,10 @@ export class Renderer{
     finally{this.gl.setRenderTarget(null);for(const [o,v,g,n] of back.reverse()){o.visible=v;if(g.isInstancedBufferGeometry)g.instanceCount=n;}}}
   // 화면 선명도 자동 조절: 전투가 시작되고 4초 뒤부터 재고, 계속 느릴 때만 낮춘다
   #tune(dt){if(this.grace>0){this.grace-=dt;return;}
-    this.slow=dt>.034?this.slow+dt:Math.max(0,this.slow-dt*.5);const low=Math.min(1,this.top);
-    if(this.slow>2.5&&this.pr>low){this.pr=Math.max(low,this.pr*.87);this.top=this.pr;this.slow=0;this.resize();}}
+    this.slow=dt>.03?this.slow+dt:Math.max(0,this.slow-dt*.5);const low=Math.min(1,this.top);
+    this.avg=(this.avg||dt)*.97+dt*.03;
+    if(this.probe){if((this.probe.t-=dt)<0){const p=this.probe;this.probe=null;if(this.avg>p.was*.93){this.pr=this.top=p.pr;this.held=true;this.resize();}this.slow=0;}return;}   // 낮춰도 빨라지지 않으면(절전 30장 고정 등) 화질을 되돌리고 그만둔다
+    if(!this.held&&this.slow>2.5&&this.pr>low){this.probe={t:3,was:this.avg,pr:this.pr};this.pr=Math.max(low,this.pr*.8);this.top=this.pr;this.slow=0;this.resize();}}
   setView(v,blend=1.3){if(blend&&this.view){this.from={p:this.camera.position.clone(),q:this.camera.quaternion.clone(),f:this.camera.fov,t:0,d:blend};}else this.from=null;this.view=v;}
   #flagTexture(){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,256,128);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='900 98px "Nanum Myeongjo","Noto Serif KR","Noto Serif CJK KR","Batang",serif';g.fillText(this.battle.def.own?.flag||'漢',64,68);g.fillText(this.battle.def.eflag||'敵',192,68);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;}
   #ground(sc){

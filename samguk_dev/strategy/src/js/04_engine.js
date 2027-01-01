@@ -23,14 +23,17 @@ function colDist(a, b){ const [r1,g1,b1] = hexRgb(a), [r2,g2,b2] = hexRgb(b), rm
 // 지도에서 세력이 잘 갈리도록: 큰 세력부터 색을 지키고, 이미 쓴 색과 가까우면 팔레트에서 가장 먼 색으로 바꾼다. 깃발 글자(flag)도 겹치지 않게 고른다
 function facDistinct(){
   const BIG3 = { wei:3, shu:2, wu:1 }; // 위·촉·오는 익숙한 색을 먼저 지킴
-  const fs = aliveFacs().filter(f => citiesOf(f.id).length).sort((a, b) => (b.id===G.pfac) - (a.id===G.pfac) || (BIG3[b.id]||0) - (BIG3[a.id]||0) || citiesOf(b.id).length - citiesOf(a.id).length), used = [], ch = new Set();
+  const fs = aliveFacs().filter(f => citiesOf(f.id).length).sort((a, b) => (b.cset||0) - (a.cset||0) || (b.id===G.pfac) - (a.id===G.pfac) || (BIG3[b.id]||0) - (BIG3[a.id]||0) || citiesOf(b.id).length - citiesOf(a.id).length), used = [], ch = new Set();
   // 2026-12-14 이웃한 세력끼리는 더 멀리 떨어진 색을: 이웃이면 거리 160, 아니면 90 넘게. 모자라면 '이웃은 거리 ×0.6'으로 쳐서 가장 먼 색
   const nb = {}; for (const c of allCities()) if (c.owner) for (const a of c.adj){ const o = city(a).owner; if (o && o!==c.owner) (nb[c.owner] = nb[c.owner] || new Set()).add(o); }
   const own = [];
   for (const f of fs){
-    if (!f.base) f.base = f.color; // 처음 색을 기억해 두고 매번 그 색에서 다시 고름(색이 조금씩 떠돌지 않게)
-    f.color = f.base; const N = nb[f.id] || new Set(), score = c => Math.min(1e9, ...own.map(([u, id]) => colDist(u, c) * (N.has(id) ? .6 : 1)));
-    if (own.some(([u, id]) => colDist(u, f.color) < (N.has(id) && !BIG3[f.id] ? 160 : 90))){ /* 위·촉·오 끼리는 이웃이어도 익숙한 색 유지 */ const pool = FAC_PAL.concat(FAC_EXTRA()).filter(c => !used.includes(c)), best = pool.map(c => [c, score(c)]).sort((x, y) => y[1] - x[1])[0]; if (best) f.color = best[0]; }
+    if (!f.cset){ // 한 번 정한 색은 세력이 살아 있는 동안 바꾸지 않는다(예전에는 땅이 바뀔 때마다 다시 골라 색이 왔다 갔다 했다)
+      if (!f.base) f.base = f.color;
+      f.color = f.base; const N = nb[f.id] || new Set(), score = c => Math.min(1e9, ...own.map(([u, id]) => colDist(u, c) * (N.has(id) ? .6 : 1)));
+      if (own.some(([u, id]) => colDist(u, f.color) < (N.has(id) && !BIG3[f.id] ? 160 : 90))){ const pool = FAC_PAL.concat(FAC_EXTRA()).filter(c => !used.includes(c)), best = pool.map(c => [c, score(c)]).sort((x, y) => y[1] - x[1])[0]; if (best) f.color = best[0]; }
+      f.cset = 1;
+    }
     own.push([f.color, f.id]);
     used.push(f.color);
     const r = person(f.ruler), cp = capitalOf(f.id) && city(capitalOf(f.id)), cand = [f.seal].concat(r ? [...r.n].reverse() : [], cp ? [...cp.n] : []).filter(Boolean); f.flag = f.flag && cand.includes(f.flag) && !ch.has(f.flag) ? f.flag : cand.find(c => !ch.has(c)) || f.seal; ch.add(f.flag);
@@ -48,7 +51,8 @@ const bond = id => G.bond[id] ?? 0;
 const addBond = (id, v) => { G.bond[id] = clamp(bond(id)+v, -100, 100); };
 const apMax = () => G.role==='ruler' ? 6 + Dynasty.ap() : 4;
 const troopCap = () => G.role==='ronin' ? 5000 : 2500 + G.rank*2000 + (G.role==='officer' && G.path==='mu' ? pathLv()*1000 : 0);
-const isSworn = id => G.sworn.includes(id);
+const isMyWife = id => { const p = person(id); return !!p && !!p.wed && p.wed===G.pid; };
+const isSworn = id => G.sworn.includes(id) && !isMyWife(id); // 부부는 의형제로 치지 않는다
 const lordName = () => G.pfac && fac(G.pfac) && person(fac(G.pfac).ruler) ? person(fac(G.pfac).ruler).n : '';
 const mates = () => G.pfac ? npcs().filter(p => p.fac===G.pfac) : peopleIn(G.city);
 const armies = () => G.armies;
